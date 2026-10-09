@@ -237,6 +237,58 @@ class _HomePageState extends State<HomePage> {
     if (mounted) setState(() => _selected.clear());
   }
 
+  Future<void> _bulkPrint() async {
+    final item = _recent.firstWhere(
+      (item) =>
+          _selected.contains(item.id) && item.type == DocumentFileType.pdf,
+      orElse: () => FileItem(
+        id: '',
+        name: '',
+        type: DocumentFileType.unknown,
+        location: MissingLocation('none'),
+        sizeBytes: 0,
+        modifiedAt: DateTime.fromMillisecondsSinceEpoch(0),
+      ),
+    );
+    if (item.id.isEmpty || item.location is! SandboxLocation) {
+      _showMessage('Select a PDF to print.');
+      return;
+    }
+    await Printing.layoutPdf(
+      onLayout: (_) =>
+          File((item.location as SandboxLocation).path).readAsBytes(),
+    );
+  }
+
+  Future<void> _bulkShare() async {
+    final item = _recent.firstWhere(
+      (item) =>
+          _selected.contains(item.id) && item.type == DocumentFileType.pdf,
+      orElse: () => FileItem(
+        id: '',
+        name: '',
+        type: DocumentFileType.unknown,
+        location: MissingLocation('none'),
+        sizeBytes: 0,
+        modifiedAt: DateTime.fromMillisecondsSinceEpoch(0),
+      ),
+    );
+    if (item.id.isEmpty || item.location is! SandboxLocation) {
+      _showMessage('Select a PDF to share.');
+      return;
+    }
+    await Printing.sharePdf(
+      bytes: await File((item.location as SandboxLocation).path).readAsBytes(),
+      filename: item.name,
+    );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -357,6 +409,16 @@ class _HomePageState extends State<HomePage> {
                   onPressed: _bulkDelete,
                   icon: const Icon(Icons.delete_outline),
                   label: Text(l10n.delete),
+                ),
+                TextButton.icon(
+                  onPressed: _bulkPrint,
+                  icon: const Icon(Icons.print_outlined),
+                  label: Text(l10n.printTool),
+                ),
+                TextButton.icon(
+                  onPressed: _bulkShare,
+                  icon: const Icon(Icons.ios_share_outlined),
+                  label: Text(l10n.shareTool),
                 ),
               ],
             ),
@@ -1285,7 +1347,7 @@ class _FilterSheet extends StatelessWidget {
   }
 }
 
-class _FileListCard extends StatelessWidget {
+class _FileListCard extends ConsumerWidget {
   const _FileListCard({
     required this.item,
     required this.selected,
@@ -1303,12 +1365,17 @@ class _FileListCard extends StatelessWidget {
   final VoidCallback onMenu;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final showExtensions = ref.watch(showExtensionsProvider);
     return Card(
       child: ListTile(
         leading: _FileThumbnail(item: item),
-        title: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+        title: Text(
+          _displayName(item, showExtensions),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
         subtitle: Text('${item.sizeBytes} bytes'),
         onTap: onTap,
         trailing: selecting
@@ -1335,7 +1402,7 @@ class _FileListCard extends StatelessWidget {
   }
 }
 
-class _FileGridCard extends StatelessWidget {
+class _FileGridCard extends ConsumerWidget {
   const _FileGridCard({
     required this.item,
     required this.selected,
@@ -1353,7 +1420,8 @@ class _FileGridCard extends StatelessWidget {
   final VoidCallback onMenu;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final showExtensions = ref.watch(showExtensionsProvider);
     return Card(
       child: InkWell(
         borderRadius: AppRadius.card,
@@ -1364,7 +1432,7 @@ class _FileGridCard extends StatelessWidget {
             children: [
               Expanded(child: _FileThumbnail(item: item, large: true)),
               Text(
-                item.name,
+                _displayName(item, showExtensions),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
@@ -1405,14 +1473,17 @@ class _FileGridCard extends StatelessWidget {
   }
 }
 
-class _FileThumbnail extends StatelessWidget {
+class _FileThumbnail extends ConsumerWidget {
   const _FileThumbnail({required this.item, this.large = false});
 
   final FileItem item;
   final bool large;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(showThumbnailsProvider)) {
+      return _DocumentTypeIcon(item.type, size: large ? 42 : 30);
+    }
     final location = item.location;
     if (item.type == DocumentFileType.image && location is SandboxLocation) {
       return ClipRRect(
@@ -1422,6 +1493,12 @@ class _FileThumbnail extends StatelessWidget {
     }
     return Center(child: _DocumentTypeIcon(item.type, size: large ? 42 : 30));
   }
+}
+
+String _displayName(FileItem item, bool showExtensions) {
+  if (showExtensions) return item.name;
+  final dot = item.name.lastIndexOf('.');
+  return dot > 0 ? item.name.substring(0, dot) : item.name;
 }
 
 class _ToolSpec {
