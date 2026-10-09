@@ -30,6 +30,8 @@ dependencies:
     path: packages/engine_ooxml
   document_app_engine_docx:
     path: packages/engine_docx
+  document_app_engine_xlsx:
+    path: packages/engine_xlsx
 
 dev_dependencies:
   flutter_test:

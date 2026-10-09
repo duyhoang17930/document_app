@@ -89,6 +89,9 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - Phase 08: DOCX text projection, editable Flutter surface, and patch-based
   DOCX round-trip are implemented; rich formatting/table/header/comment mapping
   remains capability-gated.
+- Phase 09: XLSX cell projection, patch-based text editing, and a starter grid
+  surface are implemented; formulas, merged cells, charts, and virtualization
+  remain capability-gated.
 
 ## Unresolved decisions
 

@@ -20,6 +20,7 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | archive | OOXML ZIP package access | 4.0.9 | Flutter | MIT | Bounded decode and path checks |
 | xml | OOXML XML patching | 6.6.1 | Flutter | MIT | Patch-only infrastructure |
 | document_app_engine_docx | DOCX text projection/editor | path 0.1.0 | Flutter | Internal | Rich-content mapping remains gated |
+| document_app_engine_xlsx | XLSX worksheet/grid foundation | path 0.1.0 | Flutter | Internal | Formula engine and large-grid virtualization remain gated |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |
