@@ -1899,6 +1899,16 @@ class _FileThumbnail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final size = large ? 72.0 : 48.0;
+    final child = SizedBox(
+      width: size,
+      height: size,
+      child: _buildThumbnail(context, ref),
+    );
+    return child;
+  }
+
+  Widget _buildThumbnail(BuildContext context, WidgetRef ref) {
     if (!ref.watch(showThumbnailsProvider)) {
       return _DocumentTypeIcon(item.type, size: large ? 42 : 30);
     }
@@ -1906,7 +1916,14 @@ class _FileThumbnail extends ConsumerWidget {
     if (item.type == DocumentFileType.image && location is SandboxLocation) {
       return ClipRRect(
         borderRadius: AppRadius.button,
-        child: Image.file(File(location.path), fit: BoxFit.cover),
+        child: Image.file(
+          File(location.path),
+          width: double.infinity,
+          height: double.infinity,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) =>
+              _DocumentTypeIcon(item.type, size: large ? 42 : 30),
+        ),
       );
     }
     return Center(child: _DocumentTypeIcon(item.type, size: large ? 42 : 30));
