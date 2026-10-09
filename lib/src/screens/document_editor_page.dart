@@ -47,6 +47,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   @override
   void initState() {
     super.initState();
+    _mode = _modes.first;
     _open();
   }
 
@@ -680,6 +681,9 @@ class _EditorToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final selectedMode = modes.contains(mode)
+        ? mode
+        : (modes.isEmpty ? null : modes.first);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -701,7 +705,7 @@ class _EditorToolbar extends StatelessWidget {
           const Spacer(),
           DropdownButtonHideUnderline(
             child: DropdownButton<String>(
-              value: mode,
+              value: selectedMode,
               borderRadius: AppRadius.button,
               items: [
                 for (final item in modes)
