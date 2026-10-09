@@ -86,6 +86,9 @@ The phases overlap only after their listed dependency gates pass. No phase may s
   device validation.
 - Phase 07: bounded OOXML ZIP/XML package loading, patch-only saves, untouched
   part preservation, and traversal/symlink rejection are implemented.
+- Phase 08: DOCX text projection, editable Flutter surface, and patch-based
+  DOCX round-trip are implemented; rich formatting/table/header/comment mapping
+  remains capability-gated.
 
 ## Unresolved decisions
 

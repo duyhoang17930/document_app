@@ -119,6 +119,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  document_app_engine_docx:
+    dependency: "direct main"
+    description:
+      path: "packages/engine_docx"
+      relative: true
+    source: path
+    version: "0.1.0"
   document_app_engine_ooxml:
     dependency: "direct main"
     description:

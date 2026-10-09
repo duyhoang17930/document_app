@@ -28,6 +28,8 @@ dependencies:
     path: packages/engine_scan
   document_app_engine_ooxml:
     path: packages/engine_ooxml
+  document_app_engine_docx:
+    path: packages/engine_docx
 
 dev_dependencies:
   flutter_test:

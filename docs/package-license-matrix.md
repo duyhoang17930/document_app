@@ -19,6 +19,7 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | cunning_document_scanner | Native scan and crop adapter | 3.0.3 | Android/iOS | MIT | Android min SDK 24; device gate |
 | archive | OOXML ZIP package access | 4.0.9 | Flutter | MIT | Bounded decode and path checks |
 | xml | OOXML XML patching | 6.6.1 | Flutter | MIT | Patch-only infrastructure |
+| document_app_engine_docx | DOCX text projection/editor | path 0.1.0 | Flutter | Internal | Rich-content mapping remains gated |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |
