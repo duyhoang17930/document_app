@@ -54,6 +54,7 @@ See [codebase audit](./reports/codebase-audit.md), [research findings](./reports
 | 10 | PowerPoint/PPTX editor | P0/P1/P2 | Weeks 14–20 | Implemented foundation | [phase 10](./phase-10-powerpoint-editor.md) |
 | 11 | Optional network features and settings | P1/P2 | Weeks 16–22 | Deferred by product decision | [phase 11](./phase-11-backend-cloud-settings-and-p2.md) |
 | 12 | Hardening, accessibility, performance, release, handover | P0–P2 | Weeks 21–26 | Pending | [phase 12](./phase-12-quality-and-release.md) |
+| 13 | Reference gap remediation and complete local UI flows | P0/P1 | Follow-on | Planned | [phase 13](./phase-13-reference-gap-remediation.md) |
 
 The phases overlap only after their listed dependency gates pass. No phase may silently downgrade P0 data-integrity behavior to meet schedule.
 
@@ -98,6 +99,9 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - Phase 11: optional backend, cloud, OCR, and remote-template work was removed
   by product decision. The app remains offline-only; local settings and privacy
   controls remain in the root `lib/` tree.
+- Phase 13 audit: all 13 reference image files were rechecked. The current
+  build is a functional foundation, not feature-complete; see the [reference
+  image gap audit](./reports/reference-image-gap-audit.md).
 
 ## Unresolved decisions
 
