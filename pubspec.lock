@@ -2,7 +2,7 @@
 # See https://dart.dev/tools/pub/glossary#lockfile
 packages:
   archive:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: archive
       sha256: a96e8b390886ee8abb49b7bd3ac8df6f451c621619f52a26e815fdcf568959ff
@@ -90,7 +90,7 @@ packages:
     source: hosted
     version: "3.0.7"
   cunning_document_scanner:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: cunning_document_scanner
       sha256: "10c8e5fbc32f89784af36ee3ca25965a6aa1439c310b472b0f32d556690a7013"
@@ -105,69 +105,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.15"
-  document_app_core:
-    dependency: "direct main"
-    description:
-      path: "packages/core"
-      relative: true
-    source: path
-    version: "0.1.0"
-  document_app_design_system:
-    dependency: "direct main"
-    description:
-      path: "packages/design_system"
-      relative: true
-    source: path
-    version: "0.1.0"
-  document_app_engine_docx:
-    dependency: "direct main"
-    description:
-      path: "packages/engine_docx"
-      relative: true
-    source: path
-    version: "0.1.0"
-  document_app_engine_ooxml:
-    dependency: "direct main"
-    description:
-      path: "packages/engine_ooxml"
-      relative: true
-    source: path
-    version: "0.1.0"
-  document_app_engine_pdf:
-    dependency: "direct main"
-    description:
-      path: "packages/engine_pdf"
-      relative: true
-    source: path
-    version: "0.1.0"
-  document_app_engine_pptx:
-    dependency: "direct main"
-    description:
-      path: "packages/engine_pptx"
-      relative: true
-    source: path
-    version: "0.1.0"
-  document_app_engine_scan:
-    dependency: "direct main"
-    description:
-      path: "packages/engine_scan"
-      relative: true
-    source: path
-    version: "0.1.0"
-  document_app_engine_xlsx:
-    dependency: "direct main"
-    description:
-      path: "packages/engine_xlsx"
-      relative: true
-    source: path
-    version: "0.1.0"
-  document_app_feature_settings:
-    dependency: "direct main"
-    description:
-      path: "packages/feature_settings"
-      relative: true
-    source: path
-    version: "0.1.0"
   fake_async:
     dependency: transitive
     description:
@@ -698,7 +635,7 @@ packages:
     source: hosted
     version: "1.1.0"
   xml:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: xml
       sha256: "971043b3a0d3da28727e40ed3e0b5d18b742fa5a68665cca88e74b7876d5e025"

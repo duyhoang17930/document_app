@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
 
-import 'package:document_app_core/document_app_core.dart';
-import 'package:document_app_design_system/design_system.dart';
+import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
 
 import '../app.dart';
 import '../l10n/app_localizations.dart';
@@ -322,9 +322,6 @@ class SettingsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
-    final networkConversionConsent = ref.watch(
-      networkConversionConsentProvider,
-    );
     final showThumbnails = ref.watch(showThumbnailsProvider);
     return Scaffold(
       appBar: AppBar(
@@ -370,15 +367,6 @@ class SettingsPage extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           Text(l10n.privacy, style: Theme.of(context).textTheme.titleMedium),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.networkConversion),
-            subtitle: Text(l10n.networkConversionDescription),
-            value: networkConversionConsent,
-            onChanged: (value) =>
-                ref.read(networkConversionConsentProvider.notifier).state =
-                    value,
-          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.showThumbnails),

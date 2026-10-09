@@ -1,4 +1,4 @@
-# Phase 11 — Conversion Backend, Cloud, OCR, Settings, and P2 Features
+# Phase 11 — Optional Network Features (Deferred)
 
 ## Context links
 
@@ -11,7 +11,16 @@
 
 - Priority: P1/P2; start only after P0 flows are stable.
 - Calendar: weeks 16–22.
-- Goal: add network-dependent features without weakening offline behavior or privacy.
+- Goal: record the decision not to ship network-dependent features in this
+  offline-only product build.
+
+## Product decision
+
+The app does not need a backend for its core workflows. Office editing,
+scanning, PDF viewing/export, file organization, and settings run on-device.
+The optional conversion backend, cloud connectors, remote templates, and remote
+OCR were removed from the implementation. They may be reconsidered only as a
+separate future product decision with new privacy and operational approval.
 
 ## Requirements
 
@@ -24,31 +33,20 @@
 
 ## Architecture
 
-Create `services/conversion/` as a separate stateless service around LibreOffice/Gotenberg or an equivalent self-hosted converter. Expose a small HTTPS API: health, capability, upload/convert, status/download if asynchronous. Use opaque job IDs, strict size/time/rate limits, temporary storage, deletion ≤30 minutes, no document-content logs, and no user account requirement.
-
-The Flutter app uses `ConversionService` and `ConsentStore`. It never sends a file until consent is obtained for a network conversion. Cloud connectors implement `CloudFileProvider` and return app-owned copies unless edit-in-place is explicitly supported and tested.
+No backend architecture is included. The Flutter app has no upload client,
+OAuth flow, cloud connector, remote template source, or remote OCR adapter.
 
 ## Related code/files
 
 ### Create
 
-- `D:/Flutter/document_app/services/conversion/README.md`
-- `D:/Flutter/document_app/services/conversion/Dockerfile`
-- `D:/Flutter/document_app/services/conversion/docker-compose.yml`
-- `D:/Flutter/document_app/services/conversion/src/`
-- `D:/Flutter/document_app/services/conversion/tests/`
-- `D:/Flutter/document_app/packages/core/lib/src/services/conversion_service.dart`
-- `D:/Flutter/document_app/packages/core/lib/src/services/cloud_file_provider.dart`
-- `D:/Flutter/document_app/packages/feature_settings/lib/`
-- `D:/Flutter/document_app/packages/engine_scan/lib/src/ocr/`
-- `D:/Flutter/document_app/docs/privacy-data-flow.md`
-- `D:/Flutter/document_app/docs/deployment-conversion-service.md`
+- No files are created for deferred network features.
+- Local settings remain in `D:/Flutter/document_app/lib/features/settings/`.
 
 ### Modify
 
-- `D:/Flutter/document_app/packages/feature_tools/lib/`
-- `D:/Flutter/document_app/packages/feature_templates/lib/`
-- `D:/Flutter/document_app/packages/core/lib/src/database/`
+- `D:/Flutter/document_app/lib/src/screens/app_pages.dart`
+- `D:/Flutter/document_app/lib/core/src/database/`
 - `D:/Flutter/document_app/lib/l10n/app_en.arb`
 - `D:/Flutter/document_app/lib/l10n/app_vi.arb`
 
@@ -66,32 +64,28 @@ The Flutter app uses `ConversionService` and `ConsentStore`. It never sends a fi
 
 ## Todo
 
-- [ ] Conversion API contract and deletion test pass.
-- [ ] Consent prompt, offline fallback, progress, cancel, retry, and error messages pass.
-- [ ] Template remote cache has checksum/version validation.
-- [ ] OAuth tokens use secure storage and minimal scopes.
-- [ ] Settings exclude commerce features.
-- [ ] Each ADD item is accepted, deferred, or removed explicitly.
+- [x] Backend, cloud, OCR, and remote-template features are explicitly deferred.
+- [x] Settings exclude commerce features.
+- [x] Privacy documentation states the app is offline-only.
 
 ## Success criteria
 
-- A user can convert Office files with clear consent and no source overwrite.
-- A backend outage leaves all offline features usable.
-- Server logs contain metadata only, not document content.
+- All shipped features work without an account or network connection.
+- No server outage can block local editing, scanning, or PDF workflows.
+- Deferred network features are visible in the plan and are not advertised in the UI.
 - P2 features never destabilize P0 flows.
 
 ## Risks and mitigation
 
-- Free hosting may not support LibreOffice memory requirements. Maintain local Docker/VPS deployment and rate limits; do not promise a free public service until load tested.
-- OAuth verification can delay release. Ship local files first and keep cloud connectors optional.
-- OCR Vietnamese accuracy may be insufficient. Keep OCR P2 and show confidence/limitations.
+- Future requests for cloud or conversion must be treated as a new scope with
+  privacy, hosting, and operational review.
 
 ## Security considerations
 
-- HTTPS/TLS, strict MIME/size validation, isolated temp directories, no macros, deletion verification, rate limiting, and abuse controls.
-- OAuth scopes: Drive `drive.file`; Dropbox app folder only where sufficient.
+- Keep local files inside the app sandbox and preserve the existing atomic-save
+  and path-validation guarantees.
 - Do not collect analytics by default; if enabled, make it opt-in and document every event.
 
 ## Next steps
 
-Phase 12 validates the complete app, backend, privacy story, and release package.
+Phase 12 validates the offline app, privacy story, and release package.

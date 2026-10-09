@@ -3,14 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:document_app_design_system/design_system.dart';
+import 'package:document_app/design_system/design_system.dart';
 
 import 'l10n/app_localizations.dart';
 import 'navigation/app_router.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
-final networkConversionConsentProvider = StateProvider<bool>((ref) => false);
 final showThumbnailsProvider = StateProvider<bool>((ref) => true);
 final routerProvider = Provider<GoRouter>((ref) => buildAppRouter());
 

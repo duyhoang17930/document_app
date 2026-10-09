@@ -1,21 +1,20 @@
 # Privacy and data flow
 
-DocumentApp is offline-first. Imported files, drafts, and editor state stay in
-the app sandbox unless the user starts an operation that explicitly requires a
-network service.
+DocumentApp is offline-only. Imported files, drafts, editor state, scans, and
+exports stay on the device unless the user uses an operating-system share or
+file-export surface.
 
 | Operation | Network by default | User consent | Data retained |
 | --- | --- | --- | --- |
 | Local open/edit/save | No | No | App-owned copy and draft journal |
-| Office to PDF | No | Yes, per network conversion policy | Conversion workspace only; deleted after request |
-| Remote templates | No | Yes before download | Cached manifest/template after checksum validation |
-| Cloud import/export | No | Yes, provider sign-in and operation | Provider token in secure storage; app-owned file copy |
-| OCR | No | Yes if remote OCR is selected | Provider-specific; must be documented before enablement |
+| Office to PDF | No | Not available | No server copy; local export only |
+| Templates | No | No | Bundled/local app files only |
+| Cloud import/export | No | Not available | No cloud token or cloud file copy |
+| OCR | No | Not available | No remote OCR data flow |
 
-The conversion service must run behind HTTPS outside localhost, enforce upload
-limits and timeouts, avoid content logging, and delete temporary workspaces at
-the end of every request. Cloud integrations must use the narrowest available
-scopes (`drive.file` for Google Drive and an app-folder scope for Dropbox).
+No backend, upload endpoint, OAuth connector, remote template host, or remote
+OCR service is part of this build. This keeps the privacy boundary small and
+means core workflows remain usable without an account or network connection.
 
 There are no ads, tracking, payment, subscription, restore-purchase, VIP, or
 paywall flows in the product. Anonymous diagnostics, if added later, must be

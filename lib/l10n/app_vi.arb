@@ -30,8 +30,6 @@
   "lightTheme": "Sáng",
   "darkTheme": "Tối",
   "privacy": "Quyền riêng tư",
-  "networkConversion": "Cho phép chuyển đổi qua mạng",
-  "networkConversionDescription": "Tệp chỉ được gửi đến dịch vụ chuyển đổi tự chủ sau khi bạn xác nhận.",
   "showThumbnails": "Hiển thị ảnh xem trước",
   "showThumbnailsDescription": "Hiển thị ảnh xem trước trong thư viện tệp.",
   "appLock": "Khóa ứng dụng",

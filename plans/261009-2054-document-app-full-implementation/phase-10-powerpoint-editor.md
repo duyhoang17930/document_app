@@ -81,4 +81,5 @@
 
 ## Next steps
 
-Phase 11 adds conversion/cloud/optional features and Phase 12 performs full cross-engine regression.
+Phase 11 optional network features are deferred by product decision; Phase 12
+performs full cross-engine regression and release hardening.

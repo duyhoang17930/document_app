@@ -63,12 +63,6 @@ class AppLocalizations {
   String get lightTheme => _isVietnamese ? 'Sáng' : 'Light';
   String get darkTheme => _isVietnamese ? 'Tối' : 'Dark';
   String get privacy => _isVietnamese ? 'Quyền riêng tư' : 'Privacy';
-  String get networkConversion => _isVietnamese
-      ? 'Cho phép chuyển đổi qua mạng'
-      : 'Allow network conversion';
-  String get networkConversionDescription => _isVietnamese
-      ? 'Tệp chỉ được gửi đến dịch vụ chuyển đổi tự chủ sau khi bạn xác nhận.'
-      : 'Files are uploaded to your self-hosted converter only after consent.';
   String get showThumbnails =>
       _isVietnamese ? 'Hiển thị ảnh xem trước' : 'Show thumbnails';
   String get showThumbnailsDescription => _isVietnamese

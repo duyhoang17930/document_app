@@ -5,7 +5,7 @@
 **Status:** accepted for Phase 01.
 
 The repository already contains Android/iOS platform folders at its root. Keep
-them there and add modular Dart packages below `packages/`. Moving platform
+them there and keep modular feature folders below `lib/`. Moving platform
 folders into a new `app/` package adds migration risk without product value.
 
 ## ADR-002 — Gate document engines with feasibility spikes

@@ -30,8 +30,6 @@
   "lightTheme": "Light",
   "darkTheme": "Dark",
   "privacy": "Privacy",
-  "networkConversion": "Allow network conversion",
-  "networkConversionDescription": "Files are uploaded to your self-hosted converter only after consent.",
   "showThumbnails": "Show thumbnails",
   "showThumbnailsDescription": "Show document previews in the file library.",
   "appLock": "App lock",

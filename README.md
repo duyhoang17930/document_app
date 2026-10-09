@@ -8,9 +8,10 @@ DOCX, XLSX, PPTX, and PDF files on Android and iOS.
 Implementation is following the phased roadmap in
 `plans/261009-2054-document-app-full-implementation/plan.md`.
 
-Phase 01 is establishing the toolchain, package compatibility matrix, and
-document-engine feasibility gates. Runtime dependencies are added only after
-their platform support, license, and round-trip behavior are verified.
+The app is offline-only: files are processed on-device and no backend,
+account, cloud connector, or network conversion service is required. Rich
+Office editing and native device integrations remain explicitly listed in the
+phase plan as capability gates.
 
 ## Development commands
 

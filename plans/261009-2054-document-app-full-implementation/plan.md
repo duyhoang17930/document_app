@@ -5,7 +5,7 @@ status: in-progress
 priority: P1
 effort: "26 calendar weeks with 3–4 engineers; 50+ weeks for one developer"
 branch: main
-tags: [feature, frontend, backend, mobile, architecture, testing, security]
+tags: [feature, frontend, mobile, architecture, testing, security]
 created: 2026-10-09
 ---
 
@@ -15,7 +15,7 @@ created: 2026-10-09
 
 Build the Android/iOS Flutter document application described in `requirement/`, starting from the current one-screen scaffold. The roadmap covers P0, P1, and P2 requirements, but enforces a P0-first delivery order and feasibility gates for PDF and Office editing.
 
-This is not a small feature. The requirements combine a file manager, PDF editor, scanner, conversion service, and three OOXML editors. The 26-week target is realistic only with parallel work by a 3–4 person team. A single developer should expect 50+ weeks.
+This is not a small feature. The requirements combine a file manager, PDF editor, scanner, and three OOXML editors. Optional network conversion, cloud, and OCR services are intentionally excluded from this product build.
 
 ## Current baseline
 
@@ -29,14 +29,14 @@ See [codebase audit](./reports/codebase-audit.md), [research findings](./reports
 
 ## Architecture decisions
 
-- Keep the root Flutter project as the app; add `packages/` instead of moving Android/iOS folders.
+- Keep all Flutter source in the root `lib/` tree; use folders for boundaries instead of local path packages.
 - Use Riverpod for state, go_router for navigation, drift for metadata, and secure storage for secrets.
-- Use internal interfaces: `DocumentEngine`, `FileService`, `PdfRenderer`, `PdfMutationAdapter`, `OcrService`, `ConversionService`, `EntitlementService`.
+- Use internal interfaces: `DocumentEngine`, `FileService`, `PdfRenderer`, and `PdfMutationAdapter`.
 - Use command-based editing with undo/redo and autosave journals.
 - Patch existing OOXML parts; preserve unknown parts as opaque data.
 - Use pdfrx for PDF viewing/rendering; prove annotation/page/password capabilities before selecting native adapters or flattening.
 - Use a scanner adapter; prefer cross-platform native scanner behavior over an Android-only implementation.
-- Keep network conversion opt-in, HTTPS-only, rate-limited, size-limited, and auto-deleting.
+- Keep the app offline-only; do not add server, account, tracking, or commerce dependencies.
 
 ## Phases
 
@@ -52,7 +52,7 @@ See [codebase audit](./reports/codebase-audit.md), [research findings](./reports
 | 08 | Word/DOCX editor | P0/P1 | Weeks 10–16 | Pending | [phase 08](./phase-08-word-editor.md) |
 | 09 | Excel/XLSX editor and formula engine | P0/P1/P2 | Weeks 11–18 | Pending | [phase 09](./phase-09-excel-editor.md) |
 | 10 | PowerPoint/PPTX editor | P0/P1/P2 | Weeks 14–20 | Implemented foundation | [phase 10](./phase-10-powerpoint-editor.md) |
-| 11 | Conversion backend, cloud, OCR, settings, optional additions | P1/P2 | Weeks 16–22 | In progress | [phase 11](./phase-11-backend-cloud-settings-and-p2.md) |
+| 11 | Optional network features and settings | P1/P2 | Weeks 16–22 | Deferred by product decision | [phase 11](./phase-11-backend-cloud-settings-and-p2.md) |
 | 12 | Hardening, accessibility, performance, release, handover | P0–P2 | Weeks 21–26 | Pending | [phase 12](./phase-12-quality-and-release.md) |
 
 The phases overlap only after their listed dependency gates pass. No phase may silently downgrade P0 data-integrity behavior to meet schedule.
@@ -95,17 +95,15 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - Phase 10: PPTX slide text projection, patch-based text editing, and a basic
   slide canvas surface are implemented; full shape/layout/media mapping remains
   capability-gated.
-- Phase 11: conversion consent and HTTPS client contracts, template checksum
-  validation, cloud provider interfaces, persisted settings boundaries, privacy
-  documentation, and a non-root self-hosted LibreOffice conversion service
-  skeleton are implemented; OAuth, OCR accuracy validation, and native secure
-  storage/biometric adapters remain gated.
+- Phase 11: optional backend, cloud, OCR, and remote-template work was removed
+  by product decision. The app remains offline-only; local settings and privacy
+  controls remain in the root `lib/` tree.
 
 ## Unresolved decisions
 
 - Final product name, application ID, bundle ID, and app icon.
 - Upgrade Flutter/Dart baseline versus pin compatible dependency versions.
 - PDF mutation implementation after the annotation/lock/merge spike.
-- Whether the conversion service will run on a team VPS, Cloud Run, or another self-hosted target.
+- Whether optional network features should ever be reintroduced in a separate product decision.
 - iOS device/CI availability and the final minimum iOS version.
 - Which P2 items are required for the first public release after P0/P1 acceptance.

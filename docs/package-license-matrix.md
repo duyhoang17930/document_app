@@ -7,8 +7,8 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | Package/API | Planned use | Version | Platforms | License | Status |
 |---|---|---|---|---|---|
 | Flutter/Dart SDK | App runtime/UI | pending | Android/iOS | BSD-style | Verify baseline |
-| document_app_core | Internal domain/storage contracts | path 0.1.0 | Flutter | Internal | Added |
-| document_app_design_system | Shared theme and widgets | path 0.1.0 | Flutter | Internal | Added |
+| core | Internal domain/storage contracts | local | Flutter | Internal | Added |
+| design_system | Shared theme and widgets | local | Flutter | Internal | Added |
 | flutter_riverpod | App state providers | 2.6.1 | Android/iOS | MIT | Pinned for Dart 3.9 |
 | go_router | Typed navigation shell | 16.3.0 | Android/iOS | BSD-3-Clause | Pinned for Dart 3.9 |
 | file_picker | Native document import | 11.0.3 | Android/iOS | MIT | Pinned for Dart 3.9 |
@@ -19,10 +19,10 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | cunning_document_scanner | Native scan and crop adapter | 3.0.3 | Android/iOS | MIT | Android min SDK 24; device gate |
 | archive | OOXML ZIP package access | 4.0.9 | Flutter | MIT | Bounded decode and path checks |
 | xml | OOXML XML patching | 6.6.1 | Flutter | MIT | Patch-only infrastructure |
-| document_app_engine_docx | DOCX text projection/editor | path 0.1.0 | Flutter | Internal | Rich-content mapping remains gated |
-| document_app_engine_xlsx | XLSX worksheet/grid foundation | path 0.1.0 | Flutter | Internal | Formula engine and large-grid virtualization remain gated |
-| document_app_engine_pptx | PPTX slide projection/editor | path 0.1.0 | Flutter | Internal | Layout and rich shape mapping remain gated |
-| document_app_feature_settings | Preferences and privacy controls | path 0.1.0 | Flutter | Internal | Native biometric adapter remains gated |
+| engine_docx | DOCX text projection/editor | local | Flutter | Internal | Rich-content mapping remains gated |
+| engine_xlsx | XLSX worksheet/grid foundation | local | Flutter | Internal | Formula engine and large-grid virtualization remain gated |
+| engine_pptx | PPTX slide projection/editor | local | Flutter | Internal | Layout and rich shape mapping remain gated |
+| feature_settings | Preferences and privacy controls | local | Flutter | Internal | Native biometric adapter remains gated |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |
