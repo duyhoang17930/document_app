@@ -104,10 +104,19 @@ class _SlideCanvasState extends State<SlideCanvas> {
             InkWell(
               onTap: () {
                 Navigator.pop(context);
+                final parts = widget.document.slidePartNames;
+                if (parts.isEmpty) return;
+                final part = parts.first;
+                widget.document.insertShapeLabel(part, shape);
+                final controller = _controllers[part];
+                if (controller == null) return;
+                controller.text = widget.document.readSlideText(part);
+                controller.selection = TextSelection.collapsed(
+                  offset: controller.text.length,
+                );
+                setState(() {});
                 ScaffoldMessenger.of(this.context).showSnackBar(
-                  SnackBar(
-                    content: Text('$shape is ready for the next slide edit.'),
-                  ),
+                  SnackBar(content: Text('$shape inserted on slide 1.')),
                 );
               },
               child: Column(

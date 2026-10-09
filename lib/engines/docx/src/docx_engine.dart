@@ -80,6 +80,13 @@ class _WordEditorSurfaceState extends State<WordEditorSurface> {
       expands: true,
       textAlignVertical: TextAlignVertical.top,
       decoration: const InputDecoration(border: InputBorder.none),
+      style: TextStyle(
+        fontWeight: widget.document.isBold ? FontWeight.bold : null,
+        fontStyle: widget.document.isItalic ? FontStyle.italic : null,
+        decoration: widget.document.isUnderlined
+            ? TextDecoration.underline
+            : TextDecoration.none,
+      ),
       onChanged: (value) {
         final before = widget.document.plainText;
         widget.document.replacePlainText(value);

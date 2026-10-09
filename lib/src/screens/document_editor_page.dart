@@ -32,6 +32,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   final CommandHistory _history = CommandHistory();
   VoidCallback? _undo;
   VoidCallback? _redo;
+  DocxDocument? _wordDocument;
+  Widget Function()? _rebuildViewer;
 
   String? get _path {
     final location = widget.item.location;
@@ -61,6 +63,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         case DocumentFileType.docx:
           final engine = const DocxEngine();
           final model = await engine.open(Uri.file(path));
+          _wordDocument = model;
           late Widget Function() rebuild;
           rebuild = () => WordEditorSurface(
             document: model,
@@ -80,6 +83,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           _redo = () {
             if (_history.redo() && mounted) setState(() => _viewer = rebuild());
           };
+          _rebuildViewer = rebuild;
           viewer = rebuild();
           save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.xlsx:
@@ -321,6 +325,33 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  void _handleContextAction(String action) {
+    final document = _wordDocument;
+    if (document != null && _mode == 'Edit') {
+      switch (action) {
+        case 'Bold':
+          document.toggleBold();
+          _refreshViewer();
+          return;
+        case 'Italic':
+          document.toggleItalic();
+          _refreshViewer();
+          return;
+        case 'Underline':
+          document.toggleUnderline();
+          _refreshViewer();
+          return;
+      }
+    }
+    _showCapability('$action is not available for this document yet.');
+  }
+
+  void _refreshViewer() {
+    final rebuild = _rebuildViewer;
+    if (!mounted || rebuild == null) return;
+    setState(() => _viewer = rebuild());
+  }
+
   void _showDocumentDetails() {
     showModalBottomSheet<void>(
       context: context,
@@ -428,7 +459,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           _ContextToolbar(
             mode: _mode,
             accent: accent,
-            onAction: _showCapability,
+            onAction: _handleContextAction,
           ),
           Expanded(
             child: _loading

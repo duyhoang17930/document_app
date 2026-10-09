@@ -45,6 +45,14 @@ class PresentationDocument {
     });
   }
 
+  void insertShapeLabel(String partName, String shapeName) {
+    final current = readSlideText(partName);
+    replaceSlideText(
+      partName,
+      current.isEmpty ? '[$shapeName]' : '$current\n[$shapeName]',
+    );
+  }
+
   String _readSlideText(String partName) {
     final document = package.readXml(partName);
     return document.descendants

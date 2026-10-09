@@ -65,6 +65,15 @@ class OoxmlPackage {
     _changedParts.add(name);
   }
 
+  void addPart(String name, List<int> bytes) {
+    final validated = _validateEntryName(name);
+    if (_parts.containsKey(validated)) {
+      throw StateError('OOXML part already exists: $validated');
+    }
+    _parts[validated] = Uint8List.fromList(bytes);
+    _changedParts.add(validated);
+  }
+
   Uint8List encode() {
     final archive = Archive();
     for (final entry in _parts.entries) {

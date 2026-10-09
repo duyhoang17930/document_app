@@ -28,4 +28,60 @@ class DocxDocument {
       }
     });
   }
+
+  bool get isBold => _hasRunProperty('b');
+
+  bool get isItalic => _hasRunProperty('i');
+
+  bool get isUnderlined => _hasRunProperty('u');
+
+  void toggleBold() => _toggleRunProperty('b', !isBold);
+
+  void toggleItalic() => _toggleRunProperty('i', !isItalic);
+
+  void toggleUnderline() => _toggleRunProperty('u', !isUnderlined);
+
+  bool _hasRunProperty(String localName) {
+    final document = package.readXml('word/document.xml');
+    final run = document.descendants
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'r')
+        .firstOrNull;
+    return run?.children.whereType<XmlElement>().any(
+          (element) => element.name.local == localName,
+        ) ??
+        false;
+  }
+
+  void _toggleRunProperty(String localName, bool enabled) {
+    package.patchXml('word/document.xml', (document) {
+      final run = document.descendants
+          .whereType<XmlElement>()
+          .where((element) => element.name.local == 'r')
+          .firstOrNull;
+      if (run == null) return;
+      var properties = run.children
+          .whereType<XmlElement>()
+          .where((element) => element.name.local == 'rPr')
+          .firstOrNull;
+      if (properties == null && enabled) {
+        properties = XmlElement.tag('w:rPr');
+        run.children.insert(0, properties);
+      }
+      if (properties == null) return;
+      final existing = properties.children
+          .whereType<XmlElement>()
+          .where((element) => element.name.local == localName)
+          .toList();
+      if (enabled) {
+        if (existing.isEmpty) {
+          properties.children.add(XmlElement.tag('w:$localName'));
+        }
+      } else {
+        for (final element in existing) {
+          properties.children.remove(element);
+        }
+      }
+    });
+  }
 }

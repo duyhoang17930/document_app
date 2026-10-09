@@ -134,13 +134,28 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         Row(
           children: [
             IconButton(
-              onPressed: () => _showMessage(
-                'Additional sheets are queued for the next workbook capability increment.',
-              ),
+              onPressed: _addSheet,
               icon: const Icon(Icons.add),
               tooltip: 'Add sheet',
             ),
-            const Chip(label: Text('Sheet1')),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final part in widget.document.sheetParts)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(_sheetLabel(part)),
+                          selected: widget.document.sheetPart == part,
+                          onSelected: (_) => _selectSheet(part),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
             const Spacer(),
             TextButton(
               onPressed: () => _setValue(_activeAddress, '=SUM(A1:B1)'),
@@ -165,6 +180,35 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _addSheet() {
+    final part = widget.document.addSheet();
+    _syncControllers();
+    setState(() {});
+    _showMessage('${_sheetLabel(part)} added.');
+  }
+
+  void _selectSheet(String part) {
+    widget.document.selectSheet(part);
+    _syncControllers();
+    setState(() {});
+  }
+
+  void _syncControllers() {
+    for (final entry in _controllers.entries) {
+      final value = widget.document.readCell(entry.key).value ?? '';
+      if (entry.value.text == value) continue;
+      entry.value.value = TextEditingValue(
+        text: value,
+        selection: TextSelection.collapsed(offset: value.length),
+      );
+    }
+  }
+
+  String _sheetLabel(String part) {
+    final match = RegExp(r'sheet(\d+)\.xml$').firstMatch(part);
+    return 'Sheet ${match?.group(1) ?? '?'}';
   }
 
   Widget _cell(String address) {
