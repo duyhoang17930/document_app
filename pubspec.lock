@@ -140,6 +140,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  document_app_engine_pptx:
+    dependency: "direct main"
+    description:
+      path: "packages/engine_pptx"
+      relative: true
+    source: path
+    version: "0.1.0"
   document_app_engine_scan:
     dependency: "direct main"
     description:

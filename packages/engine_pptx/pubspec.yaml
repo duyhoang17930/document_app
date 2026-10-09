@@ -1,0 +1,25 @@
+name: document_app_engine_pptx
+description: PPTX slide projection and patch-based presentation editor.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  document_app_core:
+    path: ../core
+  document_app_engine_ooxml:
+    path: ../engine_ooxml
+  flutter:
+    sdk: flutter
+  xml: ^6.6.1
+
+dev_dependencies:
+  archive: ^4.0.9
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

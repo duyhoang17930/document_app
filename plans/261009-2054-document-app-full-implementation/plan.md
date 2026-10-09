@@ -92,6 +92,9 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - Phase 09: XLSX cell projection, patch-based text editing, and a starter grid
   surface are implemented; formulas, merged cells, charts, and virtualization
   remain capability-gated.
+- Phase 10: PPTX slide text projection, patch-based text editing, and a basic
+  slide canvas surface are implemented; full shape/layout/media mapping remains
+  capability-gated.
 
 ## Unresolved decisions
 

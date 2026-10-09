@@ -32,6 +32,8 @@ dependencies:
     path: packages/engine_docx
   document_app_engine_xlsx:
     path: packages/engine_xlsx
+  document_app_engine_pptx:
+    path: packages/engine_pptx
 
 dev_dependencies:
   flutter_test:
