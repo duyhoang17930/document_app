@@ -11,6 +11,8 @@ import 'package:document_app/engines/pdf/engine_pdf.dart';
 import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
+import '../services/local_document_library.dart';
+
 class DocumentEditorPage extends StatefulWidget {
   const DocumentEditorPage({required this.item, super.key});
 
@@ -26,6 +28,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   String? _error;
   bool _loading = true;
   bool _saving = false;
+  String _mode = 'Edit';
 
   String? get _path {
     final location = widget.item.location;
@@ -130,6 +133,172 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
   }
 
+  List<String> get _modes => switch (widget.item.type) {
+    DocumentFileType.pdf => const [
+      'Review',
+      'Annotate',
+      'Sign',
+      'Insert',
+      'Draw',
+    ],
+    DocumentFileType.docx => const ['Edit', 'Insert', 'Draw', 'Review'],
+    DocumentFileType.xlsx => const ['Edit', 'Formula', 'Insert', 'Format'],
+    DocumentFileType.pptx => const ['Edit', 'Insert', 'Format'],
+    _ => const ['Preview'],
+  };
+
+  Future<void> _showEditorMenu() async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            _menuItem('Save', Icons.save_outlined, 'save'),
+            _menuItem('Save as', Icons.save_alt_outlined, 'saveAs'),
+            _menuItem(
+              'Convert to PDF',
+              Icons.picture_as_pdf_outlined,
+              'convert',
+            ),
+            _menuItem('Go to page', Icons.find_in_page_outlined, 'page'),
+            _menuItem('Print', Icons.print_outlined, 'print'),
+            _menuItem('Share', Icons.ios_share_outlined, 'share'),
+            _menuItem('File info', Icons.info_outline, 'info'),
+            _menuItem(
+              'Delete',
+              Icons.delete_outline,
+              'delete',
+              destructive: true,
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'save':
+        await _saveDocument();
+      case 'saveAs':
+        await _saveAs();
+      case 'convert':
+        _showCapability(
+          'Conversion keeps the source format unchanged for now.',
+        );
+      case 'page':
+        _showCapability('Page navigation is provided by the document viewer.');
+      case 'print':
+        await _printDocument();
+      case 'share':
+        await _sharePdf();
+      case 'info':
+        _showDocumentDetails();
+      case 'delete':
+        await _deleteDocument();
+    }
+  }
+
+  ListTile _menuItem(
+    String label,
+    IconData icon,
+    String value, {
+    bool destructive = false,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: destructive ? Colors.red : null),
+      title: Text(
+        label,
+        style: destructive ? const TextStyle(color: Colors.red) : null,
+      ),
+      onTap: () => Navigator.pop(context, value),
+    );
+  }
+
+  Future<void> _saveAs() async {
+    final controller = TextEditingController(
+      text: 'Copy of ${widget.item.name}',
+    );
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Save as'),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final path = _path;
+    final service = LocalDocumentLibrary.instance.fileService;
+    if (!mounted ||
+        name == null ||
+        name.isEmpty ||
+        path == null ||
+        service == null) {
+      return;
+    }
+    final item = await service.importBytes(
+      bytes: await File(path).readAsBytes(),
+      name: name,
+    );
+    await LocalDocumentLibrary.instance.repository.save(item);
+    await LocalDocumentLibrary.instance.persistMetadata();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Saved as a new local file.')),
+      );
+    }
+  }
+
+  Future<void> _printDocument() async {
+    final path = _path;
+    if (path == null || widget.item.type != DocumentFileType.pdf) {
+      _showCapability('Printing is currently available for PDF documents.');
+      return;
+    }
+    await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
+  }
+
+  Future<void> _deleteDocument() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete document?'),
+        content: const Text('This file will be removed from the app.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    final service = LocalDocumentLibrary.instance.fileService;
+    if (service != null) await service.delete(widget.item);
+    await LocalDocumentLibrary.instance.repository.delete(widget.item.id);
+    await LocalDocumentLibrary.instance.persistMetadata();
+    if (mounted) context.pop();
+  }
+
+  void _showCapability(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _showDocumentDetails() {
     showModalBottomSheet<void>(
       context: context,
@@ -211,6 +380,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                   )
                 : const Icon(Icons.save_outlined),
           ),
+          IconButton(
+            tooltip: 'More',
+            onPressed: _showEditorMenu,
+            icon: const Icon(Icons.more_horiz),
+          ),
         ],
       ),
       body: Column(
@@ -218,7 +392,17 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           _EditorToolbar(
             accent: accent,
             canSave: _save != null,
-            onMore: _showDocumentDetails,
+            mode: _mode,
+            modes: _modes,
+            onModeChanged: (value) {
+              if (value != null) setState(() => _mode = value);
+            },
+            onAction: _showCapability,
+          ),
+          _ContextToolbar(
+            mode: _mode,
+            accent: accent,
+            onAction: _showCapability,
           ),
           Expanded(
             child: _loading
@@ -245,12 +429,18 @@ class _EditorToolbar extends StatelessWidget {
   const _EditorToolbar({
     required this.accent,
     required this.canSave,
-    required this.onMore,
+    required this.mode,
+    required this.modes,
+    required this.onModeChanged,
+    required this.onAction,
   });
 
   final Color accent;
   final bool canSave;
-  final VoidCallback onMore;
+  final String mode;
+  final List<String> modes;
+  final ValueChanged<String?> onModeChanged;
+  final ValueChanged<String> onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -273,29 +463,74 @@ class _EditorToolbar extends StatelessWidget {
             icon: const Icon(Icons.redo_outlined),
           ),
           const Spacer(),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.12),
+          DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: mode,
               borderRadius: AppRadius.button,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: AppSpacing.sm,
-              ),
-              child: Text(
-                canSave ? 'Editing' : 'Preview',
-                style: TextStyle(color: accent, fontWeight: FontWeight.w700),
-              ),
+              items: [
+                for (final item in modes)
+                  DropdownMenuItem(value: item, child: Text(item)),
+              ],
+              onChanged: onModeChanged,
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
           IconButton(
-            tooltip: 'More',
-            onPressed: onMore,
-            icon: const Icon(Icons.more_horiz),
+            tooltip: canSave ? 'Export' : 'Preview',
+            onPressed: () => onAction(
+              canSave ? 'Export is available from More.' : 'Preview only',
+            ),
+            icon: Icon(
+              canSave ? Icons.ios_share_outlined : Icons.visibility_outlined,
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ContextToolbar extends StatelessWidget {
+  const _ContextToolbar({
+    required this.mode,
+    required this.accent,
+    required this.onAction,
+  });
+
+  final String mode;
+  final Color accent;
+  final ValueChanged<String> onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = switch (mode) {
+      'Insert' => ['Text', 'Image', 'Link', 'Table'],
+      'Draw' => ['Pen', 'Color', 'Thickness', 'Erase'],
+      'Annotate' => ['Highlight', 'Underline', 'Strikeout', 'Delete'],
+      'Sign' => ['New signature', 'History'],
+      'Formula' => ['SUM', 'AVERAGE', 'COUNT', 'IF'],
+      'Format' => ['Width', 'Height', 'Merge', 'Number'],
+      'Review' => ['Comment', 'Previous', 'Next', 'Accept', 'Reject'],
+      _ => ['Cut', 'Copy', 'Bold', 'Italic', 'Underline'],
+    };
+    return SizedBox(
+      height: 66,
+      child: Material(
+        color: Theme.of(context).colorScheme.surface,
+        child: ListView.separated(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          scrollDirection: Axis.horizontal,
+          itemCount: actions.length,
+          separatorBuilder: (context, index) =>
+              const SizedBox(width: AppSpacing.xs),
+          itemBuilder: (context, index) => TextButton.icon(
+            onPressed: () => onAction(
+              '${actions[index]} is not available for this document yet.',
+            ),
+            icon: Icon(Icons.tune_outlined, color: accent, size: 18),
+            label: Text(actions[index]),
+          ),
+        ),
       ),
     );
   }

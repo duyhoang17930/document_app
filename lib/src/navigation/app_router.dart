@@ -4,6 +4,7 @@ import 'package:document_app/core/document_app_core.dart';
 
 import '../screens/app_pages.dart';
 import '../screens/document_editor_page.dart';
+import '../screens/conversion_result_page.dart';
 import 'app_shell.dart';
 
 GoRouter buildAppRouter() {
@@ -41,6 +42,16 @@ GoRouter buildAppRouter() {
             return const ErrorPage(message: 'A document is required.');
           }
           return DocumentEditorPage(item: item);
+        },
+      ),
+      GoRoute(
+        path: '/result',
+        builder: (context, state) {
+          final item = state.extra;
+          if (item is! FileItem) {
+            return const ErrorPage(message: 'A conversion result is required.');
+          }
+          return ConversionResultPage(item: item);
         },
       ),
     ],

@@ -8,21 +8,24 @@ class PresentationDocument {
 
   static final _slideNamePattern = RegExp(r'^ppt/slides/slide(\d+)\.xml$');
 
+  List<String> get slidePartNames {
+    final names = package.partNames
+        .where((name) => _slideNamePattern.hasMatch(name))
+        .toList();
+    names.sort((left, right) {
+      final leftNumber = int.parse(
+        _slideNamePattern.firstMatch(left)!.group(1)!,
+      );
+      final rightNumber = int.parse(
+        _slideNamePattern.firstMatch(right)!.group(1)!,
+      );
+      return leftNumber.compareTo(rightNumber);
+    });
+    return names;
+  }
+
   List<String> get slideTexts {
-    final names =
-        package.partNames
-            .where((name) => _slideNamePattern.hasMatch(name))
-            .toList()
-          ..sort((left, right) {
-            final leftNumber = int.parse(
-              _slideNamePattern.firstMatch(left)!.group(1)!,
-            );
-            final rightNumber = int.parse(
-              _slideNamePattern.firstMatch(right)!.group(1)!,
-            );
-            return leftNumber.compareTo(rightNumber);
-          });
-    return names.map(_readSlideText).toList(growable: false);
+    return slidePartNames.map(_readSlideText).toList(growable: false);
   }
 
   String readSlideText(String partName) {

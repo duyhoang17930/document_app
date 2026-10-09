@@ -47,29 +47,122 @@ final class PptxEngine implements DocumentEngine<PresentationDocument> {
   }
 }
 
-class SlideCanvas extends StatelessWidget {
+class SlideCanvas extends StatefulWidget {
   const SlideCanvas({required this.document, super.key});
 
   final PresentationDocument document;
 
   @override
+  State<SlideCanvas> createState() => _SlideCanvasState();
+}
+
+class _SlideCanvasState extends State<SlideCanvas> {
+  late final Map<String, TextEditingController> _controllers;
+
+  @override
+  void initState() {
+    super.initState();
+    _controllers = {
+      for (final part in widget.document.slidePartNames)
+        part: TextEditingController(text: widget.document.readSlideText(part)),
+    };
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  void _showShapes() {
+    const shapes = [
+      'Diamond',
+      'Round bubble',
+      'Rectangle bubble',
+      'Pentagon',
+      'Star',
+      'Circle',
+      'Triangle',
+      'Arrow',
+      'Double arrow',
+      'Text box',
+      'Line',
+      'Arrow line',
+      'Square',
+      'Rounded square',
+    ];
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => GridView.count(
+        padding: const EdgeInsets.all(24),
+        crossAxisCount: 4,
+        children: [
+          for (final shape in shapes)
+            InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  SnackBar(
+                    content: Text('$shape is ready for the next slide edit.'),
+                  ),
+                );
+              },
+              child: Column(
+                children: [
+                  const Icon(Icons.shape_line_outlined),
+                  Text(shape, textAlign: TextAlign.center),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final slides = document.slideTexts;
-    return ListView.separated(
+    final parts = widget.document.slidePartNames;
+    return ListView(
       padding: const EdgeInsets.all(24),
-      itemCount: slides.length,
-      separatorBuilder: (context, index) => const SizedBox(height: 16),
-      itemBuilder: (context, index) => AspectRatio(
-        aspectRatio: 16 / 9,
-        child: Card(
-          child: Center(
-            child: Text(
-              slides[index],
-              style: Theme.of(context).textTheme.headlineSmall,
+      children: [
+        Row(
+          children: [
+            const Text('Slides', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Spacer(),
+            OutlinedButton.icon(
+              onPressed: _showShapes,
+              icon: const Icon(Icons.category_outlined),
+              label: const Text('Insert shape'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        for (final part in parts) ...[
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: TextField(
+                  controller: _controllers[part],
+                  maxLines: null,
+                  expands: true,
+                  textAlign: TextAlign.center,
+                  textAlignVertical: TextAlignVertical.center,
+                  decoration: const InputDecoration(border: InputBorder.none),
+                  style: Theme.of(context).textTheme.headlineSmall,
+                  onChanged: (value) =>
+                      widget.document.replaceSlideText(part, value),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+          const SizedBox(height: 16),
+        ],
+      ],
     );
   }
 }

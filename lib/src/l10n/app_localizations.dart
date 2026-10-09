@@ -42,6 +42,23 @@ class AppLocalizations {
   String get slide => 'Slide';
   String get mergePdf => _isVietnamese ? 'Gá»™p PDF' : 'Merge PDF';
   String get lockPdf => _isVietnamese ? 'KhÃ³a PDF' : 'Lock PDF';
+  String get fileExtensions =>
+      _isVietnamese ? 'Äá»‹nh dáº¡ng tá»‡p' : 'File extensions';
+  String get fileExtensionsDescription => _isVietnamese
+      ? 'Hiá»‡n hoáº·c áº©n pháº§n má»Ÿ rá»™ng tá»‡p.'
+      : 'Show or hide file extensions.';
+  String get support =>
+      _isVietnamese ? 'Trá»£ giÃºp & Há»— trá»£' : 'Help & Support';
+  String get security =>
+      _isVietnamese ? 'ChÃ­nh sÃ¡ch báº£o máº­t' : 'Privacy policy';
+  String get terms =>
+      _isVietnamese ? 'Äiá»u khoáº£n sá»­ dá»¥ng' : 'Terms of use';
+  String get licenses =>
+      _isVietnamese ? 'Giáº¥y phÃ©p mÃ£ nguá»“n má»Ÿ' : 'Open-source licenses';
+  String get rateApp =>
+      _isVietnamese ? 'ÄÃ¡nh giÃ¡ á»©ng dá»¥ng' : 'Rate this app';
+  String get shareApp => _isVietnamese ? 'Chia sáº» á»©ng dá»¥ng' : 'Share app';
+  String get version => _isVietnamese ? 'PhiÃªn báº£n' : 'Version';
   String get home => _isVietnamese ? 'Trang chủ' : 'Home';
   String get files => _isVietnamese ? 'Tệp' : 'Files';
   String get favorites => _isVietnamese ? 'Yêu thích' : 'Favorites';

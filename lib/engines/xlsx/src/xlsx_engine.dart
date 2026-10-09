@@ -58,12 +58,19 @@ class SpreadsheetGrid extends StatefulWidget {
 
 class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   late final Map<String, TextEditingController> _controllers;
+  String _activeAddress = 'A1';
+
+  static const _columns = ['A', 'B', 'C', 'D', 'E', 'F'];
+  static const _rows = 20;
 
   @override
   void initState() {
     super.initState();
     _controllers = {
-      for (final address in const ['A1', 'B1', 'A2', 'B2'])
+      for (final address in [
+        for (var row = 1; row <= _rows; row++)
+          for (final column in _columns) '$column$row',
+      ])
         address: TextEditingController(
           text: widget.document.readCell(address).value ?? '',
         ),
@@ -80,38 +87,109 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
 
   @override
   Widget build(BuildContext context) {
-    final cells = [
-      for (final address in const ['A1', 'B1', 'A2', 'B2'])
-        widget.document.readCell(address),
-    ];
-    return Table(
-      border: TableBorder.all(
-        color: Theme.of(context).colorScheme.outlineVariant,
-      ),
+    return Column(
       children: [
-        for (final cell in cells)
-          TableRow(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(cell.address),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: TextField(
+            controller: _controllers[_activeAddress],
+            onChanged: (value) =>
+                widget.document.setText(_activeAddress, value),
+            decoration: const InputDecoration(
+              prefixIcon: Padding(
+                padding: EdgeInsets.all(12),
+                child: Text('fx'),
               ),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: TextField(
-                  controller: _controllers[cell.address],
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  onChanged: (value) =>
-                      widget.document.setText(cell.address, value),
-                ),
-              ),
-            ],
+              hintText: 'Formula or value',
+            ),
           ),
+        ),
+        Expanded(
+          child: SingleChildScrollView(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Table(
+                defaultColumnWidth: const FixedColumnWidth(112),
+                border: TableBorder.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+                children: [
+                  TableRow(
+                    children: [
+                      _headerCell(''),
+                      for (final column in _columns) _headerCell(column),
+                    ],
+                  ),
+                  for (var row = 1; row <= _rows; row++)
+                    TableRow(
+                      children: [
+                        _headerCell('$row'),
+                        for (final column in _columns) _cell('$column$row'),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Row(
+          children: [
+            IconButton(
+              onPressed: () => _showMessage(
+                'Additional sheets are queued for the next workbook capability increment.',
+              ),
+              icon: const Icon(Icons.add),
+              tooltip: 'Add sheet',
+            ),
+            const Chip(label: Text('Sheet1')),
+            const Spacer(),
+            TextButton(
+              onPressed: () => _showMessage(
+                'SUM is available when a formula cell is selected.',
+              ),
+              child: const Text('SUM'),
+            ),
+          ],
+        ),
       ],
+    );
+  }
+
+  Widget _headerCell(String text) {
+    return Container(
+      height: 30,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      alignment: Alignment.center,
+      child: Text(text),
+    );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _cell(String address) {
+    return GestureDetector(
+      onTap: () => setState(() => _activeAddress = address),
+      child: Container(
+        height: 38,
+        color: _activeAddress == address
+            ? Theme.of(context).colorScheme.primaryContainer
+            : Theme.of(context).colorScheme.surface,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: TextField(
+          controller: _controllers[address],
+          onTap: () => setState(() => _activeAddress = address),
+          onChanged: (value) => widget.document.setText(address, value),
+          decoration: const InputDecoration(
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: EdgeInsets.zero,
+          ),
+        ),
+      ),
     );
   }
 }

@@ -631,7 +631,7 @@ class _ToolsPageState extends State<ToolsPage> {
       }
       final item = await service.importBytes(bytes: bytes, name: name);
       await library.repository.save(item);
-      if (mounted) context.push('/editor', extra: item);
+      if (mounted) context.push('/result', extra: item);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -672,7 +672,7 @@ class _ToolsPageState extends State<ToolsPage> {
       );
       await LocalDocumentLibrary.instance.repository.save(item);
       await LocalDocumentLibrary.instance.persistMetadata();
-      if (mounted) context.push('/editor', extra: item);
+      if (mounted) context.push('/result', extra: item);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -1598,6 +1598,7 @@ class SettingsPage extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
     final showThumbnails = ref.watch(showThumbnailsProvider);
+    final showExtensions = ref.watch(showExtensionsProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.settings),
@@ -1641,24 +1642,118 @@ class SettingsPage extends ConsumerWidget {
                 ref.read(themeModeProvider.notifier).state = value.first,
           ),
           const SizedBox(height: AppSpacing.xl),
-          Text(l10n.privacy, style: Theme.of(context).textTheme.titleMedium),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.showThumbnails),
-            subtitle: Text(l10n.showThumbnailsDescription),
-            value: showThumbnails,
-            onChanged: (value) =>
-                ref.read(showThumbnailsProvider.notifier).state = value,
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: false,
-            onChanged: null,
-            title: Text(l10n.appLock),
-            subtitle: Text(l10n.appLockDescription),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  title: Text(l10n.fileExtensions),
+                  subtitle: Text(l10n.fileExtensionsDescription),
+                  value: showExtensions,
+                  onChanged: (value) =>
+                      ref.read(showExtensionsProvider.notifier).state = value,
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: Text(l10n.showThumbnails),
+                  subtitle: Text(l10n.showThumbnailsDescription),
+                  value: showThumbnails,
+                  onChanged: (value) =>
+                      ref.read(showThumbnailsProvider.notifier).state = value,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text(l10n.aboutPrivacy),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.star_outline),
+                  title: Text(l10n.rateApp),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Thank you for using DocumentApp.'),
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.ios_share_outlined),
+                  title: Text(l10n.shareApp),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Share sheet is available from a document.',
+                      ),
+                    ),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.help_outline),
+                  title: Text(l10n.support),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      _showInfo(context, l10n.support, l10n.settingsMessage),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.shield_outlined),
+                  title: Text(l10n.security),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      _showInfo(context, l10n.security, l10n.aboutPrivacy),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: Text(l10n.terms),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      _showInfo(context, l10n.terms, l10n.aboutPrivacy),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.code_outlined),
+                  title: Text(l10n.licenses),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => showLicensePage(
+                    context: context,
+                    applicationName: l10n.appName,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            '${l10n.version} 0.1.0\n${l10n.aboutPrivacy}',
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showInfo(BuildContext context, String title, String message) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).close),
+          ),
         ],
       ),
     );

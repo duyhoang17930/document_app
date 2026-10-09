@@ -119,11 +119,19 @@ final class LocalDocumentFactory {
   }
 
   static Uint8List xlsx() {
+    final rows = StringBuffer();
+    for (var row = 1; row <= 20; row++) {
+      rows.write('<row r="$row">');
+      for (var column = 0; column < 6; column++) {
+        final address = '${String.fromCharCode(65 + column)}$row';
+        rows.write('<c r="$address" t="inlineStr"><is><t></t></is></c>');
+      }
+      rows.write('</row>');
+    }
     return _zip(<String, String>{
       'xl/worksheets/sheet1.xml':
           '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-          '<sheetData><row r="1"><c r="A1" t="inlineStr"><is><t></t></is></c>'
-          '<c r="B1" t="inlineStr"><is><t></t></is></c></row></sheetData></worksheet>',
+          '<sheetData>$rows</sheetData></worksheet>',
     });
   }
 
