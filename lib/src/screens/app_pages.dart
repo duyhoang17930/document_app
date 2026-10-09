@@ -615,11 +615,8 @@ class _ToolsPageState extends State<ToolsPage> {
         case 'scan':
           final pages = await const CunningScannerService().scan();
           if (pages.isEmpty) return;
-          final images = [
-            for (final page in pages) await File(page.path).readAsBytes(),
-          ];
-          bytes = await const DefaultImageToPdfService().convert(images);
-          name = 'Scan-${now.millisecondsSinceEpoch}.pdf';
+          if (mounted) context.push('/scan-review', extra: pages);
+          return;
         case 'createPdf':
           bytes = await const DefaultPdfExportService().createBlankDocument(
             title: 'DocumentApp PDF',

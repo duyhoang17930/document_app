@@ -5,6 +5,8 @@ import 'package:document_app/core/document_app_core.dart';
 import '../screens/app_pages.dart';
 import '../screens/document_editor_page.dart';
 import '../screens/conversion_result_page.dart';
+import '../screens/scan_review_page.dart';
+import 'package:document_app/engines/scan/engine_scan.dart';
 import 'app_shell.dart';
 
 GoRouter buildAppRouter() {
@@ -52,6 +54,16 @@ GoRouter buildAppRouter() {
             return const ErrorPage(message: 'A conversion result is required.');
           }
           return ConversionResultPage(item: item);
+        },
+      ),
+      GoRoute(
+        path: '/scan-review',
+        builder: (context, state) {
+          final pages = state.extra;
+          if (pages is! List<ScanPage>) {
+            return const ErrorPage(message: 'Scan pages are required.');
+          }
+          return ScanReviewPage(pages: pages);
         },
       ),
     ],
