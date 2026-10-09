@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
 
 import 'package:document_app/core/document_app_core.dart';
 
@@ -29,6 +31,7 @@ final class LocalDocumentLibrary {
         '${root.path}${Platform.pathSeparator}.document-app-metadata.json',
       );
       await _loadMetadata();
+      await _seedWelcomeFiles();
     } on Object {
       // Widget tests and unsupported platforms may not expose path_provider.
       return null;
@@ -103,6 +106,44 @@ final class LocalDocumentLibrary {
     } on Object {
       // A corrupt metadata file must not block access to the user's files.
     }
+  }
+
+  Future<void> _seedWelcomeFiles() async {
+    final service = _fileService;
+    if (service == null || (await repository.list()).isNotEmpty) return;
+    final welcome = <(String, List<int>)>[
+      (
+        'Welcome Word Document.docx',
+        LocalDocumentFactory.docx(text: 'Welcome to DocumentApp'),
+      ),
+      ('Welcome Spreadsheet.xlsx', LocalDocumentFactory.xlsx()),
+      (
+        'Welcome Presentation.pptx',
+        LocalDocumentFactory.pptx(text: 'Welcome to DocumentApp'),
+      ),
+      ('Welcome PDF Document.pdf', await _welcomePdf()),
+    ];
+    for (final entry in welcome) {
+      final item = await service.importBytes(bytes: entry.$2, name: entry.$1);
+      await repository.save(item);
+    }
+    await persistMetadata();
+  }
+
+  Future<Uint8List> _welcomePdf() async {
+    final document = pw.Document();
+    document.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        build: (context) => pw.Center(
+          child: pw.Text(
+            'Welcome to DocumentApp',
+            style: pw.TextStyle(fontSize: 24),
+          ),
+        ),
+      ),
+    );
+    return document.save();
   }
 }
 
