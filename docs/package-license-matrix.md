@@ -13,6 +13,9 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | go_router | Typed navigation shell | 16.3.0 | Android/iOS | BSD-3-Clause | Pinned for Dart 3.9 |
 | file_picker | Native document import | 11.0.3 | Android/iOS | MIT | Pinned for Dart 3.9 |
 | path_provider | App sandbox directory | 2.1.5 | Android/iOS | BSD-3-Clause | Added |
+| pdfrx | PDF viewing/rendering | 2.2.24 | Android/iOS | MIT | Dart 3.9 gate; mutation unproven |
+| pdf | PDF generation | 3.12.0 | Android/iOS | Apache-2.0 | Added through PDF engine |
+| printing | Native print surface | 5.14.3 | Android/iOS | Apache-2.0 | Added through PDF engine |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |

@@ -78,6 +78,9 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - Phase 04: searchable Files UI, favorites filter, sandbox import flow, and
   richer Tools/Templates entry points are implemented; persistent metadata and
   document-specific tools remain in later phases.
+- Phase 05: PDF engine package, blank PDF export, print contract, and an empty
+  mutation-capability gate are implemented; annotation/password/page-operation
+  support remains blocked on round-trip proof.
 
 ## Unresolved decisions
 
