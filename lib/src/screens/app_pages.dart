@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,12 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   List<FileItem> _recent = const [];
+  String _query = '';
+  bool _favoritesOnly = false;
+  bool _grid = false;
+  DocumentFileType? _type;
+  bool _selecting = false;
+  final Set<String> _selected = <String>{};
 
   @override
   void initState() {
@@ -33,8 +40,201 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _loadRecent() async {
     await LocalDocumentLibrary.instance.initialize();
-    final recent = await LocalDocumentLibrary.instance.repository.list();
-    if (mounted) setState(() => _recent = recent.take(4).toList());
+    final recent = await LocalDocumentLibrary.instance.repository.list(
+      query: _query,
+      favoritesOnly: _favoritesOnly,
+      type: _type,
+    );
+    if (mounted) setState(() => _recent = recent);
+  }
+
+  Future<void> _open(FileItem item) async {
+    await LocalDocumentLibrary.instance.markOpened(item);
+    if (mounted) context.push('/editor', extra: item);
+  }
+
+  Future<void> _toggleFavorite(FileItem item) async {
+    await LocalDocumentLibrary.instance.repository.save(
+      item.copyWith(isFavorite: !item.isFavorite),
+    );
+    await LocalDocumentLibrary.instance.persistMetadata();
+    await _loadRecent();
+  }
+
+  Future<void> _delete(FileItem item) async {
+    final service = LocalDocumentLibrary.instance.fileService;
+    if (service != null) await service.delete(item);
+    await LocalDocumentLibrary.instance.repository.delete(item.id);
+    await LocalDocumentLibrary.instance.persistMetadata();
+    await _loadRecent();
+  }
+
+  Future<void> _showFileMenu(FileItem item) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.open_in_new),
+              title: Text(l10n.open),
+              onTap: () => Navigator.pop(context, 'open'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline),
+              title: Text(l10n.rename),
+              onTap: () => Navigator.pop(context, 'rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy_outlined),
+              title: Text(l10n.duplicate),
+              onTap: () => Navigator.pop(context, 'duplicate'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(l10n.fileInfo),
+              onTap: () => Navigator.pop(context, 'info'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: Text(
+                l10n.delete,
+                style: const TextStyle(color: Colors.red),
+              ),
+              onTap: () => Navigator.pop(context, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'open':
+        await _open(item);
+      case 'rename':
+        await _rename(item);
+      case 'duplicate':
+        await _duplicate(item);
+      case 'info':
+        await _showInfo(item);
+      case 'delete':
+        await _confirmDelete(item);
+    }
+  }
+
+  Future<void> _rename(FileItem item) async {
+    final controller = TextEditingController(text: item.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context).rename),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(AppLocalizations.of(context).save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || name == null || name.isEmpty || name == item.name) return;
+    final location = item.location;
+    if (location is SandboxLocation) {
+      final oldFile = File(location.path);
+      final newPath = '${oldFile.parent.path}${Platform.pathSeparator}$name';
+      await oldFile.rename(newPath);
+      await LocalDocumentLibrary.instance.repository.save(
+        item.copyWith(
+          name: name,
+          location: SandboxLocation(newPath),
+          sizeBytes: await File(newPath).length(),
+        ),
+      );
+      await LocalDocumentLibrary.instance.persistMetadata();
+      await _loadRecent();
+    }
+  }
+
+  Future<void> _duplicate(FileItem item) async {
+    final location = item.location;
+    final service = LocalDocumentLibrary.instance.fileService;
+    if (location is! SandboxLocation || service == null) return;
+    final copy = await service.importBytes(
+      bytes: await File(location.path).readAsBytes(),
+      name: item.name,
+    );
+    await LocalDocumentLibrary.instance.repository.save(copy);
+    await LocalDocumentLibrary.instance.persistMetadata();
+    await _loadRecent();
+  }
+
+  Future<void> _confirmDelete(FileItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context).delete),
+        content: Text(AppLocalizations.of(context).deleteConfirmation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(AppLocalizations.of(context).delete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) await _delete(item);
+  }
+
+  Future<void> _showInfo(FileItem item) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(item.name),
+      content: Text(
+        '${item.type.name.toUpperCase()}\n${item.sizeBytes} bytes\n${item.modifiedAt}',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(AppLocalizations.of(context).close),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _showFilter() async {
+    final value = await showModalBottomSheet<DocumentFileType?>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => _FilterSheet(selected: _type),
+    );
+    if (value == null && _type == null) return;
+    setState(() => _type = value);
+    await _loadRecent();
+  }
+
+  void _toggleSelection(String id) {
+    setState(() {
+      if (!_selected.add(id)) _selected.remove(id);
+    });
+  }
+
+  Future<void> _bulkDelete() async {
+    final items = _recent.where((item) => _selected.contains(item.id)).toList();
+    for (final item in items) {
+      await _delete(item);
+    }
+    if (mounted) setState(() => _selected.clear());
   }
 
   @override
@@ -43,6 +243,19 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        TextField(
+          decoration: InputDecoration(
+            hintText: l10n.search,
+            prefixIcon: const Icon(Icons.search),
+          ),
+          onChanged: (value) {
+            _query = value;
+            _loadRecent();
+          },
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        _RecentToolsCard(onViewAll: () => context.go('/tools')),
+        const SizedBox(height: AppSpacing.lg),
         Text(l10n.welcome, style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: AppSpacing.sm),
         Text(l10n.welcomeMessage),
@@ -53,9 +266,47 @@ class _HomePageState extends State<HomePage> {
           label: Text(l10n.openFiles),
         ),
         const SizedBox(height: AppSpacing.xl),
-        Text(
-          l10n.recentDocuments,
-          style: Theme.of(context).textTheme.titleLarge,
+        Row(
+          children: [
+            ChoiceChip(
+              label: Text(l10n.recent),
+              selected: !_favoritesOnly,
+              onSelected: (_) {
+                setState(() => _favoritesOnly = false);
+                _loadRecent();
+              },
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            ChoiceChip(
+              label: Text(l10n.favorites),
+              selected: _favoritesOnly,
+              onSelected: (_) {
+                setState(() => _favoritesOnly = true);
+                _loadRecent();
+              },
+            ),
+            const Spacer(),
+            IconButton(
+              tooltip: l10n.filter,
+              onPressed: _showFilter,
+              icon: const Icon(Icons.tune_outlined),
+            ),
+            IconButton(
+              tooltip: l10n.toggleView,
+              onPressed: () => setState(() => _grid = !_grid),
+              icon: Icon(
+                _grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
+              ),
+            ),
+            IconButton(
+              tooltip: l10n.select,
+              onPressed: () => setState(() {
+                _selecting = !_selecting;
+                _selected.clear();
+              }),
+              icon: const Icon(Icons.check_circle_outline),
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.md),
         if (_recent.isEmpty)
@@ -64,23 +315,55 @@ class _HomePageState extends State<HomePage> {
             title: l10n.recentDocuments,
             message: l10n.noRecentDocuments,
           )
+        else if (_grid)
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 180,
+              mainAxisExtent: 150,
+              crossAxisSpacing: AppSpacing.md,
+              mainAxisSpacing: AppSpacing.md,
+            ),
+            itemCount: _recent.length,
+            itemBuilder: (context, index) => _FileGridCard(
+              item: _recent[index],
+              selected: _selected.contains(_recent[index].id),
+              selecting: _selecting,
+              onTap: () => _selecting
+                  ? _toggleSelection(_recent[index].id)
+                  : _open(_recent[index]),
+              onFavorite: () => _toggleFavorite(_recent[index]),
+              onMenu: () => _showFileMenu(_recent[index]),
+            ),
+          )
         else
           ..._recent.map(
-            (item) => Card(
-              child: ListTile(
-                leading: _DocumentTypeIcon(item.type),
-                title: Text(item.name),
-                subtitle: Text(_fileSize(item.sizeBytes)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/editor', extra: item),
-              ),
+            (item) => _FileListCard(
+              item: item,
+              selected: _selected.contains(item.id),
+              selecting: _selecting,
+              onTap: () => _selecting ? _toggleSelection(item.id) : _open(item),
+              onFavorite: () => _toggleFavorite(item),
+              onMenu: () => _showFileMenu(item),
+            ),
+          ),
+        if (_selecting && _selected.isNotEmpty)
+          Card(
+            child: OverflowBar(
+              children: [
+                Text('${l10n.selected} ${_selected.length}'),
+                TextButton.icon(
+                  onPressed: _bulkDelete,
+                  icon: const Icon(Icons.delete_outline),
+                  label: Text(l10n.delete),
+                ),
+              ],
             ),
           ),
       ],
     );
   }
-
-  String _fileSize(int bytes) => '$bytes bytes';
 }
 
 class FilesPage extends StatefulWidget {
@@ -146,6 +429,7 @@ class _FilesPageState extends State<FilesPage> {
       if (bytes == null) return;
       final item = await service.importBytes(bytes: bytes, name: picked.name);
       await _repository.save(item);
+      await LocalDocumentLibrary.instance.persistMetadata();
       await _reload();
     } finally {
       if (mounted) setState(() => _isImporting = false);
@@ -154,7 +438,72 @@ class _FilesPageState extends State<FilesPage> {
 
   Future<void> _toggleFavorite(FileItem item) async {
     await _repository.save(item.copyWith(isFavorite: !item.isFavorite));
+    await LocalDocumentLibrary.instance.persistMetadata();
     await _reload();
+  }
+
+  Future<void> _open(FileItem item) async {
+    await LocalDocumentLibrary.instance.markOpened(item);
+    if (mounted) context.push('/editor', extra: item);
+  }
+
+  Future<void> _showMenu(FileItem item) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.open_in_new),
+              title: Text(l10n.open),
+              onTap: () => Navigator.pop(context, 'open'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(l10n.fileInfo),
+              onTap: () => Navigator.pop(context, 'info'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              title: Text(
+                l10n.delete,
+                style: const TextStyle(color: Colors.red),
+              ),
+              onTap: () => Navigator.pop(context, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'open') await _open(item);
+    if (!mounted) return;
+    if (action == 'info') {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(item.name),
+          content: Text(
+            '${item.type.name.toUpperCase()}\n${item.sizeBytes} bytes\n${item.modifiedAt}',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.close),
+            ),
+          ],
+        ),
+      );
+    }
+    if (action == 'delete') {
+      final service = _fileService;
+      if (service != null) await service.delete(item);
+      await _repository.delete(item.id);
+      await LocalDocumentLibrary.instance.persistMetadata();
+      await _reload();
+    }
   }
 
   @override
@@ -215,11 +564,23 @@ class _FilesPageState extends State<FilesPage> {
                 leading: _DocumentTypeIcon(item.type),
                 title: Text(item.name),
                 subtitle: Text('${item.sizeBytes} bytes'),
-                onTap: () => context.push('/editor', extra: item),
-                trailing: IconButton(
-                  tooltip: l10n.favorite,
-                  onPressed: () => _toggleFavorite(item),
-                  icon: Icon(item.isFavorite ? Icons.star : Icons.star_border),
+                onTap: () => _open(item),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: l10n.favorite,
+                      onPressed: () => _toggleFavorite(item),
+                      icon: Icon(
+                        item.isFavorite ? Icons.star : Icons.star_border,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.more,
+                      onPressed: () => _showMenu(item),
+                      icon: const Icon(Icons.more_horiz),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -238,6 +599,7 @@ class ToolsPage extends StatefulWidget {
 
 class _ToolsPageState extends State<ToolsPage> {
   bool _busy = false;
+  String _toolFilter = 'All Tools';
 
   Future<void> _run(String action) async {
     if (_busy) return;
@@ -258,11 +620,14 @@ class _ToolsPageState extends State<ToolsPage> {
           ];
           bytes = await const DefaultImageToPdfService().convert(images);
           name = 'Scan-${now.millisecondsSinceEpoch}.pdf';
-        default:
+        case 'createPdf':
           bytes = await const DefaultPdfExportService().createBlankDocument(
             title: 'DocumentApp PDF',
           );
           name = 'Document-${now.millisecondsSinceEpoch}.pdf';
+        default:
+          _showUnsupported(action);
+          return;
       }
       final item = await service.importBytes(bytes: bytes, name: name);
       await library.repository.save(item);
@@ -276,6 +641,54 @@ class _ToolsPageState extends State<ToolsPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _pickImagesToPdf() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final service = await LocalDocumentLibrary.instance.initialize();
+      if (service == null) throw StateError('Local storage is unavailable.');
+      final result = await FilePicker.pickFiles(
+        allowMultiple: true,
+        withData: true,
+        type: FileType.image,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final images = <Uint8List>[];
+      for (final picked in result.files) {
+        final bytes =
+            picked.bytes ??
+            (picked.path == null
+                ? null
+                : await File(picked.path!).readAsBytes());
+        if (bytes != null) images.add(bytes);
+      }
+      if (images.isEmpty) return;
+      final output = await const DefaultImageToPdfService().convert(images);
+      final item = await service.importBytes(
+        bytes: output,
+        name: 'Images-${DateTime.now().millisecondsSinceEpoch}.pdf',
+      );
+      await LocalDocumentLibrary.instance.repository.save(item);
+      await LocalDocumentLibrary.instance.persistMetadata();
+      if (mounted) context.push('/editor', extra: item);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _showUnsupported(String action) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$action is not available offline yet.')),
+    );
   }
 
   Future<void> _printOrShare({required bool share}) async {
@@ -306,30 +719,117 @@ class _ToolsPageState extends State<ToolsPage> {
     final l10n = AppLocalizations.of(context);
     final tools = [
       _ToolSpec(
+        Icons.description_outlined,
+        'Word to PDF',
+        'wordToPdf',
+        DocumentSemanticColor.word,
+        'Conversion',
+      ),
+      _ToolSpec(
+        Icons.table_chart_outlined,
+        'Excel to PDF',
+        'excelToPdf',
+        DocumentSemanticColor.sheet,
+        'Conversion',
+      ),
+      _ToolSpec(
+        Icons.slideshow_outlined,
+        'PPT to PDF',
+        'pptToPdf',
+        DocumentSemanticColor.slide,
+        'Conversion',
+      ),
+      _ToolSpec(
+        Icons.picture_as_pdf_outlined,
+        'PDF to Word',
+        'pdfToWord',
+        DocumentSemanticColor.pdf,
+        'Conversion',
+      ),
+      _ToolSpec(
+        Icons.image_outlined,
+        'PDF to image',
+        'pdfToImage',
+        DocumentSemanticColor.image,
+        'Conversion',
+      ),
+      _ToolSpec(
+        Icons.photo_library_outlined,
+        'Images to PDF',
+        'imageToPdf',
+        DocumentSemanticColor.image,
+        'Conversion',
+      ),
+      _ToolSpec(
         Icons.document_scanner_outlined,
         l10n.scanDocument,
         'scan',
         DocumentSemanticColor.image,
+        'PDF Tools',
       ),
       _ToolSpec(
-        Icons.picture_as_pdf_outlined,
-        l10n.pdfTool,
-        'pdf',
+        Icons.edit_note_outlined,
+        'Annotate',
+        'annotate',
         DocumentSemanticColor.pdf,
+        'PDF Tools',
+      ),
+      _ToolSpec(
+        Icons.draw_outlined,
+        'Sign',
+        'sign',
+        DocumentSemanticColor.slide,
+        'PDF Tools',
+      ),
+      _ToolSpec(
+        Icons.merge_type_outlined,
+        'Merge PDF',
+        'merge',
+        DocumentSemanticColor.pdf,
+        'PDF Tools',
+      ),
+      _ToolSpec(
+        Icons.call_split_outlined,
+        'Split PDF',
+        'split',
+        DocumentSemanticColor.pdf,
+        'PDF Tools',
+      ),
+      _ToolSpec(
+        Icons.lock_outline,
+        'Lock PDF',
+        'lock',
+        DocumentSemanticColor.sheet,
+        'PDF Tools',
+      ),
+      _ToolSpec(
+        Icons.lock_open_outlined,
+        'Unlock PDF',
+        'unlock',
+        DocumentSemanticColor.slide,
+        'PDF Tools',
       ),
       _ToolSpec(
         Icons.print_outlined,
         l10n.printTool,
         'print',
         DocumentSemanticColor.sheet,
+        'Other Tools',
       ),
       _ToolSpec(
         Icons.ios_share_outlined,
         l10n.shareTool,
         'share',
         DocumentSemanticColor.slide,
+        'Other Tools',
       ),
     ];
+    final groups = ['Conversion', 'PDF Tools', 'Other Tools'];
+    final visibleTools = tools
+        .where(
+          (tool) => _toolFilter == 'All Tools' || tool.group == _toolFilter,
+        )
+        .toList();
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
@@ -337,48 +837,83 @@ class _ToolsPageState extends State<ToolsPage> {
         const SizedBox(height: AppSpacing.xs),
         Text(l10n.toolsMessage),
         const SizedBox(height: AppSpacing.lg),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 240,
-            mainAxisExtent: 120,
-            crossAxisSpacing: AppSpacing.md,
-            mainAxisSpacing: AppSpacing.md,
-          ),
-          itemCount: tools.length,
-          itemBuilder: (context, index) => Card(
-            child: InkWell(
-              borderRadius: AppRadius.card,
-              onTap: () {
-                final action = tools[index].action;
-                if (action == 'print') {
-                  _printOrShare(share: false);
-                } else if (action == 'share') {
-                  _printOrShare(share: true);
-                } else {
-                  _run(action);
-                }
-              },
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _ColoredIcon(
-                      icon: tools[index].icon,
-                      color: tools[index].color.resolve(
-                        Theme.of(context).colorScheme,
-                      ),
-                    ),
-                    Text(tools[index].label),
-                  ],
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final filter in ['All Tools', ...groups])
+                Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.sm),
+                  child: ChoiceChip(
+                    label: Text(filter),
+                    selected: _toolFilter == filter,
+                    onSelected: (_) => setState(() => _toolFilter = filter),
+                  ),
                 ),
-              ),
-            ),
+            ],
           ),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        for (final group in groups)
+          if (_toolFilter == 'All Tools' || _toolFilter == group) ...[
+            Text(group, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.sm),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 180,
+                mainAxisExtent: 135,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.md,
+              ),
+              itemCount: visibleTools
+                  .where((tool) => tool.group == group)
+                  .length,
+              itemBuilder: (context, index) {
+                final groupTools = visibleTools
+                    .where((tool) => tool.group == group)
+                    .toList();
+                final tool = groupTools[index];
+                return Card(
+                  child: InkWell(
+                    borderRadius: AppRadius.card,
+                    onTap: () {
+                      if (tool.action == 'print') {
+                        _printOrShare(share: false);
+                      } else if (tool.action == 'share') {
+                        _printOrShare(share: true);
+                      } else if (tool.action == 'imageToPdf') {
+                        _pickImagesToPdf();
+                      } else {
+                        _run(tool.action);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _ColoredIcon(
+                            icon: tool.icon,
+                            color: tool.color.resolve(
+                              Theme.of(context).colorScheme,
+                            ),
+                          ),
+                          Text(
+                            tool.label,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
       ],
     );
   }
@@ -393,6 +928,8 @@ class TemplatesPage extends StatefulWidget {
 
 class _TemplatesPageState extends State<TemplatesPage> {
   bool _busy = false;
+  String _kind = 'docx';
+  String _query = '';
 
   Future<void> _create(_TemplateSpec template) async {
     if (_busy) return;
@@ -427,6 +964,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
         l10n.blankDocument,
         'Blank',
         'docx',
+        'Business',
         LocalDocumentFactory.docx,
         DocumentSemanticColor.word,
       ),
@@ -435,7 +973,44 @@ class _TemplatesPageState extends State<TemplatesPage> {
         l10n.meetingNotes,
         'Meeting notes',
         'docx',
+        'Business',
         () => LocalDocumentFactory.docx(text: 'Meeting notes'),
+        DocumentSemanticColor.word,
+      ),
+      _TemplateSpec(
+        Icons.article_outlined,
+        'Business letter',
+        'Business letter',
+        'docx',
+        'Business',
+        () => LocalDocumentFactory.docx(text: 'Business letter'),
+        DocumentSemanticColor.word,
+      ),
+      _TemplateSpec(
+        Icons.assignment_outlined,
+        'Project proposal',
+        'Project proposal',
+        'docx',
+        'Business',
+        () => LocalDocumentFactory.docx(text: 'Project proposal'),
+        DocumentSemanticColor.word,
+      ),
+      _TemplateSpec(
+        Icons.school_outlined,
+        'Assignment',
+        'Assignment',
+        'docx',
+        'Education',
+        () => LocalDocumentFactory.docx(text: 'Assignment'),
+        DocumentSemanticColor.word,
+      ),
+      _TemplateSpec(
+        Icons.menu_book_outlined,
+        'Research paper',
+        'Research paper',
+        'docx',
+        'Education',
+        () => LocalDocumentFactory.docx(text: 'Research paper'),
         DocumentSemanticColor.word,
       ),
       _TemplateSpec(
@@ -443,6 +1018,25 @@ class _TemplatesPageState extends State<TemplatesPage> {
         l10n.budgetSheet,
         'Budget',
         'xlsx',
+        'Business',
+        LocalDocumentFactory.xlsx,
+        DocumentSemanticColor.sheet,
+      ),
+      _TemplateSpec(
+        Icons.receipt_long_outlined,
+        'Invoice',
+        'Invoice',
+        'xlsx',
+        'Business',
+        LocalDocumentFactory.xlsx,
+        DocumentSemanticColor.sheet,
+      ),
+      _TemplateSpec(
+        Icons.calendar_month_outlined,
+        'Study schedule',
+        'Study schedule',
+        'xlsx',
+        'Education',
         LocalDocumentFactory.xlsx,
         DocumentSemanticColor.sheet,
       ),
@@ -451,10 +1045,38 @@ class _TemplatesPageState extends State<TemplatesPage> {
         l10n.projectSlides,
         'Project',
         'pptx',
+        'Business',
+        LocalDocumentFactory.pptx,
+        DocumentSemanticColor.slide,
+      ),
+      _TemplateSpec(
+        Icons.co_present_outlined,
+        'Lecture',
+        'Lecture',
+        'pptx',
+        'Education',
+        LocalDocumentFactory.pptx,
+        DocumentSemanticColor.slide,
+      ),
+      _TemplateSpec(
+        Icons.celebration_outlined,
+        'Event',
+        'Event',
+        'pptx',
+        'Event',
         LocalDocumentFactory.pptx,
         DocumentSemanticColor.slide,
       ),
     ];
+    final filtered = templates
+        .where(
+          (template) =>
+              template.extension == _kind &&
+              (_query.isEmpty ||
+                  template.label.toLowerCase().contains(_query.toLowerCase())),
+        )
+        .toList();
+    final categories = ['Business', 'Education', 'Event'];
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
@@ -462,55 +1084,435 @@ class _TemplatesPageState extends State<TemplatesPage> {
         const SizedBox(height: AppSpacing.xs),
         Text(l10n.templatesMessage),
         const SizedBox(height: AppSpacing.lg),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 260,
-            mainAxisExtent: 150,
-            crossAxisSpacing: AppSpacing.md,
-            mainAxisSpacing: AppSpacing.md,
-          ),
-          itemCount: templates.length,
-          itemBuilder: (context, index) => Card(
-            child: InkWell(
-              borderRadius: AppRadius.card,
-              onTap: () => _create(templates[index]),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _ColoredIcon(
-                      icon: templates[index].icon,
-                      color: templates[index].color.resolve(
-                        Theme.of(context).colorScheme,
-                      ),
-                    ),
-                    Text(templates[index].label),
-                    Text(
-                      templates[index].extension.toUpperCase(),
-                      style: Theme.of(context).textTheme.labelMedium,
-                    ),
-                  ],
-                ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _TemplateKindChip(
+                label: 'Docs',
+                kind: 'docx',
+                selected: _kind == 'docx',
+                onTap: () => setState(() => _kind = 'docx'),
+                color: DocumentSemanticColor.word,
               ),
-            ),
+              _TemplateKindChip(
+                label: 'Sheets',
+                kind: 'xlsx',
+                selected: _kind == 'xlsx',
+                onTap: () => setState(() => _kind = 'xlsx'),
+                color: DocumentSemanticColor.sheet,
+              ),
+              _TemplateKindChip(
+                label: 'Slides',
+                kind: 'pptx',
+                selected: _kind == 'pptx',
+                onTap: () => setState(() => _kind = 'pptx'),
+                color: DocumentSemanticColor.slide,
+              ),
+            ],
           ),
         ),
+        const SizedBox(height: AppSpacing.md),
+        TextField(
+          decoration: InputDecoration(
+            hintText: l10n.search,
+            prefixIcon: const Icon(Icons.search),
+          ),
+          onChanged: (value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        for (final category in categories)
+          if (filtered.any((template) => template.category == category)) ...[
+            Row(
+              children: [
+                Text(category, style: Theme.of(context).textTheme.titleLarge),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => setState(() => _query = ''),
+                  child: Text(l10n.viewAll),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: 205,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: filtered
+                    .where((template) => template.category == category)
+                    .length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(width: AppSpacing.md),
+                itemBuilder: (context, index) {
+                  final categoryTemplates = filtered
+                      .where((template) => template.category == category)
+                      .toList();
+                  return _TemplateCard(
+                    template: categoryTemplates[index],
+                    onTap: () => _create(categoryTemplates[index]),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
       ],
     );
   }
 }
 
+class _RecentToolsCard extends StatelessWidget {
+  const _RecentToolsCard({required this.onViewAll});
+
+  final VoidCallback onViewAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final tools = [
+      (
+        Icons.document_scanner_outlined,
+        l10n.scanDocument,
+        DocumentSemanticColor.image,
+      ),
+      (Icons.picture_as_pdf_outlined, l10n.pdfTool, DocumentSemanticColor.pdf),
+      (Icons.merge_type_outlined, l10n.mergePdf, DocumentSemanticColor.slide),
+      (Icons.lock_outline, l10n.lockPdf, DocumentSemanticColor.sheet),
+    ];
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  l10n.recentTools,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const Spacer(),
+                TextButton(onPressed: onViewAll, child: Text(l10n.viewAll)),
+              ],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                for (final tool in tools)
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: Column(
+                        children: [
+                          _ColoredIcon(
+                            icon: tool.$1,
+                            color: tool.$3.resolve(
+                              Theme.of(context).colorScheme,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Text(
+                            tool.$2,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterSheet extends StatelessWidget {
+  const _FilterSheet({required this.selected});
+
+  final DocumentFileType? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final types = <(DocumentFileType, String)>[
+      (DocumentFileType.docx, l10n.doc),
+      (DocumentFileType.xlsx, l10n.sheet),
+      (DocumentFileType.pptx, l10n.slide),
+      (DocumentFileType.pdf, l10n.pdfTool),
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        AppSpacing.lg,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.filter, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: AppSpacing.md),
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final type in types)
+                ChoiceChip(
+                  label: Text(type.$2),
+                  selected: selected == type.$1,
+                  onSelected: (_) => Navigator.pop(context, type.$1),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            children: [
+              OutlinedButton(
+                onPressed: () => Navigator.pop(context, null),
+                child: Text(l10n.reset),
+              ),
+              const Spacer(),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, selected),
+                child: Text(l10n.ok),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FileListCard extends StatelessWidget {
+  const _FileListCard({
+    required this.item,
+    required this.selected,
+    required this.selecting,
+    required this.onTap,
+    required this.onFavorite,
+    required this.onMenu,
+  });
+
+  final FileItem item;
+  final bool selected;
+  final bool selecting;
+  final VoidCallback onTap;
+  final VoidCallback onFavorite;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      child: ListTile(
+        leading: _FileThumbnail(item: item),
+        title: Text(item.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+        subtitle: Text('${item.sizeBytes} bytes'),
+        onTap: onTap,
+        trailing: selecting
+            ? Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked)
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: l10n.favorite,
+                    onPressed: onFavorite,
+                    icon: Icon(
+                      item.isFavorite ? Icons.star : Icons.star_border,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.more,
+                    onPressed: onMenu,
+                    icon: const Icon(Icons.more_horiz),
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+class _FileGridCard extends StatelessWidget {
+  const _FileGridCard({
+    required this.item,
+    required this.selected,
+    required this.selecting,
+    required this.onTap,
+    required this.onFavorite,
+    required this.onMenu,
+  });
+
+  final FileItem item;
+  final bool selected;
+  final bool selecting;
+  final VoidCallback onTap;
+  final VoidCallback onFavorite;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        borderRadius: AppRadius.card,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          child: Column(
+            children: [
+              Expanded(child: _FileThumbnail(item: item, large: true)),
+              Text(
+                item.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (selecting)
+                    Icon(
+                      selected
+                          ? Icons.check_circle
+                          : Icons.radio_button_unchecked,
+                      size: 18,
+                    ),
+                  if (!selecting) ...[
+                    IconButton(
+                      tooltip: 'Favorite',
+                      onPressed: onFavorite,
+                      icon: Icon(
+                        item.isFavorite ? Icons.star : Icons.star_border,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    IconButton(
+                      tooltip: 'More',
+                      onPressed: onMenu,
+                      icon: const Icon(Icons.more_horiz),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FileThumbnail extends StatelessWidget {
+  const _FileThumbnail({required this.item, this.large = false});
+
+  final FileItem item;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final location = item.location;
+    if (item.type == DocumentFileType.image && location is SandboxLocation) {
+      return ClipRRect(
+        borderRadius: AppRadius.button,
+        child: Image.file(File(location.path), fit: BoxFit.cover),
+      );
+    }
+    return Center(child: _DocumentTypeIcon(item.type, size: large ? 42 : 30));
+  }
+}
+
 class _ToolSpec {
-  const _ToolSpec(this.icon, this.label, this.action, this.color);
+  const _ToolSpec(this.icon, this.label, this.action, this.color, this.group);
 
   final IconData icon;
   final String label;
   final String action;
   final DocumentSemanticColor color;
+  final String group;
+}
+
+class _TemplateKindChip extends StatelessWidget {
+  const _TemplateKindChip({
+    required this.label,
+    required this.kind,
+    required this.selected,
+    required this.onTap,
+    required this.color,
+  });
+
+  final String label;
+  final String kind;
+  final bool selected;
+  final VoidCallback onTap;
+  final DocumentSemanticColor color;
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = color.resolve(Theme.of(context).colorScheme);
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: ChoiceChip(
+        label: Text(label),
+        avatar: CircleAvatar(
+          radius: 10,
+          backgroundColor: resolved,
+          child: Text(
+            kind.substring(0, 1).toUpperCase(),
+            style: const TextStyle(color: Colors.white, fontSize: 11),
+          ),
+        ),
+        selected: selected,
+        onSelected: (_) => onTap(),
+      ),
+    );
+  }
+}
+
+class _TemplateCard extends StatelessWidget {
+  const _TemplateCard({required this.template, required this.onTap});
+
+  final _TemplateSpec template;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = template.color.resolve(Theme.of(context).colorScheme);
+    return SizedBox(
+      width: 150,
+      child: InkWell(
+        borderRadius: AppRadius.card,
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Card(
+                child: Center(
+                  child: _ColoredIcon(
+                    icon: template.icon,
+                    color: color,
+                    iconSize: 34,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(template.label, maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(
+              template.extension.toUpperCase(),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _TemplateSpec {
@@ -519,6 +1521,7 @@ class _TemplateSpec {
     this.label,
     this.fileName,
     this.extension,
+    this.category,
     this.bytes,
     this.color,
   );
@@ -527,15 +1530,17 @@ class _TemplateSpec {
   final String label;
   final String fileName;
   final String extension;
+  final String category;
   final List<int> Function() bytes;
   final DocumentSemanticColor color;
 }
 
 class _ColoredIcon extends StatelessWidget {
-  const _ColoredIcon({required this.icon, required this.color});
+  const _ColoredIcon({required this.icon, required this.color, this.iconSize});
 
   final IconData icon;
   final Color color;
+  final double? iconSize;
 
   @override
   Widget build(BuildContext context) {
@@ -546,16 +1551,17 @@ class _ColoredIcon extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
-        child: Icon(icon, color: color),
+        child: Icon(icon, color: color, size: iconSize),
       ),
     );
   }
 }
 
 class _DocumentTypeIcon extends StatelessWidget {
-  const _DocumentTypeIcon(this.type);
+  const _DocumentTypeIcon(this.type, {this.size = 30});
 
   final DocumentFileType type;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -578,6 +1584,7 @@ class _DocumentTypeIcon extends StatelessWidget {
     return _ColoredIcon(
       icon: icon,
       color: semantic.resolve(Theme.of(context).colorScheme),
+      iconSize: size,
     );
   }
 }

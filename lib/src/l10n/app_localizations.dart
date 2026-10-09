@@ -16,6 +16,32 @@ class AppLocalizations {
   bool get _isVietnamese => locale.languageCode == 'vi';
 
   String get appName => 'DocumentApp';
+  String get search => _isVietnamese ? 'TÃ¬m kiáº¿m' : 'Search';
+  String get recent => _isVietnamese ? 'Gáº§n Ä‘Ã¢y' : 'Recent';
+  String get recentTools =>
+      _isVietnamese ? 'CÃ´ng cá»¥ gáº§n Ä‘Ã¢y' : 'Recent tools';
+  String get viewAll => _isVietnamese ? 'Xem táº¥t cáº£' : 'View all';
+  String get filter => _isVietnamese ? 'Lá»c' : 'Filter';
+  String get toggleView => _isVietnamese ? 'Äá»•i kiá»ƒu xem' : 'Toggle view';
+  String get select => _isVietnamese ? 'Chá»n' : 'Select';
+  String get selected => _isVietnamese ? 'ÄÃ£ chá»n' : 'Selected';
+  String get reset => _isVietnamese ? 'Äáº·t láº¡i' : 'Reset';
+  String get ok => 'OK';
+  String get open => _isVietnamese ? 'Má»Ÿ' : 'Open';
+  String get rename => _isVietnamese ? 'Äá»•i tÃªn' : 'Rename';
+  String get duplicate => _isVietnamese ? 'Sao chÃ©p' : 'Duplicate';
+  String get fileInfo => _isVietnamese ? 'ThÃ´ng tin tá»‡p' : 'File info';
+  String get delete => _isVietnamese ? 'XÃ³a' : 'Delete';
+  String get save => _isVietnamese ? 'LÆ°u' : 'Save';
+  String get deleteConfirmation => _isVietnamese
+      ? 'Tá»‡p sáº½ Ä‘Æ°á»£c xÃ³a khá»i thiáº¿t bá»‹.'
+      : 'This file will be removed from the app.';
+  String get more => _isVietnamese ? 'ThÃªm' : 'More';
+  String get doc => 'Doc';
+  String get sheet => 'Sheet';
+  String get slide => 'Slide';
+  String get mergePdf => _isVietnamese ? 'Gá»™p PDF' : 'Merge PDF';
+  String get lockPdf => _isVietnamese ? 'KhÃ³a PDF' : 'Lock PDF';
   String get home => _isVietnamese ? 'Trang chủ' : 'Home';
   String get files => _isVietnamese ? 'Tệp' : 'Files';
   String get favorites => _isVietnamese ? 'Yêu thích' : 'Favorites';

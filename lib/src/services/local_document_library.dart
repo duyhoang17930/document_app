@@ -14,22 +14,96 @@ final class LocalDocumentLibrary {
 
   final InMemoryFileRepository repository = InMemoryFileRepository();
   SandboxFileService? _fileService;
+  File? _metadataFile;
+  bool _loaded = false;
 
   Future<SandboxFileService?> initialize() async {
-    if (_fileService != null) return _fileService;
+    if (_loaded) return _fileService;
     try {
       final directory = await getApplicationDocumentsDirectory();
-      _fileService = SandboxFileService(
-        root: Directory('${directory.path}${Platform.pathSeparator}documents'),
+      final root = Directory(
+        '${directory.path}${Platform.pathSeparator}documents',
       );
+      _fileService = SandboxFileService(root: root);
+      _metadataFile = File(
+        '${root.path}${Platform.pathSeparator}.document-app-metadata.json',
+      );
+      await _loadMetadata();
     } on Object {
       // Widget tests and unsupported platforms may not expose path_provider.
       return null;
     }
+    _loaded = true;
     return _fileService;
   }
 
   SandboxFileService? get fileService => _fileService;
+
+  Future<void> persistMetadata() async {
+    final file = _metadataFile;
+    if (file == null) return;
+    final items = await repository.list();
+    await file.parent.create(recursive: true);
+    await file.writeAsString(
+      jsonEncode([
+        for (final item in items)
+          {
+            'id': item.id,
+            'name': item.name,
+            'type': item.type.name,
+            'path': item.location is SandboxLocation
+                ? (item.location as SandboxLocation).path
+                : null,
+            'sizeBytes': item.sizeBytes,
+            'modifiedAt': item.modifiedAt.toIso8601String(),
+            'lastOpenedAt': item.lastOpenedAt?.toIso8601String(),
+            'isFavorite': item.isFavorite,
+            'folderId': item.folderId,
+          },
+      ]),
+      flush: true,
+    );
+  }
+
+  Future<void> markOpened(FileItem item) async {
+    await repository.save(item.copyWith(lastOpenedAt: DateTime.now()));
+    await persistMetadata();
+  }
+
+  Future<void> _loadMetadata() async {
+    final file = _metadataFile;
+    if (file == null || !await file.exists()) return;
+    try {
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is! List) return;
+      for (final raw in decoded.whereType<Map>()) {
+        final path = raw['path'];
+        final typeName = raw['type'];
+        if (path is! String || typeName is! String) continue;
+        final type = DocumentFileType.values.firstWhere(
+          (value) => value.name == typeName,
+          orElse: () => DocumentFileType.unknown,
+        );
+        final item = FileItem(
+          id: raw['id'] as String? ?? path,
+          name:
+              raw['name'] as String? ?? path.split(Platform.pathSeparator).last,
+          type: type,
+          location: SandboxLocation(path),
+          sizeBytes: raw['sizeBytes'] as int? ?? 0,
+          modifiedAt:
+              DateTime.tryParse(raw['modifiedAt'] as String? ?? '') ??
+              DateTime.now(),
+          lastOpenedAt: DateTime.tryParse(raw['lastOpenedAt'] as String? ?? ''),
+          isFavorite: raw['isFavorite'] as bool? ?? false,
+          folderId: raw['folderId'] as String?,
+        );
+        if (await File(path).exists()) await repository.save(item);
+      }
+    } on Object {
+      // A corrupt metadata file must not block access to the user's files.
+    }
+  }
 }
 
 final class LocalDocumentFactory {
