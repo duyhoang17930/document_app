@@ -4,16 +4,38 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
+import 'package:document_app/engines/pdf/engine_pdf.dart';
+import 'package:document_app/engines/scan/engine_scan.dart';
 
 import '../app.dart';
 import '../l10n/app_localizations.dart';
+import '../services/local_document_library.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  List<FileItem> _recent = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRecent();
+  }
+
+  Future<void> _loadRecent() async {
+    await LocalDocumentLibrary.instance.initialize();
+    final recent = await LocalDocumentLibrary.instance.repository.list();
+    if (mounted) setState(() => _recent = recent.take(4).toList());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,14 +58,29 @@ class HomePage extends StatelessWidget {
           style: Theme.of(context).textTheme.titleLarge,
         ),
         const SizedBox(height: AppSpacing.md),
-        AppEmptyState(
-          icon: Icons.description_outlined,
-          title: l10n.recentDocuments,
-          message: l10n.noRecentDocuments,
-        ),
+        if (_recent.isEmpty)
+          AppEmptyState(
+            icon: Icons.description_outlined,
+            title: l10n.recentDocuments,
+            message: l10n.noRecentDocuments,
+          )
+        else
+          ..._recent.map(
+            (item) => Card(
+              child: ListTile(
+                leading: _DocumentTypeIcon(item.type),
+                title: Text(item.name),
+                subtitle: Text(_fileSize(item.sizeBytes)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/editor', extra: item),
+              ),
+            ),
+          ),
       ],
     );
   }
+
+  String _fileSize(int bytes) => '$bytes bytes';
 }
 
 class FilesPage extends StatefulWidget {
@@ -54,7 +91,7 @@ class FilesPage extends StatefulWidget {
 }
 
 class _FilesPageState extends State<FilesPage> {
-  final _repository = InMemoryFileRepository();
+  final _repository = LocalDocumentLibrary.instance.repository;
   List<FileItem> _items = const [];
   String _query = '';
   bool _favoritesOnly = false;
@@ -68,11 +105,9 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _initialize() async {
-    final directory = await getApplicationDocumentsDirectory();
+    final service = await LocalDocumentLibrary.instance.initialize();
     if (!mounted) return;
-    _fileService = SandboxFileService(
-      root: Directory('${directory.path}${Platform.pathSeparator}documents'),
-    );
+    _fileService = service;
     await _reload();
   }
 
@@ -177,12 +212,10 @@ class _FilesPageState extends State<FilesPage> {
           ..._items.map(
             (item) => Card(
               child: ListTile(
-                leading: Icon(
-                  _iconFor(item.type),
-                  color: _colorFor(context, item.type),
-                ),
+                leading: _DocumentTypeIcon(item.type),
                 title: Text(item.name),
                 subtitle: Text('${item.sizeBytes} bytes'),
+                onTap: () => context.push('/editor', extra: item),
                 trailing: IconButton(
                   tooltip: l10n.favorite,
                   onPressed: () => _toggleFavorite(item),
@@ -194,44 +227,114 @@ class _FilesPageState extends State<FilesPage> {
       ],
     );
   }
-
-  IconData _iconFor(DocumentFileType type) => switch (type) {
-    DocumentFileType.docx => Icons.description_outlined,
-    DocumentFileType.xlsx => Icons.table_chart_outlined,
-    DocumentFileType.pptx => Icons.slideshow_outlined,
-    DocumentFileType.pdf => Icons.picture_as_pdf_outlined,
-    DocumentFileType.image => Icons.image_outlined,
-    DocumentFileType.unknown => Icons.insert_drive_file_outlined,
-  };
-
-  Color _colorFor(BuildContext context, DocumentFileType type) {
-    final semantic = switch (type) {
-      DocumentFileType.docx => DocumentSemanticColor.word,
-      DocumentFileType.xlsx => DocumentSemanticColor.sheet,
-      DocumentFileType.pptx => DocumentSemanticColor.slide,
-      DocumentFileType.pdf => DocumentSemanticColor.pdf,
-      DocumentFileType.image => DocumentSemanticColor.image,
-      DocumentFileType.unknown => DocumentSemanticColor.unknown,
-    };
-    return semantic.resolve(Theme.of(context).colorScheme);
-  }
 }
 
-class ToolsPage extends StatelessWidget {
+class ToolsPage extends StatefulWidget {
   const ToolsPage({super.key});
+
+  @override
+  State<ToolsPage> createState() => _ToolsPageState();
+}
+
+class _ToolsPageState extends State<ToolsPage> {
+  bool _busy = false;
+
+  Future<void> _run(String action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final library = LocalDocumentLibrary.instance;
+      final service = await library.initialize();
+      if (service == null) throw StateError('Local storage is unavailable.');
+      final now = DateTime.now();
+      final String name;
+      final List<int> bytes;
+      switch (action) {
+        case 'scan':
+          final pages = await const CunningScannerService().scan();
+          if (pages.isEmpty) return;
+          final images = [
+            for (final page in pages) await File(page.path).readAsBytes(),
+          ];
+          bytes = await const DefaultImageToPdfService().convert(images);
+          name = 'Scan-${now.millisecondsSinceEpoch}.pdf';
+        default:
+          bytes = await const DefaultPdfExportService().createBlankDocument(
+            title: 'DocumentApp PDF',
+          );
+          name = 'Document-${now.millisecondsSinceEpoch}.pdf';
+      }
+      final item = await service.importBytes(bytes: bytes, name: name);
+      await library.repository.save(item);
+      if (mounted) context.push('/editor', extra: item);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not complete this action: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _printOrShare({required bool share}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await const DefaultPdfExportService().createBlankDocument(
+        title: 'DocumentApp PDF',
+      );
+      if (share) {
+        await Printing.sharePdf(bytes: bytes, filename: 'DocumentApp.pdf');
+      } else {
+        await Printing.layoutPdf(onLayout: (_) async => bytes);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not complete this action: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final tools = [
-      (Icons.document_scanner_outlined, l10n.scanDocument),
-      (Icons.picture_as_pdf_outlined, l10n.pdfTool),
-      (Icons.print_outlined, l10n.printTool),
-      (Icons.ios_share_outlined, l10n.shareTool),
+      _ToolSpec(
+        Icons.document_scanner_outlined,
+        l10n.scanDocument,
+        'scan',
+        DocumentSemanticColor.image,
+      ),
+      _ToolSpec(
+        Icons.picture_as_pdf_outlined,
+        l10n.pdfTool,
+        'pdf',
+        DocumentSemanticColor.pdf,
+      ),
+      _ToolSpec(
+        Icons.print_outlined,
+        l10n.printTool,
+        'print',
+        DocumentSemanticColor.sheet,
+      ),
+      _ToolSpec(
+        Icons.ios_share_outlined,
+        l10n.shareTool,
+        'share',
+        DocumentSemanticColor.slide,
+      ),
     ];
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        Text(l10n.tools, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: AppSpacing.xs),
         Text(l10n.toolsMessage),
         const SizedBox(height: AppSpacing.lg),
         GridView.builder(
@@ -247,13 +350,30 @@ class ToolsPage extends StatelessWidget {
           itemBuilder: (context, index) => Card(
             child: InkWell(
               borderRadius: AppRadius.card,
-              onTap: () {},
+              onTap: () {
+                final action = tools[index].action;
+                if (action == 'print') {
+                  _printOrShare(share: false);
+                } else if (action == 'share') {
+                  _printOrShare(share: true);
+                } else {
+                  _run(action);
+                }
+              },
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [Icon(tools[index].$1), Text(tools[index].$2)],
+                  children: [
+                    _ColoredIcon(
+                      icon: tools[index].icon,
+                      color: tools[index].color.resolve(
+                        Theme.of(context).colorScheme,
+                      ),
+                    ),
+                    Text(tools[index].label),
+                  ],
                 ),
               ),
             ),
@@ -264,21 +384,82 @@ class ToolsPage extends StatelessWidget {
   }
 }
 
-class TemplatesPage extends StatelessWidget {
+class TemplatesPage extends StatefulWidget {
   const TemplatesPage({super.key});
+
+  @override
+  State<TemplatesPage> createState() => _TemplatesPageState();
+}
+
+class _TemplatesPageState extends State<TemplatesPage> {
+  bool _busy = false;
+
+  Future<void> _create(_TemplateSpec template) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final library = LocalDocumentLibrary.instance;
+      final service = await library.initialize();
+      if (service == null) throw StateError('Local storage is unavailable.');
+      final item = await service.importBytes(
+        bytes: template.bytes(),
+        name: '${template.fileName}.${template.extension}',
+      );
+      await library.repository.save(item);
+      if (mounted) context.push('/editor', extra: item);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not create template: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final templates = [
-      (Icons.description_outlined, l10n.blankDocument),
-      (Icons.notes_outlined, l10n.meetingNotes),
-      (Icons.table_chart_outlined, l10n.budgetSheet),
-      (Icons.slideshow_outlined, l10n.projectSlides),
+      _TemplateSpec(
+        Icons.description_outlined,
+        l10n.blankDocument,
+        'Blank',
+        'docx',
+        LocalDocumentFactory.docx,
+        DocumentSemanticColor.word,
+      ),
+      _TemplateSpec(
+        Icons.notes_outlined,
+        l10n.meetingNotes,
+        'Meeting notes',
+        'docx',
+        () => LocalDocumentFactory.docx(text: 'Meeting notes'),
+        DocumentSemanticColor.word,
+      ),
+      _TemplateSpec(
+        Icons.table_chart_outlined,
+        l10n.budgetSheet,
+        'Budget',
+        'xlsx',
+        LocalDocumentFactory.xlsx,
+        DocumentSemanticColor.sheet,
+      ),
+      _TemplateSpec(
+        Icons.slideshow_outlined,
+        l10n.projectSlides,
+        'Project',
+        'pptx',
+        LocalDocumentFactory.pptx,
+        DocumentSemanticColor.slide,
+      ),
     ];
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        Text(l10n.templates, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: AppSpacing.xs),
         Text(l10n.templatesMessage),
         const SizedBox(height: AppSpacing.lg),
         GridView.builder(
@@ -294,15 +475,24 @@ class TemplatesPage extends StatelessWidget {
           itemBuilder: (context, index) => Card(
             child: InkWell(
               borderRadius: AppRadius.card,
-              onTap: () {},
+              onTap: () => _create(templates[index]),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Icon(templates[index].$1),
-                    Text(templates[index].$2),
+                    _ColoredIcon(
+                      icon: templates[index].icon,
+                      color: templates[index].color.resolve(
+                        Theme.of(context).colorScheme,
+                      ),
+                    ),
+                    Text(templates[index].label),
+                    Text(
+                      templates[index].extension.toUpperCase(),
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
                   ],
                 ),
               ),
@@ -310,6 +500,84 @@ class TemplatesPage extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ToolSpec {
+  const _ToolSpec(this.icon, this.label, this.action, this.color);
+
+  final IconData icon;
+  final String label;
+  final String action;
+  final DocumentSemanticColor color;
+}
+
+class _TemplateSpec {
+  const _TemplateSpec(
+    this.icon,
+    this.label,
+    this.fileName,
+    this.extension,
+    this.bytes,
+    this.color,
+  );
+
+  final IconData icon;
+  final String label;
+  final String fileName;
+  final String extension;
+  final List<int> Function() bytes;
+  final DocumentSemanticColor color;
+}
+
+class _ColoredIcon extends StatelessWidget {
+  const _ColoredIcon({required this.icon, required this.color});
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: AppRadius.button,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: Icon(icon, color: color),
+      ),
+    );
+  }
+}
+
+class _DocumentTypeIcon extends StatelessWidget {
+  const _DocumentTypeIcon(this.type);
+
+  final DocumentFileType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = switch (type) {
+      DocumentFileType.docx => DocumentSemanticColor.word,
+      DocumentFileType.xlsx => DocumentSemanticColor.sheet,
+      DocumentFileType.pptx => DocumentSemanticColor.slide,
+      DocumentFileType.pdf => DocumentSemanticColor.pdf,
+      DocumentFileType.image => DocumentSemanticColor.image,
+      DocumentFileType.unknown => DocumentSemanticColor.unknown,
+    };
+    final icon = switch (type) {
+      DocumentFileType.docx => Icons.description_outlined,
+      DocumentFileType.xlsx => Icons.table_chart_outlined,
+      DocumentFileType.pptx => Icons.slideshow_outlined,
+      DocumentFileType.pdf => Icons.picture_as_pdf_outlined,
+      DocumentFileType.image => Icons.image_outlined,
+      DocumentFileType.unknown => Icons.insert_drive_file_outlined,
+    };
+    return _ColoredIcon(
+      icon: icon,
+      color: semantic.resolve(Theme.of(context).colorScheme),
     );
   }
 }

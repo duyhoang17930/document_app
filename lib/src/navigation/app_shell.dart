@@ -86,6 +86,8 @@ class AppShell extends StatelessWidget {
             onPressed: () => _showCreateSheet(context),
             child: const Icon(Icons.add),
           ),
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerDocked,
           bottomNavigationBar: NavigationBar(
             selectedIndex: _selectedIndex,
             onDestinationSelected: (index) => _goToIndex(context, index),
@@ -133,17 +135,26 @@ class AppShell extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.description_outlined),
               title: Text(l10n.createDocument),
-              onTap: () => Navigator.pop(context),
+              onTap: () {
+                Navigator.pop(context);
+                context.go('/templates');
+              },
             ),
             ListTile(
               leading: const Icon(Icons.document_scanner_outlined),
               title: Text(l10n.scanDocument),
-              onTap: () => Navigator.pop(context),
+              onTap: () {
+                Navigator.pop(context);
+                context.go('/tools');
+              },
             ),
             ListTile(
               leading: const Icon(Icons.file_upload_outlined),
               title: Text(l10n.importFile),
-              onTap: () => Navigator.pop(context),
+              onTap: () {
+                Navigator.pop(context);
+                context.go('/files');
+              },
             ),
           ],
         ),

@@ -47,16 +47,42 @@ final class XlsxEngine implements DocumentEngine<SpreadsheetDocument> {
   }
 }
 
-class SpreadsheetGrid extends StatelessWidget {
+class SpreadsheetGrid extends StatefulWidget {
   const SpreadsheetGrid({required this.document, super.key});
 
   final SpreadsheetDocument document;
 
   @override
+  State<SpreadsheetGrid> createState() => _SpreadsheetGridState();
+}
+
+class _SpreadsheetGridState extends State<SpreadsheetGrid> {
+  late final Map<String, TextEditingController> _controllers;
+
+  @override
+  void initState() {
+    super.initState();
+    _controllers = {
+      for (final address in const ['A1', 'B1', 'A2', 'B2'])
+        address: TextEditingController(
+          text: widget.document.readCell(address).value ?? '',
+        ),
+    };
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cells = [
       for (final address in const ['A1', 'B1', 'A2', 'B2'])
-        document.readCell(address),
+        widget.document.readCell(address),
     ];
     return Table(
       border: TableBorder.all(
@@ -72,7 +98,16 @@ class SpreadsheetGrid extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.all(8),
-                child: Text(cell.value ?? ''),
+                child: TextField(
+                  controller: _controllers[cell.address],
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  onChanged: (value) =>
+                      widget.document.setText(cell.address, value),
+                ),
               ),
             ],
           ),

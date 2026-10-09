@@ -14,12 +14,12 @@ abstract final class AppRadius {
 }
 
 abstract final class AppTheme {
-  static const Color navy = Color(0xFF17324D);
-  static const Color paper = Color(0xFFF8FAFC);
+  static const Color blue = Color(0xFF2F80ED);
+  static const Color paper = Color(0xFFF4F8FF);
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
-      seedColor: navy,
+      seedColor: blue,
       brightness: Brightness.light,
     );
     return _base(scheme);
@@ -42,12 +42,51 @@ abstract final class AppTheme {
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
       inputDecorationTheme: InputDecorationTheme(
-        border: OutlineInputBorder(borderRadius: AppRadius.button),
+        filled: true,
+        fillColor: scheme.brightness == Brightness.light
+            ? Colors.white
+            : scheme.surfaceContainerHighest,
+        border: OutlineInputBorder(
+          borderRadius: AppRadius.button,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppRadius.button,
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppRadius.button,
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+        ),
       ),
-      cardTheme: const CardThemeData(margin: EdgeInsets.zero, elevation: 0),
-      navigationBarTheme: const NavigationBarThemeData(
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.brightness == Brightness.light
+            ? Colors.white
+            : scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleTextStyle: TextStyle(
+          color: scheme.onSurface,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+      cardTheme: CardThemeData(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        color: scheme.brightness == Brightness.light
+            ? Colors.white
+            : scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        labelTextStyle: WidgetStatePropertyAll(
+        backgroundColor: scheme.brightness == Brightness.light
+            ? Colors.white
+            : scheme.surface,
+        indicatorColor: scheme.primaryContainer,
+        labelTextStyle: const WidgetStatePropertyAll(
           TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
