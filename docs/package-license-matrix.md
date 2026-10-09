@@ -1,0 +1,29 @@
+# Package and License Matrix
+
+This file is a gate, not a promise that every listed package will be used.
+Update it with the exact resolved version, platform support, license, and
+transitive notices before adding a dependency to `pubspec.yaml`.
+
+| Package/API | Planned use | Version | Platforms | License | Status |
+|---|---|---|---|---|---|
+| Flutter/Dart SDK | App runtime/UI | pending | Android/iOS | BSD-style | Verify baseline |
+| flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
+| go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
+| drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |
+| flutter_secure_storage | Signatures/tokens | pending | Android/iOS | BSD-3-Clause | Candidate |
+| file_picker | System/cloud file picking | pending | Android/iOS | MIT | SDK gate |
+| share_plus | OS share sheet | pending | Android/iOS | BSD-3-Clause | SDK gate |
+| pdfrx | PDF viewing/rendering | pending | Android/iOS | MIT | Mutation spike |
+| pdf / printing | PDF creation/printing | pending | Android/iOS | Apache-2.0 | Verify exact versions |
+| archive | OOXML ZIP access | pending | Android/iOS | MIT | Candidate |
+| xml | OOXML parsing/patching | pending | Android/iOS | Verify | Candidate |
+| two_dimensional_scrollables | Excel virtual grid | pending | Android/iOS | BSD-3-Clause | Candidate |
+| flutter_quill or super_editor | Word editing surface | pending | Android/iOS | Verify | Editor spike |
+| cunning_document_scanner | Scanner adapter | pending | Android/iOS | Verify | Scanner spike |
+
+## Rules
+
+- Do not rely on the package name to infer a license.
+- Check pub.dev, the package repository license, platform minimums, and
+  transitive notices at the time of addition.
+- Record rejected packages and the reason when a spike changes direction.
