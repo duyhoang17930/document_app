@@ -81,6 +81,9 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - Phase 05: PDF engine package, blank PDF export, print contract, and an empty
   mutation-capability gate are implemented; annotation/password/page-operation
   support remains blocked on round-trip proof.
+- Phase 06: cross-platform scanner adapter, normalized scan pages, and image to
+  PDF conversion are implemented; camera parity still requires Android/iOS
+  device validation.
 
 ## Unresolved decisions
 

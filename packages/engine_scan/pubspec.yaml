@@ -1,0 +1,23 @@
+name: document_app_engine_scan
+description: Cross-platform document scanner and image-to-PDF contracts.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  cunning_document_scanner: ^3.0.3
+  document_app_core:
+    path: ../core
+  flutter:
+    sdk: flutter
+  pdf: ^3.11.3
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

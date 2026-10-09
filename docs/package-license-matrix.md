@@ -16,6 +16,7 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | pdfrx | PDF viewing/rendering | 2.2.24 | Android/iOS | MIT | Dart 3.9 gate; mutation unproven |
 | pdf | PDF generation | 3.12.0 | Android/iOS | Apache-2.0 | Added through PDF engine |
 | printing | Native print surface | 5.14.3 | Android/iOS | Apache-2.0 | Added through PDF engine |
+| cunning_document_scanner | Native scan and crop adapter | 3.0.3 | Android/iOS | MIT | Android min SDK 24; device gate |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |

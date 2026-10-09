@@ -89,6 +89,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.7"
+  cunning_document_scanner:
+    dependency: transitive
+    description:
+      name: cunning_document_scanner
+      sha256: "10c8e5fbc32f89784af36ee3ca25965a6aa1439c310b472b0f32d556690a7013"
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.0.3"
   dbus:
     dependency: transitive
     description:
@@ -115,6 +123,13 @@ packages:
     dependency: "direct main"
     description:
       path: "packages/engine_pdf"
+      relative: true
+    source: path
+    version: "0.1.0"
+  document_app_engine_scan:
+    dependency: "direct main"
+    description:
+      path: "packages/engine_scan"
       relative: true
     source: path
     version: "0.1.0"

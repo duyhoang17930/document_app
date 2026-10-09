@@ -24,6 +24,8 @@ dependencies:
     path: packages/design_system
   document_app_engine_pdf:
     path: packages/engine_pdf
+  document_app_engine_scan:
+    path: packages/engine_scan
 
 dev_dependencies:
   flutter_test:
