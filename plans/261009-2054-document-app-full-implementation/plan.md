@@ -67,6 +67,13 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - UI strings are localized in Vietnamese and English; no mixed-language screen.
 - New packages have verified version/platform/license entries in `docs/package-license-matrix.md`.
 
+## Live implementation status
+
+- Phase 01: baseline checkpoint committed; PDF, OOXML, and scanner feasibility
+  gates remain explicit before those capabilities are advertised.
+- Phase 02: core contracts and safe sandbox persistence are in progress; the
+  Drift migration adapter remains a toolchain-gated item.
+
 ## Unresolved decisions
 
 - Final product name, application ID, bundle ID, and app icon.

@@ -1,0 +1,15 @@
+name: document_app
+
+packages:
+  - packages/**
+
+command:
+  bootstrap:
+    environment:
+      sdk: ">=3.9.0 <4.0.0"
+
+scripts:
+  analyze:
+    run: flutter analyze
+  test:
+    run: flutter test

@@ -1,5 +1,5 @@
 name: document_app
-description: "A new Flutter project."
+description: "Cross-platform document editor and PDF toolkit."
 publish_to: 'none'
 version: 0.1.0
 
@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  document_app_core:
+    path: packages/core
 
 dev_dependencies:
   flutter_test:
@@ -17,3 +19,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # Feature assets and localization delegates will be added in later phases.

@@ -33,6 +33,7 @@ requirement/
 .pub-cache/
 .pub/
 /build/
+**/build/
 /coverage/
 
 # Symbolication related

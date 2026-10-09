@@ -13,6 +13,15 @@
 - Calendar: weeks 2–4.
 - Goal: establish shared contracts so features do not own file I/O, persistence, or editing state.
 
+## Current implementation checkpoint
+
+The core package currently provides domain contracts, immutable file models,
+typed failures, command history, draft journaling, secure-value abstraction,
+an in-memory metadata repository, sandbox file service, filename
+sanitization, atomic writes, and recovery tests. The Drift-backed repository is
+not marked complete until its generator/toolchain constraint is resolved and
+its migration test is added.
+
 ## Requirements
 
 - `DocumentEngine<M>` with open/view/perform/save/export.

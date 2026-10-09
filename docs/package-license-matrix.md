@@ -7,6 +7,7 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | Package/API | Planned use | Version | Platforms | License | Status |
 |---|---|---|---|---|---|
 | Flutter/Dart SDK | App runtime/UI | pending | Android/iOS | BSD-style | Verify baseline |
+| document_app_core | Internal domain/storage contracts | path 0.1.0 | Flutter | Internal | Added |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |

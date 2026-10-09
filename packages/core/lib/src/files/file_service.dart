@@ -1,0 +1,102 @@
+import 'dart:io';
+
+import '../errors/core_failure.dart';
+import '../models/document_file_type.dart';
+import '../models/file_item.dart';
+import 'atomic_file_writer.dart';
+import 'document_location.dart';
+import 'file_name_sanitizer.dart';
+
+abstract interface class FileService {
+  Future<FileItem> importBytes({
+    required List<int> bytes,
+    required String name,
+  });
+
+  Future<List<int>> read(FileItem item);
+
+  Future<void> write(FileItem item, List<int> bytes);
+
+  Future<void> delete(FileItem item);
+}
+
+/// App-sandbox implementation. Platform file pickers and persisted grants are
+/// intentionally outside this class and should adapt into [DocumentLocation].
+final class SandboxFileService implements FileService {
+  SandboxFileService({required Directory root, AtomicFileWriter? writer})
+    : _root = root,
+      _writer = writer ?? const AtomicFileWriter();
+
+  final Directory _root;
+  final AtomicFileWriter _writer;
+
+  @override
+  Future<FileItem> importBytes({
+    required List<int> bytes,
+    required String name,
+  }) async {
+    await _root.create(recursive: true);
+    final safeName = await _uniqueName(sanitizeFileName(name));
+    final file = File('${_root.path}${Platform.pathSeparator}$safeName');
+    await _writer.write(file, bytes);
+    final now = DateTime.now();
+    return FileItem(
+      id: file.path,
+      name: safeName,
+      type: DocumentFileType.fromFileName(safeName),
+      location: SandboxLocation(file.path),
+      sizeBytes: bytes.length,
+      modifiedAt: now,
+    );
+  }
+
+  @override
+  Future<List<int>> read(FileItem item) async {
+    final file = _fileFor(item);
+    if (!await file.exists()) throw NotFoundFailure(item.name);
+    return file.readAsBytes();
+  }
+
+  @override
+  Future<void> write(FileItem item, List<int> bytes) async {
+    await _writer.write(_fileFor(item), bytes);
+  }
+
+  @override
+  Future<void> delete(FileItem item) async {
+    final file = _fileFor(item);
+    if (!await file.exists()) throw NotFoundFailure(item.name);
+    await file.delete();
+  }
+
+  File _fileFor(FileItem item) {
+    final location = item.location;
+    if (location is! SandboxLocation) {
+      throw const PermissionFailure();
+    }
+    final rootPath = _root.absolute.path;
+    final filePath = File(location.path).absolute.path;
+    final rootPrefix = rootPath.endsWith(Platform.pathSeparator)
+        ? rootPath
+        : '$rootPath${Platform.pathSeparator}';
+    if (filePath != rootPath && !filePath.startsWith(rootPrefix)) {
+      throw const PermissionFailure();
+    }
+    return File(filePath);
+  }
+
+  Future<String> _uniqueName(String name) async {
+    var candidate = name;
+    var suffix = 1;
+    while (await File(
+      '${_root.path}${Platform.pathSeparator}$candidate',
+    ).exists()) {
+      final dot = name.lastIndexOf('.');
+      final stem = dot > 0 ? name.substring(0, dot) : name;
+      final extension = dot > 0 ? name.substring(dot) : '';
+      candidate = '$stem ($suffix)$extension';
+      suffix++;
+    }
+    return candidate;
+  }
+}

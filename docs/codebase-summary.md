@@ -5,9 +5,16 @@
 - Root project: Flutter application at `D:/Flutter/document_app`.
 - Installed validation baseline: Flutter 3.35.1, Dart 3.9.0.
 - Current app entry point: `lib/main.dart`.
-- Current dependencies: Flutter SDK and `flutter_lints` only.
-- Current status: scaffold only; feature packages and tests are being added by
-  the phased implementation plan.
+- Current dependencies: Flutter SDK, `flutter_lints`, and the internal
+  `document_app_core` path package.
+- Current status: the root shell and core contracts are implemented; feature
+  packages and document engines remain gated by the phased implementation
+  plan.
+
+The core package owns document types, file locations, typed failures, edit
+commands, command history, draft journaling, metadata repository contracts,
+sandbox file access, atomic writes, and secure-value abstractions. It does not
+yet contain production PDF or OOXML engines.
 
 ## Target structure
 

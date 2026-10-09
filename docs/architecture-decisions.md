@@ -25,6 +25,19 @@ The editor surface is a projection of the source document. Save operations
 patch changed XML parts and copy untouched ZIP entries. Unknown content remains
 opaque to protect user files.
 
+## ADR-004 — Use contract-first core persistence
+
+File metadata is accessed through `FileRepository`, file bytes through
+`FileService`, and secrets through `SecureValueStore`. Deterministic in-memory
+implementations support feature and recovery tests while the Drift adapter is
+held behind a pinned toolchain and migration-test gate.
+
+## ADR-005 — Make sandbox writes defensive by default
+
+Imported names are sanitized, duplicate names are made unique, writes are
+restricted to the app sandbox, and materialization uses a temporary file plus
+backup recovery path.
+
 ## Open decisions
 
 - Final product name, application ID, and bundle ID.
