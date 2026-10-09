@@ -29,6 +29,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   bool _loading = true;
   bool _saving = false;
   String _mode = 'Edit';
+  final CommandHistory _history = CommandHistory();
+  VoidCallback? _undo;
+  VoidCallback? _redo;
 
   String? get _path {
     final location = widget.item.location;
@@ -58,7 +61,26 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         case DocumentFileType.docx:
           final engine = const DocxEngine();
           final model = await engine.open(Uri.file(path));
-          viewer = engine.buildViewer(model);
+          late Widget Function() rebuild;
+          rebuild = () => WordEditorSurface(
+            document: model,
+            onEdit: (before, after) {
+              _history.execute(
+                CallbackEditCommand(
+                  onApply: () => model.replacePlainText(after),
+                  onUndo: () => model.replacePlainText(before),
+                ),
+              );
+              if (mounted) setState(() => _viewer = rebuild());
+            },
+          );
+          _undo = () {
+            if (_history.undo() && mounted) setState(() => _viewer = rebuild());
+          };
+          _redo = () {
+            if (_history.redo() && mounted) setState(() => _viewer = rebuild());
+          };
+          viewer = rebuild();
           save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.xlsx:
           final engine = const XlsxEngine();
@@ -392,6 +414,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           _EditorToolbar(
             accent: accent,
             canSave: _save != null,
+            canUndo: _history.canUndo,
+            canRedo: _history.canRedo,
+            onUndo: _undo,
+            onRedo: _redo,
             mode: _mode,
             modes: _modes,
             onModeChanged: (value) {
@@ -429,6 +455,10 @@ class _EditorToolbar extends StatelessWidget {
   const _EditorToolbar({
     required this.accent,
     required this.canSave,
+    required this.canUndo,
+    required this.canRedo,
+    required this.onUndo,
+    required this.onRedo,
     required this.mode,
     required this.modes,
     required this.onModeChanged,
@@ -437,6 +467,10 @@ class _EditorToolbar extends StatelessWidget {
 
   final Color accent;
   final bool canSave;
+  final bool canUndo;
+  final bool canRedo;
+  final VoidCallback? onUndo;
+  final VoidCallback? onRedo;
   final String mode;
   final List<String> modes;
   final ValueChanged<String?> onModeChanged;
@@ -454,12 +488,12 @@ class _EditorToolbar extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Undo',
-            onPressed: null,
+            onPressed: canUndo ? onUndo : null,
             icon: const Icon(Icons.undo_outlined),
           ),
           IconButton(
             tooltip: 'Redo',
-            onPressed: null,
+            onPressed: canRedo ? onRedo : null,
             icon: const Icon(Icons.redo_outlined),
           ),
           const Spacer(),

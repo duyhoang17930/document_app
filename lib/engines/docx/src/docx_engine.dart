@@ -48,9 +48,10 @@ final class DocxEngine implements DocumentEngine<DocxDocument> {
 }
 
 class WordEditorSurface extends StatefulWidget {
-  const WordEditorSurface({required this.document, super.key});
+  const WordEditorSurface({required this.document, this.onEdit, super.key});
 
   final DocxDocument document;
+  final void Function(String before, String after)? onEdit;
 
   @override
   State<WordEditorSurface> createState() => _WordEditorSurfaceState();
@@ -79,7 +80,11 @@ class _WordEditorSurfaceState extends State<WordEditorSurface> {
       expands: true,
       textAlignVertical: TextAlignVertical.top,
       decoration: const InputDecoration(border: InputBorder.none),
-      onChanged: widget.document.replacePlainText,
+      onChanged: (value) {
+        final before = widget.document.plainText;
+        widget.document.replacePlainText(value);
+        widget.onEdit?.call(before, value);
+      },
     );
   }
 }
