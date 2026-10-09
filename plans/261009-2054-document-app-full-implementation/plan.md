@@ -73,6 +73,8 @@ The phases overlap only after their listed dependency gates pass. No phase may s
   gates remain explicit before those capabilities are advertised.
 - Phase 02: core contracts and safe sandbox persistence are in progress; the
   Drift migration adapter remains a toolchain-gated item.
+- Phase 03: adaptive navigation shell and localization foundation are
+  implemented; feature screens remain intentionally placeholder until Phase 04.
 
 ## Unresolved decisions
 

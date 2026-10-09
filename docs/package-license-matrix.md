@@ -8,6 +8,9 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 |---|---|---|---|---|---|
 | Flutter/Dart SDK | App runtime/UI | pending | Android/iOS | BSD-style | Verify baseline |
 | document_app_core | Internal domain/storage contracts | path 0.1.0 | Flutter | Internal | Added |
+| document_app_design_system | Shared theme and widgets | path 0.1.0 | Flutter | Internal | Added |
+| flutter_riverpod | App state providers | 2.6.1 | Android/iOS | MIT | Pinned for Dart 3.9 |
+| go_router | Typed navigation shell | 16.3.0 | Android/iOS | BSD-3-Clause | Pinned for Dart 3.9 |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |

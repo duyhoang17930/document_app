@@ -1,0 +1,185 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:document_app_design_system/design_system.dart';
+
+import '../l10n/app_localizations.dart';
+
+class AppShell extends StatelessWidget {
+  const AppShell({required this.location, required this.child, super.key});
+
+  final String location;
+  final Widget child;
+
+  int get _selectedIndex => switch (location) {
+    '/files' => 1,
+    '/tools' => 2,
+    '/templates' => 3,
+    _ => 0,
+  };
+
+  void _goToIndex(BuildContext context, int index) {
+    const paths = ['/home', '/files', '/tools', '/templates'];
+    context.go(paths[index]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 600;
+        final content = SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1200),
+              child: child,
+            ),
+          ),
+        );
+        if (wide) {
+          return Scaffold(
+            body: Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: (index) => _goToIndex(context, index),
+                  labelType: NavigationRailLabelType.all,
+                  leading: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
+                    ),
+                    child: IconButton(
+                      tooltip: l10n.create,
+                      onPressed: () => _showCreateSheet(context),
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ),
+                  destinations: _destinations(l10n)
+                      .map(
+                        (item) => NavigationRailDestination(
+                          icon: Icon(item.icon),
+                          selectedIcon: Icon(item.selectedIcon),
+                          label: Text(item.label),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: Column(
+                    children: [
+                      _AppHeader(title: _title(l10n), l10n: l10n),
+                      Expanded(child: content),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        return Scaffold(
+          appBar: _AppHeader(title: _title(l10n), l10n: l10n),
+          body: content,
+          floatingActionButton: FloatingActionButton(
+            tooltip: l10n.create,
+            onPressed: () => _showCreateSheet(context),
+            child: const Icon(Icons.add),
+          ),
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: (index) => _goToIndex(context, index),
+            destinations: _destinations(l10n)
+                .map(
+                  (item) => NavigationDestination(
+                    icon: Icon(item.icon),
+                    selectedIcon: Icon(item.selectedIcon),
+                    label: item.label,
+                  ),
+                )
+                .toList(),
+          ),
+        );
+      },
+    );
+  }
+
+  String _title(AppLocalizations l10n) => switch (_selectedIndex) {
+    1 => l10n.files,
+    2 => l10n.tools,
+    3 => l10n.templates,
+    _ => l10n.home,
+  };
+
+  List<_NavItem> _destinations(AppLocalizations l10n) => [
+    _NavItem(l10n.home, Icons.home_outlined, Icons.home),
+    _NavItem(l10n.files, Icons.folder_outlined, Icons.folder),
+    _NavItem(l10n.tools, Icons.build_outlined, Icons.build),
+    _NavItem(
+      l10n.templates,
+      Icons.dashboard_customize_outlined,
+      Icons.dashboard_customize,
+    ),
+  ];
+
+  Future<void> _showCreateSheet(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(l10n.createDocument),
+              onTap: () => Navigator.pop(context),
+            ),
+            ListTile(
+              leading: const Icon(Icons.document_scanner_outlined),
+              title: Text(l10n.scanDocument),
+              onTap: () => Navigator.pop(context),
+            ),
+            ListTile(
+              leading: const Icon(Icons.file_upload_outlined),
+              title: Text(l10n.importFile),
+              onTap: () => Navigator.pop(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
+  const _AppHeader({required this.title, required this.l10n});
+
+  final String title;
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBar(
+      title: Text(title),
+      actions: [
+        IconButton(
+          tooltip: l10n.settings,
+          onPressed: () => context.go('/settings'),
+          icon: const Icon(Icons.settings_outlined),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+}
+
+class _NavItem {
+  const _NavItem(this.label, this.icon, this.selectedIcon);
+
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+}
