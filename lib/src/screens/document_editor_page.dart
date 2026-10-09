@@ -29,6 +29,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   bool _loading = true;
   bool _saving = false;
   String _mode = 'Edit';
+  String? _pdfDraft;
   final CommandHistory _history = CommandHistory();
   VoidCallback? _undo;
   VoidCallback? _redo;
@@ -57,6 +58,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
 
     try {
+      final draftFile = File('$path.document-app-draft.txt');
+      if (await draftFile.exists()) {
+        _pdfDraft = await draftFile.readAsString();
+      }
       Widget viewer;
       Future<void> Function()? save;
       switch (widget.item.type) {
@@ -326,6 +331,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   }
 
   void _handleContextAction(String action) {
+    if (widget.item.type == DocumentFileType.pdf) {
+      _handlePdfAction(action);
+      return;
+    }
     final document = _wordDocument;
     if (document != null && _mode == 'Edit') {
       switch (action) {
@@ -344,6 +353,57 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       }
     }
     _showCapability('$action is not available for this document yet.');
+  }
+
+  Future<void> _handlePdfAction(String action) async {
+    if (action == 'Delete') {
+      setState(() => _pdfDraft = null);
+      final path = _path;
+      if (path != null) {
+        final file = File('$path.document-app-draft.txt');
+        if (await file.exists()) await file.delete();
+      }
+      return;
+    }
+    final controller = TextEditingController(
+      text: _pdfDraft == null ? '' : _pdfDraft!.split(': ').skip(1).join(': '),
+    );
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$action draft'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 4,
+          decoration: InputDecoration(
+            hintText: action == 'New signature'
+                ? 'Type your signature'
+                : 'Enter draft content',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save draft'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || value == null || value.isEmpty) return;
+    final draft = '$action: $value';
+    setState(() => _pdfDraft = draft);
+    final path = _path;
+    if (path != null) {
+      await File(
+        '$path.document-app-draft.txt',
+      ).writeAsString(draft, flush: true);
+    }
   }
 
   void _refreshViewer() {
@@ -471,9 +531,34 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                       child: Text(_error!, textAlign: TextAlign.center),
                     ),
                   )
-                : Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: _viewer,
+                : Column(
+                    children: [
+                      if (_pdfDraft != null)
+                        Card(
+                          margin: const EdgeInsets.fromLTRB(
+                            AppSpacing.md,
+                            AppSpacing.sm,
+                            AppSpacing.md,
+                            0,
+                          ),
+                          child: ListTile(
+                            leading: const Icon(Icons.edit_note_outlined),
+                            title: const Text('Local PDF draft'),
+                            subtitle: Text(_pdfDraft!),
+                            trailing: IconButton(
+                              tooltip: 'Delete draft',
+                              onPressed: () => _handlePdfAction('Delete'),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ),
+                        ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: _viewer,
+                        ),
+                      ),
+                    ],
                   ),
           ),
         ],
@@ -589,9 +674,7 @@ class _ContextToolbar extends StatelessWidget {
           separatorBuilder: (context, index) =>
               const SizedBox(width: AppSpacing.xs),
           itemBuilder: (context, index) => TextButton.icon(
-            onPressed: () => onAction(
-              '${actions[index]} is not available for this document yet.',
-            ),
+            onPressed: () => onAction(actions[index]),
             icon: Icon(Icons.tune_outlined, color: accent, size: 18),
             label: Text(actions[index]),
           ),

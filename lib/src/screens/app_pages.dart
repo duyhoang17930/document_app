@@ -99,6 +99,26 @@ class _HomePageState extends State<HomePage> {
               onTap: () => Navigator.pop(context, 'info'),
             ),
             ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline),
+              title: Text(l10n.rename),
+              onTap: () => Navigator.pop(context, 'rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy_outlined),
+              title: Text(l10n.duplicate),
+              onTap: () => Navigator.pop(context, 'duplicate'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.ios_share_outlined),
+              title: Text(l10n.shareTool),
+              onTap: () => Navigator.pop(context, 'share'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.print_outlined),
+              title: Text(l10n.printTool),
+              onTap: () => Navigator.pop(context, 'print'),
+            ),
+            ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.red),
               title: Text(
                 l10n.delete,
@@ -570,12 +590,85 @@ class _FilesPageState extends State<FilesPage> {
         ),
       );
     }
+    if (action == 'rename') await _rename(item);
+    if (action == 'duplicate') await _duplicate(item);
+    if (action == 'share') await _printOrShare(item, share: true);
+    if (action == 'print') await _printOrShare(item, share: false);
     if (action == 'delete') {
       final service = _fileService;
       if (service != null) await service.delete(item);
       await _repository.delete(item.id);
       await LocalDocumentLibrary.instance.persistMetadata();
       await _reload();
+    }
+  }
+
+  Future<void> _rename(FileItem item) async {
+    final controller = TextEditingController(text: item.name);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context).rename),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(AppLocalizations.of(context).save),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || name == null || name.isEmpty || name == item.name) return;
+    final location = item.location;
+    if (location is SandboxLocation) {
+      final oldFile = File(location.path);
+      final newPath = '${oldFile.parent.path}${Platform.pathSeparator}$name';
+      await oldFile.rename(newPath);
+      await _repository.save(
+        item.copyWith(
+          name: name,
+          location: SandboxLocation(newPath),
+          sizeBytes: await File(newPath).length(),
+        ),
+      );
+      await LocalDocumentLibrary.instance.persistMetadata();
+      await _reload();
+    }
+  }
+
+  Future<void> _duplicate(FileItem item) async {
+    final location = item.location;
+    final service = _fileService;
+    if (location is! SandboxLocation || service == null) return;
+    final copy = await service.importBytes(
+      bytes: await File(location.path).readAsBytes(),
+      name: item.name,
+    );
+    await _repository.save(copy);
+    await LocalDocumentLibrary.instance.persistMetadata();
+    await _reload();
+  }
+
+  Future<void> _printOrShare(FileItem item, {required bool share}) async {
+    final location = item.location;
+    if (item.type != DocumentFileType.pdf || location is! SandboxLocation) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Printing and sharing require a PDF.')),
+        );
+      }
+      return;
+    }
+    final bytes = await File(location.path).readAsBytes();
+    if (share) {
+      await Printing.sharePdf(bytes: bytes, filename: item.name);
+    } else {
+      await Printing.layoutPdf(onLayout: (_) async => bytes);
     }
   }
 
@@ -654,30 +747,11 @@ class _FilesPageState extends State<FilesPage> {
           )
         else
           ..._items.map(
-            (item) => Card(
-              child: ListTile(
-                leading: _DocumentTypeIcon(item.type),
-                title: Text(item.name),
-                subtitle: Text('${item.sizeBytes} bytes'),
-                onTap: () => _open(item),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: l10n.favorite,
-                      onPressed: () => _toggleFavorite(item),
-                      icon: Icon(
-                        item.isFavorite ? Icons.star : Icons.star_border,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.more,
-                      onPressed: () => _showMenu(item),
-                      icon: const Icon(Icons.more_horiz),
-                    ),
-                  ],
-                ),
-              ),
+            (item) => _FilesListItem(
+              item: item,
+              onTap: () => _open(item),
+              onFavorite: () => _toggleFavorite(item),
+              onMenu: () => _showMenu(item),
             ),
           ),
       ],
@@ -1695,6 +1769,52 @@ class _FileListCard extends ConsumerWidget {
                   ),
                 ],
               ),
+      ),
+    );
+  }
+}
+
+class _FilesListItem extends ConsumerWidget {
+  const _FilesListItem({
+    required this.item,
+    required this.onTap,
+    required this.onFavorite,
+    required this.onMenu,
+  });
+
+  final FileItem item;
+  final VoidCallback onTap;
+  final VoidCallback onFavorite;
+  final VoidCallback onMenu;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final showExtensions = ref.watch(showExtensionsProvider);
+    return Card(
+      child: ListTile(
+        leading: _FileThumbnail(item: item),
+        title: Text(
+          _displayName(item, showExtensions),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text('${item.sizeBytes} bytes'),
+        onTap: onTap,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Favorite',
+              onPressed: onFavorite,
+              icon: Icon(item.isFavorite ? Icons.star : Icons.star_border),
+            ),
+            IconButton(
+              tooltip: 'More',
+              onPressed: onMenu,
+              icon: const Icon(Icons.more_horiz),
+            ),
+          ],
+        ),
       ),
     );
   }
