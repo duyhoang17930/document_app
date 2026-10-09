@@ -36,6 +36,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   VoidCallback? _redo;
   DocxDocument? _wordDocument;
   SpreadsheetDocument? _spreadsheetDocument;
+  PresentationDocument? _presentationDocument;
   Widget Function()? _rebuildViewer;
 
   String? get _path {
@@ -102,6 +103,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         case DocumentFileType.pptx:
           final engine = const PptxEngine();
           final model = await engine.open(Uri.file(path));
+          _presentationDocument = model;
           viewer = engine.buildViewer(model);
           save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.pdf:
@@ -400,7 +402,31 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         return;
       }
     }
+    final presentation = _presentationDocument;
+    if (presentation != null && _mode == 'Insert' && action == 'Text') {
+      final parts = presentation.slidePartNames;
+      if (parts.isEmpty) {
+        _showCapability('This presentation has no editable slides.');
+        return;
+      }
+      presentation.appendSlideText(parts.first, '[Text box]');
+      _refreshViewer();
+      return;
+    }
+    if (document != null && _mode == 'Insert' && action == 'Text') {
+      document.appendPlainText('[Inserted text]');
+      _refreshViewer();
+      return;
+    }
     _showCapability('$action is not available for this document yet.');
+  }
+
+  void _handleTopAction(String action) {
+    if (action == 'Export is available from More.') {
+      _saveDocument();
+      return;
+    }
+    _showCapability(action);
   }
 
   Future<void> _handlePdfAction(String action) async {
@@ -464,6 +490,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final spreadsheet = _spreadsheetDocument;
     if (spreadsheet != null) {
       setState(() => _viewer = SpreadsheetGrid(document: spreadsheet));
+      return;
+    }
+    final presentation = _presentationDocument;
+    if (presentation != null) {
+      setState(() => _viewer = SlideCanvas(document: presentation));
     }
   }
 
@@ -569,7 +600,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
             onModeChanged: (value) {
               if (value != null) setState(() => _mode = value);
             },
-            onAction: _showCapability,
+            onAction: _handleTopAction,
           ),
           _ContextToolbar(
             mode: _mode,

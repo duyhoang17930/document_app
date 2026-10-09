@@ -29,6 +29,11 @@ class DocxDocument {
     });
   }
 
+  void appendPlainText(String value) {
+    final current = plainText;
+    replacePlainText(current.isEmpty ? value : '$current\n$value');
+  }
+
   bool get isBold => _hasRunProperty('b');
 
   bool get isItalic => _hasRunProperty('i');

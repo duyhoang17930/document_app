@@ -53,6 +53,11 @@ class PresentationDocument {
     );
   }
 
+  void appendSlideText(String partName, String value) {
+    final current = readSlideText(partName);
+    replaceSlideText(partName, current.isEmpty ? value : '$current\n$value');
+  }
+
   String _readSlideText(String partName) {
     final document = package.readXml(partName);
     return document.descendants
