@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -19,6 +20,9 @@ class ScanReviewPage extends StatefulWidget {
 
 class _ScanReviewPageState extends State<ScanReviewPage> {
   late final List<ScanPage> _pages = [...widget.pages];
+  final Set<String> _grayscale = <String>{};
+  final Set<String> _cropped = <String>{};
+  final Map<String, int> _rotations = <String, int>{};
   bool _exporting = false;
 
   Future<void> _export() async {
@@ -27,9 +31,17 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
     try {
       final service = await LocalDocumentLibrary.instance.initialize();
       if (service == null) throw StateError('Local storage is unavailable.');
-      final images = [
-        for (final page in _pages) await File(page.path).readAsBytes(),
-      ];
+      final images = <Uint8List>[];
+      for (final page in _pages) {
+        images.add(
+          const ScanImageTransformer().transform(
+            await File(page.path).readAsBytes(),
+            rotationQuarterTurns: _rotations[page.path] ?? 0,
+            grayscale: _grayscale.contains(page.path),
+            crop: _cropped.contains(page.path),
+          ),
+        );
+      }
       final bytes = await const DefaultImageToPdfService().convert(images);
       final item = await service.importBytes(
         bytes: bytes,
@@ -61,23 +73,29 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
             ListTile(
               leading: const Icon(Icons.crop_outlined),
               title: const Text('Crop'),
-              onTap: () => _showMessage(
-                'Crop is ready for the next scanner capability increment.',
-              ),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _toggle(_cropped, _pages[index].path));
+              },
             ),
             ListTile(
               leading: const Icon(Icons.tune_outlined),
               title: const Text('Color filter'),
-              onTap: () => _showMessage(
-                'Color filters are ready for the next scanner capability increment.',
-              ),
+              onTap: () {
+                Navigator.pop(context);
+                setState(() => _toggle(_grayscale, _pages[index].path));
+              },
             ),
             ListTile(
               leading: const Icon(Icons.rotate_right_outlined),
               title: const Text('Rotate'),
-              onTap: () => _showMessage(
-                'Rotate is ready for the next scanner capability increment.',
-              ),
+              onTap: () {
+                Navigator.pop(context);
+                final path = _pages[index].path;
+                setState(() {
+                  _rotations[path] = ((_rotations[path] ?? 0) + 1) % 4;
+                });
+              },
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.red),
@@ -91,13 +109,6 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
         ),
       ),
     );
-  }
-
-  void _showMessage(String message) {
-    Navigator.pop(context);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -131,11 +142,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
                 return Card(
                   key: ValueKey(page.path),
                   child: ListTile(
-                    leading: SizedBox(
-                      width: 72,
-                      height: 92,
-                      child: Image.file(File(page.path), fit: BoxFit.cover),
-                    ),
+                    leading: _preview(page),
                     title: Text('Page ${index + 1}'),
                     subtitle: const Text('Drag to reorder'),
                     trailing: IconButton(
@@ -160,6 +167,54 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
             label: const Text('Export PDF'),
           ),
         ),
+      ),
+    );
+  }
+
+  void _toggle(Set<String> values, String value) {
+    if (!values.add(value)) values.remove(value);
+  }
+
+  Widget _preview(ScanPage page) {
+    Widget image = Image.file(File(page.path), fit: BoxFit.cover);
+    if (_grayscale.contains(page.path)) {
+      image = ColorFiltered(
+        colorFilter: const ColorFilter.matrix(<double>[
+          0.2126,
+          0.7152,
+          0.0722,
+          0,
+          0,
+          0.2126,
+          0.7152,
+          0.0722,
+          0,
+          0,
+          0.2126,
+          0.7152,
+          0.0722,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+        ]),
+        child: image,
+      );
+    }
+    if (_cropped.contains(page.path)) {
+      image = ClipRect(
+        child: Align(widthFactor: 0.9, heightFactor: 0.9, child: image),
+      );
+    }
+    return SizedBox(
+      width: 72,
+      height: 92,
+      child: Transform.rotate(
+        angle: (_rotations[page.path] ?? 0) * 1.5708,
+        child: image,
       ),
     );
   }
