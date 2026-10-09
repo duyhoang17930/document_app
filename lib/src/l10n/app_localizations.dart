@@ -18,6 +18,12 @@ class AppLocalizations {
   String get appName => 'DocumentApp';
   String get home => _isVietnamese ? 'Trang chủ' : 'Home';
   String get files => _isVietnamese ? 'Tệp' : 'Files';
+  String get favorites => _isVietnamese ? 'Yêu thích' : 'Favorites';
+  String get favorite => _isVietnamese ? 'Yêu thích' : 'Favorite';
+  String get loading => _isVietnamese ? 'Đang tải…' : 'Loading…';
+  String get noFiles => _isVietnamese
+      ? 'Nhập tài liệu để xem tài liệu ở đây.'
+      : 'Import a document to see it here.';
   String get tools => _isVietnamese ? 'Công cụ' : 'Tools';
   String get templates => _isVietnamese ? 'Mẫu' : 'Templates';
   String get settings => _isVietnamese ? 'Cài đặt' : 'Settings';
@@ -41,6 +47,13 @@ class AppLocalizations {
   String get templatesMessage => _isVietnamese
       ? 'Bắt đầu nhanh với mẫu sạch và có thể chỉnh sửa.'
       : 'Start quickly with a clean, editable template.';
+  String get blankDocument =>
+      _isVietnamese ? 'Tài liệu trống' : 'Blank document';
+  String get meetingNotes =>
+      _isVietnamese ? 'Biên bản cuộc họp' : 'Meeting notes';
+  String get budgetSheet => _isVietnamese ? 'Bảng ngân sách' : 'Budget sheet';
+  String get projectSlides =>
+      _isVietnamese ? 'Trang trình bày dự án' : 'Project slides';
   String get settingsMessage => _isVietnamese
       ? 'Cá nhân hóa không gian làm việc và quyền riêng tư.'
       : 'Personalize the workspace and privacy choices.';

@@ -10,10 +10,7 @@ void main() {
 
     await tester.tap(find.text('Files').last);
     await tester.pumpAndSettle();
-    expect(
-      find.text('This workspace is ready for the next feature phase.'),
-      findsOneWidget,
-    );
+    expect(find.text('Loading…'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();

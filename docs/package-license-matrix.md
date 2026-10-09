@@ -11,6 +11,8 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | document_app_design_system | Shared theme and widgets | path 0.1.0 | Flutter | Internal | Added |
 | flutter_riverpod | App state providers | 2.6.1 | Android/iOS | MIT | Pinned for Dart 3.9 |
 | go_router | Typed navigation shell | 16.3.0 | Android/iOS | BSD-3-Clause | Pinned for Dart 3.9 |
+| file_picker | Native document import | 11.0.3 | Android/iOS | MIT | Pinned for Dart 3.9 |
+| path_provider | App sandbox directory | 2.1.5 | Android/iOS | BSD-3-Clause | Added |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |

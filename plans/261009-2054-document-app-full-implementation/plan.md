@@ -75,6 +75,9 @@ The phases overlap only after their listed dependency gates pass. No phase may s
   Drift migration adapter remains a toolchain-gated item.
 - Phase 03: adaptive navigation shell and localization foundation are
   implemented; feature screens remain intentionally placeholder until Phase 04.
+- Phase 04: searchable Files UI, favorites filter, sandbox import flow, and
+  richer Tools/Templates entry points are implemented; persistent metadata and
+  document-specific tools remain in later phases.
 
 ## Unresolved decisions
 

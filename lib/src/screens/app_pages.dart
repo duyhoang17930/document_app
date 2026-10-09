@@ -1,7 +1,12 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:path_provider/path_provider.dart';
 
+import 'package:document_app_core/document_app_core.dart';
 import 'package:document_app_design_system/design_system.dart';
 
 import '../app.dart';
@@ -41,22 +46,174 @@ class HomePage extends StatelessWidget {
   }
 }
 
-class FilesPage extends StatelessWidget {
+class FilesPage extends StatefulWidget {
   const FilesPage({super.key});
+
+  @override
+  State<FilesPage> createState() => _FilesPageState();
+}
+
+class _FilesPageState extends State<FilesPage> {
+  final _repository = InMemoryFileRepository();
+  List<FileItem> _items = const [];
+  String _query = '';
+  bool _favoritesOnly = false;
+  SandboxFileService? _fileService;
+  bool _isImporting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    final directory = await getApplicationDocumentsDirectory();
+    if (!mounted) return;
+    _fileService = SandboxFileService(
+      root: Directory('${directory.path}${Platform.pathSeparator}documents'),
+    );
+    await _reload();
+  }
+
+  Future<void> _reload() async {
+    final items = await _repository.list(
+      query: _query,
+      favoritesOnly: _favoritesOnly,
+    );
+    if (mounted) setState(() => _items = items);
+  }
+
+  Future<void> _importFile() async {
+    final service = _fileService;
+    if (service == null || _isImporting) return;
+    setState(() => _isImporting = true);
+    try {
+      final result = await FilePicker.pickFiles(
+        allowMultiple: false,
+        withData: true,
+        type: FileType.custom,
+        allowedExtensions: const [
+          'docx',
+          'xlsx',
+          'pptx',
+          'pdf',
+          'jpg',
+          'jpeg',
+          'png',
+        ],
+      );
+      if (result == null || result.files.isEmpty) return;
+      final picked = result.files.single;
+      final bytes =
+          picked.bytes ??
+          (picked.path == null ? null : await File(picked.path!).readAsBytes());
+      if (bytes == null) return;
+      final item = await service.importBytes(bytes: bytes, name: picked.name);
+      await _repository.save(item);
+      await _reload();
+    } finally {
+      if (mounted) setState(() => _isImporting = false);
+    }
+  }
+
+  Future<void> _toggleFavorite(FileItem item) async {
+    await _repository.save(item.copyWith(isFavorite: !item.isFavorite));
+    await _reload();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AppEmptyState(
-      icon: Icons.folder_open_outlined,
-      title: l10n.files,
-      message: l10n.comingSoon,
-      action: FilledButton.icon(
-        onPressed: () {},
-        icon: const Icon(Icons.file_upload_outlined),
-        label: Text(l10n.importFile),
-      ),
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        TextField(
+          decoration: InputDecoration(
+            hintText: l10n.files,
+            prefixIcon: const Icon(Icons.search),
+          ),
+          onChanged: (value) {
+            _query = value;
+            _reload();
+          },
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            FilterChip(
+              label: Text(l10n.favorites),
+              selected: _favoritesOnly,
+              onSelected: (value) {
+                _favoritesOnly = value;
+                _reload();
+              },
+            ),
+            const Spacer(),
+            FilledButton.icon(
+              onPressed: _fileService == null || _isImporting
+                  ? null
+                  : _importFile,
+              icon: const Icon(Icons.file_upload_outlined),
+              label: Text(l10n.importFile),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        if (_items.isEmpty)
+          AppEmptyState(
+            icon: Icons.folder_open_outlined,
+            title: l10n.files,
+            message: _fileService == null ? l10n.loading : l10n.noFiles,
+            action: _fileService == null
+                ? null
+                : FilledButton.icon(
+                    onPressed: _importFile,
+                    icon: const Icon(Icons.file_upload_outlined),
+                    label: Text(l10n.importFile),
+                  ),
+          )
+        else
+          ..._items.map(
+            (item) => Card(
+              child: ListTile(
+                leading: Icon(
+                  _iconFor(item.type),
+                  color: _colorFor(context, item.type),
+                ),
+                title: Text(item.name),
+                subtitle: Text('${item.sizeBytes} bytes'),
+                trailing: IconButton(
+                  tooltip: l10n.favorite,
+                  onPressed: () => _toggleFavorite(item),
+                  icon: Icon(item.isFavorite ? Icons.star : Icons.star_border),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
+  }
+
+  IconData _iconFor(DocumentFileType type) => switch (type) {
+    DocumentFileType.docx => Icons.description_outlined,
+    DocumentFileType.xlsx => Icons.table_chart_outlined,
+    DocumentFileType.pptx => Icons.slideshow_outlined,
+    DocumentFileType.pdf => Icons.picture_as_pdf_outlined,
+    DocumentFileType.image => Icons.image_outlined,
+    DocumentFileType.unknown => Icons.insert_drive_file_outlined,
+  };
+
+  Color _colorFor(BuildContext context, DocumentFileType type) {
+    final semantic = switch (type) {
+      DocumentFileType.docx => DocumentSemanticColor.word,
+      DocumentFileType.xlsx => DocumentSemanticColor.sheet,
+      DocumentFileType.pptx => DocumentSemanticColor.slide,
+      DocumentFileType.pdf => DocumentSemanticColor.pdf,
+      DocumentFileType.image => DocumentSemanticColor.image,
+      DocumentFileType.unknown => DocumentSemanticColor.unknown,
+    };
+    return semantic.resolve(Theme.of(context).colorScheme);
   }
 }
 
@@ -113,10 +270,46 @@ class TemplatesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AppEmptyState(
-      icon: Icons.dashboard_customize_outlined,
-      title: l10n.templates,
-      message: l10n.templatesMessage,
+    final templates = [
+      (Icons.description_outlined, l10n.blankDocument),
+      (Icons.notes_outlined, l10n.meetingNotes),
+      (Icons.table_chart_outlined, l10n.budgetSheet),
+      (Icons.slideshow_outlined, l10n.projectSlides),
+    ];
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        Text(l10n.templatesMessage),
+        const SizedBox(height: AppSpacing.lg),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 260,
+            mainAxisExtent: 150,
+            crossAxisSpacing: AppSpacing.md,
+            mainAxisSpacing: AppSpacing.md,
+          ),
+          itemCount: templates.length,
+          itemBuilder: (context, index) => Card(
+            child: InkWell(
+              borderRadius: AppRadius.card,
+              onTap: () {},
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Icon(templates[index].$1),
+                    Text(templates[index].$2),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
