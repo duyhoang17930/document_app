@@ -15,6 +15,7 @@ import 'package:document_app/engines/scan/engine_scan.dart';
 import '../app.dart';
 import '../l10n/app_localizations.dart';
 import '../services/local_document_library.dart';
+import '../services/offline_document_tool_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -782,6 +783,29 @@ class _ToolsPageState extends State<ToolsPage> {
     );
   }
 
+  void _openTool(_ToolSpec tool) {
+    if (tool.action == 'print') {
+      _printOrShare(share: false);
+      return;
+    }
+    if (tool.action == 'share') {
+      _printOrShare(share: true);
+      return;
+    }
+    if (tool.action == 'imageToPdf') {
+      _pickImagesToPdf();
+      return;
+    }
+    if (tool.action == 'scan' || tool.action == 'createPdf') {
+      _run(tool.action);
+      return;
+    }
+    context.push(
+      '/tool-input',
+      extra: ToolInputArgs(action: tool.action, label: tool.label),
+    );
+  }
+
   Future<void> _printOrShare({required bool share}) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -970,15 +994,7 @@ class _ToolsPageState extends State<ToolsPage> {
                   child: InkWell(
                     borderRadius: AppRadius.card,
                     onTap: () {
-                      if (tool.action == 'print') {
-                        _printOrShare(share: false);
-                      } else if (tool.action == 'share') {
-                        _printOrShare(share: true);
-                      } else if (tool.action == 'imageToPdf') {
-                        _pickImagesToPdf();
-                      } else {
-                        _run(tool.action);
-                      }
+                      _openTool(tool);
                     },
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.sm),
@@ -1006,6 +1022,255 @@ class _ToolsPageState extends State<ToolsPage> {
             const SizedBox(height: AppSpacing.lg),
           ],
       ],
+    );
+  }
+}
+
+final class ToolInputArgs {
+  const ToolInputArgs({required this.action, required this.label});
+
+  final String action;
+  final String label;
+}
+
+class ToolInputPage extends StatefulWidget {
+  const ToolInputPage({required this.args, super.key});
+
+  final ToolInputArgs args;
+
+  @override
+  State<ToolInputPage> createState() => _ToolInputPageState();
+}
+
+class _ToolInputPageState extends State<ToolInputPage> {
+  List<FileItem> _items = const [];
+  final Set<String> _selected = <String>{};
+  bool _loading = true;
+  bool _busy = false;
+
+  bool get _multiSelect => widget.args.action == 'merge';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final library = LocalDocumentLibrary.instance;
+    await library.initialize();
+    final all = await library.repository.list();
+    final items = all.where(_accepts).toList()
+      ..sort(
+        (left, right) => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
+          left.lastOpenedAt ?? left.modifiedAt,
+        ),
+      );
+    if (mounted) {
+      setState(() {
+        _items = items;
+        _loading = false;
+      });
+    }
+  }
+
+  bool _accepts(FileItem item) {
+    return switch (widget.args.action) {
+      'wordToPdf' => item.type == DocumentFileType.docx,
+      'excelToPdf' => item.type == DocumentFileType.xlsx,
+      'pptToPdf' => item.type == DocumentFileType.pptx,
+      'pdfToWord' ||
+      'pdfToImage' ||
+      'merge' ||
+      'split' ||
+      'annotate' ||
+      'sign' ||
+      'lock' ||
+      'unlock' => item.type == DocumentFileType.pdf,
+      _ => false,
+    };
+  }
+
+  void _select(FileItem item) {
+    setState(() {
+      if (_multiSelect) {
+        if (!_selected.add(item.id)) _selected.remove(item.id);
+      } else {
+        _selected
+          ..clear()
+          ..add(item.id);
+      }
+    });
+  }
+
+  Future<void> _execute() async {
+    if (_busy || _selected.isEmpty) return;
+    final items = _items.where((item) => _selected.contains(item.id)).toList();
+    if (!_multiSelect && items.length != 1) return;
+    setState(() => _busy = true);
+    try {
+      final library = LocalDocumentLibrary.instance;
+      final fileService = await library.initialize();
+      if (fileService == null) {
+        throw StateError('Local storage is unavailable.');
+      }
+      final tool = const OfflineDocumentToolService();
+      switch (widget.args.action) {
+        case 'annotate':
+        case 'sign':
+          if (mounted) {
+            context.pop();
+            context.push('/editor', extra: items.single);
+          }
+          return;
+        case 'lock':
+        case 'unlock':
+          _showMessage(
+            'PDF encryption is not available in the installed offline renderer.',
+          );
+          return;
+        case 'wordToPdf':
+        case 'excelToPdf':
+        case 'pptToPdf':
+          final source = items.single;
+          final bytes = await tool.officeToPdf(source);
+          final result = await fileService.importBytes(
+            bytes: bytes,
+            name: '${_withoutExtension(source.name)}.pdf',
+          );
+          await library.repository.save(result);
+          await library.persistMetadata();
+          if (mounted) context.push('/result', extra: result);
+          return;
+        case 'pdfToWord':
+          final source = items.single;
+          final bytes = await tool.pdfToWord(source);
+          final result = await fileService.importBytes(
+            bytes: bytes,
+            name: '${_withoutExtension(source.name)}.docx',
+          );
+          await library.repository.save(result);
+          await library.persistMetadata();
+          if (mounted) context.push('/result', extra: result);
+          return;
+        case 'pdfToImage':
+          final source = items.single;
+          final bytes = await tool.pdfToImage(source);
+          final result = await fileService.importBytes(
+            bytes: bytes,
+            name: '${_withoutExtension(source.name)}-page-1.png',
+          );
+          await library.repository.save(result);
+          await library.persistMetadata();
+          if (mounted) context.push('/result', extra: result);
+          return;
+        case 'merge':
+          final bytes = await tool.mergePdfs(items);
+          final result = await fileService.importBytes(
+            bytes: bytes,
+            name: 'Merged-${DateTime.now().millisecondsSinceEpoch}.pdf',
+          );
+          await library.repository.save(result);
+          await library.persistMetadata();
+          if (mounted) context.push('/result', extra: result);
+          return;
+        case 'split':
+          final source = items.single;
+          final pages = await tool.splitPdf(source);
+          FileItem? first;
+          for (var index = 0; index < pages.length; index++) {
+            final result = await fileService.importBytes(
+              bytes: pages[index],
+              name: '${_withoutExtension(source.name)}-page-${index + 1}.pdf',
+            );
+            await library.repository.save(result);
+            first ??= result;
+          }
+          await library.persistMetadata();
+          if (mounted && first != null) {
+            _showMessage('${pages.length} PDF pages created.');
+            context.push('/result', extra: first);
+          }
+          return;
+      }
+    } catch (error) {
+      if (mounted) _showMessage('Could not complete the tool: $error');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _withoutExtension(String value) =>
+      value.replaceFirst(RegExp(r'\.[^.]+$'), '');
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedCount = _selected.length;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.args.label)),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _items.isEmpty
+          ? const AppEmptyState(
+              icon: Icons.folder_open_outlined,
+              title: 'No matching local files',
+              message: 'Import or create a supported file, then try again.',
+            )
+          : ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                Text(
+                  _multiSelect
+                      ? 'Select two or more PDF files.'
+                      : 'Select a local file to continue.',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                for (final item in _items)
+                  Card(
+                    child: ListTile(
+                      leading: _DocumentTypeIcon(item.type),
+                      title: Text(item.name),
+                      subtitle: Text('${item.sizeBytes} bytes'),
+                      trailing: _multiSelect
+                          ? Checkbox(
+                              value: _selected.contains(item.id),
+                              onChanged: (_) => _select(item),
+                            )
+                          : Icon(
+                              _selected.contains(item.id)
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_unchecked,
+                              color: _selected.contains(item.id)
+                                  ? Theme.of(context).colorScheme.primary
+                                  : null,
+                            ),
+                      onTap: () => _select(item),
+                    ),
+                  ),
+                const SizedBox(height: AppSpacing.md),
+                FilledButton.icon(
+                  onPressed: _busy || _selected.isEmpty ? null : _execute,
+                  icon: _busy
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.play_arrow_outlined),
+                  label: Text(
+                    _multiSelect
+                        ? 'Continue with $selectedCount files'
+                        : 'Continue',
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

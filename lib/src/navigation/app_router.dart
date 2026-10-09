@@ -57,6 +57,18 @@ GoRouter buildAppRouter() {
         },
       ),
       GoRoute(
+        path: '/tool-input',
+        builder: (context, state) {
+          final args = state.extra;
+          if (args is! ToolInputArgs) {
+            return const ErrorPage(
+              message: 'A tool input selection is required.',
+            );
+          }
+          return ToolInputPage(args: args);
+        },
+      ),
+      GoRoute(
         path: '/scan-review',
         builder: (context, state) {
           final pages = state.extra;
