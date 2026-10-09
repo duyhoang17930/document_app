@@ -12,6 +12,7 @@ import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
+import '../services/offline_document_tool_service.dart';
 
 class DocumentEditorPage extends StatefulWidget {
   const DocumentEditorPage({required this.item, super.key});
@@ -34,6 +35,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   VoidCallback? _undo;
   VoidCallback? _redo;
   DocxDocument? _wordDocument;
+  SpreadsheetDocument? _spreadsheetDocument;
   Widget Function()? _rebuildViewer;
 
   String? get _path {
@@ -94,6 +96,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         case DocumentFileType.xlsx:
           final engine = const XlsxEngine();
           final model = await engine.open(Uri.file(path));
+          _spreadsheetDocument = model;
           viewer = engine.buildViewer(model);
           save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.pptx:
@@ -213,9 +216,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       case 'saveAs':
         await _saveAs();
       case 'convert':
-        _showCapability(
-          'Conversion keeps the source format unchanged for now.',
-        );
+        await _convertToPdf();
       case 'page':
         _showCapability('Page navigation is provided by the document viewer.');
       case 'print':
@@ -298,6 +299,38 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
   }
 
+  Future<void> _convertToPdf() async {
+    if (widget.item.type == DocumentFileType.pdf) {
+      _showCapability('This document is already a PDF.');
+      return;
+    }
+    if (widget.item.type != DocumentFileType.docx &&
+        widget.item.type != DocumentFileType.xlsx &&
+        widget.item.type != DocumentFileType.pptx) {
+      _showCapability('This file type cannot be converted offline.');
+      return;
+    }
+    final service = LocalDocumentLibrary.instance.fileService;
+    if (service == null) {
+      _showCapability('Local storage is unavailable.');
+      return;
+    }
+    try {
+      final bytes = await const OfflineDocumentToolService().officeToPdf(
+        widget.item,
+      );
+      final result = await service.importBytes(
+        bytes: bytes,
+        name: '${widget.item.name.replaceFirst(RegExp(r'\.[^.]+$'), '')}.pdf',
+      );
+      await LocalDocumentLibrary.instance.repository.save(result);
+      await LocalDocumentLibrary.instance.persistMetadata();
+      if (mounted) context.push('/result', extra: result);
+    } catch (error) {
+      if (mounted) _showCapability('Could not convert this file: $error');
+    }
+  }
+
   Future<void> _deleteDocument() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -350,6 +383,21 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           document.toggleUnderline();
           _refreshViewer();
           return;
+      }
+    }
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet != null && _mode == 'Formula') {
+      final formula = switch (action) {
+        'SUM' => '=SUM(A1:B1)',
+        'AVERAGE' => '=AVERAGE(A1:B1)',
+        'COUNT' => '=COUNT(A1:B1)',
+        'IF' => '=IF(A1>0,1,0)',
+        _ => null,
+      };
+      if (formula != null) {
+        spreadsheet.setFormula('A1', formula);
+        _refreshViewer();
+        return;
       }
     }
     _showCapability('$action is not available for this document yet.');
@@ -408,8 +456,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
 
   void _refreshViewer() {
     final rebuild = _rebuildViewer;
-    if (!mounted || rebuild == null) return;
-    setState(() => _viewer = rebuild());
+    if (!mounted) return;
+    if (rebuild != null) {
+      setState(() => _viewer = rebuild());
+      return;
+    }
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet != null) {
+      setState(() => _viewer = SpreadsheetGrid(document: spreadsheet));
+    }
   }
 
   void _showDocumentDetails() {

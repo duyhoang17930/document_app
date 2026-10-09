@@ -31,7 +31,11 @@ final class LocalDocumentLibrary {
         '${root.path}${Platform.pathSeparator}.document-app-metadata.json',
       );
       await _loadMetadata();
-      await _seedWelcomeFiles();
+      try {
+        await _seedWelcomeFiles();
+      } on Object {
+        // A partially unavailable storage provider must not hide existing files.
+      }
     } on Object {
       // Widget tests and unsupported platforms may not expose path_provider.
       return null;
