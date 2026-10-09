@@ -84,6 +84,8 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - Phase 06: cross-platform scanner adapter, normalized scan pages, and image to
   PDF conversion are implemented; camera parity still requires Android/iOS
   device validation.
+- Phase 07: bounded OOXML ZIP/XML package loading, patch-only saves, untouched
+  part preservation, and traversal/symlink rejection are implemented.
 
 ## Unresolved decisions
 

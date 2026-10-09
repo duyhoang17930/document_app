@@ -26,6 +26,8 @@ dependencies:
     path: packages/engine_pdf
   document_app_engine_scan:
     path: packages/engine_scan
+  document_app_engine_ooxml:
+    path: packages/engine_ooxml
 
 dev_dependencies:
   flutter_test:
