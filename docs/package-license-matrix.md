@@ -22,6 +22,7 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | document_app_engine_docx | DOCX text projection/editor | path 0.1.0 | Flutter | Internal | Rich-content mapping remains gated |
 | document_app_engine_xlsx | XLSX worksheet/grid foundation | path 0.1.0 | Flutter | Internal | Formula engine and large-grid virtualization remain gated |
 | document_app_engine_pptx | PPTX slide projection/editor | path 0.1.0 | Flutter | Internal | Layout and rich shape mapping remain gated |
+| document_app_feature_settings | Preferences and privacy controls | path 0.1.0 | Flutter | Internal | Native biometric adapter remains gated |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
 | drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |

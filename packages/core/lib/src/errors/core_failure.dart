@@ -47,6 +47,14 @@ final class NetworkConsentRequiredFailure extends CoreFailure {
     : super('Network processing requires explicit consent.');
 }
 
+final class NetworkFailure extends CoreFailure {
+  const NetworkFailure(super.message);
+}
+
+final class ConversionFailure extends CoreFailure {
+  const ConversionFailure(super.message);
+}
+
 final class ConflictFailure extends CoreFailure {
   const ConflictFailure() : super('The document changed outside the app.');
 }

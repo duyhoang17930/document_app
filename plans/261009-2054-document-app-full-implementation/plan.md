@@ -51,8 +51,8 @@ See [codebase audit](./reports/codebase-audit.md), [research findings](./reports
 | 07 | Shared OOXML infrastructure and round-trip safety | P0 | Weeks 6–10 | Pending | [phase 07](./phase-07-ooxml-infrastructure.md) |
 | 08 | Word/DOCX editor | P0/P1 | Weeks 10–16 | Pending | [phase 08](./phase-08-word-editor.md) |
 | 09 | Excel/XLSX editor and formula engine | P0/P1/P2 | Weeks 11–18 | Pending | [phase 09](./phase-09-excel-editor.md) |
-| 10 | PowerPoint/PPTX editor | P0/P1/P2 | Weeks 14–20 | Pending | [phase 10](./phase-10-powerpoint-editor.md) |
-| 11 | Conversion backend, cloud, OCR, settings, optional additions | P1/P2 | Weeks 16–22 | Pending | [phase 11](./phase-11-backend-cloud-settings-and-p2.md) |
+| 10 | PowerPoint/PPTX editor | P0/P1/P2 | Weeks 14–20 | Implemented foundation | [phase 10](./phase-10-powerpoint-editor.md) |
+| 11 | Conversion backend, cloud, OCR, settings, optional additions | P1/P2 | Weeks 16–22 | In progress | [phase 11](./phase-11-backend-cloud-settings-and-p2.md) |
 | 12 | Hardening, accessibility, performance, release, handover | P0–P2 | Weeks 21–26 | Pending | [phase 12](./phase-12-quality-and-release.md) |
 
 The phases overlap only after their listed dependency gates pass. No phase may silently downgrade P0 data-integrity behavior to meet schedule.
@@ -95,6 +95,11 @@ The phases overlap only after their listed dependency gates pass. No phase may s
 - Phase 10: PPTX slide text projection, patch-based text editing, and a basic
   slide canvas surface are implemented; full shape/layout/media mapping remains
   capability-gated.
+- Phase 11: conversion consent and HTTPS client contracts, template checksum
+  validation, cloud provider interfaces, persisted settings boundaries, privacy
+  documentation, and a non-root self-hosted LibreOffice conversion service
+  skeleton are implemented; OAuth, OCR accuracy validation, and native secure
+  storage/biometric adapters remain gated.
 
 ## Unresolved decisions
 

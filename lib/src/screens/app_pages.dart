@@ -322,6 +322,10 @@ class SettingsPage extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
+    final networkConversionConsent = ref.watch(
+      networkConversionConsentProvider,
+    );
+    final showThumbnails = ref.watch(showThumbnailsProvider);
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.settings),
@@ -364,6 +368,34 @@ class SettingsPage extends ConsumerWidget {
             onSelectionChanged: (value) =>
                 ref.read(themeModeProvider.notifier).state = value.first,
           ),
+          const SizedBox(height: AppSpacing.xl),
+          Text(l10n.privacy, style: Theme.of(context).textTheme.titleMedium),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.networkConversion),
+            subtitle: Text(l10n.networkConversionDescription),
+            value: networkConversionConsent,
+            onChanged: (value) =>
+                ref.read(networkConversionConsentProvider.notifier).state =
+                    value,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.showThumbnails),
+            subtitle: Text(l10n.showThumbnailsDescription),
+            value: showThumbnails,
+            onChanged: (value) =>
+                ref.read(showThumbnailsProvider.notifier).state = value,
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: false,
+            onChanged: null,
+            title: Text(l10n.appLock),
+            subtitle: Text(l10n.appLockDescription),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(l10n.aboutPrivacy),
         ],
       ),
     );

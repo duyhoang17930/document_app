@@ -62,6 +62,25 @@ class AppLocalizations {
   String get systemTheme => _isVietnamese ? 'Theo hệ thống' : 'System';
   String get lightTheme => _isVietnamese ? 'Sáng' : 'Light';
   String get darkTheme => _isVietnamese ? 'Tối' : 'Dark';
+  String get privacy => _isVietnamese ? 'Quyền riêng tư' : 'Privacy';
+  String get networkConversion => _isVietnamese
+      ? 'Cho phép chuyển đổi qua mạng'
+      : 'Allow network conversion';
+  String get networkConversionDescription => _isVietnamese
+      ? 'Tệp chỉ được gửi đến dịch vụ chuyển đổi tự chủ sau khi bạn xác nhận.'
+      : 'Files are uploaded to your self-hosted converter only after consent.';
+  String get showThumbnails =>
+      _isVietnamese ? 'Hiển thị ảnh xem trước' : 'Show thumbnails';
+  String get showThumbnailsDescription => _isVietnamese
+      ? 'Hiển thị ảnh xem trước trong thư viện tệp.'
+      : 'Show document previews in the file library.';
+  String get appLock => _isVietnamese ? 'Khóa ứng dụng' : 'App lock';
+  String get appLockDescription => _isVietnamese
+      ? 'Bộ chuyển đổi sinh trắc học đang được lên kế hoạch.'
+      : 'Biometric adapter is planned and remains disabled for now.';
+  String get aboutPrivacy => _isVietnamese
+      ? 'Không quảng cáo, không theo dõi, không thanh toán.'
+      : 'No ads, tracking, payments, or paywalls.';
   String get close => _isVietnamese ? 'Đóng' : 'Close';
   String get comingSoon => _isVietnamese
       ? 'Không gian này sẵn sàng cho giai đoạn tính năng tiếp theo.'

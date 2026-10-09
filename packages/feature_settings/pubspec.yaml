@@ -1,0 +1,16 @@
+name: document_app_feature_settings
+description: User preferences and privacy controls for DocumentApp.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  document_app_core:
+    path: ../core
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter

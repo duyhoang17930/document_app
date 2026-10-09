@@ -12,3 +12,6 @@ export 'src/models/document_file_type.dart';
 export 'src/models/file_item.dart';
 export 'src/models/folder.dart';
 export 'src/services/secure_value_store.dart';
+export 'src/services/cloud_file_provider.dart';
+export 'src/services/conversion_service.dart';
+export 'src/services/template_manifest.dart';

@@ -10,6 +10,8 @@ import 'navigation/app_router.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
+final networkConversionConsentProvider = StateProvider<bool>((ref) => false);
+final showThumbnailsProvider = StateProvider<bool>((ref) => true);
 final routerProvider = Provider<GoRouter>((ref) => buildAppRouter());
 
 class MainApp extends StatelessWidget {
