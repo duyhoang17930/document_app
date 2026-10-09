@@ -38,6 +38,25 @@ class SpreadsheetDocument {
     });
   }
 
+  void setFormula(String address, String formula) {
+    package.patchXml(sheetPart, (document) {
+      final cell = _findCell(document, address);
+      if (cell == null) return;
+      final formulaNode = _descendant(cell, 'f');
+      if (formulaNode != null) {
+        formulaNode.innerText = formula.startsWith('=')
+            ? formula.substring(1)
+            : formula;
+      } else {
+        cell.children.add(
+          XmlElement(XmlName('f'), const <XmlAttribute>[], <XmlNode>[
+            XmlText(formula.startsWith('=') ? formula.substring(1) : formula),
+          ]),
+        );
+      }
+    });
+  }
+
   XmlElement? _findCell(XmlDocument document, String address) {
     return document.descendants
         .whereType<XmlElement>()

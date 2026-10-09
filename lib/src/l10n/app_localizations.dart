@@ -59,6 +59,8 @@ class AppLocalizations {
       _isVietnamese ? 'ÄÃ¡nh giÃ¡ á»©ng dá»¥ng' : 'Rate this app';
   String get shareApp => _isVietnamese ? 'Chia sáº» á»©ng dá»¥ng' : 'Share app';
   String get version => _isVietnamese ? 'PhiÃªn báº£n' : 'Version';
+  String get appFolder =>
+      _isVietnamese ? 'ThÆ° má»¥c trong á»©ng dá»¥ng' : 'In-app folder';
   String get home => _isVietnamese ? 'Trang chủ' : 'Home';
   String get files => _isVietnamese ? 'Tệp' : 'Files';
   String get favorites => _isVietnamese ? 'Yêu thích' : 'Favorites';

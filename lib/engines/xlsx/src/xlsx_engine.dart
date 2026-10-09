@@ -93,8 +93,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
           padding: const EdgeInsets.only(bottom: 8),
           child: TextField(
             controller: _controllers[_activeAddress],
-            onChanged: (value) =>
-                widget.document.setText(_activeAddress, value),
+            onChanged: (value) => _setValue(_activeAddress, value),
             decoration: const InputDecoration(
               prefixIcon: Padding(
                 padding: EdgeInsets.all(12),
@@ -144,9 +143,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
             const Chip(label: Text('Sheet1')),
             const Spacer(),
             TextButton(
-              onPressed: () => _showMessage(
-                'SUM is available when a formula cell is selected.',
-              ),
+              onPressed: () => _setValue(_activeAddress, '=SUM(A1:B1)'),
               child: const Text('SUM'),
             ),
           ],
@@ -182,7 +179,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         child: TextField(
           controller: _controllers[address],
           onTap: () => setState(() => _activeAddress = address),
-          onChanged: (value) => widget.document.setText(address, value),
+          onChanged: (value) => _setValue(address, value),
           decoration: const InputDecoration(
             border: InputBorder.none,
             isDense: true,
@@ -191,5 +188,13 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         ),
       ),
     );
+  }
+
+  void _setValue(String address, String value) {
+    if (value.startsWith('=')) {
+      widget.document.setFormula(address, value);
+    } else {
+      widget.document.setText(address, value);
+    }
   }
 }

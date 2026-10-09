@@ -442,6 +442,7 @@ class _FilesPageState extends State<FilesPage> {
   bool _favoritesOnly = false;
   SandboxFileService? _fileService;
   bool _isImporting = false;
+  String _sort = 'Recent';
 
   @override
   void initState() {
@@ -457,10 +458,19 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _reload() async {
-    final items = await _repository.list(
+    final items = (await _repository.list(
       query: _query,
       favoritesOnly: _favoritesOnly,
-    );
+    )).toList();
+    items.sort((left, right) {
+      return switch (_sort) {
+        'Name' => left.name.toLowerCase().compareTo(right.name.toLowerCase()),
+        'Size' => right.sizeBytes.compareTo(left.sizeBytes),
+        _ => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
+          left.lastOpenedAt ?? left.modifiedAt,
+        ),
+      };
+    });
     if (mounted) setState(() => _items = items);
   }
 
@@ -583,6 +593,28 @@ class _FilesPageState extends State<FilesPage> {
             _query = value;
             _reload();
           },
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.folder_outlined),
+            title: Text(l10n.appFolder),
+            subtitle: Text('${_items.length} ${l10n.files.toLowerCase()}'),
+            trailing: DropdownButton<String>(
+              value: _sort,
+              underline: const SizedBox.shrink(),
+              items: const [
+                DropdownMenuItem(value: 'Recent', child: Text('Recent')),
+                DropdownMenuItem(value: 'Name', child: Text('Name')),
+                DropdownMenuItem(value: 'Size', child: Text('Size')),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                setState(() => _sort = value);
+                _reload();
+              },
+            ),
+          ),
         ),
         const SizedBox(height: AppSpacing.sm),
         Row(
@@ -1254,6 +1286,7 @@ class _RecentToolsCard extends StatelessWidget {
                 TextButton(onPressed: onViewAll, child: Text(l10n.viewAll)),
               ],
             ),
+            const SizedBox(height: AppSpacing.md),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
