@@ -1,0 +1,17 @@
+{
+  "name": "document-app-offline-word-editor",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "superdoc": "1.47.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "vite": "5.4.21"
+  }
+}

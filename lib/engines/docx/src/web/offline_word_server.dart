@@ -1,0 +1,76 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter/services.dart';
+
+/// Serves bundled editor assets only on loopback. No document leaves the device.
+class OfflineWordServer {
+  OfflineWordServer(this.document);
+  final Uint8List document;
+  HttpServer? _server;
+  late final String _token;
+  Uri get uri =>
+      Uri.parse('http://127.0.0.1:${_server!.port}/$_token/index.html');
+
+  Future<void> start() async {
+    _token = List.generate(
+      24,
+      (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _server!.listen(_serve);
+  }
+
+  Future<void> _serve(HttpRequest request) async {
+    final response = request.response;
+    try {
+      response.headers.set('Cache-Control', 'no-store');
+      response.headers.set('X-Content-Type-Options', 'nosniff');
+      response.headers.set(
+        'Content-Security-Policy',
+        "default-src 'self' blob: data:; script-src 'self' blob: 'wasm-unsafe-eval'; "
+            "style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; "
+            "font-src 'self' blob: data:; connect-src 'self' blob:; "
+            "worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'",
+      );
+      final segments = request.uri.pathSegments;
+      if (request.method != 'GET' ||
+          segments.length != 2 ||
+          segments.first != _token ||
+          segments.last.contains('..')) {
+        response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      final file = segments.last;
+      if (file == 'document.docx') {
+        response.headers.contentType = ContentType(
+          'application',
+          'vnd.openxmlformats-officedocument.wordprocessingml.document',
+        );
+        response.add(document);
+        return;
+      }
+      if (!RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(file)) {
+        response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      final bytes = await rootBundle.load('assets/word_editor/$file');
+      response.headers.contentType = switch (file.split('.').last) {
+        'html' => ContentType.html,
+        'js' => ContentType('application', 'javascript'),
+        'css' => ContentType('text', 'css'),
+        'wasm' => ContentType('application', 'wasm'),
+        _ => ContentType.binary,
+      };
+      response.add(
+        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      );
+    } catch (_) {
+      response.statusCode = HttpStatus.notFound;
+    } finally {
+      await response.close();
+    }
+  }
+
+  Future<void> close() async => _server?.close(force: true);
+}

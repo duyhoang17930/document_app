@@ -46,3 +46,9 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Offline Word editor build dependencies (the built assets are committed).
+/tools/word_editor/node_modules/
+/tools/word_editor/test-results/
+/tools/word_editor/playwright-report/
+/tools/word_editor/tests/fixture.docx

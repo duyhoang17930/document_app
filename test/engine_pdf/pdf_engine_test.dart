@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:document_app/engines/pdf/engine_pdf.dart';
@@ -16,11 +17,14 @@ void main() {
   test(
     'opens only local PDF sources and preserves the selected path',
     () async {
-      final source = await const PdfEngine().open(
-        Uri.file(r'C:\docs\sample.pdf'),
+      final file = File(
+        '${Directory.systemTemp.path}'
+        '${Platform.pathSeparator}sample.pdf',
       );
 
-      expect(source.path, r'C:\docs\sample.pdf');
+      final source = await const PdfEngine().open(file.uri);
+
+      expect(source.path, file.path);
     },
   );
 

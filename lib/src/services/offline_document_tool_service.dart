@@ -90,7 +90,7 @@ final class OfflineDocumentToolService {
         sources.add(source);
       }
       target.pages = [for (final source in sources) ...source.pages];
-      return target.encodePdf();
+      return await target.encodePdf();
     } finally {
       await target.dispose();
       for (final source in sources) {

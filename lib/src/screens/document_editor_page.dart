@@ -1,5 +1,8 @@
 import 'dart:io';
 
+import 'package:document_app/engines/docx/src/web/offline_word_controller.dart';
+import 'package:document_app/engines/docx/src/web/offline_word_surface.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
@@ -29,6 +32,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   String? _error;
   bool _loading = true;
   bool _saving = false;
+  bool _allowExit = false;
+  bool _exitPromptOpen = false;
+  String? _savedWordXml;
+  OfflineWordController? _offlineWord;
+  int? _lastExportRevision;
+
+  bool get _hasUnsavedChanges =>
+      _offlineWord?.isDirty ??
+      (_wordDocument != null && _wordDocument!.documentXml != _savedWordXml);
   String _mode = 'Edit';
   String? _pdfDraft;
   final CommandHistory _history = CommandHistory();
@@ -51,6 +63,17 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     _open();
   }
 
+  void _wordStateChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _offlineWord?.removeListener(_wordStateChanged);
+    _offlineWord?.dispose();
+    super.dispose();
+  }
+
   Future<void> _open() async {
     final path = _path;
     if (path == null) {
@@ -70,17 +93,45 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       Future<void> Function()? save;
       switch (widget.item.type) {
         case DocumentFileType.docx:
+          if (Platform.isAndroid || Platform.isIOS) {
+            // The WebView owns the mobile document. Do not also unzip/parse
+            // the entire DOCX on Flutter's UI isolate before loading it.
+
+            final controller = OfflineWordController();
+            _offlineWord = controller;
+            controller.addListener(_wordStateChanged);
+            viewer = OfflineWordSurface(
+              bytes: await File(path).readAsBytes(),
+              controller: controller,
+            );
+            save = () async {
+              final exported = await controller.exportDocument();
+              await const AtomicFileWriter().write(File(path), exported.bytes);
+              _lastExportRevision = exported.revision;
+            };
+            break;
+          }
           final engine = const DocxEngine();
           final model = await engine.open(Uri.file(path));
           _wordDocument = model;
+          _savedWordXml = model.documentXml;
           late Widget Function() rebuild;
           rebuild = () => WordEditorSurface(
             document: model,
             onEdit: (before, after) {
+              var alreadyApplied = true;
               _history.execute(
                 CallbackEditCommand(
-                  onApply: () => model.replacePlainText(after),
-                  onUndo: () => model.replacePlainText(before),
+                  // The paragraph editor already applied this edit. History
+                  // executes on registration, so avoid restoring the same XML.
+                  onApply: () {
+                    if (alreadyApplied) {
+                      alreadyApplied = false;
+                    } else {
+                      model.restoreXml(after);
+                    }
+                  },
+                  onUndo: () => model.restoreXml(before),
                 ),
               );
               if (mounted) setState(() => _viewer = rebuild());
@@ -131,26 +182,89 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
   }
 
-  Future<void> _saveDocument() async {
+  Future<bool> _saveDocument() async {
     final save = _save;
-    if (save == null || _saving) return;
+    if (save == null || _saving) return false;
+    final savedXml = _wordDocument?.documentXml;
     setState(() => _saving = true);
     try {
       await save();
+      if (_lastExportRevision != null && mounted) {
+        _offlineWord?.markSaved(_lastExportRevision!);
+      }
+      if (mounted) setState(() => _savedWordXml = savedXml);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Document saved locally.')),
         );
       }
+      return true;
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not save document: $error')),
         );
       }
+      return false;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _requestExit() async {
+    if (_saving || _exitPromptOpen) return;
+    if (_hasUnsavedChanges) {
+      _exitPromptOpen = true;
+      final choice = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Unsaved changes'),
+          content: const Text(
+            'Save your changes before leaving this document?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Keep editing'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'discard'),
+              child: const Text('Discard and exit'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, 'save'),
+              child: const Text('Save and exit'),
+            ),
+          ],
+        ),
+      );
+      _exitPromptOpen = false;
+      if (!mounted || choice == null) return;
+      if (choice == 'save' && (!await _saveDocument() || _hasUnsavedChanges)) {
+        return;
+      }
+    }
+    if (!mounted) return;
+    setState(() => _allowExit = true);
+    // PopScope must rebuild before programmatically popping the route.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.pop();
+    });
+  }
+
+  void _editWord(VoidCallback edit) {
+    final document = _wordDocument!;
+    final before = document.documentXml;
+    edit();
+    final after = document.documentXml;
+    if (before == after) return;
+    _history.execute(
+      CallbackEditCommand(
+        onApply: () => document.restoreXml(after),
+        onUndo: () => document.restoreXml(before),
+      ),
+    );
+    _refreshViewer();
   }
 
   Future<void> _sharePdf() async {
@@ -280,10 +394,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         service == null) {
       return;
     }
-    final item = await service.importBytes(
-      bytes: await File(path).readAsBytes(),
-      name: name,
-    );
+    final bytes = _offlineWord != null
+        ? (await _offlineWord!.exportDocument()).bytes
+        : _wordDocument?.package.encode() ?? await File(path).readAsBytes();
+    final item = await service.importBytes(bytes: bytes, name: name);
     await LocalDocumentLibrary.instance.repository.save(item);
     await LocalDocumentLibrary.instance.persistMetadata();
     if (mounted) {
@@ -303,6 +417,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   }
 
   Future<void> _convertToPdf() async {
+    if (_offlineWord != null) {
+      _showCapability(
+        'Word to PDF with preserved layout is not available yet.',
+      );
+      return;
+    }
     if (widget.item.type == DocumentFileType.pdf) {
       _showCapability('This document is already a PDF.');
       return;
@@ -357,7 +477,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     if (service != null) await service.delete(widget.item);
     await LocalDocumentLibrary.instance.repository.delete(widget.item.id);
     await LocalDocumentLibrary.instance.persistMetadata();
-    if (mounted) context.pop();
+    if (mounted) {
+      setState(() => _allowExit = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.pop();
+      });
+    }
   }
 
   void _showCapability(String message) {
@@ -375,16 +500,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     if (document != null && _mode == 'Edit') {
       switch (action) {
         case 'Bold':
-          document.toggleBold();
-          _refreshViewer();
+          _editWord(document.toggleBold);
           return;
         case 'Italic':
-          document.toggleItalic();
-          _refreshViewer();
+          _editWord(document.toggleItalic);
           return;
         case 'Underline':
-          document.toggleUnderline();
-          _refreshViewer();
+          _editWord(document.toggleUnderline);
           return;
       }
     }
@@ -415,8 +537,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       return;
     }
     if (document != null && _mode == 'Insert' && action == 'Text') {
-      document.appendPlainText('[Inserted text]');
-      _refreshViewer();
+      _editWord(() => document.appendPlainText('[Inserted text]'));
       return;
     }
     _showCapability('$action is not available for this document yet.');
@@ -553,102 +674,118 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   @override
   Widget build(BuildContext context) {
     final accent = _accent(context);
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: accent,
-        foregroundColor: Colors.white,
-        title: Text(widget.item.name),
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        actions: [
-          if (widget.item.type == DocumentFileType.pdf)
+    return PopScope(
+      canPop: _allowExit || (!_hasUnsavedChanges && !_saving),
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _requestExit();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: accent,
+          foregroundColor: Colors.white,
+          title: Text('${widget.item.name}${_hasUnsavedChanges ? ' *' : ''}'),
+          leading: IconButton(
+            tooltip: 'Back',
+            onPressed: _saving ? null : _requestExit,
+            icon: const Icon(Icons.arrow_back),
+          ),
+          actions: [
+            if (widget.item.type == DocumentFileType.pdf)
+              IconButton(
+                tooltip: 'Share',
+                onPressed: _sharePdf,
+                icon: const Icon(Icons.ios_share_outlined),
+              ),
             IconButton(
-              tooltip: 'Share',
-              onPressed: _sharePdf,
-              icon: const Icon(Icons.ios_share_outlined),
+              tooltip: 'Save',
+              onPressed:
+                  _save == null ||
+                      _saving ||
+                      (_offlineWord != null && !_offlineWord!.ready)
+                  ? null
+                  : _saveDocument,
+              icon: _saving
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_outlined),
             ),
-          IconButton(
-            tooltip: 'Save',
-            onPressed: _save == null || _saving ? null : _saveDocument,
-            icon: _saving
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined),
-          ),
-          IconButton(
-            tooltip: 'More',
-            onPressed: _showEditorMenu,
-            icon: const Icon(Icons.more_horiz),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          _EditorToolbar(
-            accent: accent,
-            canSave: _save != null,
-            canUndo: _history.canUndo,
-            canRedo: _history.canRedo,
-            onUndo: _undo,
-            onRedo: _redo,
-            mode: _mode,
-            modes: _modes,
-            onModeChanged: (value) {
-              if (value != null) setState(() => _mode = value);
-            },
-            onAction: _handleTopAction,
-          ),
-          _ContextToolbar(
-            mode: _mode,
-            accent: accent,
-            onAction: _handleContextAction,
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Text(_error!, textAlign: TextAlign.center),
-                    ),
-                  )
-                : Column(
-                    children: [
-                      if (_pdfDraft != null)
-                        Card(
-                          margin: const EdgeInsets.fromLTRB(
-                            AppSpacing.md,
-                            AppSpacing.sm,
-                            AppSpacing.md,
-                            0,
+            IconButton(
+              tooltip: 'More',
+              onPressed: _showEditorMenu,
+              icon: const Icon(Icons.more_horiz),
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (_offlineWord == null)
+              _EditorToolbar(
+                accent: accent,
+                canSave: _save != null,
+                canUndo: _history.canUndo,
+                canRedo: _history.canRedo,
+                onUndo: _undo,
+                onRedo: _redo,
+                mode: _mode,
+                modes: _modes,
+                onModeChanged: (value) {
+                  if (value != null) setState(() => _mode = value);
+                },
+                onAction: _handleTopAction,
+              ),
+            if (_offlineWord == null)
+              _ContextToolbar(
+                mode: _mode,
+                accent: accent,
+                onAction: _handleContextAction,
+              ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Text(_error!, textAlign: TextAlign.center),
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        if (_pdfDraft != null)
+                          Card(
+                            margin: const EdgeInsets.fromLTRB(
+                              AppSpacing.md,
+                              AppSpacing.sm,
+                              AppSpacing.md,
+                              0,
+                            ),
+                            child: ListTile(
+                              leading: const Icon(Icons.edit_note_outlined),
+                              title: const Text('Local PDF draft'),
+                              subtitle: Text(_pdfDraft!),
+                              trailing: IconButton(
+                                tooltip: 'Delete draft',
+                                onPressed: () => _handlePdfAction('Delete'),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ),
                           ),
-                          child: ListTile(
-                            leading: const Icon(Icons.edit_note_outlined),
-                            title: const Text('Local PDF draft'),
-                            subtitle: Text(_pdfDraft!),
-                            trailing: IconButton(
-                              tooltip: 'Delete draft',
-                              onPressed: () => _handlePdfAction('Delete'),
-                              icon: const Icon(Icons.delete_outline),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: IgnorePointer(
+                              ignoring: _saving,
+                              child: _viewer,
                             ),
                           ),
                         ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          child: _viewer,
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        ],
+                      ],
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

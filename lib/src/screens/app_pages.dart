@@ -339,45 +339,57 @@ class _HomePageState extends State<HomePage> {
           label: Text(l10n.openFiles),
         ),
         const SizedBox(height: AppSpacing.xl),
-        Row(
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            ChoiceChip(
-              label: Text(l10n.recent),
-              selected: !_favoritesOnly,
-              onSelected: (_) {
-                setState(() => _favoritesOnly = false);
-                _loadRecent();
-              },
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                ChoiceChip(
+                  label: Text(l10n.recent),
+                  selected: !_favoritesOnly,
+                  onSelected: (_) {
+                    setState(() => _favoritesOnly = false);
+                    _loadRecent();
+                  },
+                ),
+                ChoiceChip(
+                  label: Text(l10n.favorites),
+                  selected: _favoritesOnly,
+                  onSelected: (_) {
+                    setState(() => _favoritesOnly = true);
+                    _loadRecent();
+                  },
+                ),
+              ],
             ),
-            const SizedBox(width: AppSpacing.sm),
-            ChoiceChip(
-              label: Text(l10n.favorites),
-              selected: _favoritesOnly,
-              onSelected: (_) {
-                setState(() => _favoritesOnly = true);
-                _loadRecent();
-              },
-            ),
-            const Spacer(),
-            IconButton(
-              tooltip: l10n.filter,
-              onPressed: _showFilter,
-              icon: const Icon(Icons.tune_outlined),
-            ),
-            IconButton(
-              tooltip: l10n.toggleView,
-              onPressed: () => setState(() => _grid = !_grid),
-              icon: Icon(
-                _grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
-              ),
-            ),
-            IconButton(
-              tooltip: l10n.select,
-              onPressed: () => setState(() {
-                _selecting = !_selecting;
-                _selected.clear();
-              }),
-              icon: const Icon(Icons.check_circle_outline),
+            Wrap(
+              children: [
+                IconButton(
+                  tooltip: l10n.filter,
+                  onPressed: _showFilter,
+                  icon: const Icon(Icons.tune_outlined),
+                ),
+                IconButton(
+                  tooltip: l10n.toggleView,
+                  onPressed: () => setState(() => _grid = !_grid),
+                  icon: Icon(
+                    _grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.select,
+                  onPressed: () => setState(() {
+                    _selecting = !_selecting;
+                    _selected.clear();
+                  }),
+                  icon: const Icon(Icons.check_circle_outline),
+                ),
+              ],
             ),
           ],
         ),
@@ -1617,11 +1629,12 @@ class _RecentToolsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  l10n.recentTools,
-                  style: Theme.of(context).textTheme.titleMedium,
+                Expanded(
+                  child: Text(
+                    l10n.recentTools,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
-                const Spacer(),
                 TextButton(onPressed: onViewAll, child: Text(l10n.viewAll)),
               ],
             ),
