@@ -54,6 +54,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   Widget Function()? _rebuildViewer;
   String _selectedSpreadsheetCell = 'A1';
   String? _selectedPresentationSlide;
+  final List<String> _pdfSignatures = <String>[];
 
   bool get _canUndo =>
       _history.canUndo || (_pdfSource?.adapter.canUndo ?? false);
@@ -1085,12 +1086,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         adapter.deleteSelected();
       case 'New signature':
         final value = await _promptPdfText('Insert signature');
-        if (value != null) adapter.addFreeText(value);
+        if (value != null) {
+          _pdfSignatures.add(value);
+          adapter.addFreeText(value);
+        }
       case 'History':
-        _showCapability(
-          'PDF history: ${source.adapter.canUndo ? 'undo available' : 'no undo'}; '
-          '${source.adapter.canRedo ? 'redo available' : 'no redo'}.',
-        );
+        await _showSignatureHistory(adapter);
       case 'Search':
         final value = await _promptPdfText(
           'Search PDF',
@@ -1112,6 +1113,37 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
     source.markViewerDirty();
     _refreshViewer();
+  }
+
+  Future<void> _showSignatureHistory(PdfEditingMutationAdapter adapter) async {
+    if (_pdfSignatures.isEmpty) {
+      _showCapability('No saved signatures in this editing session.');
+      return;
+    }
+    final signature = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            const ListTile(
+              leading: Icon(Icons.draw_outlined),
+              title: Text('Saved signatures'),
+            ),
+            for (final value in _pdfSignatures.reversed)
+              ListTile(
+                leading: const Icon(Icons.history),
+                title: Text(value),
+                onTap: () => Navigator.pop(context, value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || signature == null) return;
+    adapter.addFreeText(signature);
   }
 
   Future<({String name, Uint8List bytes})?> _pickPdfFile({
