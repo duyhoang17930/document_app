@@ -2006,8 +2006,64 @@ class _TemplatesPageState extends State<TemplatesPage> {
   String _kind = 'docx';
   String _query = '';
   String? _categoryView;
+  List<String> _recentIds = const [];
 
-  Future<void> _create(_TemplateSpec template) async {
+  @override
+  void initState() {
+    super.initState();
+    _loadRecentTemplates();
+  }
+
+  Future<void> _loadRecentTemplates() async {
+    final recent = await LocalDocumentLibrary.instance.recentTemplateIds();
+    if (mounted) setState(() => _recentIds = recent);
+  }
+
+  Future<void> _preview(LocalTemplateDefinition template) async {
+    final create = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            _TemplateTypeBadge(type: template.type),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text(template.title)),
+          ],
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _TemplatePreviewPaper(template: template),
+              const SizedBox(height: AppSpacing.md),
+              Text(template.description),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '${template.category}  •  ${template.extension.toUpperCase()}  •  Offline',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).close),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.add),
+            label: Text(AppLocalizations.of(context).create),
+          ),
+        ],
+      ),
+    );
+    if (create == true && mounted) await _create(template);
+  }
+
+  Future<void> _create(LocalTemplateDefinition template) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -2015,10 +2071,20 @@ class _TemplatesPageState extends State<TemplatesPage> {
       final service = await library.initialize();
       if (service == null) throw StateError('Local storage is unavailable.');
       final item = await service.importBytes(
-        bytes: template.bytes(),
+        bytes: LocalDocumentTemplateLibrary.bytes(template.id),
         name: '${template.fileName}.${template.extension}',
       );
       await library.repository.save(item);
+      await library.recordTemplateUse(template.id);
+      await library.markOpened(item);
+      if (mounted) {
+        setState(() {
+          _recentIds = [
+            template.id,
+            ..._recentIds.where((id) => id != template.id),
+          ].take(8).toList();
+        });
+      }
       if (mounted) context.push('/editor', extra: item);
     } catch (error) {
       if (mounted) {
@@ -2034,125 +2100,26 @@ class _TemplatesPageState extends State<TemplatesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final templates = [
-      _TemplateSpec(
-        Icons.description_outlined,
-        l10n.blankDocument,
-        'Blank',
-        'docx',
-        'Business',
-        LocalDocumentFactory.docx,
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.notes_outlined,
-        l10n.meetingNotes,
-        'Meeting notes',
-        'docx',
-        'Business',
-        () => LocalDocumentFactory.docx(text: 'Meeting notes'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.article_outlined,
-        'Business letter',
-        'Business letter',
-        'docx',
-        'Business',
-        () => LocalDocumentFactory.docx(text: 'Business letter'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.assignment_outlined,
-        'Project proposal',
-        'Project proposal',
-        'docx',
-        'Business',
-        () => LocalDocumentFactory.docx(text: 'Project proposal'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.school_outlined,
-        'Assignment',
-        'Assignment',
-        'docx',
-        'Education',
-        () => LocalDocumentFactory.docx(text: 'Assignment'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.menu_book_outlined,
-        'Research paper',
-        'Research paper',
-        'docx',
-        'Education',
-        () => LocalDocumentFactory.docx(text: 'Research paper'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.table_chart_outlined,
-        l10n.budgetSheet,
-        'Budget',
-        'xlsx',
-        'Business',
-        LocalDocumentFactory.xlsx,
-        DocumentSemanticColor.sheet,
-      ),
-      _TemplateSpec(
-        Icons.receipt_long_outlined,
-        'Invoice',
-        'Invoice',
-        'xlsx',
-        'Business',
-        LocalDocumentFactory.xlsx,
-        DocumentSemanticColor.sheet,
-      ),
-      _TemplateSpec(
-        Icons.calendar_month_outlined,
-        'Study schedule',
-        'Study schedule',
-        'xlsx',
-        'Education',
-        LocalDocumentFactory.xlsx,
-        DocumentSemanticColor.sheet,
-      ),
-      _TemplateSpec(
-        Icons.slideshow_outlined,
-        l10n.projectSlides,
-        'Project',
-        'pptx',
-        'Business',
-        LocalDocumentFactory.pptx,
-        DocumentSemanticColor.slide,
-      ),
-      _TemplateSpec(
-        Icons.co_present_outlined,
-        'Lecture',
-        'Lecture',
-        'pptx',
-        'Education',
-        LocalDocumentFactory.pptx,
-        DocumentSemanticColor.slide,
-      ),
-      _TemplateSpec(
-        Icons.celebration_outlined,
-        'Event',
-        'Event',
-        'pptx',
-        'Event',
-        LocalDocumentFactory.pptx,
-        DocumentSemanticColor.slide,
-      ),
-    ];
-    final filtered = templates
+    final templates = LocalDocumentTemplateLibrary.definitions
         .where(
           (template) =>
-              template.extension == _kind &&
+              template.type.extension == _kind &&
               (_query.isEmpty ||
-                  template.label.toLowerCase().contains(_query.toLowerCase())),
+                  '${template.title} ${template.description} ${template.category}'
+                      .toLowerCase()
+                      .contains(_query.toLowerCase())),
         )
         .toList();
-    final categories = ['Business', 'Education', 'Event'];
+    final filtered = templates;
+    final categories = templates
+        .map((template) => template.category)
+        .toSet()
+        .toList();
+    final recentTemplates = [
+      for (final id in _recentIds)
+        if (templates.any((template) => template.id == id))
+          LocalDocumentTemplateLibrary.definition(id),
+    ];
     final category = _categoryView;
     if (category != null) {
       final categoryTemplates = filtered
@@ -2203,7 +2170,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
               itemCount: categoryTemplates.length,
               itemBuilder: (context, index) => _TemplateCard(
                 template: categoryTemplates[index],
-                onTap: () => _create(categoryTemplates[index]),
+                onTap: () => _preview(categoryTemplates[index]),
               ),
             ),
         ],
@@ -2253,6 +2220,36 @@ class _TemplatesPageState extends State<TemplatesPage> {
           onChanged: (value) => setState(() => _query = value),
         ),
         const SizedBox(height: AppSpacing.lg),
+        if (recentTemplates.isNotEmpty) ...[
+          Row(
+            children: [
+              Text(
+                'Recently used',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const Spacer(),
+              Text(
+                '${recentTemplates.length}',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            height: 220,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: recentTemplates.length,
+              separatorBuilder: (context, index) =>
+                  const SizedBox(width: AppSpacing.md),
+              itemBuilder: (context, index) => _TemplateCard(
+                template: recentTemplates[index],
+                onTap: () => _preview(recentTemplates[index]),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         for (final category in categories)
           if (filtered.any((template) => template.category == category)) ...[
             Row(
@@ -2284,7 +2281,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
                       .toList();
                   return _TemplateCard(
                     template: categoryTemplates[index],
-                    onTap: () => _create(categoryTemplates[index]),
+                    onTap: () => _preview(categoryTemplates[index]),
                   );
                 },
               ),
@@ -2752,12 +2749,11 @@ class _TemplateKindChip extends StatelessWidget {
 class _TemplateCard extends StatelessWidget {
   const _TemplateCard({required this.template, required this.onTap});
 
-  final _TemplateSpec template;
+  final LocalTemplateDefinition template;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = template.color.resolve(Theme.of(context).colorScheme);
     return SizedBox(
       width: 168,
       child: InkWell(
@@ -2770,48 +2766,21 @@ class _TemplateCard extends StatelessWidget {
               height: 165,
               child: Card(
                 clipBehavior: Clip.antiAlias,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: .08),
-                    border: Border.all(color: color.withValues(alpha: .25)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _ColoredIcon(
-                          icon: template.icon,
-                          color: color,
-                          iconSize: 24,
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Container(
-                          height: 7,
-                          width: 92,
-                          color: color.withValues(alpha: .45),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        for (var index = 0; index < 4; index++)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Container(
-                              height: 5,
-                              width: 108 - (index * 12),
-                              color: color.withValues(alpha: .22),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+                child: _TemplatePreviewPaper(template: template),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(template.label, maxLines: 2, overflow: TextOverflow.ellipsis),
-            Text(
-              template.extension.toUpperCase(),
-              style: Theme.of(context).textTheme.labelSmall,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    template.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                _TemplateTypeBadge(type: template.type, compact: true),
+              ],
             ),
           ],
         ),
@@ -2820,25 +2789,110 @@ class _TemplateCard extends StatelessWidget {
   }
 }
 
-class _TemplateSpec {
-  const _TemplateSpec(
-    this.icon,
-    this.label,
-    this.fileName,
-    this.extension,
-    this.category,
-    this.bytes,
-    this.color,
-  );
+class _TemplatePreviewPaper extends StatelessWidget {
+  const _TemplatePreviewPaper({required this.template});
 
-  final IconData icon;
-  final String label;
-  final String fileName;
-  final String extension;
-  final String category;
-  final List<int> Function() bytes;
-  final DocumentSemanticColor color;
+  final LocalTemplateDefinition template;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _templateColor(
+      template.type,
+    ).resolve(Theme.of(context).colorScheme);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .07),
+        border: Border.all(color: color.withValues(alpha: .25)),
+        borderRadius: AppRadius.card,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _ColoredIcon(
+                  icon: _templateIcon(template.type),
+                  color: color,
+                  iconSize: 22,
+                ),
+                const Spacer(),
+                Text(
+                  template.extension.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final line in template.previewLines.take(3))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  line,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: line == template.previewLines.first ? 12 : 10,
+                    fontWeight: line == template.previewLines.first
+                        ? FontWeight.w700
+                        : null,
+                    color: color.withValues(
+                      alpha: line == template.previewLines.first ? .95 : .68,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
+
+class _TemplateTypeBadge extends StatelessWidget {
+  const _TemplateTypeBadge({required this.type, this.compact = false});
+
+  final DocumentFileType type;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _templateColor(type).resolve(Theme.of(context).colorScheme);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 5 : 8,
+        vertical: compact ? 2 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        type.extension.toUpperCase(),
+        style: TextStyle(
+          color: color,
+          fontSize: compact ? 9 : 11,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+DocumentSemanticColor _templateColor(DocumentFileType type) => switch (type) {
+  DocumentFileType.docx => DocumentSemanticColor.word,
+  DocumentFileType.xlsx => DocumentSemanticColor.sheet,
+  DocumentFileType.pptx => DocumentSemanticColor.slide,
+  _ => DocumentSemanticColor.pdf,
+};
+
+IconData _templateIcon(DocumentFileType type) => switch (type) {
+  DocumentFileType.docx => Icons.description_outlined,
+  DocumentFileType.xlsx => Icons.table_chart_outlined,
+  DocumentFileType.pptx => Icons.slideshow_outlined,
+  _ => Icons.insert_drive_file_outlined,
+};
 
 class _ColoredIcon extends StatelessWidget {
   const _ColoredIcon({required this.icon, required this.color, this.iconSize});
