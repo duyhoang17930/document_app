@@ -117,7 +117,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                 if (parts.isEmpty) return;
                 final part = parts.first;
                 final before = widget.document.snapshot();
-                widget.document.insertShapeLabel(part, shape);
+                widget.document.insertShape(part, shape);
                 final after = widget.document.snapshot();
                 widget.onEdit?.call(before, after);
                 final controller = _controllers[part];
