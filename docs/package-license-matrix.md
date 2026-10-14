@@ -25,7 +25,11 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | feature_settings | Preferences and privacy controls | local | Flutter | Internal | Native biometric adapter remains gated |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
-| drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |
+| drift | SQLite metadata database | 2.31.0 resolved | Android/iOS | MIT | Phase 1 |
+| drift_flutter | Flutter database setup | 0.2.8 resolved | Android/iOS | MIT | Phase 1 |
+| drift_dev | Drift code generation | 2.31.0 resolved | Development | MIT | Phase 1 |
+| build_runner | Drift code generation runner | 2.15.1 resolved | Development | Apache-2.0 | Phase 1 |
+| sqlite3 | Raw SQLite fixture setup for migration tests | 2.9.4 | Development | MIT | Phase 1 |
 | flutter_secure_storage | Signatures/tokens | pending | Android/iOS | BSD-3-Clause | Candidate |
 | file_picker | System/cloud file picking | pending | Android/iOS | MIT | SDK gate |
 | share_plus | OS share sheet | pending | Android/iOS | BSD-3-Clause | SDK gate |

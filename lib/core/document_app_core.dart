@@ -2,6 +2,8 @@ export 'src/editing/command_history.dart';
 export 'src/editing/draft_journal.dart';
 export 'src/editing/edit_command.dart';
 export 'src/database/file_repository.dart';
+export 'src/database/document_database.dart';
+export 'src/database/drift_file_repository.dart';
 export 'src/engines/document_engine.dart';
 export 'src/errors/core_failure.dart';
 export 'src/files/atomic_file_writer.dart';

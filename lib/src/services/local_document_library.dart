@@ -10,11 +10,15 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:document_app/core/document_app_core.dart';
 
 final class LocalDocumentLibrary {
-  LocalDocumentLibrary._();
+  LocalDocumentLibrary._() {
+    database = DocumentAppDatabase.defaults();
+    repository = DriftFileRepository(database);
+  }
 
   static final instance = LocalDocumentLibrary._();
 
-  final InMemoryFileRepository repository = InMemoryFileRepository();
+  late final DocumentAppDatabase database;
+  late final FileRepository repository;
   SandboxFileService? _fileService;
   File? _metadataFile;
   bool _loaded = false;
@@ -30,7 +34,8 @@ final class LocalDocumentLibrary {
       _metadataFile = File(
         '${root.path}${Platform.pathSeparator}.document-app-metadata.json',
       );
-      await _loadMetadata();
+      await _migrateLegacyMetadata();
+      await _pruneMissingFiles();
       try {
         await _seedWelcomeFiles();
       } on Object {
@@ -46,38 +51,15 @@ final class LocalDocumentLibrary {
 
   SandboxFileService? get fileService => _fileService;
 
-  Future<void> persistMetadata() async {
-    final file = _metadataFile;
-    if (file == null) return;
-    final items = await repository.list();
-    await file.parent.create(recursive: true);
-    await file.writeAsString(
-      jsonEncode([
-        for (final item in items)
-          {
-            'id': item.id,
-            'name': item.name,
-            'type': item.type.name,
-            'path': item.location is SandboxLocation
-                ? (item.location as SandboxLocation).path
-                : null,
-            'sizeBytes': item.sizeBytes,
-            'modifiedAt': item.modifiedAt.toIso8601String(),
-            'lastOpenedAt': item.lastOpenedAt?.toIso8601String(),
-            'isFavorite': item.isFavorite,
-            'folderId': item.folderId,
-          },
-      ]),
-      flush: true,
-    );
-  }
+  /// Kept for existing call sites. Drift commits metadata on each operation.
+  Future<void> persistMetadata() async {}
 
   Future<void> markOpened(FileItem item) async {
     await repository.save(item.copyWith(lastOpenedAt: DateTime.now()));
     await persistMetadata();
   }
 
-  Future<void> _loadMetadata() async {
+  Future<void> _migrateLegacyMetadata() async {
     final file = _metadataFile;
     if (file == null || !await file.exists()) return;
     try {
@@ -105,10 +87,20 @@ final class LocalDocumentLibrary {
           isFavorite: raw['isFavorite'] as bool? ?? false,
           folderId: raw['folderId'] as String?,
         );
+        if (await repository.findById(item.id) != null) continue;
         if (await File(path).exists()) await repository.save(item);
       }
     } on Object {
-      // A corrupt metadata file must not block access to the user's files.
+      // A corrupt legacy metadata file must not block database access.
+    }
+  }
+
+  Future<void> _pruneMissingFiles() async {
+    for (final item in await repository.list()) {
+      final location = item.location;
+      if (location is SandboxLocation && !await File(location.path).exists()) {
+        await repository.delete(item.id);
+      }
     }
   }
 
