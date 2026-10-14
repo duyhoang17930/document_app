@@ -39,6 +39,7 @@ class AppShell extends StatelessWidget {
         );
         if (wide) {
           return Scaffold(
+            backgroundColor: Colors.transparent,
             body: Row(
               children: [
                 NavigationRail(
@@ -79,8 +80,9 @@ class AppShell extends StatelessWidget {
           );
         }
         return Scaffold(
+          backgroundColor: Colors.transparent,
           appBar: _AppHeader(title: _title(l10n), l10n: l10n),
-          body: content,
+          body: AppGradientBackground(child: content),
           floatingActionButton: FloatingActionButton(
             tooltip: l10n.create,
             onPressed: () => _showCreateSheet(context),
@@ -172,6 +174,8 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       title: Text(title),
       actions: [
         IconButton(

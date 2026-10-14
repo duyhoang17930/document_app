@@ -16,6 +16,17 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 import '../services/local_document_library.dart';
 import '../services/offline_document_tool_service.dart';
 
+const _spreadsheetFormulaGroups = <String, List<String>>{
+  'Information': ['COUNT', 'COUNTA', 'ISBLANK'],
+  'Logical': ['IF', 'AND', 'OR'],
+  'Lookup': ['VLOOKUP', 'HLOOKUP', 'INDEX'],
+  'Math': ['SUM', 'ROUND', 'MIN', 'MAX'],
+  'Statistics': ['AVERAGE', 'COUNT', 'MIN', 'MAX'],
+  'Date/Time': ['TODAY', 'NOW', 'DATE'],
+  'Engineering': ['CONVERT', 'DELTA'],
+  'Financial': ['PMT', 'PV', 'FV'],
+};
+
 class DocumentEditorPage extends StatefulWidget {
   const DocumentEditorPage({required this.item, super.key});
 
@@ -276,6 +287,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
               Icons.picture_as_pdf_outlined,
               'convert',
             ),
+            if (widget.item.type == DocumentFileType.xlsx)
+              _menuItem('Save to App', Icons.file_download_outlined, 'save'),
             _menuItem('Go to page', Icons.find_in_page_outlined, 'page'),
             _menuItem('Print', Icons.print_outlined, 'print'),
             _menuItem('Share', Icons.ios_share_outlined, 'share'),
@@ -299,7 +312,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       case 'convert':
         await _convertToPdf();
       case 'page':
-        _showCapability('Page navigation is provided by the document viewer.');
+        await _goToPage();
       case 'print':
         await _printDocument();
       case 'share':
@@ -445,6 +458,40 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _goToPage() async {
+    final source = _pdfSource;
+    if (source == null) {
+      _showCapability('Page navigation is available for PDF documents.');
+      return;
+    }
+    final controller = TextEditingController();
+    final page = await showDialog<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Go to page'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(hintText: 'Page number'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, int.tryParse(controller.text)),
+            child: const Text('Go'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || page == null || page < 1) return;
+    await source.viewer.goToPage(pageNumber: page);
+  }
+
   Future<void> _handleContextAction(String action) async {
     if (widget.item.type == DocumentFileType.pdf) {
       await _handlePdfAction(action);
@@ -541,6 +588,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
 
     if (_mode == 'Insert') {
       switch (action) {
+        case 'Duplicate':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.appendSlideText(part, presentation.readSlideText(part)),
+          );
         case 'Text':
           _applyPresentationMutation(
             presentation,
@@ -549,23 +601,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         case 'Image':
           _applyPresentationMutation(
             presentation,
-            () => presentation.appendSlideText(part, '[Image placeholder]'),
+            () => presentation.appendSlideText(part, '[Image]'),
           );
-        case 'Link':
-          _applyPresentationMutation(
-            presentation,
-            () => presentation.appendSlideText(part, '[Link placeholder]'),
-          );
-        case 'Table':
-          _applyPresentationMutation(
-            presentation,
-            () => presentation.appendSlideText(part, '[Table placeholder]'),
-          );
+        case 'Camera':
+          _showCapability('Camera insertion requires a platform camera adapter.');
         case 'Shape':
-          _applyPresentationMutation(
-            presentation,
-            () => presentation.insertShapeLabel(part, 'Shape'),
-          );
+          await _showPresentationShapePicker(presentation, part);
       }
       return;
     }
@@ -592,11 +633,88 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
             presentation,
             () => presentation.setSlideFormat(part, layer: -1),
           );
+        case 'Top':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.setSlideFormat(part, layer: 100),
+          );
+        case 'Bottom':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.setSlideFormat(part, layer: -100),
+          );
       }
       return;
     }
 
     _showCapability('$action is not available for this presentation yet.');
+  }
+
+  Future<void> _showPresentationShapePicker(
+    PresentationDocument presentation,
+    String part,
+  ) async {
+    const shapes = [
+      'Diamond',
+      'Round speech bubble',
+      'Rectangle speech bubble',
+      'Pentagon',
+      'Star',
+      'Circle',
+      'Triangle',
+      'Arrow',
+      'Double arrow',
+      'Text box',
+      'Line',
+      'Arrow line',
+      'Square',
+      'Rounded rectangle',
+    ];
+    final shape = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: GridView.builder(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          shrinkWrap: true,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 4,
+            mainAxisExtent: 76,
+            crossAxisSpacing: AppSpacing.sm,
+            mainAxisSpacing: AppSpacing.sm,
+          ),
+          itemCount: shapes.length,
+          itemBuilder: (context, index) => InkWell(
+            borderRadius: AppRadius.button,
+            onTap: () => Navigator.pop(context, shapes[index]),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: AppRadius.button,
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.category_outlined),
+                  const SizedBox(height: 4),
+                  Text(
+                    shapes[index],
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (shape == null || !mounted) return;
+    _applyPresentationMutation(
+      presentation,
+      () => presentation.insertShape(part, shape),
+    );
   }
 
   void _applyPresentationMutation(
@@ -624,6 +742,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final row =
         int.tryParse(RegExp(r'[0-9]+$').firstMatch(address)?.group(0) ?? '1') ??
         1;
+    if (_mode == 'Formula' && _spreadsheetFormulaGroups.containsKey(action)) {
+      await _showFormulaGroup(spreadsheet, address, action);
+      return;
+    }
     final formula = switch (action) {
       'SUM' => '=SUM(B$row:F$row)',
       'AVERAGE' => '=AVERAGE(B$row:F$row)',
@@ -791,6 +913,55 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       return;
     }
     _showCapability('$action is not available for this spreadsheet yet.');
+  }
+
+  Future<void> _showFormulaGroup(
+    SpreadsheetDocument spreadsheet,
+    String address,
+    String group,
+  ) async {
+    final function = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            Text(group, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.sm),
+            for (final item in _spreadsheetFormulaGroups[group]!)
+              ListTile(
+                leading: const Icon(Icons.functions),
+                title: Text(item),
+                onTap: () => Navigator.pop(context, item),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (function == null || !mounted) return;
+    final row = int.tryParse(
+          RegExp(r'[0-9]+$').firstMatch(address)?.group(0) ?? '1',
+        ) ??
+        1;
+    final formula = switch (function) {
+      'SUM' => '=SUM(B$row:F$row)',
+      'AVERAGE' => '=AVERAGE(B$row:F$row)',
+      'COUNT' => '=COUNT(B$row:F$row)',
+      'MIN' => '=MIN(B$row:F$row)',
+      'MAX' => '=MAX(B$row:F$row)',
+      'IF' => '=IF(B$row>0,1,0)',
+      'AND' => '=AND(B$row>0,C$row>0)',
+      'OR' => '=OR(B$row>0,C$row>0)',
+      'ROUND' => '=ROUND(B$row,2)',
+      'CONCAT' => '=CONCAT(B$row,C$row)',
+      'TODAY' => '=TODAY()',
+      'NOW' => '=NOW()',
+      'DATE' => '=DATE(2026,1,1)',
+      _ => '=$address',
+    };
+    _applySpreadsheetMutation(() => spreadsheet.setFormula(address, formula));
   }
 
   void _applySpreadsheetMutation(void Function() mutation) {
@@ -1031,56 +1202,73 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   @override
   Widget build(BuildContext context) {
     final accent = _accent(context);
+    final isWord = widget.item.type == DocumentFileType.docx;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: accent,
-        foregroundColor: Colors.white,
-        title: Text(widget.item.name),
-        leading: IconButton(
-          tooltip: 'Back',
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back),
-        ),
-        actions: [
-          if (widget.item.type == DocumentFileType.pdf)
-            IconButton(
-              tooltip: 'Share',
-              onPressed: _sharePdf,
-              icon: const Icon(Icons.ios_share_outlined),
+      appBar: isWord
+          ? AppBar(
+              backgroundColor: accent,
+              foregroundColor: Colors.white,
+              title: Text(widget.item.name),
+              leading: IconButton(
+                tooltip: 'Back',
+                onPressed: () => context.pop(),
+                icon: const Icon(Icons.arrow_back),
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'Save',
+                  onPressed: _save == null || _saving ? null : _saveDocument,
+                  icon: _saving
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.save_outlined),
+                ),
+                IconButton(
+                  tooltip: 'More',
+                  onPressed: _showEditorMenu,
+                  icon: const Icon(Icons.more_horiz),
+                ),
+              ],
+            )
+          : _NonWordEditorAppBar(
+              accent: accent,
+              mode: _mode,
+              modes: _modes,
+              canUndo: _canUndo,
+              canRedo: _canRedo,
+              saving: _saving,
+              canSave: _save != null,
+              onBack: () => context.pop(),
+              onSave: _saveDocument,
+              onUndo: _undo,
+              onRedo: _redo,
+              onShare: widget.item.type == DocumentFileType.pdf
+                  ? _sharePdf
+                  : _saveDocument,
+              onMore: _showEditorMenu,
+              onModeChanged: (value) {
+                if (value != null) setState(() => _mode = value);
+              },
             ),
-          IconButton(
-            tooltip: 'Save',
-            onPressed: _save == null || _saving ? null : _saveDocument,
-            icon: _saving
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined),
-          ),
-          IconButton(
-            tooltip: 'More',
-            onPressed: _showEditorMenu,
-            icon: const Icon(Icons.more_horiz),
-          ),
-        ],
-      ),
       body: Column(
         children: [
-          _EditorToolbar(
-            accent: accent,
-            canSave: _save != null,
-            canUndo: _canUndo,
-            canRedo: _canRedo,
-            onUndo: _undo,
-            onRedo: _redo,
-            mode: _mode,
-            modes: _modes,
-            onModeChanged: (value) {
-              if (value != null) setState(() => _mode = value);
-            },
-            onAction: _handleTopAction,
-          ),
+          if (isWord)
+            _EditorToolbar(
+              accent: accent,
+              canSave: _save != null,
+              canUndo: _canUndo,
+              canRedo: _canRedo,
+              onUndo: _undo,
+              onRedo: _redo,
+              mode: _mode,
+              modes: _modes,
+              onModeChanged: (value) {
+                if (value != null) setState(() => _mode = value);
+              },
+              onAction: _handleTopAction,
+            ),
           _ContextToolbar(
             mode: _mode,
             accent: accent,
@@ -1114,6 +1302,113 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       ),
     );
   }
+}
+
+class _NonWordEditorAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const _NonWordEditorAppBar({
+    required this.accent,
+    required this.mode,
+    required this.modes,
+    required this.canUndo,
+    required this.canRedo,
+    required this.saving,
+    required this.canSave,
+    required this.onBack,
+    required this.onSave,
+    required this.onUndo,
+    required this.onRedo,
+    required this.onShare,
+    required this.onMore,
+    required this.onModeChanged,
+  });
+
+  final Color accent;
+  final String mode;
+  final List<String> modes;
+  final bool canUndo;
+  final bool canRedo;
+  final bool saving;
+  final bool canSave;
+  final VoidCallback onBack;
+  final VoidCallback onSave;
+  final VoidCallback? onUndo;
+  final VoidCallback? onRedo;
+  final VoidCallback onShare;
+  final VoidCallback onMore;
+  final ValueChanged<String?> onModeChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = modes.contains(mode) ? mode : modes.first;
+    return AppBar(
+      backgroundColor: accent,
+      foregroundColor: Colors.white,
+      leading: IconButton(
+        tooltip: 'Save',
+        onPressed: canSave && !saving ? onSave : null,
+        icon: saving
+            ? const SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : const Icon(Icons.check),
+      ),
+      title: Center(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(28),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: selected,
+                icon: const Icon(Icons.unfold_more, color: Colors.black87),
+                dropdownColor: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                style: const TextStyle(color: Colors.black87, fontSize: 16),
+                items: [
+                  for (final item in modes)
+                    DropdownMenuItem(value: item, child: Text(item)),
+                ],
+                onChanged: onModeChanged,
+              ),
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        IconButton(
+          tooltip: 'Undo',
+          onPressed: canUndo ? onUndo : null,
+          icon: const Icon(Icons.undo),
+        ),
+        IconButton(
+          tooltip: 'Redo',
+          onPressed: canRedo ? onRedo : null,
+          icon: const Icon(Icons.redo),
+        ),
+        IconButton(
+          tooltip: 'Export or share',
+          onPressed: onShare,
+          icon: const Icon(Icons.ios_share_outlined),
+        ),
+        IconButton(
+          tooltip: 'More',
+          onPressed: onMore,
+          icon: const Icon(Icons.more_horiz),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 }
 
 class _EditorToolbar extends StatelessWidget {
@@ -1230,16 +1525,7 @@ class _ContextToolbar extends StatelessWidget {
               'Percent',
             ],
             'Formula' => [
-              'SUM',
-              'AVERAGE',
-              'COUNT',
-              'MIN',
-              'MAX',
-              'IF',
-              'AND',
-              'OR',
-              'ROUND',
-              'CONCAT',
+              ..._spreadsheetFormulaGroups.keys,
             ],
             _ => [
               'Cut',
@@ -1260,12 +1546,14 @@ class _ContextToolbar extends StatelessWidget {
           }
         : presentation
         ? switch (mode) {
-            'Insert' => ['Text', 'Image', 'Link', 'Table', 'Shape'],
+            'Insert' => ['Duplicate', 'Image', 'Camera', 'Shape'],
             'Format' => [
               'Background',
               'Border',
               'Bring forward',
               'Send backward',
+              'Top',
+              'Bottom',
             ],
             _ => [
               'Cut',

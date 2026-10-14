@@ -133,6 +133,97 @@ class PresentationDocument {
     );
   }
 
+  void insertShape(String partName, String shapeName) {
+    package.patchXml(partName, (document) {
+      final tree = document.descendants
+          .whereType<XmlElement>()
+          .where((element) => element.name.local == 'spTree')
+          .firstOrNull;
+      if (tree == null) {
+        insertShapeLabel(partName, shapeName);
+        return;
+      }
+      final id = _nextShapeId(tree);
+      final preset = _shapePreset(shapeName);
+      tree.children.add(
+        XmlElement(XmlName('p:sp'), const <XmlAttribute>[], [
+          XmlElement(XmlName('p:nvSpPr'), const <XmlAttribute>[], [
+            XmlElement(XmlName('p:cNvPr'), [
+              XmlAttribute(XmlName('id'), '$id'),
+              XmlAttribute(XmlName('name'), shapeName),
+            ]),
+            XmlElement(XmlName('p:cNvSpPr')),
+            XmlElement(XmlName('p:nvPr')),
+          ]),
+          XmlElement(XmlName('p:spPr'), const <XmlAttribute>[], [
+            XmlElement(XmlName('a:xfrm'), const <XmlAttribute>[], [
+              XmlElement(XmlName('a:off'), [
+                XmlAttribute(XmlName('x'), '914400'),
+                XmlAttribute(XmlName('y'), '914400'),
+              ]),
+              XmlElement(XmlName('a:ext'), [
+                XmlAttribute(XmlName('cx'), '3657600'),
+                XmlAttribute(XmlName('cy'), '1828800'),
+              ]),
+            ]),
+            XmlElement(XmlName('a:prstGeom'), [
+              XmlAttribute(XmlName('prst'), preset),
+            ], [XmlElement(XmlName('a:avLst'))]),
+          ]),
+          XmlElement(XmlName('p:txBody'), const <XmlAttribute>[], [
+            XmlElement(XmlName('a:bodyPr')),
+            XmlElement(XmlName('a:lstStyle')),
+            XmlElement(XmlName('a:p'), const <XmlAttribute>[], [
+              XmlElement(XmlName('a:r'), const <XmlAttribute>[], [
+                XmlElement(XmlName('a:rPr'), [
+                  XmlAttribute(XmlName('lang'), 'en-US'),
+                ]),
+                XmlElement(XmlName('a:t'), const <XmlAttribute>[], [
+                  XmlText(shapeName),
+                ]),
+              ]),
+            ]),
+          ]),
+        ]),
+      );
+    });
+  }
+
+  int _nextShapeId(XmlElement tree) {
+    final ids = tree.descendants
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'cNvPr')
+        .map(
+          (element) => int.tryParse(
+                element.attributes
+                        .where((attribute) => attribute.name.local == 'id')
+                        .firstOrNull
+                        ?.value ??
+                    '',
+              ) ??
+              0,
+        );
+    return (ids.isEmpty ? 1 : ids.reduce((left, right) => left > right ? left : right)) + 1;
+  }
+
+  String _shapePreset(String value) => switch (value) {
+    'Diamond' => 'diamond',
+    'Round speech bubble' => 'wedgeRoundRectCallout',
+    'Rectangle speech bubble' => 'wedgeRectCallout',
+    'Pentagon' => 'homePlate',
+    'Star' => 'star5',
+    'Circle' => 'ellipse',
+    'Triangle' => 'triangle',
+    'Arrow' => 'rightArrow',
+    'Double arrow' => 'leftRightArrow',
+    'Text box' => 'rect',
+    'Line' => 'line',
+    'Arrow line' => 'line',
+    'Square' => 'rect',
+    'Rounded rectangle' => 'roundRect',
+    _ => 'rect',
+  };
+
   void appendSlideText(String partName, String value) {
     final current = readSlideText(partName);
     replaceSlideText(partName, current.isEmpty ? value : '$current\n$value');

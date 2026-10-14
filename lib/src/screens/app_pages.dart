@@ -99,16 +99,6 @@ class _HomePageState extends State<HomePage> {
               onTap: () => Navigator.pop(context, 'info'),
             ),
             ListTile(
-              leading: const Icon(Icons.drive_file_rename_outline),
-              title: Text(l10n.rename),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy_outlined),
-              title: Text(l10n.duplicate),
-              onTap: () => Navigator.pop(context, 'duplicate'),
-            ),
-            ListTile(
               leading: const Icon(Icons.ios_share_outlined),
               title: Text(l10n.shareTool),
               onTap: () => Navigator.pop(context, 'share'),
@@ -140,6 +130,10 @@ class _HomePageState extends State<HomePage> {
         await _duplicate(item);
       case 'info':
         await _showInfo(item);
+      case 'share':
+        await _printOrShare(item, share: true);
+      case 'print':
+        await _printOrShare(item, share: false);
       case 'delete':
         await _confirmDelete(item);
     }
@@ -234,13 +228,13 @@ class _HomePageState extends State<HomePage> {
   );
 
   Future<void> _showFilter() async {
-    final value = await showModalBottomSheet<DocumentFileType?>(
+    final result = await showModalBottomSheet<_FilterResult>(
       context: context,
       showDragHandle: true,
       builder: (context) => _FilterSheet(selected: _type),
     );
-    if (value == null && _type == null) return;
-    setState(() => _type = value);
+    if (!mounted || result == null) return;
+    setState(() => _type = result.value);
     await _loadRecent();
   }
 
@@ -302,6 +296,20 @@ class _HomePageState extends State<HomePage> {
       bytes: await File((item.location as SandboxLocation).path).readAsBytes(),
       filename: item.name,
     );
+  }
+
+  Future<void> _printOrShare(FileItem item, {required bool share}) async {
+    final location = item.location;
+    if (item.type != DocumentFileType.pdf || location is! SandboxLocation) {
+      _showMessage('Printing and sharing require a PDF.');
+      return;
+    }
+    final bytes = await File(location.path).readAsBytes();
+    if (share) {
+      await Printing.sharePdf(bytes: bytes, filename: item.name);
+    } else {
+      await Printing.layoutPdf(onLayout: (_) async => bytes);
+    }
   }
 
   void _showMessage(String message) {
@@ -554,9 +562,29 @@ class _FilesPageState extends State<FilesPage> {
               onTap: () => Navigator.pop(context, 'open'),
             ),
             ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline),
+              title: Text(l10n.rename),
+              onTap: () => Navigator.pop(context, 'rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy_outlined),
+              title: Text(l10n.duplicate),
+              onTap: () => Navigator.pop(context, 'duplicate'),
+            ),
+            ListTile(
               leading: const Icon(Icons.info_outline),
               title: Text(l10n.fileInfo),
               onTap: () => Navigator.pop(context, 'info'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.ios_share_outlined),
+              title: Text(l10n.shareTool),
+              onTap: () => Navigator.pop(context, 'share'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.print_outlined),
+              title: Text(l10n.printTool),
+              onTap: () => Navigator.pop(context, 'print'),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.red),
@@ -1119,6 +1147,8 @@ class ToolInputPage extends StatefulWidget {
 class _ToolInputPageState extends State<ToolInputPage> {
   List<FileItem> _items = const [];
   final Set<String> _selected = <String>{};
+  String _query = '';
+  String _sort = 'Recent';
   bool _loading = true;
   bool _busy = false;
 
@@ -1134,12 +1164,19 @@ class _ToolInputPageState extends State<ToolInputPage> {
     final library = LocalDocumentLibrary.instance;
     await library.initialize();
     final all = await library.repository.list();
-    final items = all.where(_accepts).toList()
-      ..sort(
-        (left, right) => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
-          left.lastOpenedAt ?? left.modifiedAt,
-        ),
-      );
+    final items = all
+        .where(_accepts)
+        .where((item) => item.name.toLowerCase().contains(_query.toLowerCase()))
+        .toList()
+      ..sort((left, right) {
+        return switch (_sort) {
+          'Name' => left.name.toLowerCase().compareTo(right.name.toLowerCase()),
+          'Size' => right.sizeBytes.compareTo(left.sizeBytes),
+          _ => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
+            left.lastOpenedAt ?? left.modifiedAt,
+          ),
+        };
+      });
     if (mounted) {
       setState(() {
         _items = items;
@@ -1283,6 +1320,27 @@ class _ToolInputPageState extends State<ToolInputPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _pickExternal() async {
+    final result = await FilePicker.pickFiles(
+      allowMultiple: false,
+      withData: true,
+      type: FileType.custom,
+      allowedExtensions: const ['docx', 'xlsx', 'pptx', 'pdf'],
+    );
+    if (result == null || result.files.isEmpty) return;
+    final picked = result.files.single;
+    final bytes = picked.bytes ??
+        (picked.path == null ? null : await File(picked.path!).readAsBytes());
+    if (bytes == null) return;
+    final library = LocalDocumentLibrary.instance;
+    final service = await library.initialize();
+    if (service == null) return;
+    final item = await service.importBytes(bytes: bytes, name: picked.name);
+    await library.repository.save(item);
+    await library.persistMetadata();
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final selectedCount = _selected.length;
@@ -1299,6 +1357,43 @@ class _ToolInputPageState extends State<ToolInputPage> {
           : ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
+                TextField(
+                  decoration: InputDecoration(
+                    hintText: AppLocalizations.of(context).search,
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                  onChanged: (value) {
+                    _query = value;
+                    _load();
+                  },
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : _pickExternal,
+                        icon: const Icon(Icons.cloud_upload_outlined),
+                        label: const Text('Add from device or iCloud'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    DropdownButton<String>(
+                      value: _sort,
+                      items: const [
+                        DropdownMenuItem(value: 'Recent', child: Text('Recent')),
+                        DropdownMenuItem(value: 'Name', child: Text('Name')),
+                        DropdownMenuItem(value: 'Size', child: Text('Size')),
+                      ],
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _sort = value);
+                        _load();
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   _multiSelect
                       ? 'Select two or more PDF files.'
@@ -1360,6 +1455,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
   bool _busy = false;
   String _kind = 'docx';
   String _query = '';
+  String? _categoryView;
 
   Future<void> _create(_TemplateSpec template) async {
     if (_busy) return;
@@ -1507,6 +1603,62 @@ class _TemplatesPageState extends State<TemplatesPage> {
         )
         .toList();
     final categories = ['Business', 'Education', 'Event'];
+    final category = _categoryView;
+    if (category != null) {
+      final categoryTemplates = filtered
+          .where((template) => template.category == category)
+          .toList();
+      return ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: l10n.close,
+                onPressed: () => setState(() => _categoryView = null),
+                icon: const Icon(Icons.arrow_back),
+              ),
+              Expanded(
+                child: Text(
+                  category,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
+            ],
+          ),
+          TextField(
+            decoration: InputDecoration(
+              hintText: l10n.search,
+              prefixIcon: const Icon(Icons.search),
+            ),
+            onChanged: (value) => setState(() => _query = value),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (categoryTemplates.isEmpty)
+            AppEmptyState(
+              icon: Icons.dashboard_outlined,
+              title: l10n.templates,
+              message: l10n.noFiles,
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 190,
+                mainAxisExtent: 245,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.lg,
+              ),
+              itemCount: categoryTemplates.length,
+              itemBuilder: (context, index) => _TemplateCard(
+                template: categoryTemplates[index],
+                onTap: () => _create(categoryTemplates[index]),
+              ),
+            ),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
@@ -1558,7 +1710,10 @@ class _TemplatesPageState extends State<TemplatesPage> {
                 Text(category, style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
                 TextButton(
-                  onPressed: () => setState(() => _query = ''),
+                  onPressed: () => setState(() {
+                    _query = '';
+                    _categoryView = category;
+                  }),
                   child: Text(l10n.viewAll),
                 ),
               ],
@@ -1660,10 +1815,23 @@ class _RecentToolsCard extends StatelessWidget {
   }
 }
 
-class _FilterSheet extends StatelessWidget {
+class _FilterResult {
+  const _FilterResult(this.value);
+
+  final DocumentFileType? value;
+}
+
+class _FilterSheet extends StatefulWidget {
   const _FilterSheet({required this.selected});
 
   final DocumentFileType? selected;
+
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  late DocumentFileType? _selected = widget.selected;
 
   @override
   Widget build(BuildContext context) {
@@ -1694,8 +1862,8 @@ class _FilterSheet extends StatelessWidget {
               for (final type in types)
                 ChoiceChip(
                   label: Text(type.$2),
-                  selected: selected == type.$1,
-                  onSelected: (_) => Navigator.pop(context, type.$1),
+                  selected: _selected == type.$1,
+                  onSelected: (_) => setState(() => _selected = type.$1),
                 ),
             ],
           ),
@@ -1703,12 +1871,12 @@ class _FilterSheet extends StatelessWidget {
           Row(
             children: [
               OutlinedButton(
-                onPressed: () => Navigator.pop(context, null),
+                onPressed: () => setState(() => _selected = null),
                 child: Text(l10n.reset),
               ),
               const Spacer(),
               FilledButton(
-                onPressed: () => Navigator.pop(context, selected),
+                onPressed: () => Navigator.pop(context, _FilterResult(_selected)),
                 child: Text(l10n.ok),
               ),
             ],
@@ -1993,20 +2161,46 @@ class _TemplateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = template.color.resolve(Theme.of(context).colorScheme);
     return SizedBox(
-      width: 150,
+      width: 168,
       child: InkWell(
         borderRadius: AppRadius.card,
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
+            SizedBox(
+              height: 165,
               child: Card(
-                child: Center(
-                  child: _ColoredIcon(
-                    icon: template.icon,
-                    color: color,
-                    iconSize: 34,
+                clipBehavior: Clip.antiAlias,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .08),
+                    border: Border.all(color: color.withValues(alpha: .25)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _ColoredIcon(
+                          icon: template.icon,
+                          color: color,
+                          iconSize: 24,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Container(height: 7, width: 92, color: color.withValues(alpha: .45)),
+                        const SizedBox(height: AppSpacing.sm),
+                        for (var index = 0; index < 4; index++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: Container(
+                              height: 5,
+                              width: 108 - (index * 12),
+                              color: color.withValues(alpha: .22),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

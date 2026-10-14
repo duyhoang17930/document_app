@@ -218,6 +218,16 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       padding: const EdgeInsets.symmetric(horizontal: 6),
       child: TextField(
         controller: controller,
+        textAlign: switch (style.horizontalAlignment) {
+          'center' => TextAlign.center,
+          'right' => TextAlign.right,
+          _ => TextAlign.left,
+        },
+        textAlignVertical: switch (style.verticalAlignment) {
+          'center' => TextAlignVertical.center,
+          'bottom' => TextAlignVertical.bottom,
+          _ => TextAlignVertical.top,
+        },
         style: TextStyle(
           color: _colorFromExcel(style.fontColor),
           fontSize: style.fontSize,

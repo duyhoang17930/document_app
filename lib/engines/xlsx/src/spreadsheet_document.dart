@@ -44,6 +44,24 @@ final class SpreadsheetCellStyle {
   final String? horizontalAlignment;
   final String? verticalAlignment;
   final String numberFormat;
+
+  SpreadsheetCellStyle merge(SpreadsheetCellStyle update) {
+    return SpreadsheetCellStyle(
+      bold: bold || update.bold,
+      italic: italic || update.italic,
+      underline: underline || update.underline,
+      strikeThrough: strikeThrough || update.strikeThrough,
+      fontSize: update.fontSize ?? fontSize,
+      fontColor: update.fontColor ?? fontColor,
+      fillColor: update.fillColor ?? fillColor,
+      horizontalAlignment:
+          update.horizontalAlignment ?? horizontalAlignment,
+      verticalAlignment: update.verticalAlignment ?? verticalAlignment,
+      numberFormat: update.numberFormat == 'general'
+          ? numberFormat
+          : update.numberFormat,
+    );
+  }
 }
 
 final class SpreadsheetSheet {
@@ -318,7 +336,7 @@ final class SpreadsheetDocument {
   }
 
   void setCellStyle(String address, SpreadsheetCellStyle style) {
-    final styleIndex = _ensureStyle(style);
+    final styleIndex = _ensureStyle(styleFor(address).merge(style));
     _package.patchXml(_sheetPart, (document) {
       final cell = _ensureCell(document, _normalizeAddress(address));
       _setAttribute(cell, 's', '$styleIndex');

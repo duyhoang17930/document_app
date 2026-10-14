@@ -15,7 +15,8 @@ abstract final class AppRadius {
 
 abstract final class AppTheme {
   static const Color blue = Color(0xFF2F80ED);
-  static const Color paper = Color(0xFFF4F8FF);
+  static const Color navy = Color(0xFF0B2447);
+  static const Color paper = Color(0xFFF5F8FC);
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
@@ -41,6 +42,22 @@ abstract final class AppTheme {
           : scheme.surface,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
+      splashFactory: InkSparkle.splashFactory,
+      textTheme: const TextTheme(
+        headlineLarge: TextStyle(
+          fontSize: 34,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -.8,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -.5,
+        ),
+        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        bodyLarge: TextStyle(fontSize: 16, height: 1.35),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.brightness == Brightness.light
@@ -81,9 +98,9 @@ abstract final class AppTheme {
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.card),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 72,
+        height: 78,
         backgroundColor: scheme.brightness == Brightness.light
-            ? Colors.white
+            ? Colors.white.withValues(alpha: .94)
             : scheme.surface,
         indicatorColor: scheme.primaryContainer,
         labelTextStyle: const WidgetStatePropertyAll(
