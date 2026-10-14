@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
+import 'package:flutter/services.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
@@ -38,6 +39,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   SpreadsheetDocument? _spreadsheetDocument;
   PresentationDocument? _presentationDocument;
   Widget Function()? _rebuildViewer;
+  String _selectedSpreadsheetCell = 'A1';
 
   String? get _path {
     final location = widget.item.location;
@@ -99,7 +101,28 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           final engine = const XlsxEngine();
           final model = await engine.open(Uri.file(path));
           _spreadsheetDocument = model;
-          viewer = engine.buildViewer(model);
+          late Widget Function() rebuild;
+          rebuild = () => SpreadsheetGrid(
+            document: model,
+            onSelectionChanged: (address) => _selectedSpreadsheetCell = address,
+            onEdit: (before, after) {
+              _history.execute(
+                CallbackEditCommand(
+                  onApply: () => model.restore(after),
+                  onUndo: () => model.restore(before),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+          );
+          _undo = () {
+            if (_history.undo() && mounted) setState(() => _viewer = rebuild());
+          };
+          _redo = () {
+            if (_history.redo() && mounted) setState(() => _viewer = rebuild());
+          };
+          _rebuildViewer = rebuild;
+          viewer = rebuild();
           save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.pptx:
           final engine = const PptxEngine();
@@ -179,7 +202,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       'Draw',
     ],
     DocumentFileType.docx => const ['Edit', 'Insert', 'Draw', 'Review'],
-    DocumentFileType.xlsx => const ['Edit', 'Formula', 'Insert', 'Format'],
+    DocumentFileType.xlsx => const ['Formula', 'Format', 'Insert', 'Edit'],
     DocumentFileType.pptx => const ['Edit', 'Insert', 'Format'],
     _ => const ['Preview'],
   };
@@ -280,6 +303,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         service == null) {
       return;
     }
+    await _saveDocument();
     final item = await service.importBytes(
       bytes: await File(path).readAsBytes(),
       name: name,
@@ -366,9 +390,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _handleContextAction(String action) {
+  Future<void> _handleContextAction(String action) async {
     if (widget.item.type == DocumentFileType.pdf) {
       _handlePdfAction(action);
+      return;
+    }
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet != null) {
+      await _handleSpreadsheetAction(spreadsheet, action);
       return;
     }
     final document = _wordDocument;
@@ -388,21 +417,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           return;
       }
     }
-    final spreadsheet = _spreadsheetDocument;
-    if (spreadsheet != null && _mode == 'Formula') {
-      final formula = switch (action) {
-        'SUM' => '=SUM(A1:B1)',
-        'AVERAGE' => '=AVERAGE(A1:B1)',
-        'COUNT' => '=COUNT(A1:B1)',
-        'IF' => '=IF(A1>0,1,0)',
-        _ => null,
-      };
-      if (formula != null) {
-        spreadsheet.setFormula('A1', formula);
-        _refreshViewer();
-        return;
-      }
-    }
     final presentation = _presentationDocument;
     if (presentation != null && _mode == 'Insert' && action == 'Text') {
       final parts = presentation.slidePartNames;
@@ -420,6 +434,207 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       return;
     }
     _showCapability('$action is not available for this document yet.');
+  }
+
+  Future<void> _handleSpreadsheetAction(
+    SpreadsheetDocument spreadsheet,
+    String action,
+  ) async {
+    final address = _selectedSpreadsheetCell;
+    final column = RegExp(r'^[A-Z]+').firstMatch(address)?.group(0) ?? 'A';
+    final row =
+        int.tryParse(RegExp(r'[0-9]+$').firstMatch(address)?.group(0) ?? '1') ??
+        1;
+    final formula = switch (action) {
+      'SUM' => '=SUM(B$row:F$row)',
+      'AVERAGE' => '=AVERAGE(B$row:F$row)',
+      'COUNT' => '=COUNT(B$row:F$row)',
+      'MIN' => '=MIN(B$row:F$row)',
+      'MAX' => '=MAX(B$row:F$row)',
+      'IF' => '=IF(B$row>0,1,0)',
+      'AND' => '=AND(B$row>0,C$row>0)',
+      'OR' => '=OR(B$row>0,C$row>0)',
+      'ROUND' => '=ROUND(B$row,2)',
+      'CONCAT' => '=CONCAT(B$row,C$row)',
+      _ => null,
+    };
+    if (_mode == 'Formula' && formula != null) {
+      _applySpreadsheetMutation(() => spreadsheet.setFormula(address, formula));
+      return;
+    }
+    if (_mode == 'Format') {
+      _applySpreadsheetMutation(() {
+        switch (action) {
+          case 'Width':
+            spreadsheet.setColumnWidth(column, 18);
+          case 'Height':
+            spreadsheet.setRowHeight(row, 24);
+          case 'Merge':
+            spreadsheet.mergeCells('$address:$column${row + 1}');
+          case 'Number':
+            spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(numberFormat: 'number'),
+            );
+          case 'Currency':
+            spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(numberFormat: 'currency'),
+            );
+          case 'Percent':
+            spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(numberFormat: 'percent'),
+            );
+        }
+      });
+      return;
+    }
+    if (_mode == 'Insert') {
+      switch (action) {
+        case 'Insert row':
+          _applySpreadsheetMutation(() => spreadsheet.insertRows(row));
+        case 'Delete row':
+          _applySpreadsheetMutation(() => spreadsheet.deleteRows(row));
+        case 'Insert column':
+          _applySpreadsheetMutation(() => spreadsheet.insertColumns(column));
+        case 'Delete column':
+          _applySpreadsheetMutation(() => spreadsheet.deleteColumns(column));
+        case 'Freeze row':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setFreezePanes(rows: row),
+          );
+        case 'Freeze column':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setFreezePanes(
+              columns: spreadsheetColumnNumber(column) + 1,
+            ),
+          );
+      }
+      return;
+    }
+    if (_mode == 'Edit') {
+      switch (action) {
+        case 'Copy':
+          await Clipboard.setData(
+            ClipboardData(text: spreadsheet.readCell(address).value ?? ''),
+          );
+        case 'Cut':
+          await Clipboard.setData(
+            ClipboardData(text: spreadsheet.readCell(address).value ?? ''),
+          );
+          _applySpreadsheetMutation(() => spreadsheet.setText(address, ''));
+        case 'Paste':
+          final data = await Clipboard.getData(Clipboard.kTextPlain);
+          if (data?.text != null) {
+            _applySpreadsheetMutation(
+              () => spreadsheet.setText(address, data!.text!),
+            );
+          }
+        case 'Bold':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(bold: true),
+            ),
+          );
+        case 'Italic':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(italic: true),
+            ),
+          );
+        case 'Underline':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(underline: true),
+            ),
+          );
+        case 'Strike':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(strikeThrough: true),
+            ),
+          );
+        case 'Font size':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(fontSize: 14),
+            ),
+          );
+        case 'Text color':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(fontColor: '#1D4ED8'),
+            ),
+          );
+        case 'Fill color':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(fillColor: '#DBEAFE'),
+            ),
+          );
+        case 'Align left':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(horizontalAlignment: 'left'),
+            ),
+          );
+        case 'Align center':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(horizontalAlignment: 'center'),
+            ),
+          );
+        case 'Align right':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(horizontalAlignment: 'right'),
+            ),
+          );
+        case 'Align middle':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyle(
+              address,
+              const SpreadsheetCellStyle(verticalAlignment: 'center'),
+            ),
+          );
+      }
+      return;
+    }
+    _showCapability('$action is not available for this spreadsheet yet.');
+  }
+
+  void _applySpreadsheetMutation(void Function() mutation) {
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet == null) return;
+    final before = spreadsheet.snapshot();
+    mutation();
+    final after = spreadsheet.snapshot();
+    _history.execute(
+      CallbackEditCommand(
+        onApply: () => spreadsheet.restore(after),
+        onUndo: () => spreadsheet.restore(before),
+      ),
+    );
+    _refreshViewer();
+  }
+
+  int spreadsheetColumnNumber(String column) {
+    var result = 0;
+    for (final code in column.codeUnits) {
+      result = result * 26 + code - 64;
+    }
+    return result - 1;
   }
 
   void _handleTopAction(String action) {
@@ -606,6 +821,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           _ContextToolbar(
             mode: _mode,
             accent: accent,
+            spreadsheet: widget.item.type == DocumentFileType.xlsx,
             onAction: _handleContextAction,
           ),
           Expanded(
@@ -734,25 +950,74 @@ class _ContextToolbar extends StatelessWidget {
   const _ContextToolbar({
     required this.mode,
     required this.accent,
+    required this.spreadsheet,
     required this.onAction,
   });
 
   final String mode;
   final Color accent;
+  final bool spreadsheet;
   final ValueChanged<String> onAction;
 
   @override
   Widget build(BuildContext context) {
-    final actions = switch (mode) {
-      'Insert' => ['Text', 'Image', 'Link', 'Table'],
-      'Draw' => ['Pen', 'Color', 'Thickness', 'Erase'],
-      'Annotate' => ['Highlight', 'Underline', 'Strikeout', 'Delete'],
-      'Sign' => ['New signature', 'History'],
-      'Formula' => ['SUM', 'AVERAGE', 'COUNT', 'IF'],
-      'Format' => ['Width', 'Height', 'Merge', 'Number'],
-      'Review' => ['Comment', 'Previous', 'Next', 'Accept', 'Reject'],
-      _ => ['Cut', 'Copy', 'Bold', 'Italic', 'Underline'],
-    };
+    final actions = spreadsheet
+        ? switch (mode) {
+            'Insert' => [
+              'Insert row',
+              'Delete row',
+              'Insert column',
+              'Delete column',
+              'Freeze row',
+              'Freeze column',
+            ],
+            'Format' => [
+              'Width',
+              'Height',
+              'Merge',
+              'Number',
+              'Currency',
+              'Percent',
+            ],
+            'Formula' => [
+              'SUM',
+              'AVERAGE',
+              'COUNT',
+              'MIN',
+              'MAX',
+              'IF',
+              'AND',
+              'OR',
+              'ROUND',
+              'CONCAT',
+            ],
+            _ => [
+              'Cut',
+              'Copy',
+              'Paste',
+              'Bold',
+              'Italic',
+              'Underline',
+              'Strike',
+              'Font size',
+              'Text color',
+              'Fill color',
+              'Align left',
+              'Align center',
+              'Align right',
+              'Align middle',
+            ],
+          }
+        : switch (mode) {
+            'Insert' => ['Text', 'Image', 'Link', 'Table'],
+            'Draw' => ['Pen', 'Color', 'Thickness', 'Erase'],
+            'Annotate' => ['Highlight', 'Underline', 'Strikeout', 'Delete'],
+            'Sign' => ['New signature', 'History'],
+            'Formula' => ['SUM', 'AVERAGE', 'COUNT', 'IF'],
+            'Format' => ['Width', 'Height', 'Merge', 'Number'],
+            'Review' => ['Comment', 'Previous', 'Next', 'Accept', 'Reject'],
+            _ => ['Cut', 'Copy', 'Bold', 'Italic', 'Underline'],
+          };
     return SizedBox(
       height: 66,
       child: Material(
