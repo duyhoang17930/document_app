@@ -1184,6 +1184,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
   String _sort = 'Recent';
   bool _loading = true;
   bool _busy = false;
+  bool _cancelRequested = false;
+  String? _progressLabel;
 
   bool get _multiSelect => widget.args.action == 'merge';
 
@@ -1254,9 +1256,15 @@ class _ToolInputPageState extends State<ToolInputPage> {
 
   Future<void> _execute() async {
     if (_busy || _selected.isEmpty) return;
-    final items = _items.where((item) => _selected.contains(item.id)).toList();
+    final items = [
+      for (final id in _selected) ..._items.where((item) => item.id == id),
+    ];
     if (!_multiSelect && items.length != 1) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _cancelRequested = false;
+      _progressLabel = 'Preparing PDF…';
+    });
     try {
       final library = LocalDocumentLibrary.instance;
       final fileService = await library.initialize();
@@ -1273,14 +1281,37 @@ class _ToolInputPageState extends State<ToolInputPage> {
           }
           return;
         case 'lock':
-        case 'unlock':
-          final password = await _promptPassword(widget.args.action == 'lock');
-          if (password == null) return;
-          _showMessage(
-            widget.args.action == 'lock'
-                ? 'PDF encryption is not available in the installed offline renderer.'
-                : 'The password was accepted for validation, but decryption export is not available offline.',
+          final credentials = await _promptLockCredentials();
+          if (credentials == null) return;
+          final bytes = await tool.lockPdf(
+            items.single,
+            userPassword: credentials.$1,
+            ownerPassword: credentials.$2,
+            options: credentials.$3,
           );
+          final result = await fileService.importBytes(
+            bytes: bytes,
+            name: '${_withoutExtension(items.single.name)}-locked.pdf',
+          );
+          await library.repository.save(result);
+          await library.persistMetadata();
+          if (mounted) context.push('/result', extra: result);
+          return;
+        case 'unlock':
+          final password = await _promptPassword(
+            locking: false,
+            title: 'Unlock PDF',
+            allowEmpty: false,
+          );
+          if (password == null) return;
+          final bytes = await tool.unlockPdf(items.single, password: password);
+          final result = await fileService.importBytes(
+            bytes: bytes,
+            name: '${_withoutExtension(items.single.name)}-unlocked.pdf',
+          );
+          await library.repository.save(result);
+          await library.persistMetadata();
+          if (mounted) context.push('/result', extra: result);
           return;
         case 'wordToPdf':
         case 'excelToPdf':
@@ -1318,7 +1349,13 @@ class _ToolInputPageState extends State<ToolInputPage> {
           if (mounted) context.push('/result', extra: result);
           return;
         case 'merge':
-          final bytes = await tool.mergePdfs(items);
+          final ordered = await _chooseMergeOrder(items);
+          if (ordered == null) return;
+          final bytes = await tool.mergePdfs(
+            ordered,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
+          );
           final result = await fileService.importBytes(
             bytes: bytes,
             name: 'Merged-${DateTime.now().millisecondsSinceEpoch}.pdf',
@@ -1329,7 +1366,16 @@ class _ToolInputPageState extends State<ToolInputPage> {
           return;
         case 'split':
           final source = items.single;
-          final pages = await tool.splitPdf(source);
+          final splitOptions = await _promptSplitOptions();
+          if (splitOptions == null) return;
+          final pages = await tool.splitPdf(
+            source,
+            startPage: splitOptions.$1,
+            endPage: splitOptions.$2,
+            password: splitOptions.$3,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
+          );
           FileItem? first;
           for (var index = 0; index < pages.length; index++) {
             final result = await fileService.importBytes(
@@ -1346,15 +1392,208 @@ class _ToolInputPageState extends State<ToolInputPage> {
           }
           return;
       }
+    } on PdfToolCancelled {
+      if (mounted) _showMessage('PDF operation cancelled.');
     } catch (error) {
       if (mounted) _showMessage('Could not complete the tool: $error');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _progressLabel = null;
+        });
+      }
     }
   }
 
   String _withoutExtension(String value) =>
       value.replaceFirst(RegExp(r'\.[^.]+$'), '');
+
+  void _updateProgress(int completed, int total) {
+    if (!mounted) return;
+    setState(() {
+      _progressLabel = total > 0
+          ? 'Processing $completed of $total…'
+          : 'Processing…';
+    });
+  }
+
+  Future<List<FileItem>?> _chooseMergeOrder(List<FileItem> items) async {
+    final ordered = List<FileItem>.from(items);
+    return showDialog<List<FileItem>>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Arrange merge order'),
+              content: SizedBox(
+                width: 420,
+                height: 320,
+                child: ReorderableListView.builder(
+                  itemCount: ordered.length,
+                  onReorder: (oldIndex, newIndex) {
+                    setDialogState(() {
+                      if (newIndex > oldIndex) newIndex--;
+                      final item = ordered.removeAt(oldIndex);
+                      ordered.insert(newIndex, item);
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    final item = ordered[index];
+                    return ListTile(
+                      key: ValueKey(item.id),
+                      leading: Text('${index + 1}'),
+                      title: Text(item.name),
+                      trailing: const Icon(Icons.drag_handle),
+                    );
+                  },
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(
+                    dialogContext,
+                    List<FileItem>.from(ordered),
+                  ),
+                  child: const Text('Merge'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<(int?, int?, String)?> _promptSplitOptions() async {
+    final startController = TextEditingController();
+    final endController = TextEditingController();
+    final passwordController = TextEditingController();
+    var everyPage = true;
+    var obscure = true;
+    String? error;
+    final result = await showDialog<(int?, int?, String)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: const Text('Split PDF'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Create one PDF per page'),
+                    value: everyPage,
+                    onChanged: (value) => setDialogState(() {
+                      everyPage = value;
+                      error = null;
+                    }),
+                  ),
+                  if (!everyPage)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: startController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Start page',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: TextField(
+                            controller: endController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'End page',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: passwordController,
+                    obscureText: obscure,
+                    decoration: InputDecoration(
+                      labelText: 'PDF password (optional)',
+                      suffixIcon: IconButton(
+                        onPressed: () =>
+                            setDialogState(() => obscure = !obscure),
+                        icon: Icon(
+                          obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: Text(
+                        error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (everyPage) {
+                    Navigator.pop(dialogContext, (
+                      null,
+                      null,
+                      passwordController.text,
+                    ));
+                    return;
+                  }
+                  final start = int.tryParse(startController.text.trim());
+                  final end = int.tryParse(endController.text.trim());
+                  if (start == null ||
+                      end == null ||
+                      start < 1 ||
+                      end < start) {
+                    setDialogState(
+                      () => error = 'Enter a valid inclusive page range.',
+                    );
+                    return;
+                  }
+                  Navigator.pop(dialogContext, (
+                    start,
+                    end,
+                    passwordController.text,
+                  ));
+                },
+                child: const Text('Split'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    startController.dispose();
+    endController.dispose();
+    passwordController.dispose();
+    return result;
+  }
 
   void _showMessage(String message) {
     ScaffoldMessenger.of(
@@ -1362,7 +1601,126 @@ class _ToolInputPageState extends State<ToolInputPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<String?> _promptPassword(bool locking) async {
+  Future<(String, String?, PdfLockOptions)?> _promptLockCredentials() async {
+    final userController = TextEditingController();
+    final ownerController = TextEditingController();
+    var obscureUser = true;
+    var obscureOwner = true;
+    var allowPrinting = true;
+    var allowCopying = false;
+    var allowEditing = false;
+    var allowAnnotations = false;
+    final result = await showDialog<(String, String?, PdfLockOptions)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Lock PDF'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: userController,
+                  obscureText: obscureUser,
+                  autofocus: true,
+                  onChanged: (_) => setDialogState(() {}),
+                  decoration: InputDecoration(
+                    labelText: 'User password *',
+                    suffixIcon: IconButton(
+                      onPressed: () =>
+                          setDialogState(() => obscureUser = !obscureUser),
+                      icon: Icon(
+                        obscureUser
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: ownerController,
+                  obscureText: obscureOwner,
+                  decoration: InputDecoration(
+                    labelText: 'Owner password (optional)',
+                    suffixIcon: IconButton(
+                      onPressed: () =>
+                          setDialogState(() => obscureOwner = !obscureOwner),
+                      icon: Icon(
+                        obscureOwner
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow printing'),
+                  value: allowPrinting,
+                  onChanged: (value) =>
+                      setDialogState(() => allowPrinting = value ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow copying'),
+                  value: allowCopying,
+                  onChanged: (value) =>
+                      setDialogState(() => allowCopying = value ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow content editing'),
+                  value: allowEditing,
+                  onChanged: (value) =>
+                      setDialogState(() => allowEditing = value ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow annotations'),
+                  value: allowAnnotations,
+                  onChanged: (value) =>
+                      setDialogState(() => allowAnnotations = value ?? false),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: userController.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(dialogContext, (
+                      userController.text,
+                      ownerController.text.trim().isEmpty
+                          ? null
+                          : ownerController.text,
+                      PdfLockOptions(
+                        allowPrinting: allowPrinting,
+                        allowCopying: allowCopying,
+                        allowEditing: allowEditing,
+                        allowAnnotations: allowAnnotations,
+                      ),
+                    )),
+              child: const Text('Lock'),
+            ),
+          ],
+        ),
+      ),
+    );
+    userController.dispose();
+    ownerController.dispose();
+    return result;
+  }
+
+  Future<String?> _promptPassword({
+    required bool locking,
+    required String title,
+    required bool allowEmpty,
+  }) async {
     final controller = TextEditingController();
     var obscure = true;
     final password = await showDialog<String>(
@@ -1370,9 +1728,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-            title: Text(
-              locking ? 'Input password to lock PDF' : 'Input password',
-            ),
+            title: Text(title),
             content: TextField(
               controller: controller,
               obscureText: obscure,
@@ -1397,7 +1753,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 child: const Text('Cancel'),
               ),
               FilledButton(
-                onPressed: controller.text.trim().isEmpty
+                onPressed: !allowEmpty && controller.text.trim().isEmpty
                     ? null
                     : () => Navigator.pop(context, controller.text),
                 child: Text(locking ? 'Complete' : 'Continue'),
@@ -1520,7 +1876,11 @@ class _ToolInputPageState extends State<ToolInputPage> {
                   ),
                 const SizedBox(height: AppSpacing.md),
                 FilledButton.icon(
-                  onPressed: _busy || _selected.isEmpty ? null : _execute,
+                  onPressed: _busy
+                      ? () => setState(() => _cancelRequested = true)
+                      : _selected.isEmpty
+                      ? null
+                      : _execute,
                   icon: _busy
                       ? const SizedBox.square(
                           dimension: 18,
@@ -1528,7 +1888,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
                         )
                       : const Icon(Icons.play_arrow_outlined),
                   label: Text(
-                    _multiSelect
+                    _busy
+                        ? (_progressLabel ?? 'Cancel')
+                        : _multiSelect
                         ? 'Continue with $selectedCount files'
                         : 'Continue',
                   ),

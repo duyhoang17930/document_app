@@ -23,6 +23,7 @@ dependencies:
   pdfrx: ^2.2.24
   pdf: ^3.11.3
   printing: ^5.14.2
+  syncfusion_flutter_pdf: ^33.2.13
   path_provider: ^2.1.5
   xml: ^6.6.1
 
