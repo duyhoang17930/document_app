@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
@@ -31,7 +32,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   bool _loading = true;
   bool _saving = false;
   String _mode = 'Edit';
-  String? _pdfDraft;
+  PdfSource? _pdfSource;
   final CommandHistory _history = CommandHistory();
   VoidCallback? _undo;
   VoidCallback? _redo;
@@ -40,6 +41,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   PresentationDocument? _presentationDocument;
   Widget Function()? _rebuildViewer;
   String _selectedSpreadsheetCell = 'A1';
+  String? _selectedPresentationSlide;
+
+  bool get _canUndo =>
+      _history.canUndo || (_pdfSource?.adapter.canUndo ?? false);
+
+  bool get _canRedo =>
+      _history.canRedo || (_pdfSource?.adapter.canRedo ?? false);
 
   String? get _path {
     final location = widget.item.location;
@@ -53,6 +61,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     _open();
   }
 
+  @override
+  void dispose() {
+    _pdfSource?.dispose();
+    super.dispose();
+  }
+
   Future<void> _open() async {
     final path = _path;
     if (path == null) {
@@ -64,10 +78,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
 
     try {
-      final draftFile = File('$path.document-app-draft.txt');
-      if (await draftFile.exists()) {
-        _pdfDraft = await draftFile.readAsString();
-      }
       Widget viewer;
       Future<void> Function()? save;
       switch (widget.item.type) {
@@ -128,12 +138,57 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           final engine = const PptxEngine();
           final model = await engine.open(Uri.file(path));
           _presentationDocument = model;
-          viewer = engine.buildViewer(model);
+          _selectedPresentationSlide = model.slidePartNames.firstOrNull;
+          late Widget Function() rebuild;
+          rebuild = () => SlideCanvas(
+            document: model,
+            onSelectionChanged: (part) => _selectedPresentationSlide = part,
+            onEdit: (before, after) {
+              _history.execute(
+                CallbackEditCommand(
+                  onApply: () => model.restore(after),
+                  onUndo: () => model.restore(before),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
+          );
+          _undo = () {
+            if (_history.undo() && mounted) {
+              setState(() => _viewer = rebuild());
+            }
+          };
+          _redo = () {
+            if (_history.redo() && mounted) {
+              setState(() => _viewer = rebuild());
+            }
+          };
+          _rebuildViewer = rebuild;
+          viewer = rebuild();
           save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.pdf:
           final engine = const PdfEngine();
           final model = await engine.open(Uri.file(path));
-          viewer = engine.buildViewer(model);
+          _pdfSource = model;
+          late Widget Function() rebuild;
+          rebuild = () => PdfEditorViewer(source: model);
+          _undo = () {
+            if (model.adapter.canUndo) {
+              model.adapter.undo();
+              model.markViewerDirty();
+              if (mounted) setState(() => _viewer = rebuild());
+            }
+          };
+          _redo = () {
+            if (model.adapter.canRedo) {
+              model.adapter.redo();
+              model.markViewerDirty();
+              if (mounted) setState(() => _viewer = rebuild());
+            }
+          };
+          _rebuildViewer = rebuild;
+          viewer = rebuild();
+          save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.image:
           viewer = Center(child: Image.file(File(path), fit: BoxFit.contain));
         case DocumentFileType.unknown:
@@ -195,7 +250,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
 
   List<String> get _modes => switch (widget.item.type) {
     DocumentFileType.pdf => const [
-      'Review',
+      'Edit',
       'Annotate',
       'Sign',
       'Insert',
@@ -392,12 +447,17 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
 
   Future<void> _handleContextAction(String action) async {
     if (widget.item.type == DocumentFileType.pdf) {
-      _handlePdfAction(action);
+      await _handlePdfAction(action);
       return;
     }
     final spreadsheet = _spreadsheetDocument;
     if (spreadsheet != null) {
       await _handleSpreadsheetAction(spreadsheet, action);
+      return;
+    }
+    final presentation = _presentationDocument;
+    if (presentation != null) {
+      await _handlePresentationAction(presentation, action);
       return;
     }
     final document = _wordDocument;
@@ -417,23 +477,142 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           return;
       }
     }
-    final presentation = _presentationDocument;
-    if (presentation != null && _mode == 'Insert' && action == 'Text') {
-      final parts = presentation.slidePartNames;
-      if (parts.isEmpty) {
-        _showCapability('This presentation has no editable slides.');
-        return;
-      }
-      presentation.appendSlideText(parts.first, '[Text box]');
-      _refreshViewer();
-      return;
-    }
     if (document != null && _mode == 'Insert' && action == 'Text') {
       document.appendPlainText('[Inserted text]');
       _refreshViewer();
       return;
     }
     _showCapability('$action is not available for this document yet.');
+  }
+
+  Future<void> _handlePresentationAction(
+    PresentationDocument presentation,
+    String action,
+  ) async {
+    final parts = presentation.slidePartNames;
+    if (parts.isEmpty) {
+      _showCapability('This presentation has no editable slides.');
+      return;
+    }
+    final part =
+        _selectedPresentationSlide != null &&
+            parts.contains(_selectedPresentationSlide)
+        ? _selectedPresentationSlide!
+        : parts.first;
+
+    if (_mode == 'Edit') {
+      switch (action) {
+        case 'Copy':
+          await Clipboard.setData(
+            ClipboardData(text: presentation.readSlideText(part)),
+          );
+          _showCapability('Slide text copied.');
+          return;
+        case 'Cut':
+          await Clipboard.setData(
+            ClipboardData(text: presentation.readSlideText(part)),
+          );
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.replaceSlideText(part, ''),
+          );
+          return;
+        case 'Paste':
+          final data = await Clipboard.getData(Clipboard.kTextPlain);
+          final text = data?.text?.trim();
+          if (text != null && text.isNotEmpty) {
+            _applyPresentationMutation(
+              presentation,
+              () => presentation.appendSlideText(part, text),
+            );
+          }
+          return;
+        case 'Bold':
+        case 'Italic':
+        case 'Underline':
+        case 'Strike':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.toggleTextStyle(part, action),
+          );
+          return;
+      }
+    }
+
+    if (_mode == 'Insert') {
+      switch (action) {
+        case 'Text':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.appendSlideText(part, '[Text box]'),
+          );
+        case 'Image':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.appendSlideText(part, '[Image placeholder]'),
+          );
+        case 'Link':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.appendSlideText(part, '[Link placeholder]'),
+          );
+        case 'Table':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.appendSlideText(part, '[Table placeholder]'),
+          );
+        case 'Shape':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.insertShapeLabel(part, 'Shape'),
+          );
+      }
+      return;
+    }
+
+    if (_mode == 'Format') {
+      switch (action) {
+        case 'Background':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.setSlideFormat(part, background: 'blue'),
+          );
+        case 'Border':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.setSlideFormat(part, border: true),
+          );
+        case 'Bring forward':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.setSlideFormat(part, layer: 1),
+          );
+        case 'Send backward':
+          _applyPresentationMutation(
+            presentation,
+            () => presentation.setSlideFormat(part, layer: -1),
+          );
+      }
+      return;
+    }
+
+    _showCapability('$action is not available for this presentation yet.');
+  }
+
+  void _applyPresentationMutation(
+    PresentationDocument presentation,
+    void Function() mutation,
+  ) {
+    final before = presentation.snapshot();
+    mutation();
+    final after = presentation.snapshot();
+    _history.execute(
+      CallbackEditCommand(
+        onApply: () => presentation.restore(after),
+        onUndo: () => presentation.restore(before),
+      ),
+    );
+    _refreshViewer();
   }
 
   Future<void> _handleSpreadsheetAction(
@@ -646,31 +825,122 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   }
 
   Future<void> _handlePdfAction(String action) async {
-    if (action == 'Delete') {
-      setState(() => _pdfDraft = null);
-      final path = _path;
-      if (path != null) {
-        final file = File('$path.document-app-draft.txt');
-        if (await file.exists()) await file.delete();
-      }
-      return;
+    final source = _pdfSource;
+    if (source == null) return;
+    final adapter = source.adapter;
+    switch (action) {
+      case 'Text':
+        final value = await _promptPdfText('Insert text');
+        if (value != null) adapter.addFreeText(value);
+      case 'Image':
+        final image = await _pickPdfFile(
+          type: FileType.custom,
+          extensions: ['png', 'jpg', 'jpeg'],
+        );
+        if (image != null) adapter.addImage(image.bytes);
+      case 'Link':
+        final value = await _promptPdfText('Insert link URL');
+        if (value != null) adapter.addLink(value);
+      case 'Stamp':
+        final value = await _promptPdfText('Insert stamp text');
+        if (value != null) adapter.addStamp(value);
+      case 'Attachment':
+        final attachment = await _pickPdfFile(type: FileType.any);
+        if (attachment != null) {
+          adapter.addAttachment(
+            fileName: attachment.name,
+            data: attachment.bytes,
+          );
+        }
+      case 'Note':
+      case 'Comment':
+        final value = await _promptPdfText('Insert note');
+        if (value != null) adapter.addNote(value);
+      case 'Pen':
+        adapter.addInk();
+      case 'Color':
+        adapter.setColor(Colors.red);
+        _showCapability('PDF annotation color set to red.');
+      case 'Thickness':
+        adapter.setStrokeWidth(4);
+        _showCapability('PDF pen thickness set to 4.');
+      case 'Erase':
+        adapter.deleteSelected();
+      case 'Highlight':
+        adapter.addMarkup(PdfMarkupKind.highlight);
+      case 'Underline':
+        adapter.addMarkup(PdfMarkupKind.underline);
+      case 'Strikeout':
+        adapter.addMarkup(PdfMarkupKind.strikeOut);
+      case 'Redact':
+        adapter.addRedaction();
+      case 'Apply':
+        if (!adapter.applyRedactions()) {
+          _showCapability('Mark a PDF area for redaction first.');
+        }
+      case 'Delete':
+        adapter.deleteSelected();
+      case 'New signature':
+        final value = await _promptPdfText('Insert signature');
+        if (value != null) adapter.addFreeText(value);
+      case 'History':
+        _showCapability(
+          'PDF history: ${source.adapter.canUndo ? 'undo available' : 'no undo'}; '
+          '${source.adapter.canRedo ? 'redo available' : 'no redo'}.',
+        );
+      case 'Search':
+        final value = await _promptPdfText(
+          'Search PDF',
+          confirmLabel: 'Search',
+        );
+        if (value != null) source.search(value);
+      case 'Zoom in':
+        await source.viewer.zoomUp();
+      case 'Zoom out':
+        await source.viewer.zoomDown();
+      case 'Previous':
+        await source.previousMatch();
+      case 'Next':
+        await source.nextMatch();
+      case 'Accept':
+        adapter.flattenAnnotations();
+      case 'Reject':
+        adapter.deleteSelected();
     }
-    final controller = TextEditingController(
-      text: _pdfDraft == null ? '' : _pdfDraft!.split(': ').skip(1).join(': '),
+    source.markViewerDirty();
+    _refreshViewer();
+  }
+
+  Future<({String name, Uint8List bytes})?> _pickPdfFile({
+    required FileType type,
+    List<String>? extensions,
+  }) async {
+    final result = await FilePicker.pickFiles(
+      type: type,
+      allowedExtensions: extensions,
+      withData: true,
     );
-    final value = await showDialog<String>(
+    final PlatformFile? file = result?.files.single;
+    final Uint8List? bytes = file?.bytes;
+    if (file == null || bytes == null || bytes.isEmpty) return null;
+    return (name: file.name, bytes: Uint8List.fromList(bytes));
+  }
+
+  Future<String?> _promptPdfText(
+    String title, {
+    String confirmLabel = 'Insert',
+  }) async {
+    final controller = TextEditingController();
+    final query = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('$action draft'),
+        title: Text(title),
         content: TextField(
           controller: controller,
           autofocus: true,
-          maxLines: 4,
-          decoration: InputDecoration(
-            hintText: action == 'New signature'
-                ? 'Type your signature'
-                : 'Enter draft content',
-          ),
+          maxLines: 3,
+          decoration: const InputDecoration(hintText: 'Enter text'),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
           TextButton(
@@ -679,21 +949,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save draft'),
+            child: Text(confirmLabel),
           ),
         ],
       ),
     );
     controller.dispose();
-    if (!mounted || value == null || value.isEmpty) return;
-    final draft = '$action: $value';
-    setState(() => _pdfDraft = draft);
-    final path = _path;
-    if (path != null) {
-      await File(
-        '$path.document-app-draft.txt',
-      ).writeAsString(draft, flush: true);
-    }
+    if (query == null || query.isEmpty) return null;
+    return query;
   }
 
   void _refreshViewer() {
@@ -807,8 +1070,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           _EditorToolbar(
             accent: accent,
             canSave: _save != null,
-            canUndo: _history.canUndo,
-            canRedo: _history.canRedo,
+            canUndo: _canUndo,
+            canRedo: _canRedo,
             onUndo: _undo,
             onRedo: _redo,
             mode: _mode,
@@ -822,6 +1085,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
             mode: _mode,
             accent: accent,
             spreadsheet: widget.item.type == DocumentFileType.xlsx,
+            presentation: widget.item.type == DocumentFileType.pptx,
+            pdf: widget.item.type == DocumentFileType.pdf,
             onAction: _handleContextAction,
           ),
           Expanded(
@@ -836,25 +1101,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                   )
                 : Column(
                     children: [
-                      if (_pdfDraft != null)
-                        Card(
-                          margin: const EdgeInsets.fromLTRB(
-                            AppSpacing.md,
-                            AppSpacing.sm,
-                            AppSpacing.md,
-                            0,
-                          ),
-                          child: ListTile(
-                            leading: const Icon(Icons.edit_note_outlined),
-                            title: const Text('Local PDF draft'),
-                            subtitle: Text(_pdfDraft!),
-                            trailing: IconButton(
-                              tooltip: 'Delete draft',
-                              onPressed: () => _handlePdfAction('Delete'),
-                              icon: const Icon(Icons.delete_outline),
-                            ),
-                          ),
-                        ),
                       Expanded(
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.md),
@@ -951,12 +1197,16 @@ class _ContextToolbar extends StatelessWidget {
     required this.mode,
     required this.accent,
     required this.spreadsheet,
+    required this.presentation,
+    required this.pdf,
     required this.onAction,
   });
 
   final String mode;
   final Color accent;
   final bool spreadsheet;
+  final bool presentation;
+  final bool pdf;
   final ValueChanged<String> onAction;
 
   @override
@@ -1007,6 +1257,51 @@ class _ContextToolbar extends StatelessWidget {
               'Align right',
               'Align middle',
             ],
+          }
+        : presentation
+        ? switch (mode) {
+            'Insert' => ['Text', 'Image', 'Link', 'Table', 'Shape'],
+            'Format' => [
+              'Background',
+              'Border',
+              'Bring forward',
+              'Send backward',
+            ],
+            _ => [
+              'Cut',
+              'Copy',
+              'Paste',
+              'Bold',
+              'Italic',
+              'Underline',
+              'Strike',
+            ],
+          }
+        : pdf
+        ? switch (mode) {
+            'Edit' => [
+              'Search',
+              'Zoom in',
+              'Zoom out',
+              'Redact',
+              'Apply',
+              'Delete',
+            ],
+            'Insert' => ['Text', 'Link', 'Stamp', 'Attachment', 'Note'],
+            'Draw' => ['Pen', 'Color', 'Thickness', 'Erase'],
+            'Annotate' => ['Highlight', 'Underline', 'Strikeout', 'Delete'],
+            'Sign' => ['New signature', 'History'],
+            'Review' => [
+              'Search',
+              'Zoom in',
+              'Zoom out',
+              'Comment',
+              'Previous',
+              'Next',
+              'Accept',
+              'Reject',
+            ],
+            _ => ['Search', 'Zoom in', 'Zoom out'],
           }
         : switch (mode) {
             'Insert' => ['Text', 'Image', 'Link', 'Table'],

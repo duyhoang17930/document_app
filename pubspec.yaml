@@ -9,6 +9,7 @@ environment:
 dependencies:
   archive: ^4.0.9
   cunning_document_scanner: ^3.0.3
+  pdf_document: ^3.8.0
   flutter_localizations:
     sdk: flutter
   flutter:

@@ -1,12 +1,57 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 
+import 'pdf_mutation.dart';
+
 class PdfSource {
-  const PdfSource(this.path);
+  PdfSource(this.path, Uint8List bytes, {String? password})
+    : adapter = PdfEditingMutationAdapter(bytes, password: password ?? ''),
+      viewer = PdfViewerController();
 
   final String path;
+  final PdfEditingMutationAdapter adapter;
+  final PdfViewerController viewer;
+  PdfTextSearcher? _searcher;
+
+  Uint8List get bytes => adapter.bytes;
+
+  bool get isModified => adapter.isModified;
+
+  int _revision = 0;
+
+  int get revision => _revision;
+
+  void markViewerDirty() => _revision++;
+
+  void attachSearcher() {
+    if (_searcher != null) return;
+    if (viewer.isReady) {
+      _searcher = PdfTextSearcher(viewer);
+      return;
+    }
+    viewer.notifyFirstChange(attachSearcher);
+  }
+
+  void search(String query) {
+    _searcher?.startTextSearch(query, searchImmediately: true);
+  }
+
+  Future<void> nextMatch() async {
+    await _searcher?.goToNextMatch();
+  }
+
+  Future<void> previousMatch() async {
+    await _searcher?.goToPrevMatch();
+  }
+
+  void dispose() {
+    _searcher?.dispose();
+  }
 }
 
 final class PdfEngine implements DocumentEngine<PdfSource> {
@@ -20,21 +65,24 @@ final class PdfEngine implements DocumentEngine<PdfSource> {
     if (source.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file PDF source');
     }
-    return PdfSource(source.toFilePath());
+    final path = source.toFilePath();
+    return PdfSource(path, await File(path).readAsBytes(), password: password);
   }
 
   @override
-  Widget buildViewer(PdfSource model) => PdfEditorViewer(path: model.path);
+  Widget buildViewer(PdfSource model) => PdfEditorViewer(source: model);
 
   @override
-  void perform(EditCommand command, PdfSource model) {
-    throw const UnsupportedFileFailure('PDF mutation is not enabled');
-  }
+  void perform(EditCommand command, PdfSource model) => command.apply();
 
   @override
-  Future<void> save(PdfSource model, Uri target) {
-    throw const UnsupportedFileFailure(
-      'PDF save requires a validated mutation adapter',
+  Future<void> save(PdfSource model, Uri target) async {
+    if (target.scheme != 'file') {
+      throw const UnsupportedFileFailure('non-file PDF target');
+    }
+    await const AtomicFileWriter().write(
+      File(target.toFilePath()),
+      model.bytes,
     );
   }
 
@@ -45,50 +93,30 @@ final class PdfEngine implements DocumentEngine<PdfSource> {
 }
 
 class PdfEditorViewer extends StatefulWidget {
-  const PdfEditorViewer({required this.path, super.key});
+  const PdfEditorViewer({required this.source, super.key});
 
-  final String path;
+  final PdfSource source;
 
   @override
   State<PdfEditorViewer> createState() => _PdfEditorViewerState();
 }
 
 class _PdfEditorViewerState extends State<PdfEditorViewer> {
-  Future<String?> _requestPassword() async {
-    final controller = TextEditingController();
-    final password = await showDialog<String>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => AlertDialog(
-        title: const Text('Enter PDF password'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          obscureText: true,
-          decoration: const InputDecoration(hintText: 'Password'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Unlock'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    return password;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.source.attachSearcher();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return PdfViewer.file(
-      widget.path,
-      passwordProvider: _requestPassword,
-      firstAttemptByEmptyPassword: true,
+    return PdfViewer.data(
+      widget.source.bytes,
+      key: ValueKey('${widget.source.path}:${widget.source.revision}'),
+      sourceName: '${widget.source.path}:${widget.source.revision}',
+      controller: widget.source.viewer,
     );
   }
 }
