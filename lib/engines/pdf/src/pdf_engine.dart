@@ -17,6 +17,7 @@ class PdfSource {
   final PdfEditingMutationAdapter adapter;
   final PdfViewerController viewer;
   PdfTextSearcher? _searcher;
+  bool _disposed = false;
 
   Uint8List get bytes => adapter.bytes;
 
@@ -29,12 +30,16 @@ class PdfSource {
   void markViewerDirty() => _revision++;
 
   void attachSearcher() {
-    if (_searcher != null) return;
+    if (_disposed || _searcher != null) return;
     if (viewer.isReady) {
       _searcher = PdfTextSearcher(viewer);
       return;
     }
-    viewer.notifyFirstChange(attachSearcher);
+    // pdfrx 2.2.24's notifyFirstChange removes its listener from inside
+    // PdfViewerController._notifyListeners, which can throw a
+    // ConcurrentModificationError during the first layout animation.
+    // Poll readiness instead so no listener is modified during notification.
+    Future<void>.delayed(const Duration(milliseconds: 50), attachSearcher);
   }
 
   void search(String query) {
@@ -50,6 +55,7 @@ class PdfSource {
   }
 
   void dispose() {
+    _disposed = true;
     _searcher?.dispose();
   }
 }
