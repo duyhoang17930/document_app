@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:document_app/design_system/design_system.dart';
+import 'package:document_app/engines/scan/engine_scan.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/local_document_library.dart';
@@ -147,11 +148,32 @@ class AppShell extends StatelessWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.folder_open_outlined),
+              title: Text(l10n.openFiles),
+              onTap: () async {
+                Navigator.pop(context);
+                await _importFile(context);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.document_scanner_outlined),
               title: Text(l10n.scanDocument),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                context.go('/tools');
+                try {
+                  final pages = await const CunningScannerService().scan();
+                  if (context.mounted && pages.isNotEmpty) {
+                    context.push('/scan-review', extra: pages);
+                  }
+                } catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Could not scan document: $error'),
+                      ),
+                    );
+                  }
+                }
               },
             ),
             ListTile(
@@ -186,7 +208,8 @@ class AppShell extends StatelessWidget {
       );
       if (result == null || result.files.isEmpty) return;
       final picked = result.files.single;
-      final bytes = picked.bytes ??
+      final bytes =
+          picked.bytes ??
           (picked.path == null ? null : await File(picked.path!).readAsBytes());
       if (bytes == null) return;
       final library = LocalDocumentLibrary.instance;
