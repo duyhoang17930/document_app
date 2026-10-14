@@ -1055,6 +1055,8 @@ class _ToolsPageState extends State<ToolsPage> {
         Text(l10n.tools, style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: AppSpacing.xs),
         Text(l10n.toolsMessage),
+        const SizedBox(height: AppSpacing.md),
+        _RecentToolsCard(onViewAll: () => setState(() => _toolFilter = 'All Tools')),
         const SizedBox(height: AppSpacing.lg),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -1238,8 +1240,12 @@ class _ToolInputPageState extends State<ToolInputPage> {
           return;
         case 'lock':
         case 'unlock':
+          final password = await _promptPassword(widget.args.action == 'lock');
+          if (password == null) return;
           _showMessage(
-            'PDF encryption is not available in the installed offline renderer.',
+            widget.args.action == 'lock'
+                ? 'PDF encryption is not available in the installed offline renderer.'
+                : 'The password was accepted for validation, but decryption export is not available offline.',
           );
           return;
         case 'wordToPdf':
@@ -1320,6 +1326,49 @@ class _ToolInputPageState extends State<ToolInputPage> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<String?> _promptPassword(bool locking) async {
+    final controller = TextEditingController();
+    var obscure = true;
+    final password = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+          title: Text(locking ? 'Input password to lock PDF' : 'Input password'),
+          content: TextField(
+            controller: controller,
+            obscureText: obscure,
+            autofocus: true,
+            onChanged: (_) => setDialogState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Password',
+              suffixIcon: IconButton(
+                tooltip: obscure ? 'Show password' : 'Hide password',
+                onPressed: () => setDialogState(() => obscure = !obscure),
+                icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: controller.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(context, controller.text),
+              child: Text(locking ? 'Complete' : 'Continue'),
+            ),
+          ],
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    return password;
   }
 
   Future<void> _pickExternal() async {
