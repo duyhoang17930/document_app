@@ -25,6 +25,8 @@ class AppLocalizations {
   String get toggleView => _text('Toggle view', 'Đổi kiểu xem');
   String get select => _text('Select', 'Chọn');
   String get selected => _text('Selected', 'Đã chọn');
+  String get selectAll => _text('Select all', 'Chọn tất cả');
+  String get done => _text('Done', 'Xong');
   String get reset => _text('Reset', 'Đặt lại');
   String get ok => 'OK';
   String get open => _text('Open', 'Mở');
@@ -141,7 +143,8 @@ class _AppLocalizationsDelegate
   );
 
   @override
-  Future<AppLocalizations> load(Locale locale) async => AppLocalizations(locale);
+  Future<AppLocalizations> load(Locale locale) async =>
+      AppLocalizations(locale);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

@@ -245,6 +245,18 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  void _selectAll() {
+    setState(() {
+      if (_selected.length == _recent.length) {
+        _selected.clear();
+      } else {
+        _selected
+          ..clear()
+          ..addAll(_recent.map((item) => item.id));
+      }
+    });
+  }
+
   Future<void> _bulkDelete() async {
     final items = _recent.where((item) => _selected.contains(item.id)).toList();
     for (final item in items) {
@@ -390,6 +402,24 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
+        if (_selecting)
+          AppSurface(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Row(
+              children: [
+                Text('${l10n.selected} ${_selected.length}'),
+                const Spacer(),
+                TextButton(onPressed: _selectAll, child: Text(l10n.selectAll)),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _selecting = false;
+                    _selected.clear();
+                  }),
+                  child: Text(l10n.done),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
         if (_recent.isEmpty)
           AppEmptyState(
