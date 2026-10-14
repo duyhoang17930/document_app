@@ -29,8 +29,11 @@ final class SpreadsheetCellStyle {
     this.fontSize,
     this.fontColor,
     this.fillColor,
+    this.borderColor,
+    this.borderStyle,
     this.horizontalAlignment,
     this.verticalAlignment,
+    this.wrapText = false,
     this.numberFormat = 'general',
   });
 
@@ -41,8 +44,11 @@ final class SpreadsheetCellStyle {
   final double? fontSize;
   final String? fontColor;
   final String? fillColor;
+  final String? borderColor;
+  final String? borderStyle;
   final String? horizontalAlignment;
   final String? verticalAlignment;
+  final bool wrapText;
   final String numberFormat;
 
   SpreadsheetCellStyle merge(SpreadsheetCellStyle update) {
@@ -54,9 +60,11 @@ final class SpreadsheetCellStyle {
       fontSize: update.fontSize ?? fontSize,
       fontColor: update.fontColor ?? fontColor,
       fillColor: update.fillColor ?? fillColor,
-      horizontalAlignment:
-          update.horizontalAlignment ?? horizontalAlignment,
+      borderColor: update.borderColor ?? borderColor,
+      borderStyle: update.borderStyle ?? borderStyle,
+      horizontalAlignment: update.horizontalAlignment ?? horizontalAlignment,
       verticalAlignment: update.verticalAlignment ?? verticalAlignment,
+      wrapText: wrapText || update.wrapText,
       numberFormat: update.numberFormat == 'general'
           ? numberFormat
           : update.numberFormat,
@@ -69,6 +77,20 @@ final class SpreadsheetSheet {
 
   final String part;
   final String name;
+}
+
+final class _CellCoordinate {
+  const _CellCoordinate({required this.column, required this.row});
+
+  final int column;
+  final int row;
+}
+
+final class _RangeBounds {
+  const _RangeBounds({required this.first, required this.last});
+
+  final _CellCoordinate first;
+  final _CellCoordinate last;
 }
 
 /// XLSX model that patches worksheet XML in place.
@@ -187,8 +209,13 @@ final class SpreadsheetDocument {
   }
 
   SpreadsheetCell readCell(String address) {
+    final reference = _resolveReference(address, _sheetPart);
+    return _readCellInPart(reference.$1, reference.$2);
+  }
+
+  SpreadsheetCell _readCellInPart(String part, String address) {
     final normalized = _normalizeAddress(address);
-    final cell = _findCell(_package.readXml(_sheetPart), normalized);
+    final cell = _findCell(_package.readXml(part), normalized);
     if (cell == null) return SpreadsheetCell(address: normalized);
     final type = _attribute(cell, 't');
     final raw = _child(cell, 'v')?.innerText;
@@ -201,6 +228,34 @@ final class SpreadsheetDocument {
       formula: _child(cell, 'f')?.innerText,
       styleIndex: int.tryParse(_attribute(cell, 's') ?? '') ?? 0,
     );
+  }
+
+  List<Object> readRangeValues(String start, String end) {
+    final reference = _resolveReference(start, _sheetPart);
+    final endReference = _resolveReference(end, reference.$1);
+    return [
+      for (final address in _rangeAddresses(reference.$2, endReference.$2))
+        _readCellInPart(reference.$1, address).value ?? '',
+    ];
+  }
+
+  List<List<Object>> readRangeMatrix(String range) {
+    final parts = range.split(':');
+    final values = readRangeValues(
+      parts.first,
+      parts.length > 1 ? parts[1] : parts.first,
+    );
+    final start = _addressPart(parts.first);
+    final end = _addressPart(parts.length > 1 ? parts[1] : parts.first);
+    final columns =
+        (_columnNumber(_columnPart(end)) -
+                _columnNumber(_columnPart(start)) +
+                1)
+            .clamp(1, values.length);
+    return [
+      for (var offset = 0; offset < values.length; offset += columns)
+        values.sublist(offset, (offset + columns).clamp(0, values.length)),
+    ];
   }
 
   SpreadsheetCellStyle styleFor(String address) {
@@ -219,8 +274,10 @@ final class SpreadsheetDocument {
     if (xf == null) return defaultStyle;
     final fontId = int.tryParse(_attribute(xf, 'fontId') ?? '') ?? 0;
     final fillId = int.tryParse(_attribute(xf, 'fillId') ?? '') ?? 0;
+    final borderId = int.tryParse(_attribute(xf, 'borderId') ?? '') ?? 0;
     final fonts = _child(root, 'fonts');
     final fills = _child(root, 'fills');
+    final borders = _child(root, 'borders');
     final font = fonts?.children
         .whereType<XmlElement>()
         .skip(fontId)
@@ -229,6 +286,10 @@ final class SpreadsheetDocument {
         .whereType<XmlElement>()
         .skip(fillId)
         .firstOrNull;
+    final border = borders?.children
+        .whereType<XmlElement>()
+        .skip(borderId)
+        .firstOrNull;
     final fontColor = _descendant(font, 'color') == null
         ? null
         : _attribute(_descendant(font, 'color')!, 'rgb');
@@ -236,6 +297,10 @@ final class SpreadsheetDocument {
         ? null
         : _attribute(_descendant(fill, 'fgColor')!, 'rgb');
     final alignment = _child(xf, 'alignment');
+    final borderSide = border?.children.whereType<XmlElement>().firstWhere(
+      (element) => _attribute(element, 'style') != null,
+      orElse: () => XmlElement(XmlName('_missing')),
+    );
     final numFmtId = int.tryParse(_attribute(xf, 'numFmtId') ?? '') ?? 0;
     return SpreadsheetCellStyle(
       bold: _child(font, 'b') != null,
@@ -245,8 +310,11 @@ final class SpreadsheetDocument {
       fontSize: double.tryParse(_attribute(_child(font, 'sz'), 'val') ?? ''),
       fontColor: fontColor,
       fillColor: fillColor,
+      borderColor: _attribute(_descendant(borderSide, 'color'), 'rgb'),
+      borderStyle: _attribute(borderSide, 'style'),
       horizontalAlignment: _attribute(alignment, 'horizontal'),
       verticalAlignment: _attribute(alignment, 'vertical'),
+      wrapText: _attribute(alignment, 'wrapText') == '1',
       numberFormat: switch (numFmtId) {
         4 => 'number',
         10 => 'percent',
@@ -311,16 +379,22 @@ final class SpreadsheetDocument {
   }
 
   void recalculate() {
-    final document = _package.readXml(_sheetPart);
-    final formulas = [
-      for (final element in document.descendants.whereType<XmlElement>())
-        if (element.name.local == 'c' && _child(element, 'f') != null)
-          _attribute(element, 'r'),
-    ].whereType<String>().toList();
-    for (final address in formulas) {
-      final value = _evaluateCell(address, <String>{});
-      _package.patchXml(_sheetPart, (current) {
-        final cell = _findCell(current, address);
+    final formulas = <(String part, String address)>[];
+    for (final sheet in sheets) {
+      final document = _package.readXml(sheet.part);
+      for (final element in document.descendants.whereType<XmlElement>()) {
+        final address = _attribute(element, 'r');
+        if (element.name.local == 'c' &&
+            address != null &&
+            _child(element, 'f') != null) {
+          formulas.add((sheet.part, address));
+        }
+      }
+    }
+    for (final formula in formulas) {
+      final value = _evaluateCell('${formula.$1}!${formula.$2}', <String>{});
+      _package.patchXml(formula.$1, (current) {
+        final cell = _findCell(current, formula.$2);
         if (cell == null) return;
         final cached = _child(cell, 'v');
         final text = _formatValue(value);
@@ -333,6 +407,225 @@ final class SpreadsheetDocument {
         }
       });
     }
+  }
+
+  Map<String, Set<String>> formulaDependencies() {
+    final graph = <String, Set<String>>{};
+    for (final sheet in sheets) {
+      final document = _package.readXml(sheet.part);
+      for (final cell in document.descendants.whereType<XmlElement>().where(
+        (element) => element.name.local == 'c' && _child(element, 'f') != null,
+      )) {
+        final address = _attribute(cell, 'r');
+        final formula = _child(cell, 'f')?.innerText;
+        if (address == null || formula == null) continue;
+        final key = '${sheet.part}!${_normalizeAddress(address)}';
+        final dependencies = <String>{};
+        for (final reference in _formulaEngine.references(formula)) {
+          final range = reference.split(':');
+          final start = _resolveReference(range.first, sheet.part);
+          final end = _resolveReference(
+            range.length > 1 ? range[1] : range.first,
+            start.$1,
+          );
+          for (final item in _rangeAddresses(start.$2, end.$2)) {
+            dependencies.add('${start.$1}!$item');
+          }
+        }
+        graph[key] = dependencies;
+      }
+    }
+    return graph;
+  }
+
+  Map<String, String> formulaErrors() {
+    final errors = <String, String>{};
+    for (final entry in formulaDependencies().keys) {
+      final value = _evaluateCell(entry, <String>{});
+      if (value is String && value.startsWith('#')) errors[entry] = value;
+    }
+    return errors;
+  }
+
+  String copyRangeAsTsv(String range) {
+    final bounds = _rangeBounds(range);
+    return [
+      for (var row = bounds.first.row; row <= bounds.last.row; row++)
+        [
+          for (
+            var column = bounds.first.column;
+            column <= bounds.last.column;
+            column++
+          )
+            _clipboardValue(
+              _readCellInPart(_sheetPart, '${_columnName(column)}$row'),
+            ),
+        ].join('\t'),
+    ].join('\n');
+  }
+
+  void pasteTsv(String address, String text) {
+    final start = _cellCoordinate(address);
+    final rows = text.replaceAll('\r', '').split('\n');
+    for (var row = 0; row < rows.length; row++) {
+      final values = rows[row].split('\t');
+      for (var column = 0; column < values.length; column++) {
+        final target =
+            '${_columnName(start.column + column)}${start.row + row}';
+        _writeCellValue(target, values[column]);
+      }
+    }
+    recalculate();
+  }
+
+  void clearRange(String range) {
+    final bounds = _rangeBounds(range);
+    for (var row = bounds.first.row; row <= bounds.last.row; row++) {
+      for (
+        var column = bounds.first.column;
+        column <= bounds.last.column;
+        column++
+      ) {
+        _writeCellValue('${_columnName(column)}$row', '');
+      }
+    }
+    recalculate();
+  }
+
+  void fillDown(String range) {
+    final bounds = _rangeBounds(range);
+    if (bounds.last.row <= bounds.first.row) return;
+    _copyRange(
+      _rangeText(
+        bounds.first,
+        _CellCoordinate(column: bounds.last.column, row: bounds.first.row),
+      ),
+      range,
+    );
+  }
+
+  void fillRight(String range) {
+    final bounds = _rangeBounds(range);
+    if (bounds.last.column <= bounds.first.column) return;
+    _copyRange(
+      _rangeText(
+        bounds.first,
+        _CellCoordinate(column: bounds.first.column, row: bounds.last.row),
+      ),
+      range,
+    );
+  }
+
+  void copyRange(String source, String destination) =>
+      _copyRange(source, destination);
+
+  void setCellStyleRange(String range, SpreadsheetCellStyle style) {
+    final bounds = _rangeBounds(range);
+    final styleIndex = _ensureStyle(
+      styleFor(_cellAddress(bounds.first)).merge(style),
+    );
+    _package.patchXml(_sheetPart, (document) {
+      for (var row = bounds.first.row; row <= bounds.last.row; row++) {
+        for (
+          var column = bounds.first.column;
+          column <= bounds.last.column;
+          column++
+        ) {
+          final cell = _ensureCell(document, '${_columnName(column)}$row');
+          _setAttribute(cell, 's', '$styleIndex');
+        }
+      }
+    });
+  }
+
+  int findAndReplace(
+    String query,
+    String replacement, {
+    bool matchCase = false,
+    bool formulas = true,
+  }) {
+    if (query.isEmpty) return 0;
+    var count = 0;
+    final expression = RegExp(RegExp.escape(query), caseSensitive: matchCase);
+    for (final sheet in sheets) {
+      _package.patchXml(sheet.part, (document) {
+        for (final cell in document.descendants.whereType<XmlElement>().where(
+          (element) => element.name.local == 'c',
+        )) {
+          final formula = _child(cell, 'f');
+          final text = formula?.innerText ?? _cellText(cell);
+          if (text == null || (!formulas && formula != null)) continue;
+          final updated = text.replaceAllMapped(expression, (_) {
+            count++;
+            return replacement;
+          });
+          if (updated == text) continue;
+          if (formula != null) {
+            formula.innerText = updated;
+          } else {
+            _removeChildren(cell, const {'v', 'is'});
+            _setAttribute(cell, 't', 'inlineStr');
+            cell.children.add(
+              XmlElement(XmlName('is'), const [], [
+                XmlElement(XmlName('t'), const [], [XmlText(updated)]),
+              ]),
+            );
+          }
+        }
+      });
+    }
+    if (count > 0) recalculate();
+    return count;
+  }
+
+  void setAutoFilter(String range) {
+    _package.patchXml(_sheetPart, (document) {
+      final filter =
+          _child(document.rootElement, 'autoFilter') ??
+          _insertBeforeSheetData(document.rootElement, 'autoFilter');
+      _setAttribute(filter, 'ref', _normalizeRange(range));
+    });
+  }
+
+  void clearAutoFilter() {
+    _package.patchXml(_sheetPart, (document) {
+      document.rootElement.children.removeWhere(
+        (node) => node is XmlElement && node.name.local == 'autoFilter',
+      );
+    });
+  }
+
+  void sortRange(String range, {int byColumn = 0, bool ascending = true}) {
+    final bounds = _rangeBounds(range);
+    final width = bounds.last.column - bounds.first.column + 1;
+    if (byColumn < 0 || byColumn >= width) return;
+    final rows = [
+      for (var row = bounds.first.row; row <= bounds.last.row; row++)
+        [
+          for (
+            var column = bounds.first.column;
+            column <= bounds.last.column;
+            column++
+          )
+            _readCellInPart(_sheetPart, '${_columnName(column)}$row'),
+        ],
+    ];
+    rows.sort((left, right) {
+      final compared = _compareCellValues(
+        left[byColumn].value,
+        right[byColumn].value,
+      );
+      return ascending ? compared : -compared;
+    });
+    for (var row = 0; row < rows.length; row++) {
+      for (var column = 0; column < width; column++) {
+        _writeCell(
+          '${_columnName(bounds.first.column + column)}${bounds.first.row + row}',
+          rows[row][column],
+        );
+      }
+    }
+    recalculate();
   }
 
   void setCellStyle(String address, SpreadsheetCellStyle style) {
@@ -429,26 +722,205 @@ final class SpreadsheetDocument {
     });
   }
 
-  Object _evaluateCell(String address, Set<String> stack) {
-    final normalized = _normalizeAddress(address);
-    if (!stack.add(normalized)) return '#REF!';
-    final cell = readCell(normalized);
+  Object _evaluateCell(
+    String address,
+    Set<String> stack, [
+    String? fallbackPart,
+  ]) {
+    final reference = _resolveReference(address, fallbackPart ?? _sheetPart);
+    final key = '${reference.$1}!${reference.$2}';
+    if (!stack.add(key)) return '#CIRCULAR!';
+    final cell = _readCellInPart(reference.$1, reference.$2);
     final formula = cell.formula;
     if (formula == null) {
-      stack.remove(normalized);
+      stack.remove(key);
       return cell.value ?? '';
     }
     final result = _formulaEngine.evaluate(
       formula,
-      readCell: (reference) => _evaluateCell(reference, stack),
+      readCell: (value) => _evaluateCell(value, stack, reference.$1),
       readRange: (start, end) => [
-        for (final reference in _rangeAddresses(start, end))
-          _evaluateCell(reference, stack),
+        for (final item in _resolvedRangeAddresses(start, end, reference.$1))
+          _evaluateCell('${item.$1}!${item.$2}', stack),
       ],
     );
-    stack.remove(normalized);
+    stack.remove(key);
     return result;
   }
+
+  (String, String) _resolveReference(String reference, String fallbackPart) {
+    final bang = reference.lastIndexOf('!');
+    final address = _normalizeAddress(
+      bang < 0 ? reference : reference.substring(bang + 1),
+    );
+    if (bang < 0) return (fallbackPart, address);
+    final explicitPart = reference.substring(0, bang);
+    if (_package.partNames.contains(explicitPart)) {
+      return (explicitPart, address);
+    }
+    final sheetName = _unquoteSheet(explicitPart);
+    final part = sheets
+        .where((sheet) => sheet.name.toLowerCase() == sheetName.toLowerCase())
+        .map((sheet) => sheet.part)
+        .firstOrNull;
+    if (part == null) throw const SpreadsheetFormulaError('#REF!');
+    return (part, address);
+  }
+
+  List<(String, String)> _resolvedRangeAddresses(
+    String start,
+    String end,
+    String fallbackPart,
+  ) {
+    final first = _resolveReference(start, fallbackPart);
+    final last = _resolveReference(end, first.$1);
+    return [
+      for (final address in _rangeAddresses(first.$2, last.$2))
+        (first.$1, address),
+    ];
+  }
+
+  void _copyRange(String source, String destination) {
+    final sourceBounds = _rangeBounds(source);
+    final destinationBounds = _rangeBounds(destination);
+    final sourceRows = sourceBounds.last.row - sourceBounds.first.row + 1;
+    final sourceColumns =
+        sourceBounds.last.column - sourceBounds.first.column + 1;
+    final cells = [
+      for (
+        var row = sourceBounds.first.row;
+        row <= sourceBounds.last.row;
+        row++
+      )
+        [
+          for (
+            var column = sourceBounds.first.column;
+            column <= sourceBounds.last.column;
+            column++
+          )
+            _readCellInPart(_sheetPart, '${_columnName(column)}$row'),
+        ],
+    ];
+    for (
+      var row = destinationBounds.first.row;
+      row <= destinationBounds.last.row;
+      row++
+    ) {
+      for (
+        var column = destinationBounds.first.column;
+        column <= destinationBounds.last.column;
+        column++
+      ) {
+        final sourceRow = (row - destinationBounds.first.row) % sourceRows;
+        final sourceColumn =
+            (column - destinationBounds.first.column) % sourceColumns;
+        final cell = cells[sourceRow][sourceColumn];
+        final rowDelta = row - (sourceBounds.first.row + sourceRow);
+        final columnDelta = column - (sourceBounds.first.column + sourceColumn);
+        _writeCell(
+          '${_columnName(column)}$row',
+          cell,
+          rowDelta: rowDelta,
+          columnDelta: columnDelta,
+        );
+      }
+    }
+    recalculate();
+  }
+
+  void _writeCellValue(String address, String value) {
+    if (value.startsWith('=')) {
+      _writeCell(
+        address,
+        SpreadsheetCell(address: address, formula: value.substring(1)),
+      );
+    } else {
+      _writeCell(address, SpreadsheetCell(address: address, value: value));
+    }
+  }
+
+  void _writeCell(
+    String address,
+    SpreadsheetCell source, {
+    int rowDelta = 0,
+    int columnDelta = 0,
+  }) {
+    final normalized = _normalizeAddress(address);
+    final formula = source.formula == null
+        ? null
+        : _formulaEngine.translateReferences(
+            source.formula!,
+            rowDelta: rowDelta,
+            columnDelta: columnDelta,
+          );
+    _package.patchXml(_sheetPart, (document) {
+      final cell = _ensureCell(document, normalized);
+      _removeChildren(cell, const {'f', 'v', 'is'});
+      if (formula != null) {
+        _setAttribute(cell, 't', null);
+        cell.children.add(
+          XmlElement(XmlName('f'), const [], [XmlText(formula)]),
+        );
+        cell.children.add(XmlElement(XmlName('v'), const [], [XmlText('0')]));
+      } else {
+        _setAttribute(cell, 't', 'inlineStr');
+        cell.children.add(
+          XmlElement(XmlName('is'), const [], [
+            XmlElement(XmlName('t'), const [], [XmlText(source.value ?? '')]),
+          ]),
+        );
+      }
+      if (source.styleIndex > 0) {
+        _setAttribute(cell, 's', '${source.styleIndex}');
+      }
+    });
+  }
+
+  String _clipboardValue(SpreadsheetCell cell) =>
+      cell.formula == null ? cell.value ?? '' : '=${cell.formula}';
+
+  String? _cellText(XmlElement cell) {
+    final type = _attribute(cell, 't');
+    if (type == 'inlineStr') return _descendant(cell, 't')?.innerText;
+    return _child(cell, 'v')?.innerText;
+  }
+
+  int _compareCellValues(String? left, String? right) {
+    final a = double.tryParse(left ?? '');
+    final b = double.tryParse(right ?? '');
+    if (a != null && b != null) return a.compareTo(b);
+    return (left ?? '').toLowerCase().compareTo((right ?? '').toLowerCase());
+  }
+
+  _RangeBounds _rangeBounds(String range) {
+    final parts = range.split(':');
+    final first = _cellCoordinate(parts.first);
+    final last = _cellCoordinate(parts.length > 1 ? parts[1] : parts.first);
+    return _RangeBounds(
+      first: _CellCoordinate(
+        column: first.column < last.column ? first.column : last.column,
+        row: first.row < last.row ? first.row : last.row,
+      ),
+      last: _CellCoordinate(
+        column: first.column > last.column ? first.column : last.column,
+        row: first.row > last.row ? first.row : last.row,
+      ),
+    );
+  }
+
+  _CellCoordinate _cellCoordinate(String address) {
+    final normalized = _normalizeAddress(address);
+    return _CellCoordinate(
+      column: _columnNumber(_columnPart(normalized)),
+      row: int.tryParse(_rowPart(normalized)) ?? 1,
+    );
+  }
+
+  String _rangeText(_CellCoordinate first, _CellCoordinate last) =>
+      '${_columnName(first.column)}${first.row}:${_columnName(last.column)}${last.row}';
+
+  String _cellAddress(_CellCoordinate coordinate) =>
+      '${_columnName(coordinate.column)}${coordinate.row}';
 
   String? _sharedString(String? raw) {
     final index = int.tryParse(raw ?? '');
@@ -489,6 +961,7 @@ final class SpreadsheetDocument {
       final root = document.rootElement;
       final fonts = _child(root, 'fonts') ?? _append(root, 'fonts');
       final fills = _child(root, 'fills') ?? _append(root, 'fills');
+      final borders = _child(root, 'borders') ?? _append(root, 'borders');
       final xfs = _child(root, 'cellXfs') ?? _append(root, 'cellXfs');
       if (style.numberFormat.toLowerCase() == 'currency') {
         final numFmts = _child(root, 'numFmts') ?? _append(root, 'numFmts');
@@ -547,6 +1020,24 @@ final class SpreadsheetDocument {
       }
       fill.children.add(pattern);
       fills.children.add(fill);
+      final borderId = borders.children.whereType<XmlElement>().length;
+      final border = XmlElement(XmlName('border'));
+      for (final sideName in const ['left', 'right', 'top', 'bottom']) {
+        final side = XmlElement(XmlName(sideName));
+        if (style.borderStyle != null) {
+          _setAttribute(side, 'style', style.borderStyle);
+          if (style.borderColor != null) {
+            side.children.add(
+              XmlElement(XmlName('color'), [
+                XmlAttribute(XmlName('rgb'), _argb(style.borderColor!)),
+              ]),
+            );
+          }
+        }
+        border.children.add(side);
+      }
+      border.children.add(XmlElement(XmlName('diagonal')));
+      borders.children.add(border);
       final xfIndex = xfs.children.whereType<XmlElement>().length;
       final xf = XmlElement(XmlName('xf'), [
         XmlAttribute(
@@ -555,20 +1046,23 @@ final class SpreadsheetDocument {
         ),
         XmlAttribute(XmlName('fontId'), '$fontId'),
         XmlAttribute(XmlName('fillId'), '$fillId'),
-        XmlAttribute(XmlName('borderId'), '0'),
+        XmlAttribute(XmlName('borderId'), '$borderId'),
         XmlAttribute(XmlName('applyFont'), '1'),
         XmlAttribute(XmlName('applyFill'), '1'),
       ]);
       if (style.horizontalAlignment != null ||
-          style.verticalAlignment != null) {
+          style.verticalAlignment != null ||
+          style.wrapText) {
         final alignment = XmlElement(XmlName('alignment'));
         _setAttribute(alignment, 'horizontal', style.horizontalAlignment);
         _setAttribute(alignment, 'vertical', style.verticalAlignment);
+        if (style.wrapText) _setAttribute(alignment, 'wrapText', '1');
         xf.children.add(alignment);
       }
       xfs.children.add(xf);
       _setAttribute(fonts, 'count', '${fontId + 1}');
       _setAttribute(fills, 'count', '${fillId + 1}');
+      _setAttribute(borders, 'count', '${borderId + 1}');
       _setAttribute(xfs, 'count', '${xfIndex + 1}');
       result = xfIndex;
     });
@@ -601,7 +1095,12 @@ final class SpreadsheetDocument {
           }
         }
       }
+      _updateRangeAttributes(
+        document,
+        (address) => _shiftRangeReference(address, delta, at, row: true),
+      );
     });
+    _rewriteFormulaReferences(rowDelta: delta, targetPart: _sheetPart);
   }
 
   void _shiftColumns(int at, int delta) {
@@ -624,7 +1123,65 @@ final class SpreadsheetDocument {
           _setAttribute(cell, 'r', '${_columnName(next)}${_rowPart(address)}');
         }
       }
+      _updateRangeAttributes(
+        document,
+        (address) => _shiftRangeReference(address, delta, at, row: false),
+      );
     });
+    _rewriteFormulaReferences(columnDelta: delta, targetPart: _sheetPart);
+  }
+
+  void _rewriteFormulaReferences({
+    int rowDelta = 0,
+    int columnDelta = 0,
+    required String targetPart,
+  }) {
+    for (final sheet in sheets) {
+      _package.patchXml(sheet.part, (document) {
+        for (final cell in document.descendants.whereType<XmlElement>().where(
+          (element) =>
+              element.name.local == 'c' && _child(element, 'f') != null,
+        )) {
+          final formula = _child(cell, 'f');
+          if (formula == null) continue;
+          formula.innerText = _formulaEngine.translateReferences(
+            formula.innerText,
+            rowDelta: rowDelta,
+            columnDelta: columnDelta,
+            shouldShift: (sheetName) {
+              if (sheetName == null) return sheet.part == targetPart;
+              final resolved = sheets
+                  .where(
+                    (item) =>
+                        item.name.toLowerCase() == sheetName.toLowerCase(),
+                  )
+                  .map((item) => item.part)
+                  .firstOrNull;
+              return resolved == targetPart;
+            },
+          );
+        }
+      });
+    }
+  }
+
+  void _updateRangeAttributes(
+    XmlDocument document,
+    String Function(String value) transform,
+  ) {
+    for (final element in document.descendants.whereType<XmlElement>()) {
+      if (!const {
+        'dimension',
+        'mergeCell',
+        'autoFilter',
+      }.contains(element.name.local)) {
+        continue;
+      }
+      final reference = _attribute(element, 'ref');
+      if (reference != null) {
+        _setAttribute(element, 'ref', transform(reference));
+      }
+    }
   }
 
   List<SpreadsheetSheet> _readSheets() {
@@ -929,6 +1486,26 @@ final class SpreadsheetDocument {
   static String _shiftAddress(String address, int delta, bool row) => row
       ? '${_columnPart(address)}${int.parse(_rowPart(address)) + delta}'
       : '${_columnName(_columnNumber(_columnPart(address)) + delta)}${_rowPart(address)}';
+
+  static String _shiftRangeReference(
+    String range,
+    int delta,
+    int at, {
+    required bool row,
+  }) {
+    final parts = range.split(':');
+    String shift(String address) {
+      final value = row
+          ? int.tryParse(_rowPart(address)) ?? 1
+          : _columnNumber(_columnPart(address));
+      return value < at ? address : _shiftAddress(address, delta, row);
+    }
+
+    return parts.length == 1
+        ? shift(parts.first)
+        : '${shift(parts.first)}:${shift(parts[1])}';
+  }
+
   static String _formatValue(Object value) =>
       value is double && value == value.roundToDouble()
       ? value.toInt().toString()
@@ -963,3 +1540,13 @@ final class SpreadsheetDocument {
     return '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>$rows</sheetData></worksheet>';
   }
 }
+
+String _addressPart(String value) {
+  final bang = value.lastIndexOf('!');
+  return bang < 0 ? value : value.substring(bang + 1);
+}
+
+String _unquoteSheet(String value) =>
+    value.startsWith("'") && value.endsWith("'")
+    ? value.substring(1, value.length - 1).replaceAll("''", "'")
+    : value;

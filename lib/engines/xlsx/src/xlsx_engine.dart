@@ -1,7 +1,6 @@
 import 'dart:io';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
@@ -19,9 +18,11 @@ final class XlsxEngine implements DocumentEngine<SpreadsheetDocument> {
     if (source.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file XLSX source');
     }
-    return SpreadsheetDocument(
-      OoxmlPackage.open(await File(source.toFilePath()).readAsBytes()),
+    final package = OoxmlPackage.open(
+      await File(source.toFilePath()).readAsBytes(),
     );
+    XlsxPackageValidator.validate(package);
+    return SpreadsheetDocument(package);
   }
 
   @override
@@ -37,15 +38,38 @@ final class XlsxEngine implements DocumentEngine<SpreadsheetDocument> {
     if (target.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file XLSX target');
     }
-    await const AtomicFileWriter().write(
-      File(target.toFilePath()),
-      model.package.encode(),
-    );
+    final bytes = model.package.encode();
+    XlsxPackageValidator.validate(OoxmlPackage.open(bytes));
+    await const AtomicFileWriter().write(File(target.toFilePath()), bytes);
   }
 
   @override
   Future<Uri> export(SpreadsheetDocument model, String format) {
     throw UnsupportedFileFailure(format);
+  }
+}
+
+/// Performs a lightweight structural validation after edits and before the
+/// atomic write. The package remains patch-based, so unknown binary parts and
+/// relationships are still preserved rather than reconstructed.
+final class XlsxPackageValidator {
+  const XlsxPackageValidator._();
+
+  static void validate(OoxmlPackage package) {
+    final worksheetParts = package.partNames.where(
+      (name) => name.startsWith('xl/worksheets/') && name.endsWith('.xml'),
+    );
+    if (worksheetParts.isEmpty) throw const CorruptFileFailure();
+
+    for (final name in package.partNames) {
+      final isXml = name.endsWith('.xml') || name.endsWith('.rels');
+      if (!isXml) continue;
+      try {
+        package.readXml(name);
+      } on Object {
+        throw const CorruptFileFailure();
+      }
+    }
   }
 }
 
@@ -72,6 +96,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   final TextEditingController _formulaController = TextEditingController();
   final ScrollController _horizontalController = ScrollController();
   String _activeAddress = 'A1';
+  String _selectionRange = 'A1';
   bool _syncingFormula = false;
 
   static const _columnCount = 50;
@@ -202,7 +227,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
 
   Widget _cell(BuildContext context, String address, double rowHeight) {
     final controller = _controllerFor(address);
-    final selected = address == _activeAddress;
+    final selected = _containsAddress(_selectionRange, address);
     final style = widget.document.styleFor(address);
     final column = RegExp(r'^[A-Z]+').firstMatch(address)?.group(0) ?? 'A';
     return Container(
@@ -228,6 +253,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
           'bottom' => TextAlignVertical.bottom,
           _ => TextAlignVertical.top,
         },
+        maxLines: style.wrapText ? 3 : 1,
         style: TextStyle(
           color: _colorFromExcel(style.fontColor),
           fontSize: style.fontSize,
@@ -238,7 +264,14 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
             if (style.strikeThrough) TextDecoration.lineThrough,
           ]),
         ),
-        onTap: () => _select(address),
+        onTap: () => _select(
+          address,
+          extend: HardwareKeyboard.instance.logicalKeysPressed.any(
+            (key) =>
+                key == LogicalKeyboardKey.shiftLeft ||
+                key == LogicalKeyboardKey.shiftRight,
+          ),
+        ),
         onChanged: (value) => _setValue(address, value),
         decoration: const InputDecoration(
           border: InputBorder.none,
@@ -365,13 +398,48 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         ),
       );
 
-  void _select(String address) {
-    if (_activeAddress == address) return;
+  void _select(String address, {bool extend = false}) {
+    final range = extend ? _makeRange(_activeAddress, address) : address;
+    if (_activeAddress == address && _selectionRange == range) return;
     setState(() {
       _activeAddress = address;
+      _selectionRange = range;
       _syncFormulaBar();
     });
-    widget.onSelectionChanged?.call(address);
+    widget.onSelectionChanged?.call(range);
+  }
+
+  static bool _containsAddress(String range, String address) {
+    final parts = range.split(':');
+    final start = _coordinate(parts.first);
+    final end = _coordinate(parts.length > 1 ? parts[1] : parts.first);
+    final target = _coordinate(address);
+    final left = start.$1 < end.$1 ? start.$1 : end.$1;
+    final right = start.$1 > end.$1 ? start.$1 : end.$1;
+    final top = start.$2 < end.$2 ? start.$2 : end.$2;
+    final bottom = start.$2 > end.$2 ? start.$2 : end.$2;
+    return target.$1 >= left &&
+        target.$1 <= right &&
+        target.$2 >= top &&
+        target.$2 <= bottom;
+  }
+
+  static String _makeRange(String first, String second) {
+    final a = _coordinate(first);
+    final b = _coordinate(second);
+    return '${_columnName(a.$1)}${a.$2}:${_columnName(b.$1)}${b.$2}';
+  }
+
+  static (int, int) _coordinate(String address) {
+    final column = RegExp(r'^[A-Z]+').firstMatch(address)?.group(0) ?? 'A';
+    final row =
+        int.tryParse(RegExp(r'[0-9]+$').firstMatch(address)?.group(0) ?? '1') ??
+        1;
+    var number = 0;
+    for (final code in column.codeUnits) {
+      number = number * 26 + code - 64;
+    }
+    return (number - 1, row);
   }
 
   void _syncFormulaBar() {
