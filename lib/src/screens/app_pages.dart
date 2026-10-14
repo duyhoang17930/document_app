@@ -717,6 +717,8 @@ class _FilesPageState extends State<FilesPage> {
           },
         ),
         const SizedBox(height: AppSpacing.md),
+        _StorageProvidersCard(onImport: _importFile),
+        const SizedBox(height: AppSpacing.md),
         Card(
           child: ListTile(
             leading: const Icon(Icons.folder_outlined),
@@ -1938,6 +1940,53 @@ class _FileListCard extends ConsumerWidget {
                 ],
               ),
       ),
+    );
+  }
+}
+
+class _StorageProvidersCard extends StatelessWidget {
+  const _StorageProvidersCard({required this.onImport});
+
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppSurface(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.cloud_outlined),
+            title: const Text('iCloud / device files'),
+            subtitle: Text(l10n.importFile),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onImport,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.add_to_drive_outlined),
+            title: const Text('Google Drive'),
+            subtitle: const Text('Connect when OAuth is configured'),
+            trailing: const Icon(Icons.add_circle_outline),
+            onTap: () => _showConnectionState(context, 'Google Drive'),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.cloud_queue_outlined),
+            title: const Text('Dropbox'),
+            subtitle: const Text('Connect when OAuth is configured'),
+            trailing: const Icon(Icons.add_circle_outline),
+            onTap: () => _showConnectionState(context, 'Dropbox'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showConnectionState(BuildContext context, String provider) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$provider connection is not configured yet.')),
     );
   }
 }
