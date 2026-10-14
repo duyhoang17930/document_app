@@ -86,6 +86,7 @@ class AppShell extends StatelessWidget {
         }
         return Scaffold(
           backgroundColor: Colors.transparent,
+          extendBodyBehindAppBar: true,
           appBar: _AppHeader(title: _title(l10n), l10n: l10n),
           body: AppGradientBackground(child: content),
           floatingActionButton: FloatingActionButton(
@@ -114,10 +115,8 @@ class AppShell extends StatelessWidget {
   }
 
   String _title(AppLocalizations l10n) => switch (_selectedIndex) {
-    1 => l10n.files,
     2 => l10n.tools,
-    3 => l10n.templates,
-    _ => l10n.home,
+    _ => '',
   };
 
   List<_NavItem> _destinations(AppLocalizations l10n) => [

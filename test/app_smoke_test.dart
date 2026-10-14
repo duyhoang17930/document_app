@@ -6,7 +6,8 @@ void main() {
     await tester.pumpWidget(const MainApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Home'), findsNWidgets(2));
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Word Office'), findsOneWidget);
     expect(find.byTooltip('Create or import'), findsOneWidget);
   });
 }

@@ -17,6 +17,7 @@ class AppLocalizations {
   String _text(String en, String vi) => _vi ? vi : en;
 
   String get appName => 'DocumentApp';
+  String get workspaceTitle => _text('Word Office', 'Word Office');
   String get search => _text('Search', 'Tìm kiếm');
   String get recent => _text('Recent', 'Gần đây');
   String get recentTools => _text('Recent tools', 'Công cụ gần đây');

@@ -337,6 +337,13 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        Text(
+          l10n.workspaceTitle,
+          style: Theme.of(
+            context,
+          ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         TextField(
           decoration: InputDecoration(
             hintText: l10n.search,
@@ -350,16 +357,6 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: AppSpacing.lg),
         _RecentToolsCard(onViewAll: () => context.go('/tools')),
         const SizedBox(height: AppSpacing.lg),
-        Text(l10n.welcome, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: AppSpacing.sm),
-        Text(l10n.welcomeMessage),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton.icon(
-          onPressed: () => context.go('/files'),
-          icon: const Icon(Icons.folder_open_outlined),
-          label: Text(l10n.openFiles),
-        ),
-        const SizedBox(height: AppSpacing.xl),
         Row(
           children: [
             ChoiceChip(
@@ -737,6 +734,13 @@ class _FilesPageState extends State<FilesPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        Text(
+          l10n.files,
+          style: Theme.of(
+            context,
+          ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         TextField(
           decoration: InputDecoration(
             hintText: l10n.files,
@@ -1083,14 +1087,6 @@ class _ToolsPageState extends State<ToolsPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Text(l10n.tools, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: AppSpacing.xs),
-        Text(l10n.toolsMessage),
-        const SizedBox(height: AppSpacing.md),
-        _RecentToolsCard(
-          onViewAll: () => setState(() => _toolFilter = 'All Tools'),
-        ),
-        const SizedBox(height: AppSpacing.lg),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -2455,12 +2451,21 @@ class SettingsPage extends ConsumerWidget {
     final showExtensions = ref.watch(showExtensionsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.settings),
+        title: const SizedBox.shrink(),
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         leading: BackButton(onPressed: () => context.go('/home')),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
+          Text(
+            l10n.settings,
+            style: Theme.of(
+              context,
+            ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpacing.md),
           Text(l10n.settingsMessage),
           const SizedBox(height: AppSpacing.lg),
           Text(l10n.language, style: Theme.of(context).textTheme.titleMedium),
