@@ -17,6 +17,8 @@ import '../app.dart';
 import '../l10n/app_localizations.dart';
 import '../services/local_document_library.dart';
 import '../services/offline_document_tool_service.dart';
+import '../services/tool_file_picker.dart';
+import '../services/tool_output_store.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -860,6 +862,21 @@ class _ToolsPageState extends State<ToolsPage> {
           _showUnsupported(action);
           return;
       }
+      if (action == 'createPdf') {
+        if (mounted) {
+          await context.push(
+            '/tool-preview',
+            extra: ToolOutputDraft(
+              primary: ToolOutputPart(
+                bytes: Uint8List.fromList(bytes),
+                type: DocumentFileType.pdf,
+                name: name,
+              ),
+            ),
+          );
+        }
+        return;
+      }
       final item = await service.importBytes(bytes: bytes, name: name);
       await library.repository.save(item);
       if (mounted) context.push('/result', extra: item);
@@ -874,47 +891,6 @@ class _ToolsPageState extends State<ToolsPage> {
     }
   }
 
-  Future<void> _pickImagesToPdf() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final service = await LocalDocumentLibrary.instance.initialize();
-      if (service == null) throw StateError('Local storage is unavailable.');
-      final result = await FilePicker.pickFiles(
-        allowMultiple: true,
-        withData: true,
-        type: FileType.image,
-      );
-      if (result == null || result.files.isEmpty) return;
-      final images = <Uint8List>[];
-      for (final picked in result.files) {
-        final bytes =
-            picked.bytes ??
-            (picked.path == null
-                ? null
-                : await File(picked.path!).readAsBytes());
-        if (bytes != null) images.add(bytes);
-      }
-      if (images.isEmpty) return;
-      final output = await const DefaultImageToPdfService().convert(images);
-      final item = await service.importBytes(
-        bytes: output,
-        name: 'Images-${DateTime.now().millisecondsSinceEpoch}.pdf',
-      );
-      await LocalDocumentLibrary.instance.repository.save(item);
-      await LocalDocumentLibrary.instance.persistMetadata();
-      if (mounted) context.push('/result', extra: item);
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   void _showUnsupported(String action) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -923,18 +899,6 @@ class _ToolsPageState extends State<ToolsPage> {
   }
 
   void _openTool(_ToolSpec tool) {
-    if (tool.action == 'print') {
-      _printOrShare(share: false);
-      return;
-    }
-    if (tool.action == 'share') {
-      _printOrShare(share: true);
-      return;
-    }
-    if (tool.action == 'imageToPdf') {
-      _pickImagesToPdf();
-      return;
-    }
     if (tool.action == 'scan' || tool.action == 'createPdf') {
       _run(tool.action);
       return;
@@ -943,29 +907,6 @@ class _ToolsPageState extends State<ToolsPage> {
       '/tool-input',
       extra: ToolInputArgs(action: tool.action, label: tool.label),
     );
-  }
-
-  Future<void> _printOrShare({required bool share}) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final bytes = await const DefaultPdfExportService().createBlankDocument(
-        title: 'DocumentApp PDF',
-      );
-      if (share) {
-        await Printing.sharePdf(bytes: bytes, filename: 'DocumentApp.pdf');
-      } else {
-        await Printing.layoutPdf(onLayout: (_) async => bytes);
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not complete this action: $error')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   @override
@@ -1075,6 +1016,13 @@ class _ToolsPageState extends State<ToolsPage> {
         l10n.shareTool,
         'share',
         DocumentSemanticColor.slide,
+        'Other Tools',
+      ),
+      _ToolSpec(
+        Icons.archive_outlined,
+        'Compress files',
+        'compress',
+        DocumentSemanticColor.sheet,
         'Other Tools',
       ),
     ];
@@ -1187,7 +1135,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
   bool _cancelRequested = false;
   String? _progressLabel;
 
-  bool get _multiSelect => widget.args.action == 'merge';
+  bool get _multiSelect => const {'merge', 'imageToPdf', 'compress'}
+      .contains(widget.args.action);
 
   @override
   void initState() {
@@ -1230,6 +1179,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
       'wordToPdf' => item.type == DocumentFileType.docx,
       'excelToPdf' => item.type == DocumentFileType.xlsx,
       'pptToPdf' => item.type == DocumentFileType.pptx,
+      'imageToPdf' => item.type == DocumentFileType.image,
       'pdfToWord' ||
       'pdfToImage' ||
       'merge' ||
@@ -1238,9 +1188,54 @@ class _ToolInputPageState extends State<ToolInputPage> {
       'sign' ||
       'lock' ||
       'unlock' => item.type == DocumentFileType.pdf,
+      'print' || 'share' => item.type != DocumentFileType.unknown,
+      'compress' => true,
       _ => false,
     };
   }
+
+  ToolFilePickerSpec get _pickerSpec => switch (widget.args.action) {
+    'wordToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.docx}),
+    'excelToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.xlsx}),
+    'pptToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.pptx}),
+    'imageToPdf' => const ToolFilePickerSpec(
+      types: {DocumentFileType.image},
+      allowMultiple: true,
+    ),
+    'pdfToWord' ||
+    'pdfToImage' ||
+    'merge' ||
+    'split' ||
+    'annotate' ||
+    'sign' ||
+    'lock' ||
+    'unlock' => ToolFilePickerSpec(
+      types: const {DocumentFileType.pdf},
+      allowMultiple: widget.args.action == 'merge',
+    ),
+    'print' || 'share' => const ToolFilePickerSpec(
+      types: {
+        DocumentFileType.pdf,
+        DocumentFileType.docx,
+        DocumentFileType.xlsx,
+        DocumentFileType.pptx,
+        DocumentFileType.image,
+      },
+    ),
+    'compress' => const ToolFilePickerSpec(
+      types: {
+        DocumentFileType.docx,
+        DocumentFileType.xlsx,
+        DocumentFileType.pptx,
+        DocumentFileType.pdf,
+        DocumentFileType.image,
+        DocumentFileType.unknown,
+      },
+      allowUnknown: true,
+      allowMultiple: true,
+    ),
+    _ => const ToolFilePickerSpec(types: {}),
+  };
 
   void _select(FileItem item) {
     setState(() {
@@ -1266,15 +1261,17 @@ class _ToolInputPageState extends State<ToolInputPage> {
       _progressLabel = 'Preparing PDF…';
     });
     try {
-      final library = LocalDocumentLibrary.instance;
-      final fileService = await library.initialize();
-      if (fileService == null) {
+      if (await LocalDocumentLibrary.instance.initialize() == null) {
         throw StateError('Local storage is unavailable.');
       }
       final tool = const OfflineDocumentToolService();
       switch (widget.args.action) {
         case 'annotate':
         case 'sign':
+          await tool.validateInput(
+            items.single,
+            allowedTypes: const {DocumentFileType.pdf},
+          );
           if (mounted) {
             context.pop();
             context.push('/editor', extra: items.single);
@@ -1289,13 +1286,13 @@ class _ToolInputPageState extends State<ToolInputPage> {
             ownerPassword: credentials.$2,
             options: credentials.$3,
           );
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: '${_withoutExtension(items.single.name)}-locked.pdf',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: '${_withoutExtension(items.single.name)}-locked.pdf',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
           return;
         case 'unlock':
           final password = await _promptPassword(
@@ -1305,48 +1302,63 @@ class _ToolInputPageState extends State<ToolInputPage> {
           );
           if (password == null) return;
           final bytes = await tool.unlockPdf(items.single, password: password);
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: '${_withoutExtension(items.single.name)}-unlocked.pdf',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: '${_withoutExtension(items.single.name)}-unlocked.pdf',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
+          return;
+        case 'imageToPdf':
+          final bytes = await tool.imagesToPdf(
+            items,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
+          );
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: 'Images-${DateTime.now().millisecondsSinceEpoch}.pdf',
+            ),
+          );
           return;
         case 'wordToPdf':
         case 'excelToPdf':
         case 'pptToPdf':
           final source = items.single;
+          _setProgress('Converting document…');
           final bytes = await tool.officeToPdf(source);
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: '${_withoutExtension(source.name)}.pdf',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: '${_withoutExtension(source.name)}.pdf',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
           return;
         case 'pdfToWord':
           final source = items.single;
           final bytes = await tool.pdfToWord(source);
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: '${_withoutExtension(source.name)}.docx',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.docx,
+              name: '${_withoutExtension(source.name)}.docx',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
           return;
         case 'pdfToImage':
           final source = items.single;
           final bytes = await tool.pdfToImage(source);
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: '${_withoutExtension(source.name)}-page-1.png',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.image,
+              name: '${_withoutExtension(source.name)}-page-1.png',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
           return;
         case 'merge':
           final ordered = await _chooseMergeOrder(items);
@@ -1356,13 +1368,13 @@ class _ToolInputPageState extends State<ToolInputPage> {
             onProgress: _updateProgress,
             isCancelled: () => _cancelRequested,
           );
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: 'Merged-${DateTime.now().millisecondsSinceEpoch}.pdf',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: 'Merged-${DateTime.now().millisecondsSinceEpoch}.pdf',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
           return;
         case 'split':
           final source = items.single;
@@ -1376,20 +1388,53 @@ class _ToolInputPageState extends State<ToolInputPage> {
             onProgress: _updateProgress,
             isCancelled: () => _cancelRequested,
           );
-          FileItem? first;
-          for (var index = 0; index < pages.length; index++) {
-            final result = await fileService.importBytes(
-              bytes: pages[index],
-              name: '${_withoutExtension(source.name)}-page-${index + 1}.pdf',
-            );
-            await library.repository.save(result);
-            first ??= result;
-          }
-          await library.persistMetadata();
-          if (mounted && first != null) {
-            _showMessage('${pages.length} PDF pages created.');
-            context.push('/result', extra: first);
-          }
+          await _showOutput(
+            ToolOutputPart(
+              bytes: pages.first,
+              type: DocumentFileType.pdf,
+              name: '${_withoutExtension(source.name)}-page-1.pdf',
+            ),
+            more: [
+              for (var index = 1; index < pages.length; index++)
+                ToolOutputPart(
+                  bytes: pages[index],
+                  type: DocumentFileType.pdf,
+                  name:
+                      '${_withoutExtension(source.name)}-page-${index + 1}.pdf',
+                ),
+            ],
+          );
+          return;
+        case 'print':
+        case 'share':
+          final source = items.single;
+          final bytes = await tool.printablePdf(
+            source,
+            onProgress: _updateProgress,
+          );
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: source.type == DocumentFileType.pdf
+                  ? source.name
+                  : '${_withoutExtension(source.name)}.pdf',
+            ),
+          );
+          return;
+        case 'compress':
+          final bytes = await tool.compressFiles(
+            items,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
+          );
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.unknown,
+              name: 'Archive-${DateTime.now().millisecondsSinceEpoch}.zip',
+            ),
+          );
           return;
       }
     } on PdfToolCancelled {
@@ -1408,6 +1453,21 @@ class _ToolInputPageState extends State<ToolInputPage> {
 
   String _withoutExtension(String value) =>
       value.replaceFirst(RegExp(r'\.[^.]+$'), '');
+
+  void _setProgress(String message) {
+    if (mounted) setState(() => _progressLabel = message);
+  }
+
+  Future<void> _showOutput(
+    ToolOutputPart primary, {
+    List<ToolOutputPart> more = const [],
+  }) async {
+    if (!mounted) return;
+    await context.push(
+      '/tool-preview',
+      extra: ToolOutputDraft(primary: primary, more: more),
+    );
+  }
 
   void _updateProgress(int completed, int total) {
     if (!mounted) return;
@@ -1768,25 +1828,12 @@ class _ToolInputPageState extends State<ToolInputPage> {
   }
 
   Future<void> _pickExternal() async {
-    final result = await FilePicker.pickFiles(
-      allowMultiple: false,
-      withData: true,
-      type: FileType.custom,
-      allowedExtensions: const ['docx', 'xlsx', 'pptx', 'pdf'],
-    );
-    if (result == null || result.files.isEmpty) return;
-    final picked = result.files.single;
-    final bytes =
-        picked.bytes ??
-        (picked.path == null ? null : await File(picked.path!).readAsBytes());
-    if (bytes == null) return;
-    final library = LocalDocumentLibrary.instance;
-    final service = await library.initialize();
-    if (service == null) return;
-    final item = await service.importBytes(bytes: bytes, name: picked.name);
-    await library.repository.save(item);
-    await library.persistMetadata();
-    await _load();
+    try {
+      await const ToolFilePicker().pickFromDevice(_pickerSpec);
+      await _load();
+    } catch (error) {
+      if (mounted) _showMessage('Could not add file: $error');
+    }
   }
 
   @override

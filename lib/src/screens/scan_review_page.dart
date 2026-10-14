@@ -4,10 +4,11 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
 
-import '../services/local_document_library.dart';
+import '../services/tool_output_store.dart';
 
 class ScanReviewPage extends StatefulWidget {
   const ScanReviewPage({required this.pages, super.key});
@@ -29,8 +30,6 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
     if (_pages.isEmpty || _exporting) return;
     setState(() => _exporting = true);
     try {
-      final service = await LocalDocumentLibrary.instance.initialize();
-      if (service == null) throw StateError('Local storage is unavailable.');
       final images = <Uint8List>[];
       for (final page in _pages) {
         images.add(
@@ -43,14 +42,17 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
         );
       }
       final bytes = await const DefaultImageToPdfService().convert(images);
-      final item = await service.importBytes(
-        bytes: bytes,
-        name: 'Scan-${DateTime.now().millisecondsSinceEpoch}.pdf',
-      );
-      await LocalDocumentLibrary.instance.repository.save(item);
-      await LocalDocumentLibrary.instance.persistMetadata();
       if (mounted) {
-        context.pushReplacement('/result', extra: item);
+        context.pushReplacement(
+          '/tool-preview',
+          extra: ToolOutputDraft(
+            primary: ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: 'Scan-${DateTime.now().millisecondsSinceEpoch}.pdf',
+            ),
+          ),
+        );
       }
     } catch (error) {
       if (mounted) {

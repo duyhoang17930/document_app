@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:archive/archive.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf_document/pdf_document.dart' as document_pdf;
 import 'package:pdfrx/pdfrx.dart';
@@ -9,10 +10,13 @@ import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
+import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/engines/pptx/engine_pptx.dart';
+import 'package:document_app/engines/scan/engine_scan.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import 'local_document_library.dart';
+import 'tool_file_picker.dart';
 
 final class PdfToolFailure implements Exception {
   const PdfToolFailure(this.message);
@@ -59,7 +63,139 @@ final class PdfLockOptions {
 final class OfflineDocumentToolService {
   const OfflineDocumentToolService();
 
+  /// Reads a file only after checking that its app-owned path still exists.
+  /// External/device files are materialized into the app sandbox by
+  /// [ToolFilePicker] before this service is called.
+  Future<Uint8List> readBytes(FileItem item) async {
+    final file = File(_path(item));
+    if (!await file.exists()) throw NotFoundFailure(item.name);
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) throw const CorruptFileFailure();
+      return Uint8List.fromList(bytes);
+    } on FileSystemException {
+      throw const PermissionFailure();
+    }
+  }
+
+  Future<void> validateInput(
+    FileItem item, {
+    required Set<DocumentFileType> allowedTypes,
+  }) async {
+    if (!allowedTypes.contains(item.type)) {
+      throw UnsupportedFileFailure(item.type.name);
+    }
+    final bytes = await readBytes(item);
+    ToolFileValidator.validateBytes(item.type, bytes);
+    try {
+      switch (item.type) {
+        case DocumentFileType.pdf:
+          final document = _openPdf(bytes);
+          if (document.pageCount < 1) throw const CorruptFileFailure();
+        case DocumentFileType.docx:
+          await const DocxEngine().open(Uri.file(_path(item)));
+        case DocumentFileType.xlsx:
+          await const XlsxEngine().open(Uri.file(_path(item)));
+        case DocumentFileType.pptx:
+          await const PptxEngine().open(Uri.file(_path(item)));
+        case DocumentFileType.image:
+        case DocumentFileType.unknown:
+          break;
+      }
+    } on CoreFailure {
+      rethrow;
+    } on Object {
+      throw const CorruptFileFailure();
+    }
+  }
+
+  /// Converts an existing local document to a printable/shareable PDF.
+  /// PDFs are returned byte-for-byte; Office/image inputs are converted using
+  /// the same engines as the conversion tools.
+  Future<Uint8List> printablePdf(
+    FileItem item, {
+    void Function(int completed, int total)? onProgress,
+  }) async {
+    await validateInput(
+      item,
+      allowedTypes: const {
+        DocumentFileType.pdf,
+        DocumentFileType.docx,
+        DocumentFileType.xlsx,
+        DocumentFileType.pptx,
+        DocumentFileType.image,
+      },
+    );
+    onProgress?.call(1, 2);
+    final bytes = switch (item.type) {
+      DocumentFileType.pdf => await readBytes(item),
+      DocumentFileType.docx ||
+      DocumentFileType.xlsx ||
+      DocumentFileType.pptx => await officeToPdf(item),
+      DocumentFileType.image => await imagesToPdf([item]),
+      DocumentFileType.unknown => throw UnsupportedFileFailure(item.name),
+    };
+    _validatePdfOutput(bytes);
+    onProgress?.call(2, 2);
+    return bytes;
+  }
+
+  Future<Uint8List> imagesToPdf(
+    List<FileItem> items, {
+    void Function(int completed, int total)? onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    if (items.isEmpty) throw const FormatException('Select at least one image.');
+    final images = <Uint8List>[];
+    for (var index = 0; index < items.length; index++) {
+      _throwIfCancelled(isCancelled);
+      await validateInput(
+        items[index],
+        allowedTypes: const {DocumentFileType.image},
+      );
+      images.add(await readBytes(items[index]));
+      onProgress?.call(index + 1, items.length + 1);
+    }
+    final output = await const DefaultImageToPdfService().convert(images);
+    _validatePdfOutput(output);
+    onProgress?.call(items.length + 1, items.length + 1);
+    return output;
+  }
+
+  /// Creates a new ZIP without touching any source file. Unknown file types
+  /// are valid here because compression operates on bytes, not document XML.
+  Future<Uint8List> compressFiles(
+    List<FileItem> items, {
+    void Function(int completed, int total)? onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    if (items.isEmpty) throw const FormatException('Select at least one file.');
+    final archive = Archive();
+    final names = <String>{};
+    for (var index = 0; index < items.length; index++) {
+      _throwIfCancelled(isCancelled);
+      final name = _uniqueArchiveName(items[index].name, names);
+      archive.addFile(ArchiveFile.bytes(name, await readBytes(items[index])));
+      onProgress?.call(index + 1, items.length);
+    }
+    final output = Uint8List.fromList(ZipEncoder().encode(archive));
+    if (output.length < 4 ||
+        output[0] != 80 ||
+        output[1] != 75) {
+      throw const PdfToolFailure('The compressed file could not be created.');
+    }
+    return output;
+  }
+
   Future<Uint8List> officeToPdf(FileItem item) async {
+    await validateInput(
+      item,
+      allowedTypes: const {
+        DocumentFileType.docx,
+        DocumentFileType.xlsx,
+        DocumentFileType.pptx,
+      },
+    );
     final text = await _readOfficeText(item);
     final document = pw.Document();
     document.addPage(
@@ -74,6 +210,7 @@ final class OfflineDocumentToolService {
   }
 
   Future<Uint8List> pdfToWord(FileItem item) async {
+    await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
     final document = await PdfDocument.openFile(_path(item));
     try {
       final pages = <String>[];
@@ -84,15 +221,27 @@ final class OfflineDocumentToolService {
         }
       }
       final source = pages.join('\n\n');
-      return LocalDocumentFactory.docx(
+      final output = LocalDocumentFactory.docx(
         text: source.isEmpty ? 'No extractable PDF text was found.' : source,
       );
+      try {
+        final package = OoxmlPackage.open(output);
+        if (!package.partNames.contains('word/document.xml')) {
+          throw const CorruptFileFailure();
+        }
+      } on CoreFailure {
+        rethrow;
+      } on Object {
+        throw const PdfToolFailure('The generated DOCX is invalid.');
+      }
+      return output;
     } finally {
       await document.dispose();
     }
   }
 
   Future<Uint8List> pdfToImage(FileItem item, {int pageNumber = 1}) async {
+    await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
     final document = await PdfDocument.openFile(_path(item));
     try {
       if (document.pages.isEmpty ||
@@ -128,6 +277,9 @@ final class OfflineDocumentToolService {
     if (items.length < 2) {
       throw const FormatException('Select at least two PDF files to merge.');
     }
+    for (final item in items) {
+      await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
+    }
     final sources = <document_pdf.PdfDocument>[];
     var expectedPages = 0;
     for (var index = 0; index < items.length; index++) {
@@ -160,6 +312,7 @@ final class OfflineDocumentToolService {
     void Function(int completed, int total)? onProgress,
     bool Function()? isCancelled,
   }) async {
+    await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
     final bytes = Uint8List.fromList(await File(_path(item)).readAsBytes());
     return splitPdfBytes(
       bytes,
@@ -281,6 +434,7 @@ final class OfflineDocumentToolService {
     String? ownerPassword,
     PdfLockOptions options = const PdfLockOptions(),
   }) async {
+    await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
     final input = Uint8List.fromList(await File(_path(item)).readAsBytes());
     return lockPdfBytes(
       input,
@@ -334,6 +488,7 @@ final class OfflineDocumentToolService {
 
   /// Authenticates [password], removes PDF encryption, and exports a new file.
   Future<Uint8List> unlockPdf(FileItem item, {required String password}) async {
+    await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
     final input = Uint8List.fromList(await File(_path(item)).readAsBytes());
     return unlockPdfBytes(input, password: password);
   }
@@ -409,6 +564,27 @@ final class OfflineDocumentToolService {
 
   void _validateUnencryptedPdf(Uint8List bytes) {
     _openPdf(bytes);
+  }
+
+  void _validatePdfOutput(Uint8List bytes) {
+    final document = _openPdf(bytes);
+    if (document.pageCount < 1) {
+      throw const PdfToolFailure('The generated PDF has no pages.');
+    }
+  }
+
+  String _uniqueArchiveName(String original, Set<String> used) {
+    final safe = sanitizeFileName(original);
+    var candidate = safe;
+    var suffix = 1;
+    while (!used.add(candidate)) {
+      final dot = safe.lastIndexOf('.');
+      final stem = dot > 0 ? safe.substring(0, dot) : safe;
+      final extension = dot > 0 ? safe.substring(dot) : '';
+      candidate = '$stem ($suffix)$extension';
+      suffix++;
+    }
+    return candidate;
   }
 
   void _throwIfCancelled(bool Function()? isCancelled) {
