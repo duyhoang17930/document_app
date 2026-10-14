@@ -1,9 +1,13 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:document_app/design_system/design_system.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/local_document_library.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.location, required this.child, super.key});
@@ -153,15 +157,52 @@ class AppShell extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.file_upload_outlined),
               title: Text(l10n.importFile),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                context.go('/files');
+                await _importFile(context);
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _importFile(BuildContext context) async {
+    try {
+      final result = await FilePicker.pickFiles(
+        allowMultiple: false,
+        withData: true,
+        type: FileType.custom,
+        allowedExtensions: const [
+          'docx',
+          'xlsx',
+          'pptx',
+          'pdf',
+          'jpg',
+          'jpeg',
+          'png',
+        ],
+      );
+      if (result == null || result.files.isEmpty) return;
+      final picked = result.files.single;
+      final bytes = picked.bytes ??
+          (picked.path == null ? null : await File(picked.path!).readAsBytes());
+      if (bytes == null) return;
+      final library = LocalDocumentLibrary.instance;
+      final service = await library.initialize();
+      if (service == null) throw StateError('Local storage is unavailable.');
+      final item = await service.importBytes(bytes: bytes, name: picked.name);
+      await library.repository.save(item);
+      await library.persistMetadata();
+      if (context.mounted) context.go('/files');
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not import file: $error')),
+        );
+      }
+    }
   }
 }
 
