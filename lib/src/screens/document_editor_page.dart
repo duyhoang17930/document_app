@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 import 'package:flutter/services.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
+import 'package:pdf_document/pdf_document.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
@@ -16,6 +17,9 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
 import '../services/offline_document_tool_service.dart';
+import '../services/signature_repository.dart';
+import '../widgets/ink_capture_dialog.dart';
+import '../widgets/signature_capture_dialog.dart';
 
 const _spreadsheetFormulaGroups = <String, List<String>>{
   'Information': ['COUNT', 'COUNTA', 'ISBLANK'],
@@ -54,7 +58,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   Widget Function()? _rebuildViewer;
   String _selectedSpreadsheetCell = 'A1';
   String? _selectedPresentationSlide;
-  final List<String> _pdfSignatures = <String>[];
+  final LocalSignatureRepository _signatureRepository =
+      LocalSignatureRepository();
+  List<SavedSignature> _savedPdfSignatures = const [];
 
   bool get _canUndo =>
       _history.canUndo || (_pdfSource?.adapter.canUndo ?? false);
@@ -183,6 +189,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           final engine = const PdfEngine();
           final model = await engine.open(Uri.file(path));
           _pdfSource = model;
+          _savedPdfSignatures = await _signatureRepository.load();
           late Widget Function() rebuild;
           rebuild = () => PdfEditorViewer(source: model);
           _undo = () {
@@ -222,9 +229,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
   }
 
-  Future<void> _saveDocument() async {
+  Future<bool> _saveDocument() async {
     final save = _save;
-    if (save == null || _saving) return;
+    if (save == null || _saving) return false;
     setState(() => _saving = true);
     try {
       await save();
@@ -233,12 +240,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           const SnackBar(content: Text('Document saved locally.')),
         );
       }
+      return true;
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Could not save document: $error')),
         );
       }
+      return false;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -248,10 +257,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final path = _path;
     if (path == null || widget.item.type != DocumentFileType.pdf) return;
     try {
-      await Printing.sharePdf(
-        bytes: await File(path).readAsBytes(),
-        filename: widget.item.name,
-      );
+      final bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+      await Printing.sharePdf(bytes: bytes, filename: widget.item.name);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -373,11 +380,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         service == null) {
       return;
     }
-    await _saveDocument();
-    final item = await service.importBytes(
-      bytes: await File(path).readAsBytes(),
-      name: name,
-    );
+    final saved = widget.item.type == DocumentFileType.pdf
+        ? true
+        : await _saveDocument();
+    if (!saved) return;
+    final bytes = widget.item.type == DocumentFileType.pdf
+        ? _pdfSource?.bytes
+        : await File(path).readAsBytes();
+    if (bytes == null) return;
+    final item = await service.importBytes(bytes: bytes, name: name);
     await LocalDocumentLibrary.instance.repository.save(item);
     await LocalDocumentLibrary.instance.persistMetadata();
     if (mounted) {
@@ -393,7 +404,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       _showCapability('Printing is currently available for PDF documents.');
       return;
     }
-    await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
+    final bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+    await Printing.layoutPdf(onLayout: (_) async => bytes);
   }
 
   Future<void> _convertToPdf() async {
@@ -1061,7 +1073,31 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         final value = await _promptPdfText('Insert note');
         if (value != null) adapter.addNote(value);
       case 'Pen':
-        adapter.addInk();
+        final strokes = await showInkCaptureDialog(context);
+        if (strokes != null) {
+          final page = adapter.pageCropBox();
+          final target = PdfRect(
+            page.left + 36,
+            page.bottom + page.height * 0.45,
+            page.right - 36,
+            page.bottom + page.height * 0.75,
+          );
+          final width = 640.0;
+          final height = 260.0;
+          adapter.addInk(
+            rect: target,
+            strokes: [
+              for (final stroke in strokes)
+                [
+                  for (final point in stroke)
+                    (
+                      target.left + point.dx / width * target.width,
+                      target.top - point.dy / height * target.height,
+                    ),
+                ],
+            ],
+          );
+        }
       case 'Color':
         adapter.setColor(Colors.red);
         _showCapability('PDF annotation color set to red.');
@@ -1085,13 +1121,42 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       case 'Delete':
         adapter.deleteSelected();
       case 'New signature':
-        final value = await _promptPdfText('Insert signature');
-        if (value != null) {
-          _pdfSignatures.add(value);
-          adapter.addFreeText(value);
+        final bytes = await showSignatureCaptureDialog(context);
+        if (bytes != null) {
+          final name = await _promptPdfText(
+            'Save signature as',
+            confirmLabel: 'Save and insert',
+          );
+          final signature = await _signatureRepository.save(bytes, name: name);
+          _savedPdfSignatures = [signature, ..._savedPdfSignatures];
+          adapter.addImage(signature.bytes);
         }
       case 'History':
         await _showSignatureHistory(adapter);
+      case 'Move signature':
+        final offset = await _promptPdfPair(
+          'Move selected annotation',
+          firstLabel: 'Horizontal points',
+          secondLabel: 'Vertical points',
+          firstHint: '20',
+          secondHint: '0',
+        );
+        if (offset == null ||
+            !adapter.moveSelected(dx: offset.first, dy: offset.second)) {
+          _showCapability('Select an inserted PDF item before moving it.');
+        }
+      case 'Resize signature':
+        final size = await _promptPdfPair(
+          'Resize selected annotation',
+          firstLabel: 'Width in points',
+          secondLabel: 'Height in points',
+          firstHint: '180',
+          secondHint: '70',
+        );
+        if (size == null ||
+            !adapter.resizeSelected(width: size.first, height: size.second)) {
+          _showCapability('Select an inserted PDF item before resizing it.');
+        }
       case 'Search':
         final value = await _promptPdfText(
           'Search PDF',
@@ -1116,11 +1181,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   }
 
   Future<void> _showSignatureHistory(PdfEditingMutationAdapter adapter) async {
-    if (_pdfSignatures.isEmpty) {
-      _showCapability('No saved signatures in this editing session.');
+    if (_savedPdfSignatures.isEmpty) {
+      _showCapability('No saved signatures are available offline.');
       return;
     }
-    final signature = await showModalBottomSheet<String>(
+    final signature = await showModalBottomSheet<SavedSignature>(
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
@@ -1132,10 +1197,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
               leading: Icon(Icons.draw_outlined),
               title: Text('Saved signatures'),
             ),
-            for (final value in _pdfSignatures.reversed)
+            for (final value in _savedPdfSignatures)
               ListTile(
-                leading: const Icon(Icons.history),
-                title: Text(value),
+                leading: const Icon(Icons.draw_outlined),
+                title: Text(value.name),
                 onTap: () => Navigator.pop(context, value),
               ),
           ],
@@ -1143,7 +1208,63 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       ),
     );
     if (!mounted || signature == null) return;
-    adapter.addFreeText(signature);
+    adapter.addImage(signature.bytes);
+  }
+
+  Future<({double first, double second})?> _promptPdfPair(
+    String title, {
+    required String firstLabel,
+    required String secondLabel,
+    required String firstHint,
+    required String secondHint,
+  }) async {
+    final first = TextEditingController(text: firstHint);
+    final second = TextEditingController(text: secondHint);
+    final result = await showDialog<({double first, double second})>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: first,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: InputDecoration(labelText: firstLabel),
+            ),
+            TextField(
+              controller: second,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+                signed: true,
+              ),
+              decoration: InputDecoration(labelText: secondLabel),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final firstValue = double.tryParse(first.text.trim());
+              final secondValue = double.tryParse(second.text.trim());
+              if (firstValue == null || secondValue == null) return;
+              Navigator.pop(context, (first: firstValue, second: secondValue));
+            },
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    first.dispose();
+    second.dispose();
+    return result;
   }
 
   Future<({String name, Uint8List bytes})?> _pickPdfFile({
@@ -1281,7 +1402,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
               actions: [
                 IconButton(
                   tooltip: 'Save',
-                  onPressed: _save == null || _saving ? null : _saveDocument,
+                  onPressed: _save == null || _saving
+                      ? null
+                      : () {
+                          _saveDocument();
+                        },
                   icon: _saving
                       ? const SizedBox.square(
                           dimension: 18,
@@ -1305,12 +1430,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
               saving: _saving,
               canSave: _save != null,
               onBack: () => context.pop(),
-              onSave: _saveDocument,
+              onSave: () {
+                _saveDocument();
+              },
               onUndo: _undo,
               onRedo: _redo,
               onShare: widget.item.type == DocumentFileType.pdf
                   ? _sharePdf
-                  : _saveDocument,
+                  : () {
+                      _saveDocument();
+                    },
               onMore: _showEditorMenu,
               onModeChanged: (value) {
                 if (value != null) setState(() => _mode = value);
@@ -1621,6 +1750,8 @@ class _ContextToolbar extends StatelessWidget {
     'Apply' => Icons.check_circle_outline,
     'New signature' => Icons.draw_outlined,
     'History' => Icons.history,
+    'Move signature' => Icons.open_with,
+    'Resize signature' => Icons.aspect_ratio,
     'Search' => Icons.search,
     'Zoom in' => Icons.zoom_in,
     'Zoom out' => Icons.zoom_out,
@@ -1703,7 +1834,12 @@ class _ContextToolbar extends StatelessWidget {
             'Insert' => ['Text', 'Link', 'Stamp', 'Attachment', 'Note'],
             'Draw' => ['Pen', 'Color', 'Thickness', 'Erase'],
             'Annotate' => ['Highlight', 'Underline', 'Strikeout', 'Delete'],
-            'Sign' => ['New signature', 'History'],
+            'Sign' => [
+              'New signature',
+              'History',
+              'Move signature',
+              'Resize signature',
+            ],
             'Review' => [
               'Search',
               'Zoom in',

@@ -7,13 +7,16 @@ import 'package:pdfrx/pdfrx.dart';
 import 'package:document_app/core/document_app_core.dart';
 
 import 'pdf_mutation.dart';
+import 'pdf_binary_save_service.dart';
 
 class PdfSource {
   PdfSource(this.path, Uint8List bytes, {String? password})
-    : adapter = PdfEditingMutationAdapter(bytes, password: password ?? ''),
+    : _password = password ?? '',
+      adapter = PdfEditingMutationAdapter(bytes, password: password ?? ''),
       viewer = PdfViewerController();
 
   final String path;
+  final String _password;
   final PdfEditingMutationAdapter adapter;
   final PdfViewerController viewer;
   PdfTextSearcher? _searcher;
@@ -22,6 +25,8 @@ class PdfSource {
   Uint8List get bytes => adapter.bytes;
 
   bool get isModified => adapter.isModified;
+
+  String get password => _password;
 
   int _revision = 0;
 
@@ -86,10 +91,12 @@ final class PdfEngine implements DocumentEngine<PdfSource> {
     if (target.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file PDF target');
     }
-    await const AtomicFileWriter().write(
-      File(target.toFilePath()),
+    await const PdfBinarySaveService().save(
       model.bytes,
+      File(target.toFilePath()),
+      password: model.password,
     );
+    model.adapter.markSaved();
   }
 
   @override
@@ -138,7 +145,9 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
           bottom: 12,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface.withValues(alpha: .92),
+              color: Theme.of(
+                context,
+              ).colorScheme.surface.withValues(alpha: .92),
               borderRadius: BorderRadius.circular(18),
               boxShadow: const [
                 BoxShadow(color: Color(0x22000000), blurRadius: 8),
