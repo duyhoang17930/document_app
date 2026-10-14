@@ -179,6 +179,45 @@ class _SlideCanvasState extends State<SlideCanvas> {
     );
   }
 
+  Widget _slideContent(String part) {
+    final images = widget.document.imageBytes(part);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: TextField(
+            controller: _controllers[part],
+            maxLines: null,
+            expands: true,
+            textAlign: TextAlign.center,
+            textAlignVertical: TextAlignVertical.center,
+            decoration: const InputDecoration(border: InputBorder.none),
+            style: _textStyle(context, part),
+            onTap: () => widget.onSelectionChanged?.call(part),
+            onChanged: (value) => _replaceText(part, value),
+          ),
+        ),
+        for (var index = 0; index < images.length && index < 3; index++)
+          Positioned(
+            right: 12 + index * 92,
+            bottom: 12,
+            width: 80,
+            height: 56,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.black12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.memory(images[index], fit: BoxFit.cover),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final parts = widget.document.slidePartNames;
@@ -206,17 +245,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                 decoration: _slideDecoration(part),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
-                  child: TextField(
-                    controller: _controllers[part],
-                    maxLines: null,
-                    expands: true,
-                    textAlign: TextAlign.center,
-                    textAlignVertical: TextAlignVertical.center,
-                    decoration: const InputDecoration(border: InputBorder.none),
-                    style: _textStyle(context, part),
-                    onTap: () => widget.onSelectionChanged?.call(part),
-                    onChanged: (value) => _replaceText(part, value),
-                  ),
+                  child: _slideContent(part),
                 ),
               ),
             ),

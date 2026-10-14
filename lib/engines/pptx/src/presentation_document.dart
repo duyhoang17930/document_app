@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:xml/xml.dart';
 
@@ -166,9 +169,11 @@ class PresentationDocument {
                 XmlAttribute(XmlName('cy'), '1828800'),
               ]),
             ]),
-            XmlElement(XmlName('a:prstGeom'), [
-              XmlAttribute(XmlName('prst'), preset),
-            ], [XmlElement(XmlName('a:avLst'))]),
+            XmlElement(
+              XmlName('a:prstGeom'),
+              [XmlAttribute(XmlName('prst'), preset)],
+              [XmlElement(XmlName('a:avLst'))],
+            ),
           ]),
           XmlElement(XmlName('p:txBody'), const <XmlAttribute>[], [
             XmlElement(XmlName('a:bodyPr')),
@@ -189,12 +194,119 @@ class PresentationDocument {
     });
   }
 
+  /// Embeds an image in the presentation and adds a native `p:pic` element
+  /// to the selected slide. The package relationship is kept in the slide's
+  /// relationship part so PowerPoint can resolve the image on open.
+  void insertImage(
+    String partName,
+    Uint8List bytes, {
+    required String extension,
+  }) {
+    final normalizedExtension = extension.toLowerCase() == 'jpeg'
+        ? 'jpg'
+        : extension.toLowerCase();
+    if (!const {'png', 'jpg'}.contains(normalizedExtension)) {
+      throw ArgumentError.value(extension, 'extension', 'Use PNG or JPG.');
+    }
+    final mediaName = _nextMediaName(normalizedExtension);
+    package.addPart(mediaName, bytes);
+
+    final relationshipsName = _relationshipsPartName(partName);
+    final relationships = package.partNames.contains(relationshipsName)
+        ? package.readXml(relationshipsName)
+        : XmlDocument([XmlElement(XmlName('Relationships'))]);
+    final relationshipId = _nextRelationshipId(relationships);
+    relationships.rootElement.children.add(
+      XmlElement(XmlName('Relationship'), [
+        XmlAttribute(XmlName('Id'), relationshipId),
+        XmlAttribute(
+          XmlName('Type'),
+          'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image',
+        ),
+        XmlAttribute(
+          XmlName('Target'),
+          '../media/${mediaName.split('/').last}',
+        ),
+      ]),
+    );
+    if (package.partNames.contains(relationshipsName)) {
+      package.replacePart(
+        relationshipsName,
+        Uint8List.fromList(
+          utf8.encode(relationships.toXmlString(pretty: false)),
+        ),
+      );
+    } else {
+      package.addPart(
+        relationshipsName,
+        Uint8List.fromList(
+          utf8.encode(relationships.toXmlString(pretty: false)),
+        ),
+      );
+    }
+
+    _ensureImageContentType(normalizedExtension);
+    package.patchXml(partName, (document) {
+      final tree = document.descendants
+          .whereType<XmlElement>()
+          .where((element) => element.name.local == 'spTree')
+          .firstOrNull;
+      if (tree == null) return;
+      final id = _nextShapeId(tree);
+      tree.children.add(_pictureElement(id, relationshipId));
+    });
+  }
+
+  int imageCount(String partName) {
+    final document = package.readXml(partName);
+    return document.descendants
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'pic')
+        .length;
+  }
+
+  List<Uint8List> imageBytes(String partName) {
+    final document = package.readXml(partName);
+    final relationshipsName = _relationshipsPartName(partName);
+    if (!package.partNames.contains(relationshipsName)) return const [];
+    final relationships = package.readXml(relationshipsName);
+    final targets = <String, String>{
+      for (final relation
+          in relationships.rootElement.children.whereType<XmlElement>().where(
+            (element) => element.name.local == 'Relationship',
+          ))
+        if (relation.getAttribute('Type')?.endsWith('/image') ?? false)
+          relation.getAttribute('Id')!: relation.getAttribute('Target')!,
+    };
+    final result = <Uint8List>[];
+    for (final picture in document.descendants.whereType<XmlElement>().where(
+      (element) => element.name.local == 'pic',
+    )) {
+      final blip = picture.descendants
+          .whereType<XmlElement>()
+          .where((element) => element.name.local == 'blip')
+          .firstOrNull;
+      final relationshipId = blip?.attributes
+          .where((attribute) => attribute.name.local == 'embed')
+          .firstOrNull
+          ?.value;
+      final target = relationshipId == null ? null : targets[relationshipId];
+      if (target == null) continue;
+      final packageName = _resolveRelationshipTarget(partName, target);
+      if (package.partNames.contains(packageName)) {
+        result.add(package.partBytes(packageName));
+      }
+    }
+    return result;
+  }
+
   int _nextShapeId(XmlElement tree) {
     final ids = tree.descendants
         .whereType<XmlElement>()
         .where((element) => element.name.local == 'cNvPr')
         .map(
-          (element) => int.tryParse(
+          (element) =>
+              int.tryParse(
                 element.attributes
                         .where((attribute) => attribute.name.local == 'id')
                         .firstOrNull
@@ -203,7 +315,120 @@ class PresentationDocument {
               ) ??
               0,
         );
-    return (ids.isEmpty ? 1 : ids.reduce((left, right) => left > right ? left : right)) + 1;
+    return (ids.isEmpty
+            ? 1
+            : ids.reduce((left, right) => left > right ? left : right)) +
+        1;
+  }
+
+  String _nextMediaName(String extension) {
+    var index = 1;
+    while (package.partNames.contains('ppt/media/image$index.$extension')) {
+      index++;
+    }
+    return 'ppt/media/image$index.$extension';
+  }
+
+  String _relationshipsPartName(String partName) {
+    final slash = partName.lastIndexOf('/');
+    final directory = partName.substring(0, slash);
+    final fileName = partName.substring(slash + 1);
+    return '$directory/_rels/$fileName.rels';
+  }
+
+  String _nextRelationshipId(XmlDocument relationships) {
+    final ids = relationships.rootElement.children
+        .whereType<XmlElement>()
+        .where((element) => element.name.local == 'Relationship')
+        .map(
+          (element) =>
+              int.tryParse(
+                (element.getAttribute('Id') ?? '').replaceFirst('rId', ''),
+              ) ??
+              0,
+        );
+    final next = ids.isEmpty
+        ? 1
+        : ids.reduce((left, right) => left > right ? left : right) + 1;
+    return 'rId$next';
+  }
+
+  String _resolveRelationshipTarget(String partName, String target) {
+    final slash = partName.lastIndexOf('/');
+    final directory = partName.substring(0, slash);
+    final segments = '$directory/$target'.split('/');
+    final resolved = <String>[];
+    for (final segment in segments) {
+      if (segment.isEmpty || segment == '.') continue;
+      if (segment == '..') {
+        if (resolved.isNotEmpty) resolved.removeLast();
+      } else {
+        resolved.add(segment);
+      }
+    }
+    return resolved.join('/');
+  }
+
+  void _ensureImageContentType(String extension) {
+    const contentTypes = '[Content_Types].xml';
+    if (!package.partNames.contains(contentTypes)) return;
+    package.patchXml(contentTypes, (document) {
+      final hasDefault = document.rootElement.children
+          .whereType<XmlElement>()
+          .any(
+            (element) =>
+                element.name.local == 'Default' &&
+                element.getAttribute('Extension') == extension,
+          );
+      if (hasDefault) return;
+      document.rootElement.children.add(
+        XmlElement(XmlName('Default'), [
+          XmlAttribute(XmlName('Extension'), extension),
+          XmlAttribute(
+            XmlName('ContentType'),
+            extension == 'png' ? 'image/png' : 'image/jpeg',
+          ),
+        ]),
+      );
+    });
+  }
+
+  XmlElement _pictureElement(int id, String relationshipId) {
+    return XmlElement(XmlName('p:pic'), const <XmlAttribute>[], [
+      XmlElement(XmlName('p:nvPicPr'), const <XmlAttribute>[], [
+        XmlElement(XmlName('p:cNvPr'), [
+          XmlAttribute(XmlName('id'), '$id'),
+          XmlAttribute(XmlName('name'), 'Picture $id'),
+        ]),
+        XmlElement(XmlName('p:cNvPicPr')),
+        XmlElement(XmlName('p:nvPr')),
+      ]),
+      XmlElement(XmlName('p:blipFill'), const <XmlAttribute>[], [
+        XmlElement(XmlName('a:blip'), [
+          XmlAttribute(XmlName('r:embed'), relationshipId),
+        ]),
+        XmlElement(XmlName('a:stretch'), const <XmlAttribute>[], [
+          XmlElement(XmlName('a:fillRect')),
+        ]),
+      ]),
+      XmlElement(XmlName('p:spPr'), const <XmlAttribute>[], [
+        XmlElement(XmlName('a:xfrm'), const <XmlAttribute>[], [
+          XmlElement(XmlName('a:off'), [
+            XmlAttribute(XmlName('x'), '914400'),
+            XmlAttribute(XmlName('y'), '914400'),
+          ]),
+          XmlElement(XmlName('a:ext'), [
+            XmlAttribute(XmlName('cx'), '3657600'),
+            XmlAttribute(XmlName('cy'), '2743200'),
+          ]),
+        ]),
+        XmlElement(
+          XmlName('a:prstGeom'),
+          [XmlAttribute(XmlName('prst'), 'rect')],
+          [XmlElement(XmlName('a:avLst'))],
+        ),
+      ]),
+    ]);
   }
 
   String _shapePreset(String value) => switch (value) {

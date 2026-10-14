@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 import 'package:flutter/services.dart';
+import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
@@ -481,7 +482,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, int.tryParse(controller.text)),
+            onPressed: () =>
+                Navigator.pop(context, int.tryParse(controller.text)),
             child: const Text('Go'),
           ),
         ],
@@ -591,7 +593,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         case 'Duplicate':
           _applyPresentationMutation(
             presentation,
-            () => presentation.appendSlideText(part, presentation.readSlideText(part)),
+            () => presentation.appendSlideText(
+              part,
+              presentation.readSlideText(part),
+            ),
           );
         case 'Text':
           _applyPresentationMutation(
@@ -599,12 +604,22 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
             () => presentation.appendSlideText(part, '[Text box]'),
           );
         case 'Image':
-          _applyPresentationMutation(
-            presentation,
-            () => presentation.appendSlideText(part, '[Image]'),
+          final image = await _pickPdfFile(
+            type: FileType.custom,
+            extensions: ['png', 'jpg', 'jpeg'],
           );
+          if (image != null) {
+            _applyPresentationMutation(
+              presentation,
+              () => presentation.insertImage(
+                part,
+                image.bytes,
+                extension: image.name.split('.').last,
+              ),
+            );
+          }
         case 'Camera':
-          _showCapability('Camera insertion requires a platform camera adapter.');
+          await _capturePresentationImage(presentation, part);
         case 'Shape':
           await _showPresentationShapePicker(presentation, part);
       }
@@ -648,6 +663,24 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
 
     _showCapability('$action is not available for this presentation yet.');
+  }
+
+  Future<void> _capturePresentationImage(
+    PresentationDocument presentation,
+    String part,
+  ) async {
+    try {
+      final paths = await CunningDocumentScanner.getPictures(noOfPages: 1);
+      final path = paths?.firstOrNull;
+      if (path == null) return;
+      final bytes = await File(path).readAsBytes();
+      _applyPresentationMutation(
+        presentation,
+        () => presentation.insertImage(part, bytes, extension: 'jpg'),
+      );
+    } catch (error) {
+      if (mounted) _showCapability('Camera insertion failed: $error');
+    }
   }
 
   Future<void> _showPresentationShapePicker(
@@ -941,9 +974,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       ),
     );
     if (function == null || !mounted) return;
-    final row = int.tryParse(
-          RegExp(r'[0-9]+$').firstMatch(address)?.group(0) ?? '1',
-        ) ??
+    final row =
+        int.tryParse(RegExp(r'[0-9]+$').firstMatch(address)?.group(0) ?? '1') ??
         1;
     final formula = switch (function) {
       'SUM' => '=SUM(B$row:F$row)',
@@ -1524,9 +1556,7 @@ class _ContextToolbar extends StatelessWidget {
               'Currency',
               'Percent',
             ],
-            'Formula' => [
-              ..._spreadsheetFormulaGroups.keys,
-            ],
+            'Formula' => [..._spreadsheetFormulaGroups.keys],
             _ => [
               'Cut',
               'Copy',
