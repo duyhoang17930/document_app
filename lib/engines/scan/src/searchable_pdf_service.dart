@@ -1,0 +1,109 @@
+import 'dart:isolate';
+
+import 'package:flutter/services.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+
+import 'ocr_service.dart';
+
+final class SearchablePdfPage {
+  const SearchablePdfPage({required this.image, required this.ocr});
+
+  final Uint8List image;
+  final OcrPageResult ocr;
+}
+
+final class SearchablePdfService {
+  const SearchablePdfService();
+
+  Future<Uint8List> build(
+    List<SearchablePdfPage> pages, {
+    Uint8List? fontBytes,
+  }) async {
+    if (pages.isEmpty) {
+      throw const FormatException('No scanned pages to export.');
+    }
+    final font =
+        fontBytes ??
+        (await rootBundle.load(
+          'assets/fonts/NotoSans-Regular.ttf',
+        )).buffer.asUint8List();
+    final images = [for (final page in pages) page.image];
+    final ocr = [
+      for (final page in pages)
+        [
+          for (final line in page.ocr.lines)
+            <String, Object>{
+              'text': line.text,
+              'left': line.left,
+              'top': line.top,
+              'width': line.width,
+              'height': line.height,
+            },
+        ],
+    ];
+    final dimensions = [
+      for (final page in pages)
+        <int>[page.ocr.imageWidth, page.ocr.imageHeight],
+    ];
+    return Isolate.run(() => _buildInIsolate(images, ocr, dimensions, font));
+  }
+}
+
+Future<Uint8List> _buildInIsolate(
+  List<Uint8List> images,
+  List<List<Map<String, Object>>> ocr,
+  List<List<int>> dimensions,
+  Uint8List fontBytes,
+) async {
+  final document = pw.Document();
+  final font = pw.Font.ttf(ByteData.sublistView(fontBytes));
+  for (var index = 0; index < images.length; index++) {
+    final image = pw.MemoryImage(images[index]);
+    final pageWidth = 595.0;
+    final lines = ocr[index];
+    final sourceWidth = dimensions[index][0].toDouble().clamp(1, 100000);
+    final sourceHeight = dimensions[index][1].toDouble().clamp(1, 100000);
+    final scale = pageWidth / sourceWidth;
+    final height = sourceHeight * scale;
+    document.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat(pageWidth, height, marginAll: 0),
+        build: (context) => pw.Stack(
+          children: [
+            pw.Positioned.fill(child: pw.Image(image, fit: pw.BoxFit.fill)),
+            for (final line in lines)
+              if ((line['text'] as String).trim().isNotEmpty)
+                pw.Positioned(
+                  left: (line['left'] as double) * scale,
+                  top: (line['top'] as double) * scale,
+                  right:
+                      pageWidth -
+                      ((line['left'] as double) + (line['width'] as double)) *
+                          scale,
+                  bottom:
+                      height -
+                      ((line['top'] as double) + (line['height'] as double)) *
+                          scale,
+                  child: pw.Opacity(
+                    opacity: 0,
+                    child: pw.Text(
+                      line['text'] as String,
+                      maxLines: 1,
+                      overflow: pw.TextOverflow.clip,
+                      style: pw.TextStyle(
+                        font: font,
+                        fontSize: ((line['height'] as double) * scale * .8)
+                            .clamp(4, 72),
+                        color: PdfColors.black,
+                      ),
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+  return document.save();
+}

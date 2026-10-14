@@ -19,6 +19,7 @@ import '../services/local_document_library.dart';
 import '../services/offline_document_tool_service.dart';
 import '../services/tool_file_picker.dart';
 import '../services/tool_output_store.dart';
+import 'scan_ocr_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -1025,6 +1026,13 @@ class _ToolsPageState extends State<ToolsPage> {
         DocumentSemanticColor.sheet,
         'Other Tools',
       ),
+      _ToolSpec(
+        Icons.text_snippet_outlined,
+        'OCR image/PDF',
+        'ocr',
+        DocumentSemanticColor.image,
+        'Other Tools',
+      ),
     ];
     final groups = ['Conversion', 'PDF Tools', 'Other Tools'];
     final visibleTools = tools
@@ -1135,8 +1143,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
   bool _cancelRequested = false;
   String? _progressLabel;
 
-  bool get _multiSelect => const {'merge', 'imageToPdf', 'compress'}
-      .contains(widget.args.action);
+  bool get _multiSelect =>
+      const {'merge', 'imageToPdf', 'compress'}.contains(widget.args.action);
 
   @override
   void initState() {
@@ -1190,6 +1198,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
       'unlock' => item.type == DocumentFileType.pdf,
       'print' || 'share' => item.type != DocumentFileType.unknown,
       'compress' => true,
+      'ocr' =>
+        item.type == DocumentFileType.image ||
+            item.type == DocumentFileType.pdf,
       _ => false,
     };
   }
@@ -1233,6 +1244,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
       },
       allowUnknown: true,
       allowMultiple: true,
+    ),
+    'ocr' => const ToolFilePickerSpec(
+      types: {DocumentFileType.image, DocumentFileType.pdf},
     ),
     _ => const ToolFilePickerSpec(types: {}),
   };
@@ -1435,6 +1449,38 @@ class _ToolInputPageState extends State<ToolInputPage> {
               name: 'Archive-${DateTime.now().millisecondsSinceEpoch}.zip',
             ),
           );
+          return;
+        case 'ocr':
+          final source = items.single;
+          final sourceBytes = await tool.readBytes(source);
+          final ocrService = const OfflineOcrService();
+          if (!ocrService.isSupported) {
+            throw const OcrFailure(
+              'Offline OCR is supported on Android and iOS only.',
+            );
+          }
+          final pages = source.type == DocumentFileType.pdf
+              ? await ocrService.rasterizePdf(
+                  sourceBytes,
+                  onProgress: _updateProgress,
+                  isCancelled: () => _cancelRequested,
+                )
+              : [
+                  OcrImagePage(
+                    bytes: sourceBytes,
+                    name: source.name,
+                    pageIndex: 0,
+                  ),
+                ];
+          if (mounted) {
+            await context.push(
+              '/ocr-review',
+              extra: OcrReviewArgs(
+                pages: pages,
+                baseName: _withoutExtension(source.name),
+              ),
+            );
+          }
           return;
       }
     } on PdfToolCancelled {

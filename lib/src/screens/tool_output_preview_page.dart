@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pdfrx/pdfrx.dart';
@@ -78,14 +80,13 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   Widget _preview() {
     final part = widget.draft.primary;
     return switch (part.type) {
-      DocumentFileType.pdf => PdfViewer.data(
-        part.bytes,
-        sourceName: part.name,
-      ),
+      DocumentFileType.pdf => PdfViewer.data(part.bytes, sourceName: part.name),
       DocumentFileType.image => Image.memory(part.bytes, fit: BoxFit.contain),
       DocumentFileType.docx ||
       DocumentFileType.xlsx ||
       DocumentFileType.pptx => _officePreview(part),
+      DocumentFileType.unknown when part.name.toLowerCase().endsWith('.txt') =>
+        SelectableText(utf8.decode(part.bytes, allowMalformed: true)),
       _ => _archivePreview(),
     };
   }
@@ -96,7 +97,9 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       final text = switch (part.type) {
         DocumentFileType.docx => DocxDocument(package).plainText,
         DocumentFileType.xlsx => _spreadsheetText(SpreadsheetDocument(package)),
-        DocumentFileType.pptx => PresentationDocument(package).slideTexts.join('\n\n'),
+        DocumentFileType.pptx => PresentationDocument(
+          package,
+        ).slideTexts.join('\n\n'),
         _ => '',
       };
       return SingleChildScrollView(
@@ -160,7 +163,12 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
                   : '${widget.draft.parts.length} output files',
             ),
           ),
-          Expanded(child: Padding(padding: const EdgeInsets.all(AppSpacing.sm), child: _preview())),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: _preview(),
+            ),
+          ),
           SafeArea(
             top: false,
             child: Padding(

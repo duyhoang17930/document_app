@@ -19,6 +19,9 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | pdf | PDF generation | 3.12.0 | Android/iOS | Apache-2.0 | Added through PDF engine |
 | printing | Native print surface | 5.14.3 | Android/iOS | Apache-2.0 | Added through PDF engine |
 | cunning_document_scanner | Native scan and crop adapter | 3.0.3 | Android/iOS | MIT | Android min SDK 24; device gate |
+| flutter_tesseract_ocr | Bundled offline OCR bridge | 0.4.31 | Android/iOS (web adapter not enabled) | BSD-3-Clause | English + Vietnamese traineddata bundled locally |
+| Tesseract traineddata | OCR language models | tessdata_fast | Android/iOS assets | Apache-2.0 | `eng` and `vie` bundled; no runtime download |
+| Noto Sans | Unicode searchable PDF text layer font | current bundled asset | Flutter | SIL OFL 1.1 | Bundled for Vietnamese text extraction |
 | archive | OOXML ZIP package access | 4.0.9 | Flutter | MIT | Bounded decode and path checks |
 | xml | OOXML XML patching | 6.6.1 | Flutter | MIT | Patch-only infrastructure |
 | engine_docx | DOCX text projection/editor | local | Flutter | Internal | Rich-content mapping remains gated |

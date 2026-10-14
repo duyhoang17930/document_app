@@ -24,6 +24,7 @@ dependencies:
   pdf: ^3.11.3
   printing: ^5.14.2
   syncfusion_flutter_pdf: ^33.2.13
+  flutter_tesseract_ocr: ^0.4.31
   path_provider: ^2.1.5
   xml: ^6.6.1
 
@@ -37,5 +38,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/tessdata/
+    - assets/tessdata_config.json
+    - assets/fonts/NotoSans-Regular.ttf
 
   # Feature assets and localization delegates will be added in later phases.
