@@ -81,4 +81,29 @@ void main() {
     );
     expect(document.readSlideText('ppt/slides/slide1.xml'), 'before');
   });
+
+  test('inserts a native shape while preserving unrelated package parts', () {
+    final archive = Archive()
+      ..addFile(
+        ArchiveFile.bytes(
+          'ppt/slides/slide1.xml',
+          utf8.encode(
+            '<p:sld xmlns:p="urn:p" xmlns:a="urn:a">'
+            '<p:cSld><p:spTree/></p:cSld></p:sld>',
+          ),
+        ),
+      )
+      ..addFile(ArchiveFile.bytes('custom.bin', <int>[7, 8, 9]));
+    final document = PresentationDocument(
+      OoxmlPackage.open(ZipEncoder().encode(archive)),
+    );
+
+    document.insertShape('ppt/slides/slide1.xml', 'Rounded rectangle');
+
+    final slide = utf8.decode(
+      document.package.partBytes('ppt/slides/slide1.xml'),
+    );
+    expect(slide, contains('prst="roundRect"'));
+    expect(document.package.partBytes('custom.bin'), <int>[7, 8, 9]);
+  });
 }

@@ -33,6 +33,24 @@ void main() {
     document.deleteSheet(added);
     expect(document.sheets, hasLength(1));
   });
+
+  test('cell formatting actions merge with existing style', () {
+    final document = SpreadsheetDocument(_package());
+
+    document.setCellStyle(
+      'A1',
+      const SpreadsheetCellStyle(bold: true, fillColor: '#DBEAFE'),
+    );
+    document.setCellStyle(
+      'A1',
+      const SpreadsheetCellStyle(horizontalAlignment: 'center'),
+    );
+
+    final style = document.styleFor('A1');
+    expect(style.bold, isTrue);
+    expect(style.fillColor, contains('DBEAFE'));
+    expect(style.horizontalAlignment, 'center');
+  });
 }
 
 OoxmlPackage _package({bool withWorkbook = false}) {
