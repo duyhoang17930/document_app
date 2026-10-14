@@ -11,6 +11,7 @@ import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/pdf/engine_pdf.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
+import 'package:document_app/features/settings/settings.dart';
 
 import '../app.dart';
 import '../l10n/app_localizations.dart';
@@ -1056,7 +1057,9 @@ class _ToolsPageState extends State<ToolsPage> {
         const SizedBox(height: AppSpacing.xs),
         Text(l10n.toolsMessage),
         const SizedBox(height: AppSpacing.md),
-        _RecentToolsCard(onViewAll: () => setState(() => _toolFilter = 'All Tools')),
+        _RecentToolsCard(
+          onViewAll: () => setState(() => _toolFilter = 'All Tools'),
+        ),
         const SizedBox(height: AppSpacing.lg),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -1168,19 +1171,24 @@ class _ToolInputPageState extends State<ToolInputPage> {
     final library = LocalDocumentLibrary.instance;
     await library.initialize();
     final all = await library.repository.list();
-    final items = all
-        .where(_accepts)
-        .where((item) => item.name.toLowerCase().contains(_query.toLowerCase()))
-        .toList()
-      ..sort((left, right) {
-        return switch (_sort) {
-          'Name' => left.name.toLowerCase().compareTo(right.name.toLowerCase()),
-          'Size' => right.sizeBytes.compareTo(left.sizeBytes),
-          _ => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
-            left.lastOpenedAt ?? left.modifiedAt,
-          ),
-        };
-      });
+    final items =
+        all
+            .where(_accepts)
+            .where(
+              (item) => item.name.toLowerCase().contains(_query.toLowerCase()),
+            )
+            .toList()
+          ..sort((left, right) {
+            return switch (_sort) {
+              'Name' => left.name.toLowerCase().compareTo(
+                right.name.toLowerCase(),
+              ),
+              'Size' => right.sizeBytes.compareTo(left.sizeBytes),
+              _ => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
+                left.lastOpenedAt ?? left.modifiedAt,
+              ),
+            };
+          });
     if (mounted) {
       setState(() {
         _items = items;
@@ -1336,33 +1344,39 @@ class _ToolInputPageState extends State<ToolInputPage> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-          title: Text(locking ? 'Input password to lock PDF' : 'Input password'),
-          content: TextField(
-            controller: controller,
-            obscureText: obscure,
-            autofocus: true,
-            onChanged: (_) => setDialogState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Password',
-              suffixIcon: IconButton(
-                tooltip: obscure ? 'Show password' : 'Hide password',
-                onPressed: () => setDialogState(() => obscure = !obscure),
-                icon: Icon(obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+            title: Text(
+              locking ? 'Input password to lock PDF' : 'Input password',
+            ),
+            content: TextField(
+              controller: controller,
+              obscureText: obscure,
+              autofocus: true,
+              onChanged: (_) => setDialogState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Password',
+                suffixIcon: IconButton(
+                  tooltip: obscure ? 'Show password' : 'Hide password',
+                  onPressed: () => setDialogState(() => obscure = !obscure),
+                  icon: Icon(
+                    obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                ),
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: controller.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.pop(context, controller.text),
-              child: Text(locking ? 'Complete' : 'Continue'),
-            ),
-          ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: controller.text.trim().isEmpty
+                    ? null
+                    : () => Navigator.pop(context, controller.text),
+                child: Text(locking ? 'Complete' : 'Continue'),
+              ),
+            ],
           );
         },
       ),
@@ -1380,7 +1394,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
     );
     if (result == null || result.files.isEmpty) return;
     final picked = result.files.single;
-    final bytes = picked.bytes ??
+    final bytes =
+        picked.bytes ??
         (picked.path == null ? null : await File(picked.path!).readAsBytes());
     if (bytes == null) return;
     final library = LocalDocumentLibrary.instance;
@@ -1432,7 +1447,10 @@ class _ToolInputPageState extends State<ToolInputPage> {
                     DropdownButton<String>(
                       value: _sort,
                       items: const [
-                        DropdownMenuItem(value: 'Recent', child: Text('Recent')),
+                        DropdownMenuItem(
+                          value: 'Recent',
+                          child: Text('Recent'),
+                        ),
                         DropdownMenuItem(value: 'Name', child: Text('Name')),
                         DropdownMenuItem(value: 'Size', child: Text('Size')),
                       ],
@@ -1927,7 +1945,8 @@ class _FilterSheetState extends State<_FilterSheet> {
               ),
               const Spacer(),
               FilledButton(
-                onPressed: () => Navigator.pop(context, _FilterResult(_selected)),
+                onPressed: () =>
+                    Navigator.pop(context, _FilterResult(_selected)),
                 child: Text(l10n.ok),
               ),
             ],
@@ -2286,7 +2305,11 @@ class _TemplateCard extends StatelessWidget {
                           iconSize: 24,
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        Container(height: 7, width: 92, color: color.withValues(alpha: .45)),
+                        Container(
+                          height: 7,
+                          width: 92,
+                          color: color.withValues(alpha: .45),
+                        ),
                         const SizedBox(height: AppSpacing.sm),
                         for (var index = 0; index < 4; index++)
                           Padding(
@@ -2421,6 +2444,7 @@ class SettingsPage extends ConsumerWidget {
             onChanged: (value) {
               if (value != null) {
                 ref.read(localeProvider.notifier).state = value;
+                _persist(ref);
               }
             },
           ),
@@ -2439,8 +2463,7 @@ class SettingsPage extends ConsumerWidget {
               ButtonSegment(value: ThemeMode.dark, label: Text(l10n.darkTheme)),
             ],
             selected: {themeMode},
-            onSelectionChanged: (value) =>
-                ref.read(themeModeProvider.notifier).state = value.first,
+            onSelectionChanged: (value) => _updateTheme(ref, value.first),
           ),
           const SizedBox(height: AppSpacing.xl),
           Card(
@@ -2450,16 +2473,14 @@ class SettingsPage extends ConsumerWidget {
                   title: Text(l10n.fileExtensions),
                   subtitle: Text(l10n.fileExtensionsDescription),
                   value: showExtensions,
-                  onChanged: (value) =>
-                      ref.read(showExtensionsProvider.notifier).state = value,
+                  onChanged: (value) => _updateExtensions(ref, value),
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
                   title: Text(l10n.showThumbnails),
                   subtitle: Text(l10n.showThumbnailsDescription),
                   value: showThumbnails,
-                  onChanged: (value) =>
-                      ref.read(showThumbnailsProvider.notifier).state = value,
+                  onChanged: (value) => _updateThumbnails(ref, value),
                 ),
               ],
             ),
@@ -2558,6 +2579,36 @@ class SettingsPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  void _updateTheme(WidgetRef ref, ThemeMode value) {
+    ref.read(themeModeProvider.notifier).state = value;
+    _persist(ref);
+  }
+
+  void _updateExtensions(WidgetRef ref, bool value) {
+    ref.read(showExtensionsProvider.notifier).state = value;
+    _persist(ref);
+  }
+
+  void _updateThumbnails(WidgetRef ref, bool value) {
+    ref.read(showThumbnailsProvider.notifier).state = value;
+    _persist(ref);
+  }
+
+  void _persist(WidgetRef ref) {
+    final theme = switch (ref.read(themeModeProvider)) {
+      ThemeMode.system => ThemePreference.system,
+      ThemeMode.light => ThemePreference.light,
+      ThemeMode.dark => ThemePreference.dark,
+    };
+    final snapshot = SettingsSnapshot(
+      languageCode: ref.read(localeProvider).languageCode,
+      theme: theme,
+      showThumbnails: ref.read(showThumbnailsProvider),
+      showExtensions: ref.read(showExtensionsProvider),
+    );
+    ref.read(settingsRepositoryProvider).save(snapshot);
   }
 }
 

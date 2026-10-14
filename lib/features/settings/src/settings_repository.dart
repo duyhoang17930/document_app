@@ -9,24 +9,28 @@ final class SettingsSnapshot {
     this.languageCode = 'en',
     this.theme = ThemePreference.system,
     this.showThumbnails = true,
+    this.showExtensions = true,
     this.biometricLock = false,
   });
 
   final String languageCode;
   final ThemePreference theme;
   final bool showThumbnails;
+  final bool showExtensions;
   final bool biometricLock;
 
   SettingsSnapshot copyWith({
     String? languageCode,
     ThemePreference? theme,
     bool? showThumbnails,
+    bool? showExtensions,
     bool? biometricLock,
   }) {
     return SettingsSnapshot(
       languageCode: languageCode ?? this.languageCode,
       theme: theme ?? this.theme,
       showThumbnails: showThumbnails ?? this.showThumbnails,
+      showExtensions: showExtensions ?? this.showExtensions,
       biometricLock: biometricLock ?? this.biometricLock,
     );
   }
@@ -57,6 +61,7 @@ final class SecureSettingsRepository implements SettingsRepository {
           json['theme'] as String? ?? ThemePreference.system.name,
         ),
         showThumbnails: json['showThumbnails'] as bool? ?? true,
+        showExtensions: json['showExtensions'] as bool? ?? true,
         biometricLock: json['biometricLock'] as bool? ?? false,
       );
     } on FormatException {
@@ -74,6 +79,7 @@ final class SecureSettingsRepository implements SettingsRepository {
         'languageCode': settings.languageCode,
         'theme': settings.theme.name,
         'showThumbnails': settings.showThumbnails,
+        'showExtensions': settings.showExtensions,
         'biometricLock': settings.biometricLock,
       }),
     );
