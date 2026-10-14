@@ -102,6 +102,8 @@ class PdfEditorViewer extends StatefulWidget {
 }
 
 class _PdfEditorViewerState extends State<PdfEditorViewer> {
+  int _pageNumber = 1;
+
   @override
   void initState() {
     super.initState();
@@ -112,11 +114,37 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
 
   @override
   Widget build(BuildContext context) {
-    return PdfViewer.data(
-      widget.source.bytes,
-      key: ValueKey('${widget.source.path}:${widget.source.revision}'),
-      sourceName: '${widget.source.path}:${widget.source.revision}',
-      controller: widget.source.viewer,
+    return Stack(
+      children: [
+        PdfViewer.data(
+          widget.source.bytes,
+          key: ValueKey('${widget.source.path}:${widget.source.revision}'),
+          sourceName: '${widget.source.path}:${widget.source.revision}',
+          controller: widget.source.viewer,
+          params: PdfViewerParams(
+            onPageChanged: (page) {
+              if (page != null && mounted) setState(() => _pageNumber = page);
+            },
+          ),
+        ),
+        Positioned(
+          right: 12,
+          bottom: 12,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface.withValues(alpha: .92),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [
+                BoxShadow(color: Color(0x22000000), blurRadius: 8),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Text('Page $_pageNumber'),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
