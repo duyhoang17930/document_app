@@ -88,7 +88,7 @@ class EditorHeader extends StatelessWidget implements PreferredSizeWidget {
                   children: [
                     IconButton(
                       tooltip: l.close,
-                      onPressed: onBack,
+                      onPressed: busy ? null : onBack,
                       icon: const Icon(Icons.arrow_back),
                     ),
                     Expanded(
@@ -125,7 +125,7 @@ class EditorHeader extends StatelessWidget implements PreferredSizeWidget {
                     if (!compact) ...controls,
                     IconButton(
                       tooltip: l.more,
-                      onPressed: onMenu,
+                      onPressed: busy ? null : onMenu,
                       icon: const Icon(Icons.more_horiz),
                     ),
                   ],
@@ -165,12 +165,14 @@ class EditorRibbon extends StatelessWidget {
     required this.mode,
     required this.isEnabled,
     required this.onAction,
+    this.disabledReason,
     super.key,
   });
   final EditorKind kind;
   final EditorMode mode;
   final bool Function(EditorAction) isEnabled;
   final ValueChanged<EditorAction> onAction;
+  final String? Function(EditorAction)? disabledReason;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -186,7 +188,7 @@ class EditorRibbon extends StatelessWidget {
                 child: Tooltip(
                   message: isEnabled(action)
                       ? action.label(l)
-                      : '${action.label(l)}: ${l.unsupportedMessage}',
+                      : '${action.label(l)}: ${disabledReason?.call(action) ?? l.unsupportedMessage}',
                   child: TextButton.icon(
                     onPressed: isEnabled(action)
                         ? () => onAction(action)

@@ -147,6 +147,22 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     (m) => m.command == _mode,
     orElse: () => EditorMode.edit,
   );
+  bool _needsPdfPlacement(EditorAction action) => {
+    EditorAction.text,
+    EditorAction.image,
+    EditorAction.link,
+    EditorAction.stamp,
+    EditorAction.attachment,
+    EditorAction.note,
+    EditorAction.pen,
+    EditorAction.highlight,
+    EditorAction.underline,
+    EditorAction.strikeout,
+    EditorAction.redact,
+    EditorAction.newSignature,
+    EditorAction.history,
+  }.contains(action);
+
   bool _supports(EditorAction action) {
     if (_loading || _saving || _save == null) return false;
     if (_kind == EditorKind.sheet) return true;
@@ -163,6 +179,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
     final adapter = _pdfSource?.adapter;
     if (adapter == null) return false;
+    if (_needsPdfPlacement(action) && adapter.placement == null) return false;
     if (_mode == 'Compose' && action == EditorAction.previous) {
       return adapter.activePageIndex > 0;
     }
@@ -573,6 +590,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   };
 
   Future<void> _showEditorMenu() async {
+    if (_saving) return;
     final l = AppLocalizations.of(context);
     final action = await showModalBottomSheet<String>(
       context: context,
@@ -695,21 +713,27 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         service == null) {
       return;
     }
-    final saved = widget.item.type == DocumentFileType.pdf
-        ? true
-        : await _saveDocument();
-    if (!saved) return;
-    final bytes = widget.item.type == DocumentFileType.pdf
-        ? _pdfSource?.bytes
-        : await File(path).readAsBytes();
-    if (bytes == null) return;
-    final item = await service.importBytes(bytes: bytes, name: name);
-    await LocalDocumentLibrary.instance.repository.save(item);
-    await LocalDocumentLibrary.instance.persistMetadata();
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Saved as a new local file.')));
+    try {
+      final bytes =
+          _pdfSource?.bytes ??
+          _spreadsheetDocument?.snapshot() ??
+          _presentationDocument?.snapshot().packageBytes ??
+          _wordDocument?.package.encode();
+      if (bytes == null) return;
+      final extension = widget.item.type.extension;
+      final outputName = name.toLowerCase().endsWith('.$extension')
+          ? name
+          : '$name.$extension';
+      final item = await service.importBytes(bytes: bytes, name: outputName);
+      await LocalDocumentLibrary.instance.repository.save(item);
+      await LocalDocumentLibrary.instance.persistMetadata();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).uiSavedCopy)),
+        );
+      }
+    } catch (_) {
+      if (mounted) _showCapability(AppLocalizations.of(context).actionFailed);
     }
   }
 
@@ -774,12 +798,35 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         ],
       ),
     );
-    if (!mounted || confirmed != true) return;
+    if (!mounted || confirmed != true || _saving) return;
     final service = LocalDocumentLibrary.instance.fileService;
-    if (service != null) await service.delete(widget.item);
-    await LocalDocumentLibrary.instance.repository.delete(widget.item.id);
-    await LocalDocumentLibrary.instance.persistMetadata();
-    if (mounted) context.pop();
+    if (service == null) {
+      _showCapability(AppLocalizations.of(context).actionFailed);
+      return;
+    }
+    _draftTimer?.cancel();
+    setState(() => _saving = true);
+    try {
+      await _clearDraft();
+      await service.delete(widget.item);
+      await LocalDocumentLibrary.instance.repository.delete(widget.item.id);
+      await LocalDocumentLibrary.instance.persistMetadata();
+      if (mounted) {
+        setState(() => _allowLeave = true);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) context.pop();
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _saving = false);
+        _showCapability(AppLocalizations.of(context).actionFailed);
+        _draftTimer = Timer.periodic(
+          const Duration(seconds: 10),
+          (_) => _persistDraft(),
+        );
+      }
+    }
   }
 
   void _showCapability(String message) {
@@ -1784,7 +1831,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   }) async {
     final first = TextEditingController(text: firstHint);
     final second = TextEditingController(text: secondHint);
-    final result = await showDialog<({double first, double second})>(
+    final route = DialogRoute<({double first, double second})>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
@@ -1826,6 +1873,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         ],
       ),
     );
+    final result = await Navigator.of(context).push(route);
+    await route.completed;
     first.dispose();
     second.dispose();
     return result;
@@ -2044,6 +2093,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                 kind: _kind,
                 mode: _typedMode,
                 isEnabled: _supports,
+                disabledReason: (action) =>
+                    _kind == EditorKind.pdf &&
+                        _needsPdfPlacement(action) &&
+                        _pdfSource?.adapter.placement == null
+                    ? AppLocalizations.of(context).uiSelectPdfArea
+                    : null,
                 onAction: _dispatch,
               )
             else

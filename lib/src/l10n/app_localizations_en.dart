@@ -853,4 +853,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiExportPDF => 'Export PDF';
+
+  @override
+  String get uiSelectPdfArea => 'Select an area on a page first.';
+
+  @override
+  String get uiSavedCopy => 'Saved as a new local file.';
 }

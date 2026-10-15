@@ -15,6 +15,7 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | path_provider | App sandbox directory | 2.1.5 | Android/iOS | BSD-3-Clause | Added |
 | pdfrx | PDF viewing/rendering | 2.2.24 | Android/iOS | MIT | Dart 3.9 gate; mutation unproven |
 | pdf_document | Offline PDF parsing and binary mutation adapter | 3.8.0 resolved | Android/iOS/web/VM | Apache-2.0 | Phase 2; annotations, image stamps, attachments, redaction, flattening, incremental save |
+| pdf_cos | Typed password failure handling for protected PDF editor open | 3.8.0 resolved | Dart VM/web | Apache-2.0 | Promoted existing transitive dependency to direct; LICENSE verified from resolved package |
 | syncfusion_flutter_pdf | Offline AES-256 PDF encryption/decryption and permissions | 33.2.13 resolved | Android/iOS/web | Syncfusion Community or commercial license | Phase 3; required because the existing open-source PDF packages do not expose PDF encryption creation |
 | pdf | PDF generation | 3.12.0 | Android/iOS | Apache-2.0 | Added through PDF engine |
 | printing | Native print surface | 5.14.3 | Android/iOS | Apache-2.0 | Added through PDF engine |

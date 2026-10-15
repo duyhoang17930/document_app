@@ -854,4 +854,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uiExportPDF => 'Xuất PDF';
+
+  @override
+  String get uiSelectPdfArea => 'Hãy chọn một vùng trên trang trước.';
+
+  @override
+  String get uiSavedCopy => 'Đã lưu thành tệp cục bộ mới.';
 }

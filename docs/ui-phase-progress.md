@@ -103,3 +103,43 @@ an explicit selected state. Editor controls pass labeled-action and Android
 tap-target checks. Twelve actual-route locale/theme/viewport combinations at
 1.6x text, three template category sizes at 2x text, and six editor-shell cases
 pass. This is a layout/semantics matrix, not a new PNG golden comparison.
+
+## Phase 10 — Regression validation and acceptance status
+
+Added real spreadsheet/slide widget regressions and disk-backed Excel/PPT
+edit → undo/redo → save → reopen flows, asserting source bytes are unchanged.
+PDF save/reopen, encrypted edits, redaction, page operations and placement are
+covered by the existing engine tests. Final review also corrected Save As to
+serialize current edits into a separate file without first saving the original;
+deletion now cancels recovery writes, blocks competing commands, and exits
+without offering to save a deleted document. Numeric PDF dialog controllers
+survive reverse transitions. PDF insertion requires a selected page region and
+explains that requirement in EN/VI. The busy header has a regression test.
+
+Verification on 2026-10-15: `flutter analyze` is clean and `git diff --check`
+passes. The full automated suite passes (122 tests). Package/license inventory
+now records the directly used Apache-2.0 `pdf_cos` dependency. No new raster
+assets, credentials, or user documents were added.
+
+Acceptance remains partial, rather than claiming every plan exit criterion:
+
+- Android debug build was attempted, stalled in Gradle, and was canceled;
+  there is no validated fresh APK from this pass. Android SDK licenses are
+  partly unaccepted. No mobile device was connected; available emulators were
+  not exercised. iOS hardware/CI is unavailable in this Windows environment.
+- System picker, keyboard, printer, share, camera and permission-denied flows
+  still require native-device validation. There is no complete integration-test
+  harness for all requested end-to-end workflows.
+- Save As and dirty-document deletion fixes were reviewed; engine source-byte
+  preservation and busy controls are tested, but the complete UI persistence/
+  recovery/deletion lifecycle is not covered end-to-end.
+- Layout/semantics tests run across locales, themes and sizes. PNG comparison
+  and unchanged Word visual snapshots have not been validated in this pass.
+- Existing tests cover malformed inputs, traversal, passwords and retained
+  atomic-write backup recovery. Comprehensive ZIP-bomb and permission-denied
+  injection coverage remains outstanding.
+- Earlier phase limitations above (including external-file grants, full frozen
+  panes, full presentation rendering and full-fidelity conversions) remain.
+
+The implementation and automated-validation commits are ready for native-device
+acceptance; phase 10 is not a claim of completed platform certification.

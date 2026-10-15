@@ -1747,6 +1747,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export PDF'**
   String get uiExportPDF;
+
+  /// No description provided for @uiSelectPdfArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an area on a page first.'**
+  String get uiSelectPdfArea;
+
+  /// No description provided for @uiSavedCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a new local file.'**
+  String get uiSavedCopy;
 }
 
 class _AppLocalizationsDelegate

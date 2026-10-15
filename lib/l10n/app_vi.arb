@@ -274,5 +274,7 @@
   "uiRotate": "Xoay",
   "uiDragToReorder": "Kéo để sắp xếp",
   "uiRunOCR": "Nhận dạng văn bản",
-  "uiExportPDF": "Xuất PDF"
+  "uiExportPDF": "Xuất PDF",
+  "uiSelectPdfArea": "Hãy chọn một vùng trên trang trước.",
+  "uiSavedCopy": "Đã lưu thành tệp cục bộ mới."
 }

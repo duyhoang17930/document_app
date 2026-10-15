@@ -5,6 +5,48 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('busy editor blocks navigation and all header commands', (
+    tester,
+  ) async {
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          appBar: EditorHeader(
+            kind: EditorKind.pdf,
+            mode: EditorMode.edit,
+            modes: const [EditorMode.edit],
+            compact: false,
+            dirty: true,
+            busy: true,
+            onMode: (_) => calls++,
+            onBack: () => calls++,
+            onSave: () => calls++,
+            onUndo: () => calls++,
+            onRedo: () => calls++,
+            onShare: () => calls++,
+            onMenu: () => calls++,
+          ),
+        ),
+      ),
+    );
+    for (final button in tester.widgetList<IconButton>(
+      find.byType(IconButton),
+    )) {
+      expect(button.onPressed, isNull);
+    }
+    expect(
+      tester
+          .widget<DropdownButton<EditorMode>>(
+            find.byType(DropdownButton<EditorMode>),
+          )
+          .onChanged,
+      isNull,
+    );
+    expect(calls, 0);
+  });
   for (final width in [320.0, 600.0]) {
     for (final kind in EditorKind.values) {
       testWidgets('$kind shell at $width supports mode and disabled actions', (
@@ -41,6 +83,7 @@ void main() {
                 kind: kind,
                 mode: EditorMode.edit,
                 isEnabled: (_) => false,
+                disabledReason: (_) => 'Select an area on a page first.',
                 onAction: (_) => dispatched = true,
               ),
             ),
@@ -56,6 +99,14 @@ void main() {
         }
         expect(tester.takeException(), isNull);
         expect(dispatched, isFalse);
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Tooltip &&
+                widget.message!.contains('Select an area on a page first.'),
+          ),
+          findsWidgets,
+        );
         expect(
           tester
               .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.undo))

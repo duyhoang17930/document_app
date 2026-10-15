@@ -274,5 +274,7 @@
   "uiRotate": "Rotate",
   "uiDragToReorder": "Drag to reorder",
   "uiRunOCR": "Run OCR",
-  "uiExportPDF": "Export PDF"
+  "uiExportPDF": "Export PDF",
+  "uiSelectPdfArea": "Select an area on a page first.",
+  "uiSavedCopy": "Saved as a new local file."
 }
