@@ -1,7 +1,9 @@
 part of 'app_pages.dart';
 
 class TemplatesPage extends StatefulWidget {
-  const TemplatesPage({super.key});
+  const TemplatesPage({this.category, this.kind = 'docx', super.key});
+  final String? category;
+  final String kind;
 
   @override
   State<TemplatesPage> createState() => _TemplatesPageState();
@@ -17,6 +19,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
   @override
   void initState() {
     super.initState();
+    _kind = widget.kind;
+    _categoryView = widget.category;
     _loadRecentTemplates();
   }
 
@@ -103,6 +107,36 @@ class _TemplatesPageState extends State<TemplatesPage> {
     }
   }
 
+  Future<void> _createBlank() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final l = AppLocalizations.of(context);
+    try {
+      final library = LocalDocumentLibrary.instance;
+      final service = await library.initialize();
+      if (service == null) throw const PermissionFailure();
+      final bytes = switch (_kind) {
+        'xlsx' => LocalDocumentFactory.xlsx(),
+        'pptx' => LocalDocumentFactory.pptx(text: ''),
+        _ => LocalDocumentFactory.docx(text: ''),
+      };
+      final item = await service.importBytes(
+        bytes: bytes,
+        name: '${l.blankDocument}.$_kind',
+      );
+      await library.repository.save(item);
+      if (mounted) await context.push('/editor', extra: item);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l.actionFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -138,7 +172,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
             children: [
               IconButton(
                 tooltip: l10n.close,
-                onPressed: () => setState(() => _categoryView = null),
+                onPressed: () =>
+                    context.canPop() ? context.pop() : context.go('/templates'),
                 icon: const Icon(Icons.arrow_back),
               ),
               Expanded(
@@ -167,9 +202,11 @@ class _TemplatesPageState extends State<TemplatesPage> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 190,
-                mainAxisExtent: 245,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: MediaQuery.sizeOf(context).width < 1000 ? 3 : 5,
+                mainAxisExtent:
+                    245 *
+                    MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.5),
                 crossAxisSpacing: AppSpacing.md,
                 mainAxisSpacing: AppSpacing.lg,
               ),
@@ -188,27 +225,35 @@ class _TemplatesPageState extends State<TemplatesPage> {
         Text(l10n.templates, style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: AppSpacing.xs),
         Text(l10n.templatesMessage),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: _busy ? null : _createBlank,
+            icon: const Icon(Icons.add),
+            label: Text(l10n.blankDocument),
+          ),
+        ),
         const SizedBox(height: AppSpacing.lg),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
               _TemplateKindChip(
-                label: 'Docs',
+                label: l10n.doc,
                 kind: 'docx',
                 selected: _kind == 'docx',
                 onTap: () => setState(() => _kind = 'docx'),
                 color: DocumentSemanticColor.word,
               ),
               _TemplateKindChip(
-                label: 'Sheets',
+                label: l10n.sheet,
                 kind: 'xlsx',
                 selected: _kind == 'xlsx',
                 onTap: () => setState(() => _kind = 'xlsx'),
                 color: DocumentSemanticColor.sheet,
               ),
               _TemplateKindChip(
-                label: 'Slides',
+                label: l10n.slide,
                 kind: 'pptx',
                 selected: _kind == 'pptx',
                 onTap: () => setState(() => _kind = 'pptx'),
@@ -229,10 +274,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
         if (recentTemplates.isNotEmpty) ...[
           Row(
             children: [
-              Text(
-                'Recently used',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              Text(l10n.recent, style: Theme.of(context).textTheme.titleLarge),
               const Spacer(),
               Text(
                 '${recentTemplates.length}',
@@ -256,17 +298,26 @@ class _TemplatesPageState extends State<TemplatesPage> {
           ),
           const SizedBox(height: AppSpacing.lg),
         ],
+        if (filtered.isEmpty)
+          AppEmptyState(
+            icon: Icons.dashboard_outlined,
+            title: l10n.templates,
+            message: l10n.noFiles,
+          ),
         for (final category in categories)
           if (filtered.any((template) => template.category == category)) ...[
             Row(
               children: [
-                Text(category, style: Theme.of(context).textTheme.titleLarge),
-                const Spacer(),
+                Expanded(
+                  child: Text(
+                    category,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
                 TextButton(
-                  onPressed: () => setState(() {
-                    _query = '';
-                    _categoryView = category;
-                  }),
+                  onPressed: () => context.push(
+                    '/templates/category/${Uri.encodeComponent(category)}?kind=$_kind',
+                  ),
                   child: Text(l10n.viewAll),
                 ),
               ],

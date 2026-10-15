@@ -16,12 +16,14 @@ class AppShell extends StatelessWidget {
   final String location;
   final Widget child;
 
-  int get _selectedIndex => switch (location) {
-    '/files' => 1,
-    '/tools' => 2,
-    '/templates' => 3,
-    _ => 0,
-  };
+  int get _selectedIndex => location.startsWith('/templates')
+      ? 3
+      : switch (location) {
+          '/files' => 1,
+          '/tools' => 2,
+          '/templates' => 3,
+          _ => 0,
+        };
 
   void _goToIndex(BuildContext context, int index) {
     const paths = ['/home', '/files', '/tools', '/templates'];
@@ -108,6 +110,7 @@ class AppShell extends StatelessWidget {
                       if (slot == 2)
                         Expanded(
                           child: Center(
+                            heightFactor: 1,
                             child: IconButton.filled(
                               tooltip: l10n.create,
                               style: IconButton.styleFrom(

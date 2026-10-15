@@ -130,5 +130,11 @@
     "unlockPdf": "Mở khóa PDF",
     "compressFiles": "Nén tệp",
     "ocrTool": "Nhận dạng văn bản",
-    "conversionLimit": "Chuyển đổi Office giữ văn bản, không giữ bố cục gốc. Kiểm tra kết quả trước khi chia sẻ."
+    "conversionLimit": "Chuyển đổi Office giữ văn bản, không giữ bố cục gốc. Kiểm tra kết quả trước khi chia sẻ.",
+    "storeUnavailable": "Bản này chưa có trang trên cửa hàng ứng dụng.",
+    "shareAppUnavailable": "Bản này chưa có liên kết ứng dụng công khai.",
+    "supportMessage": "Nhập tệp từ mục Tệp hoặc tạo tài liệu từ mục Mẫu. Thay đổi được lưu trên thiết bị. Dùng trình đơn tài liệu để lưu, in hoặc chia sẻ.",
+    "termsMessage": "Sao lưu tài liệu quan trọng. Kiểm tra tệp đã chuyển đổi trước khi chia sẻ. Bạn giữ quyền sở hữu tài liệu của mình.",
+    "englishLanguage": "English",
+    "vietnameseLanguage": "Tiếng Việt"
 }

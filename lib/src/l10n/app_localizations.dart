@@ -883,6 +883,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Office conversion preserves text, not the original layout. Review the output before sharing.'**
   String get conversionLimit;
+
+  /// No description provided for @storeUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No store listing is available for this build.'**
+  String get storeUnavailable;
+
+  /// No description provided for @shareAppUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No public app link is available for this build.'**
+  String get shareAppUnavailable;
+
+  /// No description provided for @supportMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a file from Files, or create one from Templates. Changes are stored on this device. Use the document menu to save, print or share.'**
+  String get supportMessage;
+
+  /// No description provided for @termsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep backups of important documents. Preview converted files before sharing. You retain ownership of your documents.'**
+  String get termsMessage;
+
+  /// No description provided for @englishLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get englishLanguage;
+
+  /// No description provided for @vietnameseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiếng Việt'**
+  String get vietnameseLanguage;
 }
 
 class _AppLocalizationsDelegate

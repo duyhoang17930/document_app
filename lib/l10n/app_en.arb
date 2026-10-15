@@ -130,5 +130,11 @@
     "unlockPdf": "Unlock PDF",
     "compressFiles": "Compress files",
     "ocrTool": "Recognize text",
-    "conversionLimit": "Office conversion preserves text, not the original layout. Review the output before sharing."
+    "conversionLimit": "Office conversion preserves text, not the original layout. Review the output before sharing.",
+    "storeUnavailable": "No store listing is available for this build.",
+    "shareAppUnavailable": "No public app link is available for this build.",
+    "supportMessage": "Import a file from Files, or create one from Templates. Changes are stored on this device. Use the document menu to save, print or share.",
+    "termsMessage": "Keep backups of important documents. Preview converted files before sharing. You retain ownership of your documents.",
+    "englishLanguage": "English",
+    "vietnameseLanguage": "Tiếng Việt"
 }

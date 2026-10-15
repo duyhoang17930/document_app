@@ -42,6 +42,13 @@ GoRouter buildAppRouter() {
             path: '/templates',
             builder: (context, state) => const TemplatesPage(),
           ),
+          GoRoute(
+            path: '/templates/category/:category',
+            builder: (context, state) => TemplatesPage(
+              category: state.pathParameters['category'],
+              kind: state.uri.queryParameters['kind'] ?? 'docx',
+            ),
+          ),
         ],
       ),
       GoRoute(

@@ -415,4 +415,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get conversionLimit =>
       'Office conversion preserves text, not the original layout. Review the output before sharing.';
+
+  @override
+  String get storeUnavailable =>
+      'No store listing is available for this build.';
+
+  @override
+  String get shareAppUnavailable =>
+      'No public app link is available for this build.';
+
+  @override
+  String get supportMessage =>
+      'Import a file from Files, or create one from Templates. Changes are stored on this device. Use the document menu to save, print or share.';
+
+  @override
+  String get termsMessage =>
+      'Keep backups of important documents. Preview converted files before sharing. You retain ownership of your documents.';
+
+  @override
+  String get englishLanguage => 'English';
+
+  @override
+  String get vietnameseLanguage => 'Tiếng Việt';
 }

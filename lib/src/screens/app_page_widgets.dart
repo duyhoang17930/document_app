@@ -26,11 +26,12 @@ class _RecentToolsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  l10n.recentTools,
-                  style: Theme.of(context).textTheme.titleMedium,
+                Expanded(
+                  child: Text(
+                    l10n.recentTools,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                 ),
-                const Spacer(),
                 TextButton(onPressed: onViewAll, child: Text(l10n.viewAll)),
               ],
             ),
@@ -509,19 +510,24 @@ class _TemplatePreviewPaper extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                _ColoredIcon(
-                  icon: _templateIcon(template.type),
-                  color: color,
-                  iconSize: 22,
-                ),
-                const Spacer(),
-                Text(
-                  template.extension.toUpperCase(),
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
-              ],
+            FittedBox(
+              alignment: Alignment.centerLeft,
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _ColoredIcon(
+                    icon: _templateIcon(template.type),
+                    color: color,
+                    iconSize: 22,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    template.extension.toUpperCase(),
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.sm),
             for (final line in template.previewLines.take(3))

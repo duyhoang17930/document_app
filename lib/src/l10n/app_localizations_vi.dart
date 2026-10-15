@@ -416,4 +416,26 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get conversionLimit =>
       'Chuyển đổi Office giữ văn bản, không giữ bố cục gốc. Kiểm tra kết quả trước khi chia sẻ.';
+
+  @override
+  String get storeUnavailable =>
+      'Bản này chưa có trang trên cửa hàng ứng dụng.';
+
+  @override
+  String get shareAppUnavailable =>
+      'Bản này chưa có liên kết ứng dụng công khai.';
+
+  @override
+  String get supportMessage =>
+      'Nhập tệp từ mục Tệp hoặc tạo tài liệu từ mục Mẫu. Thay đổi được lưu trên thiết bị. Dùng trình đơn tài liệu để lưu, in hoặc chia sẻ.';
+
+  @override
+  String get termsMessage =>
+      'Sao lưu tài liệu quan trọng. Kiểm tra tệp đã chuyển đổi trước khi chia sẻ. Bạn giữ quyền sở hữu tài liệu của mình.';
+
+  @override
+  String get englishLanguage => 'English';
+
+  @override
+  String get vietnameseLanguage => 'Tiếng Việt';
 }

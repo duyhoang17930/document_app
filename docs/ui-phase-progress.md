@@ -34,3 +34,13 @@ Existing offline merge/split/encryption/decryption, unique output naming and
 conversion implementations are retained. Office-to-PDF/PDF-to-Word are text
 conversions, not full-fidelity layout converters. Native printer options remain
 owned by the operating system. Scanner/OCR remain platform-dependent.
+
+## Phase 4 — Templates and settings
+
+Template categories now have addressable routes with independent search and
+three-column phone/five-column wide layouts. The existing original offline
+catalog, preview widgets, unique document creation and recent usage are reused.
+Settings use grouped surfaces and a collapsible privacy section; theme/language
+and display preferences stay in typed Riverpod providers. Writes are serialized.
+Unavailable store/app-link actions are explicitly disabled; help/terms/licenses
+have readable destinations. No commercial card or copied assets were added.
