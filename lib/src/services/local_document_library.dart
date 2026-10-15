@@ -2,21 +2,29 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import 'package:document_app/core/document_app_core.dart';
 
+import 'document_template_library.dart';
+
+export 'document_template_library.dart';
+
 final class LocalDocumentLibrary {
-  LocalDocumentLibrary._();
+  LocalDocumentLibrary._() {
+    database = DocumentAppDatabase.defaults();
+    repository = DriftFileRepository(database);
+  }
 
   static final instance = LocalDocumentLibrary._();
 
-  final InMemoryFileRepository repository = InMemoryFileRepository();
+  late final DocumentAppDatabase database;
+  late final FileRepository repository;
   SandboxFileService? _fileService;
   File? _metadataFile;
+  File? _templateUsageFile;
   bool _loaded = false;
 
   Future<SandboxFileService?> initialize() async {
@@ -30,7 +38,11 @@ final class LocalDocumentLibrary {
       _metadataFile = File(
         '${root.path}${Platform.pathSeparator}.document-app-metadata.json',
       );
-      await _loadMetadata();
+      _templateUsageFile = File(
+        '${root.path}${Platform.pathSeparator}.template-recent.json',
+      );
+      await _migrateLegacyMetadata();
+      await _pruneMissingFiles();
       try {
         await _seedWelcomeFiles();
       } on Object {
@@ -46,30 +58,35 @@ final class LocalDocumentLibrary {
 
   SandboxFileService? get fileService => _fileService;
 
-  Future<void> persistMetadata() async {
-    final file = _metadataFile;
+  /// Kept for existing call sites. Drift commits metadata on each operation.
+  Future<void> persistMetadata() async {}
+
+  Future<List<String>> recentTemplateIds() async {
+    await initialize();
+    final file = _templateUsageFile;
+    if (file == null || !await file.exists()) return const [];
+    try {
+      final value = jsonDecode(await file.readAsString());
+      if (value is! List) return const [];
+      return value.whereType<String>().toList(growable: false);
+    } on Object {
+      return const [];
+    }
+  }
+
+  Future<void> recordTemplateUse(String templateId) async {
+    await initialize();
+    final file = _templateUsageFile;
     if (file == null) return;
-    final items = await repository.list();
-    await file.parent.create(recursive: true);
-    await file.writeAsString(
-      jsonEncode([
-        for (final item in items)
-          {
-            'id': item.id,
-            'name': item.name,
-            'type': item.type.name,
-            'path': item.location is SandboxLocation
-                ? (item.location as SandboxLocation).path
-                : null,
-            'sizeBytes': item.sizeBytes,
-            'modifiedAt': item.modifiedAt.toIso8601String(),
-            'lastOpenedAt': item.lastOpenedAt?.toIso8601String(),
-            'isFavorite': item.isFavorite,
-            'folderId': item.folderId,
-          },
-      ]),
-      flush: true,
-    );
+    final recent = (await recentTemplateIds())
+        .where((id) => id != templateId)
+        .toList();
+    recent.insert(0, templateId);
+    final trimmed = recent.take(8).toList();
+    final temporary = File('${file.path}.tmp');
+    await temporary.writeAsString(jsonEncode(trimmed), flush: true);
+    if (await file.exists()) await file.delete();
+    await temporary.rename(file.path);
   }
 
   Future<void> markOpened(FileItem item) async {
@@ -77,7 +94,7 @@ final class LocalDocumentLibrary {
     await persistMetadata();
   }
 
-  Future<void> _loadMetadata() async {
+  Future<void> _migrateLegacyMetadata() async {
     final file = _metadataFile;
     if (file == null || !await file.exists()) return;
     try {
@@ -105,10 +122,20 @@ final class LocalDocumentLibrary {
           isFavorite: raw['isFavorite'] as bool? ?? false,
           folderId: raw['folderId'] as String?,
         );
+        if (await repository.findById(item.id) != null) continue;
         if (await File(path).exists()) await repository.save(item);
       }
     } on Object {
-      // A corrupt metadata file must not block access to the user's files.
+      // A corrupt legacy metadata file must not block database access.
+    }
+  }
+
+  Future<void> _pruneMissingFiles() async {
+    for (final item in await repository.list()) {
+      final location = item.location;
+      if (location is SandboxLocation && !await File(location.path).exists()) {
+        await repository.delete(item.id);
+      }
     }
   }
 
@@ -149,58 +176,4 @@ final class LocalDocumentLibrary {
     );
     return document.save();
   }
-}
-
-final class LocalDocumentFactory {
-  const LocalDocumentFactory._();
-
-  static Uint8List docx({String text = 'New document'}) {
-    return _zip(<String, String>{
-      'word/document.xml':
-          '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
-          '<w:body><w:p><w:r><w:t>${_xmlEscape(text)}</w:t></w:r></w:p></w:body>'
-          '</w:document>',
-    });
-  }
-
-  static Uint8List xlsx() {
-    final rows = StringBuffer();
-    for (var row = 1; row <= 20; row++) {
-      rows.write('<row r="$row">');
-      for (var column = 0; column < 6; column++) {
-        final address = '${String.fromCharCode(65 + column)}$row';
-        rows.write('<c r="$address" t="inlineStr"><is><t></t></is></c>');
-      }
-      rows.write('</row>');
-    }
-    return _zip(<String, String>{
-      'xl/worksheets/sheet1.xml':
-          '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-          '<sheetData>$rows</sheetData></worksheet>',
-    });
-  }
-
-  static Uint8List pptx({String text = 'New presentation'}) {
-    return _zip(<String, String>{
-      'ppt/slides/slide1.xml':
-          '<p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" '
-          'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
-          '<p:cSld><p:spTree><a:t>${_xmlEscape(text)}</a:t></p:spTree></p:cSld></p:sld>',
-    });
-  }
-
-  static Uint8List _zip(Map<String, String> parts) {
-    final archive = Archive();
-    for (final entry in parts.entries) {
-      archive.addFile(ArchiveFile.bytes(entry.key, utf8.encode(entry.value)));
-    }
-    return Uint8List.fromList(ZipEncoder().encode(archive));
-  }
-
-  static String _xmlEscape(String value) => value
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&apos;');
 }

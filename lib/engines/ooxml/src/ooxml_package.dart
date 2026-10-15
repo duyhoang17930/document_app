@@ -74,6 +74,26 @@ class OoxmlPackage {
     _changedParts.add(validated);
   }
 
+  /// Removes an OOXML part while keeping the rest of the package untouched.
+  ///
+  /// Spreadsheet editing uses this for deleting a worksheet. Relationships
+  /// and workbook metadata are patched by the owning engine before the file is
+  /// saved.
+  void removePart(String name) {
+    final validated = _validateEntryName(name);
+    if (!_parts.containsKey(validated)) return;
+    _parts.remove(validated);
+    _changedParts.add(validated);
+  }
+
+  /// Replaces a part after an owner has performed a multi-document XML edit.
+  void replacePart(String name, List<int> bytes) {
+    final validated = _validateEntryName(name);
+    if (!_parts.containsKey(validated)) throw NotFoundFailure(validated);
+    _parts[validated] = Uint8List.fromList(bytes);
+    _changedParts.add(validated);
+  }
+
   Uint8List encode() {
     final archive = Archive();
     for (final entry in _parts.entries) {

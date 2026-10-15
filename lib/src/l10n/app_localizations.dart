@@ -13,124 +13,125 @@ class AppLocalizations {
         const AppLocalizations(Locale('en'));
   }
 
-  bool get _isVietnamese => locale.languageCode == 'vi';
+  bool get _vi => locale.languageCode == 'vi';
+  String _text(String en, String vi) => _vi ? vi : en;
 
   String get appName => 'DocumentApp';
-  String get search => _isVietnamese ? 'TÃ¬m kiáº¿m' : 'Search';
-  String get recent => _isVietnamese ? 'Gáº§n Ä‘Ã¢y' : 'Recent';
-  String get recentTools =>
-      _isVietnamese ? 'CÃ´ng cá»¥ gáº§n Ä‘Ã¢y' : 'Recent tools';
-  String get viewAll => _isVietnamese ? 'Xem táº¥t cáº£' : 'View all';
-  String get filter => _isVietnamese ? 'Lá»c' : 'Filter';
-  String get toggleView => _isVietnamese ? 'Äá»•i kiá»ƒu xem' : 'Toggle view';
-  String get select => _isVietnamese ? 'Chá»n' : 'Select';
-  String get selected => _isVietnamese ? 'ÄÃ£ chá»n' : 'Selected';
-  String get reset => _isVietnamese ? 'Äáº·t láº¡i' : 'Reset';
+  String get workspaceTitle => _text('Word Office', 'Word Office');
+  String get search => _text('Search', 'Tìm kiếm');
+  String get recent => _text('Recent', 'Gần đây');
+  String get recentTools => _text('Recent tools', 'Công cụ gần đây');
+  String get viewAll => _text('View all', 'Xem tất cả');
+  String get filter => _text('Filter', 'Lọc');
+  String get toggleView => _text('Toggle view', 'Đổi kiểu xem');
+  String get select => _text('Select', 'Chọn');
+  String get selected => _text('Selected', 'Đã chọn');
+  String get selectAll => _text('Select all', 'Chọn tất cả');
+  String get done => _text('Done', 'Xong');
+  String get reset => _text('Reset', 'Đặt lại');
   String get ok => 'OK';
-  String get open => _isVietnamese ? 'Má»Ÿ' : 'Open';
-  String get rename => _isVietnamese ? 'Äá»•i tÃªn' : 'Rename';
-  String get duplicate => _isVietnamese ? 'Sao chÃ©p' : 'Duplicate';
-  String get fileInfo => _isVietnamese ? 'ThÃ´ng tin tá»‡p' : 'File info';
-  String get delete => _isVietnamese ? 'XÃ³a' : 'Delete';
-  String get save => _isVietnamese ? 'LÆ°u' : 'Save';
-  String get deleteConfirmation => _isVietnamese
-      ? 'Tá»‡p sáº½ Ä‘Æ°á»£c xÃ³a khá»i thiáº¿t bá»‹.'
-      : 'This file will be removed from the app.';
-  String get more => _isVietnamese ? 'ThÃªm' : 'More';
-  String get doc => 'Doc';
-  String get sheet => 'Sheet';
-  String get slide => 'Slide';
-  String get mergePdf => _isVietnamese ? 'Gá»™p PDF' : 'Merge PDF';
-  String get lockPdf => _isVietnamese ? 'KhÃ³a PDF' : 'Lock PDF';
-  String get fileExtensions =>
-      _isVietnamese ? 'Äá»‹nh dáº¡ng tá»‡p' : 'File extensions';
-  String get fileExtensionsDescription => _isVietnamese
-      ? 'Hiá»‡n hoáº·c áº©n pháº§n má»Ÿ rá»™ng tá»‡p.'
-      : 'Show or hide file extensions.';
-  String get support =>
-      _isVietnamese ? 'Trá»£ giÃºp & Há»— trá»£' : 'Help & Support';
-  String get security =>
-      _isVietnamese ? 'ChÃ­nh sÃ¡ch báº£o máº­t' : 'Privacy policy';
-  String get terms =>
-      _isVietnamese ? 'Äiá»u khoáº£n sá»­ dá»¥ng' : 'Terms of use';
-  String get licenses =>
-      _isVietnamese ? 'Giáº¥y phÃ©p mÃ£ nguá»“n má»Ÿ' : 'Open-source licenses';
-  String get rateApp =>
-      _isVietnamese ? 'ÄÃ¡nh giÃ¡ á»©ng dá»¥ng' : 'Rate this app';
-  String get shareApp => _isVietnamese ? 'Chia sáº» á»©ng dá»¥ng' : 'Share app';
-  String get version => _isVietnamese ? 'PhiÃªn báº£n' : 'Version';
-  String get appFolder =>
-      _isVietnamese ? 'ThÆ° má»¥c trong á»©ng dá»¥ng' : 'In-app folder';
-  String get home => _isVietnamese ? 'Trang chủ' : 'Home';
-  String get files => _isVietnamese ? 'Tệp' : 'Files';
-  String get favorites => _isVietnamese ? 'Yêu thích' : 'Favorites';
-  String get favorite => _isVietnamese ? 'Yêu thích' : 'Favorite';
-  String get loading => _isVietnamese ? 'Đang tải…' : 'Loading…';
-  String get noFiles => _isVietnamese
-      ? 'Nhập tài liệu để xem tài liệu ở đây.'
-      : 'Import a document to see it here.';
-  String get tools => _isVietnamese ? 'Công cụ' : 'Tools';
-  String get templates => _isVietnamese ? 'Mẫu' : 'Templates';
-  String get settings => _isVietnamese ? 'Cài đặt' : 'Settings';
-  String get create => _isVietnamese ? 'Tạo hoặc nhập' : 'Create or import';
-  String get importFile => _isVietnamese ? 'Nhập tệp' : 'Import file';
-  String get recentDocuments =>
-      _isVietnamese ? 'Tài liệu gần đây' : 'Recent documents';
-  String get noRecentDocuments => _isVietnamese
-      ? 'Tài liệu gần đây sẽ xuất hiện ở đây.'
-      : 'Your recent documents will appear here.';
-  String get welcome => _isVietnamese
-      ? 'Biến mọi tài liệu thành công việc của bạn.'
-      : 'Make every document work for you.';
-  String get welcomeMessage => _isVietnamese
-      ? 'Chỉnh sửa, sắp xếp, quét và xuất trong một không gian riêng tư.'
-      : 'Edit, organize, scan, and export from one private workspace.';
-  String get openFiles => _isVietnamese ? 'Duyệt tệp' : 'Browse files';
-  String get toolsMessage => _isVietnamese
-      ? 'Các thao tác tài liệu hữu ích, sẵn sàng khi bạn cần.'
-      : 'Useful document actions, ready when you need them.';
-  String get templatesMessage => _isVietnamese
-      ? 'Bắt đầu nhanh với mẫu sạch và có thể chỉnh sửa.'
-      : 'Start quickly with a clean, editable template.';
-  String get blankDocument =>
-      _isVietnamese ? 'Tài liệu trống' : 'Blank document';
-  String get meetingNotes =>
-      _isVietnamese ? 'Biên bản cuộc họp' : 'Meeting notes';
-  String get budgetSheet => _isVietnamese ? 'Bảng ngân sách' : 'Budget sheet';
-  String get projectSlides =>
-      _isVietnamese ? 'Trang trình bày dự án' : 'Project slides';
-  String get settingsMessage => _isVietnamese
-      ? 'Cá nhân hóa không gian làm việc và quyền riêng tư.'
-      : 'Personalize the workspace and privacy choices.';
-  String get language => _isVietnamese ? 'Ngôn ngữ' : 'Language';
-  String get theme => _isVietnamese ? 'Giao diện' : 'Theme';
-  String get systemTheme => _isVietnamese ? 'Theo hệ thống' : 'System';
-  String get lightTheme => _isVietnamese ? 'Sáng' : 'Light';
-  String get darkTheme => _isVietnamese ? 'Tối' : 'Dark';
-  String get privacy => _isVietnamese ? 'Quyền riêng tư' : 'Privacy';
-  String get showThumbnails =>
-      _isVietnamese ? 'Hiển thị ảnh xem trước' : 'Show thumbnails';
-  String get showThumbnailsDescription => _isVietnamese
-      ? 'Hiển thị ảnh xem trước trong thư viện tệp.'
-      : 'Show document previews in the file library.';
-  String get appLock => _isVietnamese ? 'Khóa ứng dụng' : 'App lock';
-  String get appLockDescription => _isVietnamese
-      ? 'Bộ chuyển đổi sinh trắc học đang được lên kế hoạch.'
-      : 'Biometric adapter is planned and remains disabled for now.';
-  String get aboutPrivacy => _isVietnamese
-      ? 'Không quảng cáo, không theo dõi, không thanh toán.'
-      : 'No ads, tracking, payments, or paywalls.';
-  String get close => _isVietnamese ? 'Đóng' : 'Close';
-  String get comingSoon => _isVietnamese
-      ? 'Không gian này sẵn sàng cho giai đoạn tính năng tiếp theo.'
-      : 'This workspace is ready for the next feature phase.';
-  String get createDocument =>
-      _isVietnamese ? 'Tạo tài liệu' : 'Create document';
-  String get scanDocument => _isVietnamese ? 'Quét tài liệu' : 'Scan document';
+  String get open => _text('Open', 'Mở');
+  String get rename => _text('Rename', 'Đổi tên');
+  String get duplicate => _text('Duplicate', 'Sao chép');
+  String get fileInfo => _text('File info', 'Thông tin tệp');
+  String get delete => _text('Delete', 'Xóa');
+  String get save => _text('Save', 'Lưu');
+  String get deleteConfirmation => _text(
+    'This file will be removed from the app.',
+    'Tệp này sẽ được xóa khỏi ứng dụng.',
+  );
+  String get more => _text('More', 'Thêm');
+  String get doc => _text('Doc', 'Tài liệu');
+  String get sheet => _text('Sheet', 'Bảng tính');
+  String get slide => _text('Slide', 'Trang chiếu');
+  String get mergePdf => _text('Merge PDF', 'Gộp PDF');
+  String get lockPdf => _text('Lock PDF', 'Khóa PDF');
+  String get fileExtensions => _text('File extensions', 'Định dạng tệp');
+  String get fileExtensionsDescription =>
+      _text('Show or hide file extensions.', 'Ẩn/hiện phần mở rộng tệp.');
+  String get support => _text('Help & Support', 'Trợ giúp & Hỗ trợ');
+  String get security => _text('Privacy policy', 'Chính sách bảo mật');
+  String get terms => _text('Terms of use', 'Điều khoản sử dụng');
+  String get licenses => _text('Open-source licenses', 'Giấy phép mã nguồn mở');
+  String get rateApp => _text('Rate this app', 'Đánh giá chúng tôi');
+  String get shareApp => _text('Share app', 'Chia sẻ ứng dụng');
+  String get version => _text('Version', 'Phiên bản');
+  String get appFolder => _text('In-app folder', 'Thư mục trong ứng dụng');
+  String get home => _text('Home', 'Trang chủ');
+  String get files => _text('Files', 'Tệp');
+  String get favorites => _text('Favorites', 'Yêu thích');
+  String get favorite => _text('Favorite', 'Yêu thích');
+  String get loading => _text('Loading…', 'Đang tải…');
+  String get noFiles => _text(
+    'Import a document to see it here.',
+    'Nhập tài liệu để xem tài liệu ở đây.',
+  );
+  String get tools => _text('Tools', 'Công cụ');
+  String get templates => _text('Templates', 'Mẫu');
+  String get settings => _text('Settings', 'Cài đặt');
+  String get create => _text('Create or import', 'Tạo hoặc nhập');
+  String get importFile => _text('Import file', 'Nhập tệp');
+  String get recentDocuments => _text('Recent documents', 'Tài liệu gần đây');
+  String get noRecentDocuments => _text(
+    'Your recent documents will appear here.',
+    'Tài liệu gần đây sẽ xuất hiện ở đây.',
+  );
+  String get welcome => _text(
+    'Make every document work for you.',
+    'Không gian tài liệu của bạn.',
+  );
+  String get welcomeMessage => _text(
+    'Edit, organize, scan, and export from one private workspace.',
+    'Chỉnh sửa, sắp xếp, quét và xuất trong một không gian riêng tư.',
+  );
+  String get openFiles => _text('Browse files', 'Duyệt tệp');
+  String get toolsMessage => _text(
+    'Useful document actions, ready when you need them.',
+    'Các thao tác tài liệu hữu ích, sẵn sàng khi bạn cần.',
+  );
+  String get templatesMessage => _text(
+    'Start quickly with a clean, editable template.',
+    'Bắt đầu nhanh với mẫu sạch và có thể chỉnh sửa.',
+  );
+  String get blankDocument => _text('Blank document', 'Tài liệu trống');
+  String get meetingNotes => _text('Meeting notes', 'Biên bản cuộc họp');
+  String get budgetSheet => _text('Budget sheet', 'Bảng ngân sách');
+  String get projectSlides => _text('Project slides', 'Trang trình bày dự án');
+  String get settingsMessage => _text(
+    'Personalize the workspace and privacy choices.',
+    'Cá nhân hóa không gian làm việc và quyền riêng tư.',
+  );
+  String get language => _text('Language', 'Ngôn ngữ');
+  String get theme => _text('Theme', 'Giao diện');
+  String get systemTheme => _text('System', 'Theo hệ thống');
+  String get lightTheme => _text('Light', 'Sáng');
+  String get darkTheme => _text('Dark', 'Tối');
+  String get privacy => _text('Privacy', 'Quyền riêng tư');
+  String get showThumbnails => _text('Show thumbnails', 'Hình thu nhỏ tệp');
+  String get showThumbnailsDescription => _text(
+    'Show document previews in the file library.',
+    'Hiện hình thu nhỏ tệp trong thư viện.',
+  );
+  String get appLock => _text('App lock', 'Khóa ứng dụng');
+  String get appLockDescription => _text(
+    'Biometric adapter is planned and remains disabled for now.',
+    'Tính năng sinh trắc học đang được lên kế hoạch.',
+  );
+  String get aboutPrivacy => _text(
+    'No ads, tracking, payments, or paywalls.',
+    'Không quảng cáo, không theo dõi, không thanh toán.',
+  );
+  String get close => _text('Close', 'Đóng');
+  String get comingSoon => _text(
+    'This workspace is ready for the next feature phase.',
+    'Không gian này sẵn sàng cho tính năng tiếp theo.',
+  );
+  String get createDocument => _text('Create document', 'Tạo tài liệu');
+  String get scanDocument => _text('Scan document', 'Quét tài liệu');
   String get pdfTool => 'PDF';
-  String get printTool => _isVietnamese ? 'In' : 'Print';
-  String get shareTool => _isVietnamese ? 'Chia sẻ' : 'Share';
-  String get cancel => _isVietnamese ? 'Hủy' : 'Cancel';
+  String get printTool => _text('Print', 'In');
+  String get shareTool => _text('Share', 'Chia sẻ');
+  String get cancel => _text('Cancel', 'Hủy');
 }
 
 class _AppLocalizationsDelegate

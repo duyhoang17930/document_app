@@ -1,0 +1,60 @@
+import 'dart:typed_data';
+
+import 'package:document_app/core/document_app_core.dart';
+
+import 'local_document_library.dart';
+
+final class ToolOutputPart {
+  const ToolOutputPart({
+    required this.name,
+    required this.type,
+    required this.bytes,
+  });
+
+  final String name;
+  final DocumentFileType type;
+  final Uint8List bytes;
+}
+
+final class ToolOutputDraft {
+  ToolOutputDraft({
+    required ToolOutputPart primary,
+    List<ToolOutputPart> more = const [],
+  }) : parts = [primary, ...more];
+
+  final List<ToolOutputPart> parts;
+
+  ToolOutputPart get primary => parts.first;
+}
+
+/// Persists generated outputs as unique app-owned files and registers every
+/// file in the durable repository. Source files are never used as targets.
+final class LocalToolOutputStore {
+  const LocalToolOutputStore({
+    this.fileService,
+    this.repository,
+    this.persistMetadata,
+  });
+
+  final FileService? fileService;
+  final FileRepository? repository;
+  final Future<void> Function()? persistMetadata;
+
+  Future<List<FileItem>> save(List<ToolOutputPart> parts) async {
+    if (parts.isEmpty) throw const FormatException('No output was produced.');
+    final library = fileService == null || repository == null || persistMetadata == null
+        ? LocalDocumentLibrary.instance
+        : null;
+    final service = fileService ?? await library!.initialize();
+    if (service == null) throw StateError('Local storage is unavailable.');
+    final targetRepository = repository ?? library!.repository;
+    final saved = <FileItem>[];
+    for (final part in parts) {
+      final item = await service.importBytes(bytes: part.bytes, name: part.name);
+      await targetRepository.save(item);
+      saved.add(item);
+    }
+    await (persistMetadata ?? library!.persistMetadata)();
+    return saved;
+  }
+}

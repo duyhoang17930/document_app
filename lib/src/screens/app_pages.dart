@@ -11,11 +11,15 @@ import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/pdf/engine_pdf.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
+import 'package:document_app/features/settings/settings.dart';
 
 import '../app.dart';
 import '../l10n/app_localizations.dart';
 import '../services/local_document_library.dart';
 import '../services/offline_document_tool_service.dart';
+import '../services/tool_file_picker.dart';
+import '../services/tool_output_store.dart';
+import 'scan_ocr_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -99,16 +103,6 @@ class _HomePageState extends State<HomePage> {
               onTap: () => Navigator.pop(context, 'info'),
             ),
             ListTile(
-              leading: const Icon(Icons.drive_file_rename_outline),
-              title: Text(l10n.rename),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy_outlined),
-              title: Text(l10n.duplicate),
-              onTap: () => Navigator.pop(context, 'duplicate'),
-            ),
-            ListTile(
               leading: const Icon(Icons.ios_share_outlined),
               title: Text(l10n.shareTool),
               onTap: () => Navigator.pop(context, 'share'),
@@ -140,6 +134,10 @@ class _HomePageState extends State<HomePage> {
         await _duplicate(item);
       case 'info':
         await _showInfo(item);
+      case 'share':
+        await _printOrShare(item, share: true);
+      case 'print':
+        await _printOrShare(item, share: false);
       case 'delete':
         await _confirmDelete(item);
     }
@@ -234,19 +232,31 @@ class _HomePageState extends State<HomePage> {
   );
 
   Future<void> _showFilter() async {
-    final value = await showModalBottomSheet<DocumentFileType?>(
+    final result = await showModalBottomSheet<_FilterResult>(
       context: context,
       showDragHandle: true,
       builder: (context) => _FilterSheet(selected: _type),
     );
-    if (value == null && _type == null) return;
-    setState(() => _type = value);
+    if (!mounted || result == null) return;
+    setState(() => _type = result.value);
     await _loadRecent();
   }
 
   void _toggleSelection(String id) {
     setState(() {
       if (!_selected.add(id)) _selected.remove(id);
+    });
+  }
+
+  void _selectAll() {
+    setState(() {
+      if (_selected.length == _recent.length) {
+        _selected.clear();
+      } else {
+        _selected
+          ..clear()
+          ..addAll(_recent.map((item) => item.id));
+      }
     });
   }
 
@@ -304,6 +314,20 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Future<void> _printOrShare(FileItem item, {required bool share}) async {
+    final location = item.location;
+    if (item.type != DocumentFileType.pdf || location is! SandboxLocation) {
+      _showMessage('Printing and sharing require a PDF.');
+      return;
+    }
+    final bytes = await File(location.path).readAsBytes();
+    if (share) {
+      await Printing.sharePdf(bytes: bytes, filename: item.name);
+    } else {
+      await Printing.layoutPdf(onLayout: (_) async => bytes);
+    }
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(
       context,
@@ -316,6 +340,13 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        Text(
+          l10n.workspaceTitle,
+          style: Theme.of(
+            context,
+          ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         TextField(
           decoration: InputDecoration(
             hintText: l10n.search,
@@ -329,16 +360,6 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: AppSpacing.lg),
         _RecentToolsCard(onViewAll: () => context.go('/tools')),
         const SizedBox(height: AppSpacing.lg),
-        Text(l10n.welcome, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: AppSpacing.sm),
-        Text(l10n.welcomeMessage),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton.icon(
-          onPressed: () => context.go('/files'),
-          icon: const Icon(Icons.folder_open_outlined),
-          label: Text(l10n.openFiles),
-        ),
-        const SizedBox(height: AppSpacing.xl),
         Row(
           children: [
             ChoiceChip(
@@ -381,6 +402,24 @@ class _HomePageState extends State<HomePage> {
             ),
           ],
         ),
+        if (_selecting)
+          AppSurface(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Row(
+              children: [
+                Text('${l10n.selected} ${_selected.length}'),
+                const Spacer(),
+                TextButton(onPressed: _selectAll, child: Text(l10n.selectAll)),
+                TextButton(
+                  onPressed: () => setState(() {
+                    _selecting = false;
+                    _selected.clear();
+                  }),
+                  child: Text(l10n.done),
+                ),
+              ],
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
         if (_recent.isEmpty)
           AppEmptyState(
@@ -554,9 +593,29 @@ class _FilesPageState extends State<FilesPage> {
               onTap: () => Navigator.pop(context, 'open'),
             ),
             ListTile(
+              leading: const Icon(Icons.drive_file_rename_outline),
+              title: Text(l10n.rename),
+              onTap: () => Navigator.pop(context, 'rename'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.copy_outlined),
+              title: Text(l10n.duplicate),
+              onTap: () => Navigator.pop(context, 'duplicate'),
+            ),
+            ListTile(
               leading: const Icon(Icons.info_outline),
               title: Text(l10n.fileInfo),
               onTap: () => Navigator.pop(context, 'info'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.ios_share_outlined),
+              title: Text(l10n.shareTool),
+              onTap: () => Navigator.pop(context, 'share'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.print_outlined),
+              title: Text(l10n.printTool),
+              onTap: () => Navigator.pop(context, 'print'),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.red),
@@ -678,6 +737,13 @@ class _FilesPageState extends State<FilesPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        Text(
+          l10n.files,
+          style: Theme.of(
+            context,
+          ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppSpacing.lg),
         TextField(
           decoration: InputDecoration(
             hintText: l10n.files,
@@ -688,6 +754,8 @@ class _FilesPageState extends State<FilesPage> {
             _reload();
           },
         ),
+        const SizedBox(height: AppSpacing.md),
+        _StorageProvidersCard(onImport: _importFile),
         const SizedBox(height: AppSpacing.md),
         Card(
           child: ListTile(
@@ -795,6 +863,21 @@ class _ToolsPageState extends State<ToolsPage> {
           _showUnsupported(action);
           return;
       }
+      if (action == 'createPdf') {
+        if (mounted) {
+          await context.push(
+            '/tool-preview',
+            extra: ToolOutputDraft(
+              primary: ToolOutputPart(
+                bytes: Uint8List.fromList(bytes),
+                type: DocumentFileType.pdf,
+                name: name,
+              ),
+            ),
+          );
+        }
+        return;
+      }
       final item = await service.importBytes(bytes: bytes, name: name);
       await library.repository.save(item);
       if (mounted) context.push('/result', extra: item);
@@ -809,47 +892,6 @@ class _ToolsPageState extends State<ToolsPage> {
     }
   }
 
-  Future<void> _pickImagesToPdf() async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final service = await LocalDocumentLibrary.instance.initialize();
-      if (service == null) throw StateError('Local storage is unavailable.');
-      final result = await FilePicker.pickFiles(
-        allowMultiple: true,
-        withData: true,
-        type: FileType.image,
-      );
-      if (result == null || result.files.isEmpty) return;
-      final images = <Uint8List>[];
-      for (final picked in result.files) {
-        final bytes =
-            picked.bytes ??
-            (picked.path == null
-                ? null
-                : await File(picked.path!).readAsBytes());
-        if (bytes != null) images.add(bytes);
-      }
-      if (images.isEmpty) return;
-      final output = await const DefaultImageToPdfService().convert(images);
-      final item = await service.importBytes(
-        bytes: output,
-        name: 'Images-${DateTime.now().millisecondsSinceEpoch}.pdf',
-      );
-      await LocalDocumentLibrary.instance.repository.save(item);
-      await LocalDocumentLibrary.instance.persistMetadata();
-      if (mounted) context.push('/result', extra: item);
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   void _showUnsupported(String action) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -858,18 +900,6 @@ class _ToolsPageState extends State<ToolsPage> {
   }
 
   void _openTool(_ToolSpec tool) {
-    if (tool.action == 'print') {
-      _printOrShare(share: false);
-      return;
-    }
-    if (tool.action == 'share') {
-      _printOrShare(share: true);
-      return;
-    }
-    if (tool.action == 'imageToPdf') {
-      _pickImagesToPdf();
-      return;
-    }
     if (tool.action == 'scan' || tool.action == 'createPdf') {
       _run(tool.action);
       return;
@@ -878,29 +908,6 @@ class _ToolsPageState extends State<ToolsPage> {
       '/tool-input',
       extra: ToolInputArgs(action: tool.action, label: tool.label),
     );
-  }
-
-  Future<void> _printOrShare({required bool share}) async {
-    if (_busy) return;
-    setState(() => _busy = true);
-    try {
-      final bytes = await const DefaultPdfExportService().createBlankDocument(
-        title: 'DocumentApp PDF',
-      );
-      if (share) {
-        await Printing.sharePdf(bytes: bytes, filename: 'DocumentApp.pdf');
-      } else {
-        await Printing.layoutPdf(onLayout: (_) async => bytes);
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not complete this action: $error')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   @override
@@ -1012,6 +1019,20 @@ class _ToolsPageState extends State<ToolsPage> {
         DocumentSemanticColor.slide,
         'Other Tools',
       ),
+      _ToolSpec(
+        Icons.archive_outlined,
+        'Compress files',
+        'compress',
+        DocumentSemanticColor.sheet,
+        'Other Tools',
+      ),
+      _ToolSpec(
+        Icons.text_snippet_outlined,
+        'OCR image/PDF',
+        'ocr',
+        DocumentSemanticColor.image,
+        'Other Tools',
+      ),
     ];
     final groups = ['Conversion', 'PDF Tools', 'Other Tools'];
     final visibleTools = tools
@@ -1022,10 +1043,6 @@ class _ToolsPageState extends State<ToolsPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        Text(l10n.tools, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: AppSpacing.xs),
-        Text(l10n.toolsMessage),
-        const SizedBox(height: AppSpacing.lg),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -1119,10 +1136,15 @@ class ToolInputPage extends StatefulWidget {
 class _ToolInputPageState extends State<ToolInputPage> {
   List<FileItem> _items = const [];
   final Set<String> _selected = <String>{};
+  String _query = '';
+  String _sort = 'Recent';
   bool _loading = true;
   bool _busy = false;
+  bool _cancelRequested = false;
+  String? _progressLabel;
 
-  bool get _multiSelect => widget.args.action == 'merge';
+  bool get _multiSelect =>
+      const {'merge', 'imageToPdf', 'compress'}.contains(widget.args.action);
 
   @override
   void initState() {
@@ -1134,12 +1156,24 @@ class _ToolInputPageState extends State<ToolInputPage> {
     final library = LocalDocumentLibrary.instance;
     await library.initialize();
     final all = await library.repository.list();
-    final items = all.where(_accepts).toList()
-      ..sort(
-        (left, right) => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
-          left.lastOpenedAt ?? left.modifiedAt,
-        ),
-      );
+    final items =
+        all
+            .where(_accepts)
+            .where(
+              (item) => item.name.toLowerCase().contains(_query.toLowerCase()),
+            )
+            .toList()
+          ..sort((left, right) {
+            return switch (_sort) {
+              'Name' => left.name.toLowerCase().compareTo(
+                right.name.toLowerCase(),
+              ),
+              'Size' => right.sizeBytes.compareTo(left.sizeBytes),
+              _ => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
+                left.lastOpenedAt ?? left.modifiedAt,
+              ),
+            };
+          });
     if (mounted) {
       setState(() {
         _items = items;
@@ -1153,6 +1187,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
       'wordToPdf' => item.type == DocumentFileType.docx,
       'excelToPdf' => item.type == DocumentFileType.xlsx,
       'pptToPdf' => item.type == DocumentFileType.pptx,
+      'imageToPdf' => item.type == DocumentFileType.image,
       'pdfToWord' ||
       'pdfToImage' ||
       'merge' ||
@@ -1161,9 +1196,60 @@ class _ToolInputPageState extends State<ToolInputPage> {
       'sign' ||
       'lock' ||
       'unlock' => item.type == DocumentFileType.pdf,
+      'print' || 'share' => item.type != DocumentFileType.unknown,
+      'compress' => true,
+      'ocr' =>
+        item.type == DocumentFileType.image ||
+            item.type == DocumentFileType.pdf,
       _ => false,
     };
   }
+
+  ToolFilePickerSpec get _pickerSpec => switch (widget.args.action) {
+    'wordToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.docx}),
+    'excelToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.xlsx}),
+    'pptToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.pptx}),
+    'imageToPdf' => const ToolFilePickerSpec(
+      types: {DocumentFileType.image},
+      allowMultiple: true,
+    ),
+    'pdfToWord' ||
+    'pdfToImage' ||
+    'merge' ||
+    'split' ||
+    'annotate' ||
+    'sign' ||
+    'lock' ||
+    'unlock' => ToolFilePickerSpec(
+      types: const {DocumentFileType.pdf},
+      allowMultiple: widget.args.action == 'merge',
+    ),
+    'print' || 'share' => const ToolFilePickerSpec(
+      types: {
+        DocumentFileType.pdf,
+        DocumentFileType.docx,
+        DocumentFileType.xlsx,
+        DocumentFileType.pptx,
+        DocumentFileType.image,
+      },
+    ),
+    'compress' => const ToolFilePickerSpec(
+      types: {
+        DocumentFileType.docx,
+        DocumentFileType.xlsx,
+        DocumentFileType.pptx,
+        DocumentFileType.pdf,
+        DocumentFileType.image,
+        DocumentFileType.unknown,
+      },
+      allowUnknown: true,
+      allowMultiple: true,
+    ),
+    'ocr' => const ToolFilePickerSpec(
+      types: {DocumentFileType.image, DocumentFileType.pdf},
+    ),
+    _ => const ToolFilePickerSpec(types: {}),
+  };
 
   void _select(FileItem item) {
     setState(() {
@@ -1179,108 +1265,621 @@ class _ToolInputPageState extends State<ToolInputPage> {
 
   Future<void> _execute() async {
     if (_busy || _selected.isEmpty) return;
-    final items = _items.where((item) => _selected.contains(item.id)).toList();
+    final items = [
+      for (final id in _selected) ..._items.where((item) => item.id == id),
+    ];
     if (!_multiSelect && items.length != 1) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _cancelRequested = false;
+      _progressLabel = 'Preparing PDF…';
+    });
     try {
-      final library = LocalDocumentLibrary.instance;
-      final fileService = await library.initialize();
-      if (fileService == null) {
+      if (await LocalDocumentLibrary.instance.initialize() == null) {
         throw StateError('Local storage is unavailable.');
       }
       final tool = const OfflineDocumentToolService();
       switch (widget.args.action) {
         case 'annotate':
         case 'sign':
+          await tool.validateInput(
+            items.single,
+            allowedTypes: const {DocumentFileType.pdf},
+          );
           if (mounted) {
             context.pop();
             context.push('/editor', extra: items.single);
           }
           return;
         case 'lock':
+          final credentials = await _promptLockCredentials();
+          if (credentials == null) return;
+          final bytes = await tool.lockPdf(
+            items.single,
+            userPassword: credentials.$1,
+            ownerPassword: credentials.$2,
+            options: credentials.$3,
+          );
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: '${_withoutExtension(items.single.name)}-locked.pdf',
+            ),
+          );
+          return;
         case 'unlock':
-          _showMessage(
-            'PDF encryption is not available in the installed offline renderer.',
+          final password = await _promptPassword(
+            locking: false,
+            title: 'Unlock PDF',
+            allowEmpty: false,
+          );
+          if (password == null) return;
+          final bytes = await tool.unlockPdf(items.single, password: password);
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: '${_withoutExtension(items.single.name)}-unlocked.pdf',
+            ),
+          );
+          return;
+        case 'imageToPdf':
+          final bytes = await tool.imagesToPdf(
+            items,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
+          );
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: 'Images-${DateTime.now().millisecondsSinceEpoch}.pdf',
+            ),
           );
           return;
         case 'wordToPdf':
         case 'excelToPdf':
         case 'pptToPdf':
           final source = items.single;
+          _setProgress('Converting document…');
           final bytes = await tool.officeToPdf(source);
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: '${_withoutExtension(source.name)}.pdf',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: '${_withoutExtension(source.name)}.pdf',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
           return;
         case 'pdfToWord':
           final source = items.single;
           final bytes = await tool.pdfToWord(source);
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: '${_withoutExtension(source.name)}.docx',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.docx,
+              name: '${_withoutExtension(source.name)}.docx',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
           return;
         case 'pdfToImage':
           final source = items.single;
           final bytes = await tool.pdfToImage(source);
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: '${_withoutExtension(source.name)}-page-1.png',
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.image,
+              name: '${_withoutExtension(source.name)}-page-1.png',
+            ),
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
           return;
         case 'merge':
-          final bytes = await tool.mergePdfs(items);
-          final result = await fileService.importBytes(
-            bytes: bytes,
-            name: 'Merged-${DateTime.now().millisecondsSinceEpoch}.pdf',
+          final ordered = await _chooseMergeOrder(items);
+          if (ordered == null) return;
+          final bytes = await tool.mergePdfs(
+            ordered,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
           );
-          await library.repository.save(result);
-          await library.persistMetadata();
-          if (mounted) context.push('/result', extra: result);
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: 'Merged-${DateTime.now().millisecondsSinceEpoch}.pdf',
+            ),
+          );
           return;
         case 'split':
           final source = items.single;
-          final pages = await tool.splitPdf(source);
-          FileItem? first;
-          for (var index = 0; index < pages.length; index++) {
-            final result = await fileService.importBytes(
-              bytes: pages[index],
-              name: '${_withoutExtension(source.name)}-page-${index + 1}.pdf',
+          final splitOptions = await _promptSplitOptions();
+          if (splitOptions == null) return;
+          final pages = await tool.splitPdf(
+            source,
+            startPage: splitOptions.$1,
+            endPage: splitOptions.$2,
+            password: splitOptions.$3,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
+          );
+          await _showOutput(
+            ToolOutputPart(
+              bytes: pages.first,
+              type: DocumentFileType.pdf,
+              name: '${_withoutExtension(source.name)}-page-1.pdf',
+            ),
+            more: [
+              for (var index = 1; index < pages.length; index++)
+                ToolOutputPart(
+                  bytes: pages[index],
+                  type: DocumentFileType.pdf,
+                  name:
+                      '${_withoutExtension(source.name)}-page-${index + 1}.pdf',
+                ),
+            ],
+          );
+          return;
+        case 'print':
+        case 'share':
+          final source = items.single;
+          final bytes = await tool.printablePdf(
+            source,
+            onProgress: _updateProgress,
+          );
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: source.type == DocumentFileType.pdf
+                  ? source.name
+                  : '${_withoutExtension(source.name)}.pdf',
+            ),
+          );
+          return;
+        case 'compress':
+          final bytes = await tool.compressFiles(
+            items,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
+          );
+          await _showOutput(
+            ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.unknown,
+              name: 'Archive-${DateTime.now().millisecondsSinceEpoch}.zip',
+            ),
+          );
+          return;
+        case 'ocr':
+          final source = items.single;
+          final sourceBytes = await tool.readBytes(source);
+          final ocrService = const OfflineOcrService();
+          if (!ocrService.isSupported) {
+            throw const OcrFailure(
+              'Offline OCR is supported on Android and iOS only.',
             );
-            await library.repository.save(result);
-            first ??= result;
           }
-          await library.persistMetadata();
-          if (mounted && first != null) {
-            _showMessage('${pages.length} PDF pages created.');
-            context.push('/result', extra: first);
+          final pages = source.type == DocumentFileType.pdf
+              ? await ocrService.rasterizePdf(
+                  sourceBytes,
+                  onProgress: _updateProgress,
+                  isCancelled: () => _cancelRequested,
+                )
+              : [
+                  OcrImagePage(
+                    bytes: sourceBytes,
+                    name: source.name,
+                    pageIndex: 0,
+                  ),
+                ];
+          if (mounted) {
+            await context.push(
+              '/ocr-review',
+              extra: OcrReviewArgs(
+                pages: pages,
+                baseName: _withoutExtension(source.name),
+              ),
+            );
           }
           return;
       }
+    } on PdfToolCancelled {
+      if (mounted) _showMessage('PDF operation cancelled.');
     } catch (error) {
       if (mounted) _showMessage('Could not complete the tool: $error');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _progressLabel = null;
+        });
+      }
     }
   }
 
   String _withoutExtension(String value) =>
       value.replaceFirst(RegExp(r'\.[^.]+$'), '');
 
+  void _setProgress(String message) {
+    if (mounted) setState(() => _progressLabel = message);
+  }
+
+  Future<void> _showOutput(
+    ToolOutputPart primary, {
+    List<ToolOutputPart> more = const [],
+  }) async {
+    if (!mounted) return;
+    await context.push(
+      '/tool-preview',
+      extra: ToolOutputDraft(primary: primary, more: more),
+    );
+  }
+
+  void _updateProgress(int completed, int total) {
+    if (!mounted) return;
+    setState(() {
+      _progressLabel = total > 0
+          ? 'Processing $completed of $total…'
+          : 'Processing…';
+    });
+  }
+
+  Future<List<FileItem>?> _chooseMergeOrder(List<FileItem> items) async {
+    final ordered = List<FileItem>.from(items);
+    return showDialog<List<FileItem>>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Arrange merge order'),
+              content: SizedBox(
+                width: 420,
+                height: 320,
+                child: ReorderableListView.builder(
+                  itemCount: ordered.length,
+                  onReorder: (oldIndex, newIndex) {
+                    setDialogState(() {
+                      if (newIndex > oldIndex) newIndex--;
+                      final item = ordered.removeAt(oldIndex);
+                      ordered.insert(newIndex, item);
+                    });
+                  },
+                  itemBuilder: (context, index) {
+                    final item = ordered[index];
+                    return ListTile(
+                      key: ValueKey(item.id),
+                      leading: Text('${index + 1}'),
+                      title: Text(item.name),
+                      trailing: const Icon(Icons.drag_handle),
+                    );
+                  },
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(
+                    dialogContext,
+                    List<FileItem>.from(ordered),
+                  ),
+                  child: const Text('Merge'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<(int?, int?, String)?> _promptSplitOptions() async {
+    final startController = TextEditingController();
+    final endController = TextEditingController();
+    final passwordController = TextEditingController();
+    var everyPage = true;
+    var obscure = true;
+    String? error;
+    final result = await showDialog<(int?, int?, String)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: const Text('Split PDF'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Create one PDF per page'),
+                    value: everyPage,
+                    onChanged: (value) => setDialogState(() {
+                      everyPage = value;
+                      error = null;
+                    }),
+                  ),
+                  if (!everyPage)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: startController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Start page',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: TextField(
+                            controller: endController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'End page',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextField(
+                    controller: passwordController,
+                    obscureText: obscure,
+                    decoration: InputDecoration(
+                      labelText: 'PDF password (optional)',
+                      suffixIcon: IconButton(
+                        onPressed: () =>
+                            setDialogState(() => obscure = !obscure),
+                        icon: Icon(
+                          obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: Text(
+                        error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (everyPage) {
+                    Navigator.pop(dialogContext, (
+                      null,
+                      null,
+                      passwordController.text,
+                    ));
+                    return;
+                  }
+                  final start = int.tryParse(startController.text.trim());
+                  final end = int.tryParse(endController.text.trim());
+                  if (start == null ||
+                      end == null ||
+                      start < 1 ||
+                      end < start) {
+                    setDialogState(
+                      () => error = 'Enter a valid inclusive page range.',
+                    );
+                    return;
+                  }
+                  Navigator.pop(dialogContext, (
+                    start,
+                    end,
+                    passwordController.text,
+                  ));
+                },
+                child: const Text('Split'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    startController.dispose();
+    endController.dispose();
+    passwordController.dispose();
+    return result;
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<(String, String?, PdfLockOptions)?> _promptLockCredentials() async {
+    final userController = TextEditingController();
+    final ownerController = TextEditingController();
+    var obscureUser = true;
+    var obscureOwner = true;
+    var allowPrinting = true;
+    var allowCopying = false;
+    var allowEditing = false;
+    var allowAnnotations = false;
+    final result = await showDialog<(String, String?, PdfLockOptions)>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Lock PDF'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: userController,
+                  obscureText: obscureUser,
+                  autofocus: true,
+                  onChanged: (_) => setDialogState(() {}),
+                  decoration: InputDecoration(
+                    labelText: 'User password *',
+                    suffixIcon: IconButton(
+                      onPressed: () =>
+                          setDialogState(() => obscureUser = !obscureUser),
+                      icon: Icon(
+                        obscureUser
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                TextField(
+                  controller: ownerController,
+                  obscureText: obscureOwner,
+                  decoration: InputDecoration(
+                    labelText: 'Owner password (optional)',
+                    suffixIcon: IconButton(
+                      onPressed: () =>
+                          setDialogState(() => obscureOwner = !obscureOwner),
+                      icon: Icon(
+                        obscureOwner
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                      ),
+                    ),
+                  ),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow printing'),
+                  value: allowPrinting,
+                  onChanged: (value) =>
+                      setDialogState(() => allowPrinting = value ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow copying'),
+                  value: allowCopying,
+                  onChanged: (value) =>
+                      setDialogState(() => allowCopying = value ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow content editing'),
+                  value: allowEditing,
+                  onChanged: (value) =>
+                      setDialogState(() => allowEditing = value ?? false),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Allow annotations'),
+                  value: allowAnnotations,
+                  onChanged: (value) =>
+                      setDialogState(() => allowAnnotations = value ?? false),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: userController.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.pop(dialogContext, (
+                      userController.text,
+                      ownerController.text.trim().isEmpty
+                          ? null
+                          : ownerController.text,
+                      PdfLockOptions(
+                        allowPrinting: allowPrinting,
+                        allowCopying: allowCopying,
+                        allowEditing: allowEditing,
+                        allowAnnotations: allowAnnotations,
+                      ),
+                    )),
+              child: const Text('Lock'),
+            ),
+          ],
+        ),
+      ),
+    );
+    userController.dispose();
+    ownerController.dispose();
+    return result;
+  }
+
+  Future<String?> _promptPassword({
+    required bool locking,
+    required String title,
+    required bool allowEmpty,
+  }) async {
+    final controller = TextEditingController();
+    var obscure = true;
+    final password = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          return AlertDialog(
+            title: Text(title),
+            content: TextField(
+              controller: controller,
+              obscureText: obscure,
+              autofocus: true,
+              onChanged: (_) => setDialogState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Password',
+                suffixIcon: IconButton(
+                  tooltip: obscure ? 'Show password' : 'Hide password',
+                  onPressed: () => setDialogState(() => obscure = !obscure),
+                  icon: Icon(
+                    obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: !allowEmpty && controller.text.trim().isEmpty
+                    ? null
+                    : () => Navigator.pop(context, controller.text),
+                child: Text(locking ? 'Complete' : 'Continue'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    controller.dispose();
+    return password;
+  }
+
+  Future<void> _pickExternal() async {
+    try {
+      await const ToolFilePicker().pickFromDevice(_pickerSpec);
+      await _load();
+    } catch (error) {
+      if (mounted) _showMessage('Could not add file: $error');
+    }
   }
 
   @override
@@ -1299,6 +1898,46 @@ class _ToolInputPageState extends State<ToolInputPage> {
           : ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
+                TextField(
+                  decoration: InputDecoration(
+                    hintText: AppLocalizations.of(context).search,
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                  onChanged: (value) {
+                    _query = value;
+                    _load();
+                  },
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _busy ? null : _pickExternal,
+                        icon: const Icon(Icons.cloud_upload_outlined),
+                        label: const Text('Add from device or iCloud'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    DropdownButton<String>(
+                      value: _sort,
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'Recent',
+                          child: Text('Recent'),
+                        ),
+                        DropdownMenuItem(value: 'Name', child: Text('Name')),
+                        DropdownMenuItem(value: 'Size', child: Text('Size')),
+                      ],
+                      onChanged: (value) {
+                        if (value == null) return;
+                        setState(() => _sort = value);
+                        _load();
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   _multiSelect
                       ? 'Select two or more PDF files.'
@@ -1330,7 +1969,11 @@ class _ToolInputPageState extends State<ToolInputPage> {
                   ),
                 const SizedBox(height: AppSpacing.md),
                 FilledButton.icon(
-                  onPressed: _busy || _selected.isEmpty ? null : _execute,
+                  onPressed: _busy
+                      ? () => setState(() => _cancelRequested = true)
+                      : _selected.isEmpty
+                      ? null
+                      : _execute,
                   icon: _busy
                       ? const SizedBox.square(
                           dimension: 18,
@@ -1338,7 +1981,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
                         )
                       : const Icon(Icons.play_arrow_outlined),
                   label: Text(
-                    _multiSelect
+                    _busy
+                        ? (_progressLabel ?? 'Cancel')
+                        : _multiSelect
                         ? 'Continue with $selectedCount files'
                         : 'Continue',
                   ),
@@ -1360,8 +2005,65 @@ class _TemplatesPageState extends State<TemplatesPage> {
   bool _busy = false;
   String _kind = 'docx';
   String _query = '';
+  String? _categoryView;
+  List<String> _recentIds = const [];
 
-  Future<void> _create(_TemplateSpec template) async {
+  @override
+  void initState() {
+    super.initState();
+    _loadRecentTemplates();
+  }
+
+  Future<void> _loadRecentTemplates() async {
+    final recent = await LocalDocumentLibrary.instance.recentTemplateIds();
+    if (mounted) setState(() => _recentIds = recent);
+  }
+
+  Future<void> _preview(LocalTemplateDefinition template) async {
+    final create = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            _TemplateTypeBadge(type: template.type),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: Text(template.title)),
+          ],
+        ),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _TemplatePreviewPaper(template: template),
+              const SizedBox(height: AppSpacing.md),
+              Text(template.description),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                '${template.category}  •  ${template.extension.toUpperCase()}  •  Offline',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).close),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.add),
+            label: Text(AppLocalizations.of(context).create),
+          ),
+        ],
+      ),
+    );
+    if (create == true && mounted) await _create(template);
+  }
+
+  Future<void> _create(LocalTemplateDefinition template) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
@@ -1369,10 +2071,20 @@ class _TemplatesPageState extends State<TemplatesPage> {
       final service = await library.initialize();
       if (service == null) throw StateError('Local storage is unavailable.');
       final item = await service.importBytes(
-        bytes: template.bytes(),
+        bytes: LocalDocumentTemplateLibrary.bytes(template.id),
         name: '${template.fileName}.${template.extension}',
       );
       await library.repository.save(item);
+      await library.recordTemplateUse(template.id);
+      await library.markOpened(item);
+      if (mounted) {
+        setState(() {
+          _recentIds = [
+            template.id,
+            ..._recentIds.where((id) => id != template.id),
+          ].take(8).toList();
+        });
+      }
       if (mounted) context.push('/editor', extra: item);
     } catch (error) {
       if (mounted) {
@@ -1388,125 +2100,82 @@ class _TemplatesPageState extends State<TemplatesPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final templates = [
-      _TemplateSpec(
-        Icons.description_outlined,
-        l10n.blankDocument,
-        'Blank',
-        'docx',
-        'Business',
-        LocalDocumentFactory.docx,
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.notes_outlined,
-        l10n.meetingNotes,
-        'Meeting notes',
-        'docx',
-        'Business',
-        () => LocalDocumentFactory.docx(text: 'Meeting notes'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.article_outlined,
-        'Business letter',
-        'Business letter',
-        'docx',
-        'Business',
-        () => LocalDocumentFactory.docx(text: 'Business letter'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.assignment_outlined,
-        'Project proposal',
-        'Project proposal',
-        'docx',
-        'Business',
-        () => LocalDocumentFactory.docx(text: 'Project proposal'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.school_outlined,
-        'Assignment',
-        'Assignment',
-        'docx',
-        'Education',
-        () => LocalDocumentFactory.docx(text: 'Assignment'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.menu_book_outlined,
-        'Research paper',
-        'Research paper',
-        'docx',
-        'Education',
-        () => LocalDocumentFactory.docx(text: 'Research paper'),
-        DocumentSemanticColor.word,
-      ),
-      _TemplateSpec(
-        Icons.table_chart_outlined,
-        l10n.budgetSheet,
-        'Budget',
-        'xlsx',
-        'Business',
-        LocalDocumentFactory.xlsx,
-        DocumentSemanticColor.sheet,
-      ),
-      _TemplateSpec(
-        Icons.receipt_long_outlined,
-        'Invoice',
-        'Invoice',
-        'xlsx',
-        'Business',
-        LocalDocumentFactory.xlsx,
-        DocumentSemanticColor.sheet,
-      ),
-      _TemplateSpec(
-        Icons.calendar_month_outlined,
-        'Study schedule',
-        'Study schedule',
-        'xlsx',
-        'Education',
-        LocalDocumentFactory.xlsx,
-        DocumentSemanticColor.sheet,
-      ),
-      _TemplateSpec(
-        Icons.slideshow_outlined,
-        l10n.projectSlides,
-        'Project',
-        'pptx',
-        'Business',
-        LocalDocumentFactory.pptx,
-        DocumentSemanticColor.slide,
-      ),
-      _TemplateSpec(
-        Icons.co_present_outlined,
-        'Lecture',
-        'Lecture',
-        'pptx',
-        'Education',
-        LocalDocumentFactory.pptx,
-        DocumentSemanticColor.slide,
-      ),
-      _TemplateSpec(
-        Icons.celebration_outlined,
-        'Event',
-        'Event',
-        'pptx',
-        'Event',
-        LocalDocumentFactory.pptx,
-        DocumentSemanticColor.slide,
-      ),
-    ];
-    final filtered = templates
+    final templates = LocalDocumentTemplateLibrary.definitions
         .where(
           (template) =>
-              template.extension == _kind &&
+              template.type.extension == _kind &&
               (_query.isEmpty ||
-                  template.label.toLowerCase().contains(_query.toLowerCase())),
+                  '${template.title} ${template.description} ${template.category}'
+                      .toLowerCase()
+                      .contains(_query.toLowerCase())),
         )
         .toList();
-    final categories = ['Business', 'Education', 'Event'];
+    final filtered = templates;
+    final categories = templates
+        .map((template) => template.category)
+        .toSet()
+        .toList();
+    final recentTemplates = [
+      for (final id in _recentIds)
+        if (templates.any((template) => template.id == id))
+          LocalDocumentTemplateLibrary.definition(id),
+    ];
+    final category = _categoryView;
+    if (category != null) {
+      final categoryTemplates = filtered
+          .where((template) => template.category == category)
+          .toList();
+      return ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: l10n.close,
+                onPressed: () => setState(() => _categoryView = null),
+                icon: const Icon(Icons.arrow_back),
+              ),
+              Expanded(
+                child: Text(
+                  category,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
+            ],
+          ),
+          TextField(
+            decoration: InputDecoration(
+              hintText: l10n.search,
+              prefixIcon: const Icon(Icons.search),
+            ),
+            onChanged: (value) => setState(() => _query = value),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          if (categoryTemplates.isEmpty)
+            AppEmptyState(
+              icon: Icons.dashboard_outlined,
+              title: l10n.templates,
+              message: l10n.noFiles,
+            )
+          else
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 190,
+                mainAxisExtent: 245,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.lg,
+              ),
+              itemCount: categoryTemplates.length,
+              itemBuilder: (context, index) => _TemplateCard(
+                template: categoryTemplates[index],
+                onTap: () => _preview(categoryTemplates[index]),
+              ),
+            ),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
@@ -1551,6 +2220,36 @@ class _TemplatesPageState extends State<TemplatesPage> {
           onChanged: (value) => setState(() => _query = value),
         ),
         const SizedBox(height: AppSpacing.lg),
+        if (recentTemplates.isNotEmpty) ...[
+          Row(
+            children: [
+              Text(
+                'Recently used',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const Spacer(),
+              Text(
+                '${recentTemplates.length}',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            height: 220,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: recentTemplates.length,
+              separatorBuilder: (context, index) =>
+                  const SizedBox(width: AppSpacing.md),
+              itemBuilder: (context, index) => _TemplateCard(
+                template: recentTemplates[index],
+                onTap: () => _preview(recentTemplates[index]),
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+        ],
         for (final category in categories)
           if (filtered.any((template) => template.category == category)) ...[
             Row(
@@ -1558,7 +2257,10 @@ class _TemplatesPageState extends State<TemplatesPage> {
                 Text(category, style: Theme.of(context).textTheme.titleLarge),
                 const Spacer(),
                 TextButton(
-                  onPressed: () => setState(() => _query = ''),
+                  onPressed: () => setState(() {
+                    _query = '';
+                    _categoryView = category;
+                  }),
                   child: Text(l10n.viewAll),
                 ),
               ],
@@ -1579,7 +2281,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
                       .toList();
                   return _TemplateCard(
                     template: categoryTemplates[index],
-                    onTap: () => _create(categoryTemplates[index]),
+                    onTap: () => _preview(categoryTemplates[index]),
                   );
                 },
               ),
@@ -1660,10 +2362,23 @@ class _RecentToolsCard extends StatelessWidget {
   }
 }
 
-class _FilterSheet extends StatelessWidget {
+class _FilterResult {
+  const _FilterResult(this.value);
+
+  final DocumentFileType? value;
+}
+
+class _FilterSheet extends StatefulWidget {
   const _FilterSheet({required this.selected});
 
   final DocumentFileType? selected;
+
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  late DocumentFileType? _selected = widget.selected;
 
   @override
   Widget build(BuildContext context) {
@@ -1694,8 +2409,8 @@ class _FilterSheet extends StatelessWidget {
               for (final type in types)
                 ChoiceChip(
                   label: Text(type.$2),
-                  selected: selected == type.$1,
-                  onSelected: (_) => Navigator.pop(context, type.$1),
+                  selected: _selected == type.$1,
+                  onSelected: (_) => setState(() => _selected = type.$1),
                 ),
             ],
           ),
@@ -1703,12 +2418,13 @@ class _FilterSheet extends StatelessWidget {
           Row(
             children: [
               OutlinedButton(
-                onPressed: () => Navigator.pop(context, null),
+                onPressed: () => setState(() => _selected = null),
                 child: Text(l10n.reset),
               ),
               const Spacer(),
               FilledButton(
-                onPressed: () => Navigator.pop(context, selected),
+                onPressed: () =>
+                    Navigator.pop(context, _FilterResult(_selected)),
                 child: Text(l10n.ok),
               ),
             ],
@@ -1770,6 +2486,53 @@ class _FileListCard extends ConsumerWidget {
                 ],
               ),
       ),
+    );
+  }
+}
+
+class _StorageProvidersCard extends StatelessWidget {
+  const _StorageProvidersCard({required this.onImport});
+
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AppSurface(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.cloud_outlined),
+            title: const Text('iCloud / device files'),
+            subtitle: Text(l10n.importFile),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onImport,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.add_to_drive_outlined),
+            title: const Text('Google Drive'),
+            subtitle: const Text('Connect when OAuth is configured'),
+            trailing: const Icon(Icons.add_circle_outline),
+            onTap: () => _showConnectionState(context, 'Google Drive'),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.cloud_queue_outlined),
+            title: const Text('Dropbox'),
+            subtitle: const Text('Connect when OAuth is configured'),
+            trailing: const Icon(Icons.add_circle_outline),
+            onTap: () => _showConnectionState(context, 'Dropbox'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showConnectionState(BuildContext context, String provider) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('$provider connection is not configured yet.')),
     );
   }
 }
@@ -1986,36 +2749,38 @@ class _TemplateKindChip extends StatelessWidget {
 class _TemplateCard extends StatelessWidget {
   const _TemplateCard({required this.template, required this.onTap});
 
-  final _TemplateSpec template;
+  final LocalTemplateDefinition template;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = template.color.resolve(Theme.of(context).colorScheme);
     return SizedBox(
-      width: 150,
+      width: 168,
       child: InkWell(
         borderRadius: AppRadius.card,
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
+            SizedBox(
+              height: 165,
               child: Card(
-                child: Center(
-                  child: _ColoredIcon(
-                    icon: template.icon,
-                    color: color,
-                    iconSize: 34,
-                  ),
-                ),
+                clipBehavior: Clip.antiAlias,
+                child: _TemplatePreviewPaper(template: template),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Text(template.label, maxLines: 2, overflow: TextOverflow.ellipsis),
-            Text(
-              template.extension.toUpperCase(),
-              style: Theme.of(context).textTheme.labelSmall,
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    template.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                _TemplateTypeBadge(type: template.type, compact: true),
+              ],
             ),
           ],
         ),
@@ -2024,25 +2789,110 @@ class _TemplateCard extends StatelessWidget {
   }
 }
 
-class _TemplateSpec {
-  const _TemplateSpec(
-    this.icon,
-    this.label,
-    this.fileName,
-    this.extension,
-    this.category,
-    this.bytes,
-    this.color,
-  );
+class _TemplatePreviewPaper extends StatelessWidget {
+  const _TemplatePreviewPaper({required this.template});
 
-  final IconData icon;
-  final String label;
-  final String fileName;
-  final String extension;
-  final String category;
-  final List<int> Function() bytes;
-  final DocumentSemanticColor color;
+  final LocalTemplateDefinition template;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _templateColor(
+      template.type,
+    ).resolve(Theme.of(context).colorScheme);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .07),
+        border: Border.all(color: color.withValues(alpha: .25)),
+        borderRadius: AppRadius.card,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                _ColoredIcon(
+                  icon: _templateIcon(template.type),
+                  color: color,
+                  iconSize: 22,
+                ),
+                const Spacer(),
+                Text(
+                  template.extension.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            for (final line in template.previewLines.take(3))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  line,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: line == template.previewLines.first ? 12 : 10,
+                    fontWeight: line == template.previewLines.first
+                        ? FontWeight.w700
+                        : null,
+                    color: color.withValues(
+                      alpha: line == template.previewLines.first ? .95 : .68,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
+
+class _TemplateTypeBadge extends StatelessWidget {
+  const _TemplateTypeBadge({required this.type, this.compact = false});
+
+  final DocumentFileType type;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _templateColor(type).resolve(Theme.of(context).colorScheme);
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 5 : 8,
+        vertical: compact ? 2 : 4,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        type.extension.toUpperCase(),
+        style: TextStyle(
+          color: color,
+          fontSize: compact ? 9 : 11,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+DocumentSemanticColor _templateColor(DocumentFileType type) => switch (type) {
+  DocumentFileType.docx => DocumentSemanticColor.word,
+  DocumentFileType.xlsx => DocumentSemanticColor.sheet,
+  DocumentFileType.pptx => DocumentSemanticColor.slide,
+  _ => DocumentSemanticColor.pdf,
+};
+
+IconData _templateIcon(DocumentFileType type) => switch (type) {
+  DocumentFileType.docx => Icons.description_outlined,
+  DocumentFileType.xlsx => Icons.table_chart_outlined,
+  DocumentFileType.pptx => Icons.slideshow_outlined,
+  _ => Icons.insert_drive_file_outlined,
+};
 
 class _ColoredIcon extends StatelessWidget {
   const _ColoredIcon({required this.icon, required this.color, this.iconSize});
@@ -2110,12 +2960,21 @@ class SettingsPage extends ConsumerWidget {
     final showExtensions = ref.watch(showExtensionsProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.settings),
+        title: const SizedBox.shrink(),
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
         leading: BackButton(onPressed: () => context.go('/home')),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
+          Text(
+            l10n.settings,
+            style: Theme.of(
+              context,
+            ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: AppSpacing.md),
           Text(l10n.settingsMessage),
           const SizedBox(height: AppSpacing.lg),
           Text(l10n.language, style: Theme.of(context).textTheme.titleMedium),
@@ -2129,6 +2988,7 @@ class SettingsPage extends ConsumerWidget {
             onChanged: (value) {
               if (value != null) {
                 ref.read(localeProvider.notifier).state = value;
+                _persist(ref);
               }
             },
           ),
@@ -2147,8 +3007,7 @@ class SettingsPage extends ConsumerWidget {
               ButtonSegment(value: ThemeMode.dark, label: Text(l10n.darkTheme)),
             ],
             selected: {themeMode},
-            onSelectionChanged: (value) =>
-                ref.read(themeModeProvider.notifier).state = value.first,
+            onSelectionChanged: (value) => _updateTheme(ref, value.first),
           ),
           const SizedBox(height: AppSpacing.xl),
           Card(
@@ -2158,16 +3017,14 @@ class SettingsPage extends ConsumerWidget {
                   title: Text(l10n.fileExtensions),
                   subtitle: Text(l10n.fileExtensionsDescription),
                   value: showExtensions,
-                  onChanged: (value) =>
-                      ref.read(showExtensionsProvider.notifier).state = value,
+                  onChanged: (value) => _updateExtensions(ref, value),
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
                   title: Text(l10n.showThumbnails),
                   subtitle: Text(l10n.showThumbnailsDescription),
                   value: showThumbnails,
-                  onChanged: (value) =>
-                      ref.read(showThumbnailsProvider.notifier).state = value,
+                  onChanged: (value) => _updateThumbnails(ref, value),
                 ),
               ],
             ),
@@ -2266,6 +3123,36 @@ class SettingsPage extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  void _updateTheme(WidgetRef ref, ThemeMode value) {
+    ref.read(themeModeProvider.notifier).state = value;
+    _persist(ref);
+  }
+
+  void _updateExtensions(WidgetRef ref, bool value) {
+    ref.read(showExtensionsProvider.notifier).state = value;
+    _persist(ref);
+  }
+
+  void _updateThumbnails(WidgetRef ref, bool value) {
+    ref.read(showThumbnailsProvider.notifier).state = value;
+    _persist(ref);
+  }
+
+  void _persist(WidgetRef ref) {
+    final theme = switch (ref.read(themeModeProvider)) {
+      ThemeMode.system => ThemePreference.system,
+      ThemeMode.light => ThemePreference.light,
+      ThemeMode.dark => ThemePreference.dark,
+    };
+    final snapshot = SettingsSnapshot(
+      languageCode: ref.read(localeProvider).languageCode,
+      theme: theme,
+      showThumbnails: ref.read(showThumbnailsProvider),
+      showExtensions: ref.read(showExtensionsProvider),
+    );
+    ref.read(settingsRepositoryProvider).save(snapshot);
   }
 }
 

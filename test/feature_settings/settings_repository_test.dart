@@ -9,6 +9,7 @@ void main() {
       languageCode: 'vi',
       theme: ThemePreference.dark,
       showThumbnails: false,
+      showExtensions: false,
       biometricLock: true,
     );
 
@@ -18,6 +19,7 @@ void main() {
     expect(loaded.languageCode, 'vi');
     expect(loaded.theme, ThemePreference.dark);
     expect(loaded.showThumbnails, isFalse);
+    expect(loaded.showExtensions, isFalse);
     expect(loaded.biometricLock, isTrue);
   });
 

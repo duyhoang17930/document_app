@@ -36,9 +36,10 @@ final class PptxEngine implements DocumentEngine<PresentationDocument> {
     if (target.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file PPTX target');
     }
-    await File(
-      target.toFilePath(),
-    ).writeAsBytes(model.package.encode(), flush: true);
+    await const AtomicFileWriter().write(
+      File(target.toFilePath()),
+      model.package.encode(),
+    );
   }
 
   @override
@@ -48,9 +49,17 @@ final class PptxEngine implements DocumentEngine<PresentationDocument> {
 }
 
 class SlideCanvas extends StatefulWidget {
-  const SlideCanvas({required this.document, super.key});
+  const SlideCanvas({
+    required this.document,
+    this.onEdit,
+    this.onSelectionChanged,
+    super.key,
+  });
 
   final PresentationDocument document;
+  final void Function(PresentationSnapshot before, PresentationSnapshot after)?
+  onEdit;
+  final ValueChanged<String>? onSelectionChanged;
 
   @override
   State<SlideCanvas> createState() => _SlideCanvasState();
@@ -107,7 +116,10 @@ class _SlideCanvasState extends State<SlideCanvas> {
                 final parts = widget.document.slidePartNames;
                 if (parts.isEmpty) return;
                 final part = parts.first;
-                widget.document.insertShapeLabel(part, shape);
+                final before = widget.document.snapshot();
+                widget.document.insertShape(part, shape);
+                final after = widget.document.snapshot();
+                widget.onEdit?.call(before, after);
                 final controller = _controllers[part];
                 if (controller == null) return;
                 controller.text = widget.document.readSlideText(part);
@@ -128,6 +140,81 @@ class _SlideCanvasState extends State<SlideCanvas> {
             ),
         ],
       ),
+    );
+  }
+
+  void _replaceText(String part, String value) {
+    final before = widget.document.snapshot();
+    widget.document.replaceSlideText(part, value);
+    final after = widget.document.snapshot();
+    widget.onEdit?.call(before, after);
+  }
+
+  TextStyle? _textStyle(BuildContext context, String part) {
+    final style = widget.document.textStyleFor(part);
+    return Theme.of(context).textTheme.headlineSmall?.copyWith(
+      fontWeight: style.bold ? FontWeight.bold : null,
+      fontStyle: style.italic ? FontStyle.italic : null,
+      decoration: TextDecoration.combine([
+        if (style.underline) TextDecoration.underline,
+        if (style.strikeThrough) TextDecoration.lineThrough,
+      ]),
+    );
+  }
+
+  BoxDecoration _slideDecoration(String part) {
+    final format = widget.document.slideFormatFor(part);
+    final background = switch (format.background) {
+      'blue' => Colors.blue.shade50,
+      'yellow' => Colors.amber.shade50,
+      'green' => Colors.green.shade50,
+      _ => Theme.of(context).colorScheme.surface,
+    };
+    return BoxDecoration(
+      color: background,
+      border: format.border
+          ? Border.all(color: Theme.of(context).colorScheme.primary, width: 2)
+          : null,
+      borderRadius: BorderRadius.circular(12),
+    );
+  }
+
+  Widget _slideContent(String part) {
+    final images = widget.document.imageBytes(part);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: TextField(
+            controller: _controllers[part],
+            maxLines: null,
+            expands: true,
+            textAlign: TextAlign.center,
+            textAlignVertical: TextAlignVertical.center,
+            decoration: const InputDecoration(border: InputBorder.none),
+            style: _textStyle(context, part),
+            onTap: () => widget.onSelectionChanged?.call(part),
+            onChanged: (value) => _replaceText(part, value),
+          ),
+        ),
+        for (var index = 0; index < images.length && index < 3; index++)
+          Positioned(
+            right: 12 + index * 92,
+            bottom: 12,
+            width: 80,
+            height: 56,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.black12),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.memory(images[index], fit: BoxFit.cover),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -153,18 +240,12 @@ class _SlideCanvasState extends State<SlideCanvas> {
           AspectRatio(
             aspectRatio: 16 / 9,
             child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: TextField(
-                  controller: _controllers[part],
-                  maxLines: null,
-                  expands: true,
-                  textAlign: TextAlign.center,
-                  textAlignVertical: TextAlignVertical.center,
-                  decoration: const InputDecoration(border: InputBorder.none),
-                  style: Theme.of(context).textTheme.headlineSmall,
-                  onChanged: (value) =>
-                      widget.document.replaceSlideText(part, value),
+              clipBehavior: Clip.antiAlias,
+              child: DecoratedBox(
+                decoration: _slideDecoration(part),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: _slideContent(part),
                 ),
               ),
             ),

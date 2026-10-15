@@ -65,7 +65,7 @@ final class SandboxFileService implements FileService {
   @override
   Future<void> delete(FileItem item) async {
     final file = _fileFor(item);
-    if (!await file.exists()) throw NotFoundFailure(item.name);
+    if (!await file.exists()) return;
     await file.delete();
   }
 

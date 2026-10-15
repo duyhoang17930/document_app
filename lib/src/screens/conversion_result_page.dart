@@ -2,9 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:printing/printing.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
+
+import 'app_pages.dart';
 
 class ConversionResultPage extends StatelessWidget {
   const ConversionResultPage({required this.item, super.key});
@@ -68,14 +71,52 @@ class ConversionResultPage extends StatelessWidget {
             crossAxisSpacing: AppSpacing.sm,
             childAspectRatio: 1.1,
             children: [
-              _SuggestedTool(icon: Icons.edit_note_outlined, label: 'Annotate', onTap: () => context.push('/editor', extra: item)),
-              _SuggestedTool(icon: Icons.draw_outlined, label: 'Sign', onTap: () => context.push('/editor', extra: item)),
-              _SuggestedTool(icon: Icons.print_outlined, label: 'Print', onTap: () => context.go('/tools')),
-              _SuggestedTool(icon: Icons.ios_share_outlined, label: 'Share', onTap: () => context.go('/tools')),
+              _SuggestedTool(
+                icon: Icons.edit_note_outlined,
+                label: 'Annotate',
+                onTap: () => context.push(
+                  '/tool-input',
+                  extra: const ToolInputArgs(action: 'annotate', label: 'Annotate'),
+                ),
+              ),
+              _SuggestedTool(
+                icon: Icons.draw_outlined,
+                label: 'Sign',
+                onTap: () => context.push(
+                  '/tool-input',
+                  extra: const ToolInputArgs(action: 'sign', label: 'Sign'),
+                ),
+              ),
+              _SuggestedTool(
+                icon: Icons.print_outlined,
+                label: 'Print',
+                onTap: () => _print(context),
+              ),
+              _SuggestedTool(
+                icon: Icons.ios_share_outlined,
+                label: 'Share',
+                onTap: () => _share(context),
+              ),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _print(BuildContext context) async {
+    final location = item.location;
+    if (location is! SandboxLocation) return;
+    final bytes = await File(location.path).readAsBytes();
+    await Printing.layoutPdf(onLayout: (_) async => bytes);
+  }
+
+  Future<void> _share(BuildContext context) async {
+    final location = item.location;
+    if (location is! SandboxLocation) return;
+    await Printing.sharePdf(
+      bytes: await File(location.path).readAsBytes(),
+      filename: item.name,
     );
   }
 }

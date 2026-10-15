@@ -1,9 +1,14 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:document_app/design_system/design_system.dart';
+import 'package:document_app/engines/scan/engine_scan.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/local_document_library.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.location, required this.child, super.key});
@@ -39,6 +44,7 @@ class AppShell extends StatelessWidget {
         );
         if (wide) {
           return Scaffold(
+            backgroundColor: Colors.transparent,
             body: Row(
               children: [
                 NavigationRail(
@@ -79,8 +85,10 @@ class AppShell extends StatelessWidget {
           );
         }
         return Scaffold(
+          backgroundColor: Colors.transparent,
+          extendBodyBehindAppBar: true,
           appBar: _AppHeader(title: _title(l10n), l10n: l10n),
-          body: content,
+          body: AppGradientBackground(child: content),
           floatingActionButton: FloatingActionButton(
             tooltip: l10n.create,
             onPressed: () => _showCreateSheet(context),
@@ -107,10 +115,8 @@ class AppShell extends StatelessWidget {
   }
 
   String _title(AppLocalizations l10n) => switch (_selectedIndex) {
-    1 => l10n.files,
     2 => l10n.tools,
-    3 => l10n.templates,
-    _ => l10n.home,
+    _ => '',
   };
 
   List<_NavItem> _destinations(AppLocalizations l10n) => [
@@ -141,25 +147,84 @@ class AppShell extends StatelessWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.folder_open_outlined),
+              title: Text(l10n.openFiles),
+              onTap: () async {
+                Navigator.pop(context);
+                await _importFile(context);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.document_scanner_outlined),
               title: Text(l10n.scanDocument),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                context.go('/tools');
+                try {
+                  final pages = await const CunningScannerService().scan();
+                  if (context.mounted && pages.isNotEmpty) {
+                    context.push('/scan-review', extra: pages);
+                  }
+                } catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Could not scan document: $error'),
+                      ),
+                    );
+                  }
+                }
               },
             ),
             ListTile(
               leading: const Icon(Icons.file_upload_outlined),
               title: Text(l10n.importFile),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                context.go('/files');
+                await _importFile(context);
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _importFile(BuildContext context) async {
+    try {
+      final result = await FilePicker.pickFiles(
+        allowMultiple: false,
+        withData: true,
+        type: FileType.custom,
+        allowedExtensions: const [
+          'docx',
+          'xlsx',
+          'pptx',
+          'pdf',
+          'jpg',
+          'jpeg',
+          'png',
+        ],
+      );
+      if (result == null || result.files.isEmpty) return;
+      final picked = result.files.single;
+      final bytes =
+          picked.bytes ??
+          (picked.path == null ? null : await File(picked.path!).readAsBytes());
+      if (bytes == null) return;
+      final library = LocalDocumentLibrary.instance;
+      final service = await library.initialize();
+      if (service == null) throw StateError('Local storage is unavailable.');
+      final item = await service.importBytes(bytes: bytes, name: picked.name);
+      await library.repository.save(item);
+      await library.persistMetadata();
+      if (context.mounted) context.go('/files');
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not import file: $error')),
+        );
+      }
+    }
   }
 }
 
@@ -172,6 +237,8 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       title: Text(title),
       actions: [
         IconButton(

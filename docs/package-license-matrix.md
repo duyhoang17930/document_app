@@ -14,9 +14,14 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | file_picker | Native document import | 11.0.3 | Android/iOS | MIT | Pinned for Dart 3.9 |
 | path_provider | App sandbox directory | 2.1.5 | Android/iOS | BSD-3-Clause | Added |
 | pdfrx | PDF viewing/rendering | 2.2.24 | Android/iOS | MIT | Dart 3.9 gate; mutation unproven |
+| pdf_document | Offline PDF parsing and binary mutation adapter | 3.8.0 resolved | Android/iOS/web/VM | Apache-2.0 | Phase 2; annotations, image stamps, attachments, redaction, flattening, incremental save |
+| syncfusion_flutter_pdf | Offline AES-256 PDF encryption/decryption and permissions | 33.2.13 resolved | Android/iOS/web | Syncfusion Community or commercial license | Phase 3; required because the existing open-source PDF packages do not expose PDF encryption creation |
 | pdf | PDF generation | 3.12.0 | Android/iOS | Apache-2.0 | Added through PDF engine |
 | printing | Native print surface | 5.14.3 | Android/iOS | Apache-2.0 | Added through PDF engine |
 | cunning_document_scanner | Native scan and crop adapter | 3.0.3 | Android/iOS | MIT | Android min SDK 24; device gate |
+| flutter_tesseract_ocr | Bundled offline OCR bridge | 0.4.31 | Android/iOS (web adapter not enabled) | BSD-3-Clause | English + Vietnamese traineddata bundled locally |
+| Tesseract traineddata | OCR language models | tessdata_fast | Android/iOS assets | Apache-2.0 | `eng` and `vie` bundled; no runtime download |
+| Noto Sans | Unicode searchable PDF text layer font | current bundled asset | Flutter | SIL OFL 1.1 | Bundled for Vietnamese text extraction |
 | archive | OOXML ZIP package access | 4.0.9 | Flutter | MIT | Bounded decode and path checks |
 | xml | OOXML XML patching | 6.6.1 | Flutter | MIT | Patch-only infrastructure |
 | engine_docx | DOCX text projection/editor | local | Flutter | Internal | Rich-content mapping remains gated |
@@ -25,7 +30,11 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | feature_settings | Preferences and privacy controls | local | Flutter | Internal | Native biometric adapter remains gated |
 | flutter_riverpod | State | pending | Android/iOS | MIT | Candidate |
 | go_router | Navigation | pending | Android/iOS | BSD-3-Clause | Candidate |
-| drift / drift_flutter | Metadata database | pending | Android/iOS | MIT | Candidate |
+| drift | SQLite metadata database | 2.31.0 resolved | Android/iOS | MIT | Phase 1 |
+| drift_flutter | Flutter database setup | 0.2.8 resolved | Android/iOS | MIT | Phase 1 |
+| drift_dev | Drift code generation | 2.31.0 resolved | Development | MIT | Phase 1 |
+| build_runner | Drift code generation runner | 2.15.1 resolved | Development | Apache-2.0 | Phase 1 |
+| sqlite3 | Raw SQLite fixture setup for migration tests | 2.9.4 | Development | MIT | Phase 1 |
 | flutter_secure_storage | Signatures/tokens | pending | Android/iOS | BSD-3-Clause | Candidate |
 | file_picker | System/cloud file picking | pending | Android/iOS | MIT | SDK gate |
 | share_plus | OS share sheet | pending | Android/iOS | BSD-3-Clause | SDK gate |

@@ -6,17 +6,30 @@ final class AtomicFileWriter {
   const AtomicFileWriter();
 
   Future<void> write(File target, List<int> bytes) async {
-    final temporary = File('${target.path}.tmp');
+    final temporary = File(
+      '${target.path}.tmp-${DateTime.now().microsecondsSinceEpoch}',
+    );
     final backup = File('${target.path}.bak');
 
-    await target.parent.create(recursive: true);
-    await temporary.writeAsBytes(bytes, flush: true);
-    if (await target.exists()) {
-      await target.copy(backup.path);
-    }
-    await temporary.rename(target.path);
-    if (await backup.exists()) {
-      await backup.delete();
+    try {
+      await target.parent.create(recursive: true);
+      await temporary.writeAsBytes(bytes, flush: true);
+      if (await target.exists()) {
+        await target.copy(backup.path);
+        await target.delete();
+      }
+      await temporary.rename(target.path);
+      if (await backup.exists()) {
+        await backup.delete();
+      }
+    } catch (_) {
+      if (await temporary.exists()) {
+        await temporary.delete();
+      }
+      if (await backup.exists() && !await target.exists()) {
+        await backup.rename(target.path);
+      }
+      rethrow;
     }
   }
 

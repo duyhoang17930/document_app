@@ -4,10 +4,12 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
 
-import '../services/local_document_library.dart';
+import 'scan_ocr_page.dart';
+import '../services/tool_output_store.dart';
 
 class ScanReviewPage extends StatefulWidget {
   const ScanReviewPage({required this.pages, super.key});
@@ -29,34 +31,69 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
     if (_pages.isEmpty || _exporting) return;
     setState(() => _exporting = true);
     try {
-      final service = await LocalDocumentLibrary.instance.initialize();
-      if (service == null) throw StateError('Local storage is unavailable.');
-      final images = <Uint8List>[];
-      for (final page in _pages) {
-        images.add(
-          const ScanImageTransformer().transform(
-            await File(page.path).readAsBytes(),
-            rotationQuarterTurns: _rotations[page.path] ?? 0,
-            grayscale: _grayscale.contains(page.path),
-            crop: _cropped.contains(page.path),
+      final images = await _transformedImages();
+      final bytes = await const DefaultImageToPdfService().convert(images);
+      if (mounted) {
+        context.pushReplacement(
+          '/tool-preview',
+          extra: ToolOutputDraft(
+            primary: ToolOutputPart(
+              bytes: bytes,
+              type: DocumentFileType.pdf,
+              name: 'Scan-${DateTime.now().millisecondsSinceEpoch}.pdf',
+            ),
           ),
         );
-      }
-      final bytes = await const DefaultImageToPdfService().convert(images);
-      final item = await service.importBytes(
-        bytes: bytes,
-        name: 'Scan-${DateTime.now().millisecondsSinceEpoch}.pdf',
-      );
-      await LocalDocumentLibrary.instance.repository.save(item);
-      await LocalDocumentLibrary.instance.persistMetadata();
-      if (mounted) {
-        context.pushReplacement('/result', extra: item);
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('$error')));
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<List<Uint8List>> _transformedImages() async {
+    final images = <Uint8List>[];
+    for (final page in _pages) {
+      images.add(
+        const ScanImageTransformer().transform(
+          await File(page.path).readAsBytes(),
+          rotationQuarterTurns: _rotations[page.path] ?? 0,
+          grayscale: _grayscale.contains(page.path),
+          crop: _cropped.contains(page.path),
+        ),
+      );
+    }
+    return images;
+  }
+
+  Future<void> _runOcr() async {
+    if (_pages.isEmpty || _exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final images = await _transformedImages();
+      if (!mounted) return;
+      context.push(
+        '/ocr-review',
+        extra: OcrReviewArgs(
+          pages: [
+            for (var index = 0; index < images.length; index++)
+              OcrImagePage(
+                bytes: images[index],
+                name: 'scan-page-${index + 1}.png',
+                pageIndex: index,
+              ),
+          ],
+          baseName: 'Scan-${DateTime.now().millisecondsSinceEpoch}',
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -156,15 +193,29 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: FilledButton.icon(
-            onPressed: _exporting || _pages.isEmpty ? null : _export,
-            icon: _exporting
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.picture_as_pdf_outlined),
-            label: const Text('Export PDF'),
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _exporting || _pages.isEmpty ? null : _runOcr,
+                  icon: const Icon(Icons.text_snippet_outlined),
+                  label: const Text('Run OCR'),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _exporting || _pages.isEmpty ? null : _export,
+                  icon: _exporting
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('Export PDF'),
+                ),
+              ),
+            ],
           ),
         ),
       ),

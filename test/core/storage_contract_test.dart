@@ -32,6 +32,15 @@ void main() {
       expect(await service.read(first), <int>[1, 2, 3]);
     });
 
+    test('deleting an already-missing binary is safe', () async {
+      final item = await service.importBytes(bytes: <int>[1], name: 'gone.pdf');
+      final location = item.location;
+      expect(location, isA<SandboxLocation>());
+      await File((location as SandboxLocation).path).delete();
+
+      await expectLater(service.delete(item), completes);
+    });
+
     test('rejects writes outside the app sandbox', () async {
       final outside = File(
         '${root.parent.path}${Platform.pathSeparator}outside.pdf',
@@ -69,7 +78,9 @@ void main() {
   });
 
   test('repository filters favorites and searches names', () async {
-    final repository = InMemoryFileRepository();
+    final database = DocumentAppDatabase.memory();
+    addTearDown(database.close);
+    final repository = DriftFileRepository(database);
     final now = DateTime.now();
     await repository.save(
       FileItem(
