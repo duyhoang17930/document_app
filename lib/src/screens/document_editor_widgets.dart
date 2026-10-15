@@ -1,6 +1,5 @@
 part of 'document_editor_page.dart';
 
-
 class _EditorToolbar extends StatelessWidget {
   const _EditorToolbar({
     required this.accent,

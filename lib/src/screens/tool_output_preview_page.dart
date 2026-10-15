@@ -149,7 +149,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
     final primary = widget.draft.primary;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Preview output'),
+        title: Text(AppLocalizations.of(context).uiPreviewOutput),
         leading: BackButton(onPressed: () => context.pop()),
       ),
       body: Column(

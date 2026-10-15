@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -93,7 +94,9 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
       );
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$error')));
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -109,7 +112,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
           children: [
             ListTile(
               leading: const Icon(Icons.crop_outlined),
-              title: const Text('Crop'),
+              title: Text(AppLocalizations.of(context).uiCrop),
               onTap: () {
                 Navigator.pop(context);
                 setState(() => _toggle(_cropped, _pages[index].path));
@@ -117,7 +120,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
             ),
             ListTile(
               leading: const Icon(Icons.tune_outlined),
-              title: const Text('Color filter'),
+              title: Text(AppLocalizations.of(context).uiColorFilter),
               onTap: () {
                 Navigator.pop(context);
                 setState(() => _toggle(_grayscale, _pages[index].path));
@@ -125,7 +128,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
             ),
             ListTile(
               leading: const Icon(Icons.rotate_right_outlined),
-              title: const Text('Rotate'),
+              title: Text(AppLocalizations.of(context).uiRotate),
               onTap: () {
                 Navigator.pop(context);
                 final path = _pages[index].path;
@@ -136,7 +139,10 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: const Text('Delete', style: TextStyle(color: Colors.red)),
+              title: Text(
+                AppLocalizations.of(context).editorDelete,
+                style: TextStyle(color: Colors.red),
+              ),
               onTap: () {
                 Navigator.pop(context);
                 setState(() => _pages.removeAt(index));
@@ -155,12 +161,12 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
         title: Text('${_pages.length} pages'),
         leading: TextButton(
           onPressed: () => context.pop(),
-          child: const Text('Cancel'),
+          child: Text(AppLocalizations.of(context).cancel),
         ),
         actions: [
           TextButton(
             onPressed: _exporting || _pages.isEmpty ? null : _export,
-            child: const Text('Done'),
+            child: Text(AppLocalizations.of(context).done),
           ),
         ],
       ),
@@ -181,7 +187,9 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
                   child: ListTile(
                     leading: _preview(page),
                     title: Text('Page ${index + 1}'),
-                    subtitle: const Text('Drag to reorder'),
+                    subtitle: Text(
+                      AppLocalizations.of(context).uiDragToReorder,
+                    ),
                     trailing: IconButton(
                       icon: const Icon(Icons.more_horiz),
                       onPressed: () => _showPageActions(index),
@@ -199,7 +207,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
                 child: OutlinedButton.icon(
                   onPressed: _exporting || _pages.isEmpty ? null : _runOcr,
                   icon: const Icon(Icons.text_snippet_outlined),
-                  label: const Text('Run OCR'),
+                  label: Text(AppLocalizations.of(context).uiRunOCR),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -212,7 +220,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.picture_as_pdf_outlined),
-                  label: const Text('Export PDF'),
+                  label: Text(AppLocalizations.of(context).uiExportPDF),
                 ),
               ),
             ],

@@ -1501,6 +1501,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incorrect password. Try again.'**
   String get pdfPasswordIncorrect;
+
+  /// No description provided for @uiFormulaOrValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula or value'**
+  String get uiFormulaOrValue;
+
+  /// No description provided for @uiAddSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add sheet'**
+  String get uiAddSheet;
+
+  /// No description provided for @uiRenameSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename sheet'**
+  String get uiRenameSheet;
+
+  /// No description provided for @uiMoveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Move left'**
+  String get uiMoveLeft;
+
+  /// No description provided for @uiMoveRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Move right'**
+  String get uiMoveRight;
+
+  /// No description provided for @uiDeleteSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete sheet'**
+  String get uiDeleteSheet;
+
+  /// No description provided for @uiSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'Slides'**
+  String get uiSlides;
+
+  /// No description provided for @uiInsertShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert shape'**
+  String get uiInsertShape;
+
+  /// No description provided for @uiDeleteDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete document?'**
+  String get uiDeleteDocument;
+
+  /// No description provided for @uiPageNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Page number'**
+  String get uiPageNumber;
+
+  /// No description provided for @uiGo.
+  ///
+  /// In en, this message translates to:
+  /// **'Go'**
+  String get uiGo;
+
+  /// No description provided for @uiFindAndReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Find and replace'**
+  String get uiFindAndReplace;
+
+  /// No description provided for @uiFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get uiFind;
+
+  /// No description provided for @uiReplaceWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get uiReplaceWith;
+
+  /// No description provided for @uiReplaceAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all'**
+  String get uiReplaceAll;
+
+  /// No description provided for @uiEnterText.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter text'**
+  String get uiEnterText;
+
+  /// No description provided for @uiArrangeMergeOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange merge order'**
+  String get uiArrangeMergeOrder;
+
+  /// No description provided for @uiCreateOnePDFPerPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Create one PDF per page'**
+  String get uiCreateOnePDFPerPage;
+
+  /// No description provided for @uiStartPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Start page'**
+  String get uiStartPage;
+
+  /// No description provided for @uiEndPage.
+  ///
+  /// In en, this message translates to:
+  /// **'End page'**
+  String get uiEndPage;
+
+  /// No description provided for @uiPDFPasswordOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF password (optional)'**
+  String get uiPDFPasswordOptional;
+
+  /// No description provided for @uiSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split'**
+  String get uiSplit;
+
+  /// No description provided for @uiUserPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'User password *'**
+  String get uiUserPassword;
+
+  /// No description provided for @uiOwnerPasswordOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner password (optional)'**
+  String get uiOwnerPasswordOptional;
+
+  /// No description provided for @uiAllowPrinting.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow printing'**
+  String get uiAllowPrinting;
+
+  /// No description provided for @uiAllowCopying.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow copying'**
+  String get uiAllowCopying;
+
+  /// No description provided for @uiAllowContentEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow content editing'**
+  String get uiAllowContentEditing;
+
+  /// No description provided for @uiAllowAnnotations.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow annotations'**
+  String get uiAllowAnnotations;
+
+  /// No description provided for @uiLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock'**
+  String get uiLock;
+
+  /// No description provided for @uiPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get uiPassword;
+
+  /// No description provided for @uiAddFromDeviceOrICloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from device or iCloud'**
+  String get uiAddFromDeviceOrICloud;
+
+  /// No description provided for @uiPreviewOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview output'**
+  String get uiPreviewOutput;
+
+  /// No description provided for @uiOfflineOCR.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline OCR'**
+  String get uiOfflineOCR;
+
+  /// No description provided for @uiCopyAllText.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy all text'**
+  String get uiCopyAllText;
+
+  /// No description provided for @uiNoTextRecognizedOnThisPage.
+  ///
+  /// In en, this message translates to:
+  /// **'No text recognized on this page.'**
+  String get uiNoTextRecognizedOnThisPage;
+
+  /// No description provided for @uiCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get uiCrop;
+
+  /// No description provided for @uiColorFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Color filter'**
+  String get uiColorFilter;
+
+  /// No description provided for @uiRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get uiRotate;
+
+  /// No description provided for @uiDragToReorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder'**
+  String get uiDragToReorder;
+
+  /// No description provided for @uiRunOCR.
+  ///
+  /// In en, this message translates to:
+  /// **'Run OCR'**
+  String get uiRunOCR;
+
+  /// No description provided for @uiExportPDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get uiExportPDF;
 }
 
 class _AppLocalizationsDelegate

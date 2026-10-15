@@ -12,6 +12,8 @@ void main() {
       ) async {
         tester.view.physicalSize = Size(width, 800);
         tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         var dispatched = false;
@@ -45,6 +47,13 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        final semantics = tester.ensureSemantics();
+        try {
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        } finally {
+          semantics.dispose();
+        }
         expect(tester.takeException(), isNull);
         expect(dispatched, isFalse);
         expect(

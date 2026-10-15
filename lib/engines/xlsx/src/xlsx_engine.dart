@@ -1,3 +1,4 @@
+import '../../../src/l10n/app_localizations.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -135,9 +136,9 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       children: [
         TextField(
           controller: _formulaController,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             prefixIcon: Padding(padding: EdgeInsets.all(12), child: Text('fx')),
-            hintText: 'Formula or value',
+            hintText: AppLocalizations.of(context).uiFormulaOrValue,
           ),
         ),
         const SizedBox(height: 8),
@@ -198,13 +199,23 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         context,
         '$row',
         _rowHeaderWidth,
-        widget.document.rowHeight(row),
+        widget.document
+            .rowHeight(row)
+            .clamp(
+              48 * MediaQuery.textScalerOf(context).scale(1),
+              double.infinity,
+            ),
       ),
       for (var column = 0; column < _columnCount; column++)
         _cell(
           context,
           '${_columnName(column)}$row',
-          widget.document.rowHeight(row),
+          widget.document
+              .rowHeight(row)
+              .clamp(
+                48 * MediaQuery.textScalerOf(context).scale(1),
+                double.infinity,
+              ),
         ),
     ],
   );
@@ -230,53 +241,59 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     final selected = _containsAddress(_selectionRange, address);
     final style = widget.document.styleFor(address);
     final column = RegExp(r'^[A-Z]+').firstMatch(address)?.group(0) ?? 'A';
-    return Container(
-      width: widget.document.columnWidth(column),
-      height: rowHeight,
-      decoration: BoxDecoration(
-        color: selected
-            ? Theme.of(context).colorScheme.primaryContainer
-            : _colorFromExcel(style.fillColor) ??
-                  Theme.of(context).colorScheme.surface,
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      child: TextField(
-        controller: controller,
-        textAlign: switch (style.horizontalAlignment) {
-          'center' => TextAlign.center,
-          'right' => TextAlign.right,
-          _ => TextAlign.left,
-        },
-        textAlignVertical: switch (style.verticalAlignment) {
-          'center' => TextAlignVertical.center,
-          'bottom' => TextAlignVertical.bottom,
-          _ => TextAlignVertical.top,
-        },
-        maxLines: style.wrapText ? 3 : 1,
-        style: TextStyle(
-          color: _colorFromExcel(style.fontColor),
-          fontSize: style.fontSize,
-          fontWeight: style.bold ? FontWeight.bold : null,
-          fontStyle: style.italic ? FontStyle.italic : null,
-          decoration: TextDecoration.combine([
-            if (style.underline) TextDecoration.underline,
-            if (style.strikeThrough) TextDecoration.lineThrough,
-          ]),
-        ),
-        onTap: () => _select(
-          address,
-          extend: HardwareKeyboard.instance.logicalKeysPressed.any(
-            (key) =>
-                key == LogicalKeyboardKey.shiftLeft ||
-                key == LogicalKeyboardKey.shiftRight,
+    return Semantics(
+      label: address,
+      selected: selected,
+      child: Container(
+        width: widget.document.columnWidth(column),
+        height: rowHeight,
+        decoration: BoxDecoration(
+          color: selected
+              ? Theme.of(context).colorScheme.primaryContainer
+              : _colorFromExcel(style.fillColor) ??
+                    Theme.of(context).colorScheme.surface,
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
           ),
         ),
-        onChanged: (value) => _setValue(address, value),
-        decoration: const InputDecoration(
-          border: InputBorder.none,
-          isDense: true,
-          contentPadding: EdgeInsets.zero,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: TextField(
+          controller: controller,
+          textAlign: switch (style.horizontalAlignment) {
+            'center' => TextAlign.center,
+            'right' => TextAlign.right,
+            _ => TextAlign.left,
+          },
+          textAlignVertical: switch (style.verticalAlignment) {
+            'center' => TextAlignVertical.center,
+            'bottom' => TextAlignVertical.bottom,
+            _ => TextAlignVertical.top,
+          },
+          maxLines: style.wrapText ? 3 : 1,
+          style: TextStyle(
+            color: _colorFromExcel(style.fontColor),
+            fontSize: style.fontSize,
+            fontWeight: style.bold ? FontWeight.bold : null,
+            fontStyle: style.italic ? FontStyle.italic : null,
+            decoration: TextDecoration.combine([
+              if (style.underline) TextDecoration.underline,
+              if (style.strikeThrough) TextDecoration.lineThrough,
+            ]),
+          ),
+          onTap: () => _select(
+            address,
+            extend: HardwareKeyboard.instance.logicalKeysPressed.any(
+              (key) =>
+                  key == LogicalKeyboardKey.shiftLeft ||
+                  key == LogicalKeyboardKey.shiftRight,
+            ),
+          ),
+          onChanged: (value) => _setValue(address, value),
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            isDense: true,
+            contentPadding: EdgeInsets.zero,
+          ),
         ),
       ),
     );
@@ -287,7 +304,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       IconButton(
         onPressed: () => _mutate(() => widget.document.addSheet()),
         icon: const Icon(Icons.add),
-        tooltip: 'Add sheet',
+        tooltip: AppLocalizations.of(context).uiAddSheet,
       ),
       Expanded(
         child: SingleChildScrollView(
@@ -330,22 +347,22 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
           children: [
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('Rename sheet'),
+              title: Text(AppLocalizations.of(context).uiRenameSheet),
               onTap: () => Navigator.pop(context, 'rename'),
             ),
             ListTile(
               leading: const Icon(Icons.arrow_back),
-              title: const Text('Move left'),
+              title: Text(AppLocalizations.of(context).uiMoveLeft),
               onTap: () => Navigator.pop(context, 'left'),
             ),
             ListTile(
               leading: const Icon(Icons.arrow_forward),
-              title: const Text('Move right'),
+              title: Text(AppLocalizations.of(context).uiMoveRight),
               onTap: () => Navigator.pop(context, 'right'),
             ),
             ListTile(
               leading: const Icon(Icons.delete_outline),
-              title: const Text('Delete sheet'),
+              title: Text(AppLocalizations.of(context).uiDeleteSheet),
               onTap: () => Navigator.pop(context, 'delete'),
             ),
           ],
@@ -355,23 +372,25 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     if (!mounted || action == null) return;
     if (action == 'rename') {
       final controller = TextEditingController(text: sheet.name);
-      final name = await showDialog<String>(
+      final route = DialogRoute<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Rename sheet'),
+          title: Text(AppLocalizations.of(context).uiRenameSheet),
           content: TextField(controller: controller, autofocus: true),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(context).cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, controller.text),
-              child: const Text('Save'),
+              child: Text(AppLocalizations.of(context).save),
             ),
           ],
         ),
       );
+      final name = await Navigator.of(context).push(route);
+      await route.completed;
       controller.dispose();
       if (name != null) {
         _mutate(() => widget.document.renameSheet(sheet.part, name));

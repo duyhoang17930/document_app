@@ -53,6 +53,7 @@ class AppShell extends StatelessWidget {
               body: Row(
                 children: [
                   NavigationRail(
+                    scrollable: true,
                     selectedIndex: _selectedIndex,
                     onDestinationSelected: (index) =>
                         _goToIndex(context, index),

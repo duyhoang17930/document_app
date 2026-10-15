@@ -669,16 +669,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final route = DialogRoute<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Save as'),
+        title: Text(AppLocalizations.of(context).saveAs),
         content: TextField(controller: controller, autofocus: true),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save'),
+            child: Text(AppLocalizations.of(context).save),
           ),
         ],
       ),
@@ -707,9 +707,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     await LocalDocumentLibrary.instance.repository.save(item);
     await LocalDocumentLibrary.instance.persistMetadata();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saved as a new local file.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Saved as a new local file.')));
     }
   }
 
@@ -760,16 +760,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete document?'),
-        content: const Text('This file will be removed from the app.'),
+        title: Text(AppLocalizations.of(context).uiDeleteDocument),
+        content: Text(AppLocalizations.of(context).deleteConfirmation),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context).editorDelete),
           ),
         ],
       ),
@@ -798,22 +798,24 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final route = DialogRoute<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Go to page'),
+        title: Text(AppLocalizations.of(context).goToPage),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: 'Page number'),
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context).uiPageNumber,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, int.tryParse(controller.text)),
-            child: const Text('Go'),
+            child: Text(AppLocalizations.of(context).uiGo),
           ),
         ],
       ),
@@ -821,7 +823,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final page = await Navigator.of(context).push(route);
     await route.completed;
     controller.dispose();
-    if (!mounted || page == null || page < 1 || page > source.adapter.pageCount) {
+    if (!mounted ||
+        page == null ||
+        page < 1 ||
+        page > source.adapter.pageCount) {
       return;
     }
     await source.viewer.goToPage(pageNumber: page);
@@ -1454,36 +1459,42 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   ) async {
     final find = TextEditingController();
     final replace = TextEditingController();
-    final values = await showDialog<List<String>>(
+    final route = DialogRoute<List<String>>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Find and replace'),
+        title: Text(AppLocalizations.of(context).uiFindAndReplace),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: find,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Find'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).uiFind,
+              ),
             ),
             TextField(
               controller: replace,
-              decoration: const InputDecoration(labelText: 'Replace with'),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).uiReplaceWith,
+              ),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, [find.text, replace.text]),
-            child: const Text('Replace all'),
+            child: Text(AppLocalizations.of(context).uiReplaceAll),
           ),
         ],
       ),
     );
+    final values = await Navigator.of(context).push(route);
+    await route.completed;
     find.dispose();
     replace.dispose();
     if (!mounted || values == null || values.isEmpty || values.first.isEmpty) {
@@ -1801,7 +1812,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () {
@@ -1810,7 +1821,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
               if (firstValue == null || secondValue == null) return;
               Navigator.pop(context, (first: firstValue, second: secondValue));
             },
-            child: const Text('Apply'),
+            child: Text(AppLocalizations.of(context).editorApply),
           ),
         ],
       ),
@@ -1848,13 +1859,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           controller: controller,
           autofocus: true,
           maxLines: 3,
-          decoration: const InputDecoration(hintText: 'Enter text'),
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context).uiEnterText,
+          ),
           onSubmitted: (value) => Navigator.pop(context, value.trim()),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(AppLocalizations.of(context).cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
@@ -1914,7 +1927,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
               const SizedBox(height: AppSpacing.md),
               FilledButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Close'),
+                child: Text(AppLocalizations.of(context).close),
               ),
             ],
           ),

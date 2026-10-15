@@ -1,3 +1,4 @@
+import '../l10n/app_localizations.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -157,7 +158,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
     final canRetry = !_busy && !complete;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Offline OCR'),
+        title: Text(AppLocalizations.of(context).uiOfflineOCR),
         leading: BackButton(
           onPressed: () {
             _cancelRequested = true;
@@ -169,7 +170,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
             IconButton(
               onPressed: _copyAll,
               icon: const Icon(Icons.copy_outlined),
-              tooltip: 'Copy all text',
+              tooltip: AppLocalizations.of(context).uiCopyAllText,
             ),
         ],
       ),
@@ -177,11 +178,13 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
         children: [
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Language'),
+                Text(AppLocalizations.of(context).language),
                 const SizedBox(width: AppSpacing.md),
                 DropdownButton<OcrLanguage>(
+                  isExpanded: true,
                   value: _language,
                   onChanged: _busy
                       ? null
@@ -190,18 +193,22 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                           setState(() => _language = value);
                           _runOcr();
                         },
-                  items: const [
+                  items: [
                     DropdownMenuItem(
                       value: OcrLanguage.englishVietnamese,
-                      child: Text('English + Vietnamese'),
+                      child: Text(
+                        '${AppLocalizations.of(context).englishLanguage} + ${AppLocalizations.of(context).vietnameseLanguage}',
+                      ),
                     ),
                     DropdownMenuItem(
                       value: OcrLanguage.english,
-                      child: Text('English'),
+                      child: Text(AppLocalizations.of(context).englishLanguage),
                     ),
                     DropdownMenuItem(
                       value: OcrLanguage.vietnamese,
-                      child: Text('Vietnamese'),
+                      child: Text(
+                        AppLocalizations.of(context).vietnameseLanguage,
+                      ),
                     ),
                   ],
                 ),
@@ -224,7 +231,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                   const SizedBox(height: AppSpacing.md),
                   OutlinedButton(
                     onPressed: _runOcr,
-                    child: const Text('Try again'),
+                    child: Text(AppLocalizations.of(context).retry),
                   ),
                 ],
               ),
@@ -253,7 +260,9 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                             minLines: 4,
                             maxLines: 12,
                             decoration: InputDecoration(
-                              hintText: 'No text recognized on this page.',
+                              hintText: AppLocalizations.of(
+                                context,
+                              ).uiNoTextRecognizedOnThisPage,
                               border: const OutlineInputBorder(),
                               suffixIcon: IconButton(
                                 onPressed: () async {

@@ -730,4 +730,127 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pdfPasswordIncorrect => 'Incorrect password. Try again.';
+
+  @override
+  String get uiFormulaOrValue => 'Formula or value';
+
+  @override
+  String get uiAddSheet => 'Add sheet';
+
+  @override
+  String get uiRenameSheet => 'Rename sheet';
+
+  @override
+  String get uiMoveLeft => 'Move left';
+
+  @override
+  String get uiMoveRight => 'Move right';
+
+  @override
+  String get uiDeleteSheet => 'Delete sheet';
+
+  @override
+  String get uiSlides => 'Slides';
+
+  @override
+  String get uiInsertShape => 'Insert shape';
+
+  @override
+  String get uiDeleteDocument => 'Delete document?';
+
+  @override
+  String get uiPageNumber => 'Page number';
+
+  @override
+  String get uiGo => 'Go';
+
+  @override
+  String get uiFindAndReplace => 'Find and replace';
+
+  @override
+  String get uiFind => 'Find';
+
+  @override
+  String get uiReplaceWith => 'Replace with';
+
+  @override
+  String get uiReplaceAll => 'Replace all';
+
+  @override
+  String get uiEnterText => 'Enter text';
+
+  @override
+  String get uiArrangeMergeOrder => 'Arrange merge order';
+
+  @override
+  String get uiCreateOnePDFPerPage => 'Create one PDF per page';
+
+  @override
+  String get uiStartPage => 'Start page';
+
+  @override
+  String get uiEndPage => 'End page';
+
+  @override
+  String get uiPDFPasswordOptional => 'PDF password (optional)';
+
+  @override
+  String get uiSplit => 'Split';
+
+  @override
+  String get uiUserPassword => 'User password *';
+
+  @override
+  String get uiOwnerPasswordOptional => 'Owner password (optional)';
+
+  @override
+  String get uiAllowPrinting => 'Allow printing';
+
+  @override
+  String get uiAllowCopying => 'Allow copying';
+
+  @override
+  String get uiAllowContentEditing => 'Allow content editing';
+
+  @override
+  String get uiAllowAnnotations => 'Allow annotations';
+
+  @override
+  String get uiLock => 'Lock';
+
+  @override
+  String get uiPassword => 'Password';
+
+  @override
+  String get uiAddFromDeviceOrICloud => 'Add from device or iCloud';
+
+  @override
+  String get uiPreviewOutput => 'Preview output';
+
+  @override
+  String get uiOfflineOCR => 'Offline OCR';
+
+  @override
+  String get uiCopyAllText => 'Copy all text';
+
+  @override
+  String get uiNoTextRecognizedOnThisPage => 'No text recognized on this page.';
+
+  @override
+  String get uiCrop => 'Crop';
+
+  @override
+  String get uiColorFilter => 'Color filter';
+
+  @override
+  String get uiRotate => 'Rotate';
+
+  @override
+  String get uiDragToReorder => 'Drag to reorder';
+
+  @override
+  String get uiRunOCR => 'Run OCR';
+
+  @override
+  String get uiExportPDF => 'Export PDF';
 }

@@ -92,3 +92,14 @@ viewer receives the same password as the mutation adapter. Search/zoom no
 longer unnecessarily rebuild the PDF. Coordinate, page-operation, annotation,
 redaction and encrypted-edit reopen tests cover these paths. Native viewer,
 printer and platform interactions still require device validation.
+
+## Phase 9 — Responsive/accessibility/localization
+
+Added EN/VI translations for tool options, editor dialogs, sheet management and
+OCR/scan controls. Large-text layouts grow template cards, wrap narrow headers
+and make the landscape navigation rail scrollable. Cells expose address and
+selection semantics with minimum 48dp scaled row targets. File selection has
+an explicit selected state. Editor controls pass labeled-action and Android
+tap-target checks. Twelve actual-route locale/theme/viewport combinations at
+1.6x text, three template category sizes at 2x text, and six editor-shell cases
+pass. This is a layout/semantics matrix, not a new PNG golden comparison.

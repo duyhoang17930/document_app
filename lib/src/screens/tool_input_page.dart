@@ -344,7 +344,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Arrange merge order'),
+              title: Text(AppLocalizations.of(context).uiArrangeMergeOrder),
               content: SizedBox(
                 width: 420,
                 height: 320,
@@ -371,14 +371,14 @@ class _ToolInputPageState extends State<ToolInputPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
+                  child: Text(AppLocalizations.of(context).cancel),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(
                     dialogContext,
                     List<FileItem>.from(ordered),
                   ),
-                  child: const Text('Merge'),
+                  child: Text(AppLocalizations.of(context).editorMerge),
                 ),
               ],
             );
@@ -400,14 +400,16 @@ class _ToolInputPageState extends State<ToolInputPage> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
-            title: const Text('Split PDF'),
+            title: Text(AppLocalizations.of(context).splitPdf),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Create one PDF per page'),
+                    title: Text(
+                      AppLocalizations.of(context).uiCreateOnePDFPerPage,
+                    ),
                     value: everyPage,
                     onChanged: (value) => setDialogState(() {
                       everyPage = value;
@@ -421,8 +423,10 @@ class _ToolInputPageState extends State<ToolInputPage> {
                           child: TextField(
                             controller: startController,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'Start page',
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(
+                                context,
+                              ).uiStartPage,
                             ),
                           ),
                         ),
@@ -431,8 +435,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
                           child: TextField(
                             controller: endController,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'End page',
+                            decoration: InputDecoration(
+                              labelText: AppLocalizations.of(context).uiEndPage,
                             ),
                           ),
                         ),
@@ -443,7 +447,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
                     controller: passwordController,
                     obscureText: obscure,
                     decoration: InputDecoration(
-                      labelText: 'PDF password (optional)',
+                      labelText: AppLocalizations.of(
+                        context,
+                      ).uiPDFPasswordOptional,
                       suffixIcon: IconButton(
                         onPressed: () =>
                             setDialogState(() => obscure = !obscure),
@@ -471,7 +477,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Cancel'),
+                child: Text(AppLocalizations.of(context).cancel),
               ),
               FilledButton(
                 onPressed: () {
@@ -500,7 +506,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                     passwordController.text,
                   ));
                 },
-                child: const Text('Split'),
+                child: Text(AppLocalizations.of(context).uiSplit),
               ),
             ],
           );
@@ -534,7 +540,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Lock PDF'),
+          title: Text(AppLocalizations.of(context).lockPdf),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -545,7 +551,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                   autofocus: true,
                   onChanged: (_) => setDialogState(() {}),
                   decoration: InputDecoration(
-                    labelText: 'User password *',
+                    labelText: AppLocalizations.of(context).uiUserPassword,
                     suffixIcon: IconButton(
                       onPressed: () =>
                           setDialogState(() => obscureUser = !obscureUser),
@@ -562,7 +568,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
                   controller: ownerController,
                   obscureText: obscureOwner,
                   decoration: InputDecoration(
-                    labelText: 'Owner password (optional)',
+                    labelText: AppLocalizations.of(
+                      context,
+                    ).uiOwnerPasswordOptional,
                     suffixIcon: IconButton(
                       onPressed: () =>
                           setDialogState(() => obscureOwner = !obscureOwner),
@@ -576,28 +584,30 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Allow printing'),
+                  title: Text(AppLocalizations.of(context).uiAllowPrinting),
                   value: allowPrinting,
                   onChanged: (value) =>
                       setDialogState(() => allowPrinting = value ?? false),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Allow copying'),
+                  title: Text(AppLocalizations.of(context).uiAllowCopying),
                   value: allowCopying,
                   onChanged: (value) =>
                       setDialogState(() => allowCopying = value ?? false),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Allow content editing'),
+                  title: Text(
+                    AppLocalizations.of(context).uiAllowContentEditing,
+                  ),
                   value: allowEditing,
                   onChanged: (value) =>
                       setDialogState(() => allowEditing = value ?? false),
                 ),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Allow annotations'),
+                  title: Text(AppLocalizations.of(context).uiAllowAnnotations),
                   value: allowAnnotations,
                   onChanged: (value) =>
                       setDialogState(() => allowAnnotations = value ?? false),
@@ -608,7 +618,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(AppLocalizations.of(context).cancel),
             ),
             FilledButton(
               onPressed: userController.text.trim().isEmpty
@@ -625,7 +635,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                         allowAnnotations: allowAnnotations,
                       ),
                     )),
-              child: const Text('Lock'),
+              child: Text(AppLocalizations.of(context).uiLock),
             ),
           ],
         ),
@@ -657,7 +667,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
               autofocus: true,
               onChanged: (_) => setDialogState(() {}),
               decoration: InputDecoration(
-                hintText: 'Password',
+                hintText: AppLocalizations.of(context).uiPassword,
                 suffixIcon: IconButton(
                   tooltip: obscure ? 'Show password' : 'Hide password',
                   onPressed: () => setDialogState(() => obscure = !obscure),
@@ -672,7 +682,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(AppLocalizations.of(context).cancel),
               ),
               FilledButton(
                 onPressed: !allowEmpty && controller.text.trim().isEmpty
@@ -743,19 +753,27 @@ class _ToolInputPageState extends State<ToolInputPage> {
                       child: OutlinedButton.icon(
                         onPressed: _busy ? null : _pickExternal,
                         icon: const Icon(Icons.cloud_upload_outlined),
-                        label: const Text('Add from device or iCloud'),
+                        label: Text(
+                          AppLocalizations.of(context).uiAddFromDeviceOrICloud,
+                        ),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     DropdownButton<String>(
                       value: _sort,
-                      items: const [
+                      items: [
                         DropdownMenuItem(
                           value: 'Recent',
-                          child: Text('Recent'),
+                          child: Text(AppLocalizations.of(context).recent),
                         ),
-                        DropdownMenuItem(value: 'Name', child: Text('Name')),
-                        DropdownMenuItem(value: 'Size', child: Text('Size')),
+                        DropdownMenuItem(
+                          value: 'Name',
+                          child: Text(AppLocalizations.of(context).nameLabel),
+                        ),
+                        DropdownMenuItem(
+                          value: 'Size',
+                          child: Text(AppLocalizations.of(context).sizeLabel),
+                        ),
                       ],
                       onChanged: (value) {
                         if (value == null) return;

@@ -205,8 +205,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: MediaQuery.sizeOf(context).width < 1000 ? 3 : 5,
                 mainAxisExtent:
-                    245 *
-                    MediaQuery.textScalerOf(context).scale(1).clamp(1, 1.5),
+                    245 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
                 crossAxisSpacing: AppSpacing.md,
                 mainAxisSpacing: AppSpacing.lg,
               ),
@@ -284,7 +283,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           ),
           const SizedBox(height: AppSpacing.sm),
           SizedBox(
-            height: 220,
+            height: 245 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: recentTemplates.length,
@@ -324,7 +323,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
             ),
             const SizedBox(height: AppSpacing.sm),
             SizedBox(
-              height: 220,
+              height:
+                  245 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: filtered

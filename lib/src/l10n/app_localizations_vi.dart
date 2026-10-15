@@ -730,4 +730,128 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pdfPasswordIncorrect => 'Mật khẩu không đúng. Hãy thử lại.';
+
+  @override
+  String get uiFormulaOrValue => 'Công thức hoặc giá trị';
+
+  @override
+  String get uiAddSheet => 'Thêm trang tính';
+
+  @override
+  String get uiRenameSheet => 'Đổi tên trang tính';
+
+  @override
+  String get uiMoveLeft => 'Chuyển sang trái';
+
+  @override
+  String get uiMoveRight => 'Chuyển sang phải';
+
+  @override
+  String get uiDeleteSheet => 'Xóa trang tính';
+
+  @override
+  String get uiSlides => 'Trang chiếu';
+
+  @override
+  String get uiInsertShape => 'Chèn hình dạng';
+
+  @override
+  String get uiDeleteDocument => 'Xóa tài liệu?';
+
+  @override
+  String get uiPageNumber => 'Số trang';
+
+  @override
+  String get uiGo => 'Đi đến';
+
+  @override
+  String get uiFindAndReplace => 'Tìm và thay thế';
+
+  @override
+  String get uiFind => 'Tìm';
+
+  @override
+  String get uiReplaceWith => 'Thay thế bằng';
+
+  @override
+  String get uiReplaceAll => 'Thay thế tất cả';
+
+  @override
+  String get uiEnterText => 'Nhập văn bản';
+
+  @override
+  String get uiArrangeMergeOrder => 'Sắp xếp thứ tự ghép';
+
+  @override
+  String get uiCreateOnePDFPerPage => 'Tạo một PDF cho mỗi trang';
+
+  @override
+  String get uiStartPage => 'Trang bắt đầu';
+
+  @override
+  String get uiEndPage => 'Trang kết thúc';
+
+  @override
+  String get uiPDFPasswordOptional => 'Mật khẩu PDF (không bắt buộc)';
+
+  @override
+  String get uiSplit => 'Tách';
+
+  @override
+  String get uiUserPassword => 'Mật khẩu người dùng *';
+
+  @override
+  String get uiOwnerPasswordOptional => 'Mật khẩu chủ sở hữu (không bắt buộc)';
+
+  @override
+  String get uiAllowPrinting => 'Cho phép in';
+
+  @override
+  String get uiAllowCopying => 'Cho phép sao chép';
+
+  @override
+  String get uiAllowContentEditing => 'Cho phép chỉnh sửa nội dung';
+
+  @override
+  String get uiAllowAnnotations => 'Cho phép chú thích';
+
+  @override
+  String get uiLock => 'Khóa';
+
+  @override
+  String get uiPassword => 'Mật khẩu';
+
+  @override
+  String get uiAddFromDeviceOrICloud => 'Thêm từ thiết bị hoặc iCloud';
+
+  @override
+  String get uiPreviewOutput => 'Xem trước kết quả';
+
+  @override
+  String get uiOfflineOCR => 'Nhận dạng văn bản ngoại tuyến';
+
+  @override
+  String get uiCopyAllText => 'Sao chép toàn bộ văn bản';
+
+  @override
+  String get uiNoTextRecognizedOnThisPage =>
+      'Không nhận dạng được văn bản trên trang này.';
+
+  @override
+  String get uiCrop => 'Cắt';
+
+  @override
+  String get uiColorFilter => 'Bộ lọc màu';
+
+  @override
+  String get uiRotate => 'Xoay';
+
+  @override
+  String get uiDragToReorder => 'Kéo để sắp xếp';
+
+  @override
+  String get uiRunOCR => 'Nhận dạng văn bản';
+
+  @override
+  String get uiExportPDF => 'Xuất PDF';
 }

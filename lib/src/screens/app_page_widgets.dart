@@ -32,7 +32,12 @@ class _RecentToolsCard extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                TextButton(onPressed: onViewAll, child: Text(l10n.viewAll)),
+                Flexible(
+                  child: TextButton(
+                    onPressed: onViewAll,
+                    child: Text(l10n.viewAll),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
@@ -166,6 +171,7 @@ class _FileListCard extends ConsumerWidget {
     final showExtensions = ref.watch(showExtensionsProvider);
     return Card(
       child: ListTile(
+        selected: selecting && selected,
         leading: _FileThumbnail(item: item),
         title: Text(
           _displayName(item, showExtensions),
@@ -267,12 +273,12 @@ class _FilesListItem extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              tooltip: 'Favorite',
+              tooltip: AppLocalizations.of(context).favorite,
               onPressed: onFavorite,
               icon: Icon(item.isFavorite ? Icons.star : Icons.star_border),
             ),
             IconButton(
-              tooltip: 'More',
+              tooltip: AppLocalizations.of(context).more,
               onPressed: onMenu,
               icon: const Icon(Icons.more_horiz),
             ),
@@ -330,7 +336,7 @@ class _FileGridCard extends ConsumerWidget {
                     ),
                   if (!selecting) ...[
                     IconButton(
-                      tooltip: 'Favorite',
+                      tooltip: AppLocalizations.of(context).favorite,
                       onPressed: onFavorite,
                       icon: Icon(
                         item.isFavorite ? Icons.star : Icons.star_border,
@@ -338,7 +344,7 @@ class _FileGridCard extends ConsumerWidget {
                       visualDensity: VisualDensity.compact,
                     ),
                     IconButton(
-                      tooltip: 'More',
+                      tooltip: AppLocalizations.of(context).more,
                       onPressed: onMenu,
                       icon: const Icon(Icons.more_horiz),
                       visualDensity: VisualDensity.compact,
@@ -463,23 +469,26 @@ class _TemplateCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 165,
+              height:
+                  165 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
               child: Card(
                 clipBehavior: Clip.antiAlias,
                 child: _TemplatePreviewPaper(template: template),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    template.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Text(
+                  template.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                _TemplateTypeBadge(type: template.type, compact: true),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _TemplateTypeBadge(type: template.type, compact: true),
+                ),
               ],
             ),
           ],

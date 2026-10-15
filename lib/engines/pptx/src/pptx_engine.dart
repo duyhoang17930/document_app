@@ -273,7 +273,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
             expands: true,
             textAlign: TextAlign.center,
             textAlignVertical: TextAlignVertical.center,
-            decoration: const InputDecoration(border: InputBorder.none),
+            decoration: InputDecoration(border: InputBorder.none),
             style: _textStyle(context, part),
             onTap: () => widget.onSelectionChanged?.call(part),
             onChanged: (value) => _replaceText(part, value),
@@ -308,10 +308,13 @@ class _SlideCanvasState extends State<SlideCanvas> {
       padding: const EdgeInsets.all(24),
       children: [
         Text(AppLocalizations.of(context).editorPreviewNotice),
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const Text('Slides', style: TextStyle(fontWeight: FontWeight.w700)),
-            const Spacer(),
+            Text(
+              AppLocalizations.of(context).uiSlides,
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
             IconButton(
               tooltip: AppLocalizations.of(context).create,
               onPressed: parts.isEmpty
@@ -322,7 +325,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
             OutlinedButton.icon(
               onPressed: _showShapes,
               icon: const Icon(Icons.category_outlined),
-              label: const Text('Insert shape'),
+              label: Text(AppLocalizations.of(context).uiInsertShape),
             ),
           ],
         ),
