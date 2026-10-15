@@ -299,29 +299,36 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            _menuItem('Save', Icons.save_outlined, 'save'),
-            _menuItem('Save as', Icons.save_alt_outlined, 'saveAs'),
-            _menuItem(
-              'Convert to PDF',
-              Icons.picture_as_pdf_outlined,
-              'convert',
-            ),
-            if (widget.item.type == DocumentFileType.xlsx)
-              _menuItem('Save to App', Icons.file_download_outlined, 'save'),
-            _menuItem('Go to page', Icons.find_in_page_outlined, 'page'),
-            _menuItem('Print', Icons.print_outlined, 'print'),
-            _menuItem('Share', Icons.ios_share_outlined, 'share'),
-            _menuItem('File info', Icons.info_outline, 'info'),
-            _menuItem(
-              'Delete',
-              Icons.delete_outline,
-              'delete',
-              destructive: true,
-            ),
-          ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              _menuItem('Save', Icons.save_outlined, 'save'),
+              _menuItem('Save as', Icons.save_alt_outlined, 'saveAs'),
+              _menuItem(
+                'Convert to PDF',
+                Icons.picture_as_pdf_outlined,
+                'convert',
+              ),
+              if (widget.item.type == DocumentFileType.xlsx)
+                _menuItem('Save to App', Icons.file_download_outlined, 'save'),
+              _menuItem('Go to page', Icons.find_in_page_outlined, 'page'),
+              _menuItem('Print', Icons.print_outlined, 'print'),
+              _menuItem('Share', Icons.ios_share_outlined, 'share'),
+              _menuItem('File info', Icons.info_outline, 'info'),
+              _menuItem(
+                'Delete',
+                Icons.delete_outline,
+                'delete',
+                destructive: true,
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1678,17 +1685,9 @@ class _NonWordEditorAppBar extends StatelessWidget
       backgroundColor: accent,
       foregroundColor: Colors.white,
       leading: IconButton(
-        tooltip: 'Save',
-        onPressed: canSave && !saving ? onSave : null,
-        icon: saving
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Icons.check),
+        tooltip: 'Back',
+        onPressed: onBack,
+        icon: const Icon(Icons.arrow_back),
       ),
       title: Center(
         child: DecoratedBox(
@@ -1701,13 +1700,26 @@ class _NonWordEditorAppBar extends StatelessWidget
             child: DropdownButtonHideUnderline(
               child: DropdownButton<String>(
                 value: selected,
+                isExpanded: true,
+                isDense: true,
+                iconSize: 18,
                 icon: const Icon(Icons.unfold_more, color: Colors.black87),
                 dropdownColor: Colors.white,
                 borderRadius: BorderRadius.circular(16),
                 style: const TextStyle(color: Colors.black87, fontSize: 16),
                 items: [
                   for (final item in modes)
-                    DropdownMenuItem(value: item, child: Text(item)),
+                    DropdownMenuItem(
+                      value: item,
+                      child: Text(item, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                selectedItemBuilder: (context) => [
+                  for (final item in modes)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(item, overflow: TextOverflow.ellipsis),
+                    ),
                 ],
                 onChanged: onModeChanged,
               ),
@@ -1716,6 +1728,19 @@ class _NonWordEditorAppBar extends StatelessWidget
         ),
       ),
       actions: [
+        IconButton(
+          tooltip: 'Save',
+          onPressed: canSave && !saving ? onSave : null,
+          icon: saving
+              ? const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.check),
+        ),
         IconButton(
           tooltip: 'Undo',
           onPressed: canUndo ? onUndo : null,

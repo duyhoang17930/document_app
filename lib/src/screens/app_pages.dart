@@ -2267,7 +2267,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
             ),
             const SizedBox(height: AppSpacing.sm),
             SizedBox(
-              height: 205,
+              height: 220,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: filtered
