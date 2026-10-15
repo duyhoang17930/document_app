@@ -1,0 +1,81 @@
+import 'package:document_app/engines/ooxml/engine_ooxml.dart';
+import 'package:document_app/engines/pptx/engine_pptx.dart';
+import 'package:document_app/src/services/document_template_library.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:xml/xml.dart';
+
+void main() {
+  test(
+    'empty selected placeholder gets a text run without changing others',
+    () {
+      final document = PresentationDocument(
+        OoxmlPackage.open(LocalDocumentFactory.pptx(text: 'Keep me')),
+      );
+      final part = document.slidePartNames.first;
+      document.insertShape(part, 'Text box');
+      final selected = document.selectedObjectId;
+      document.package.patchXml(part, (xml) {
+        final shape = xml.descendants
+            .whereType<XmlElement>()
+            .where((e) => e.name.local == 'sp')
+            .last;
+        shape.descendants
+            .whereType<XmlElement>()
+            .firstWhere((e) => e.name.local == 'p')
+            .children
+            .clear();
+      });
+      document.replaceSlideText(part, 'New text');
+      final reopened = PresentationDocument(
+        OoxmlPackage.open(document.package.encode()),
+      )..selectedObjectId = selected;
+      expect(reopened.editableText(part), 'New text');
+      expect(reopened.readSlideText(part), contains('Keep me'));
+    },
+  );
+  test('slide lifecycle and native background survive reopen', () {
+    final document = PresentationDocument(
+      OoxmlPackage.open(LocalDocumentFactory.pptx()),
+    );
+    final first = document.slidePartNames.first;
+    final second = document.duplicateSlide(first);
+    document.replaceSlideText(second, 'Second');
+    document.setSlideFormat(second, background: '#123456');
+    document.moveSlide(second, 0);
+    final reopened = PresentationDocument(
+      OoxmlPackage.open(document.package.encode()),
+    );
+    expect(reopened.slidePartNames, [second, first]);
+    expect(reopened.slideFormatFor(second).background, '#123456');
+    expect(reopened.editableText(second), 'Second');
+    reopened.deleteSlide(first);
+    expect(reopened.slidePartNames, [second]);
+    expect(
+      reopened.package.partNames,
+      contains(first),
+      reason: 'Retain targets for notes and internal links',
+    );
+    expect(() => reopened.deleteSlide(second), throwsStateError);
+  });
+  test('selected shape edits preserve other text and layer order', () {
+    final document = PresentationDocument(
+      OoxmlPackage.open(LocalDocumentFactory.pptx(text: 'Keep me')),
+    );
+    final part = document.slidePartNames.first;
+    document.insertShape(part, 'Pentagon');
+    document.replaceSlideText(part, 'Selected');
+    document.toggleTextStyle(part, 'Bold');
+    expect(document.readSlideText(part), contains('Keep me'));
+    expect(document.editableText(part), 'Selected');
+    expect(document.shapes(part).last.preset, 'pentagon');
+    final selected = document.selectedObjectId;
+    document.orderSelectedObject(part, 'Bottom');
+    expect(document.shapes(part).first.id, selected);
+    final reopened = PresentationDocument(
+      OoxmlPackage.open(document.package.encode()),
+    )..selectedObjectId = selected;
+    expect(reopened.textStyleFor(part).bold, isTrue);
+    reopened.toggleTextStyle(part, 'Bold');
+    expect(reopened.textStyleFor(part).bold, isFalse);
+  });
+}

@@ -149,15 +149,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     if (_loading || _saving || _save == null) return false;
     if (_kind == EditorKind.sheet) return true;
     if (_kind == EditorKind.slide) {
-      return !{
-        EditorAction.duplicate,
-        EditorAction.background,
-        EditorAction.border,
+      if ({
         EditorAction.bringForward,
         EditorAction.sendBackward,
         EditorAction.top,
         EditorAction.bottom,
-      }.contains(action);
+      }.contains(action)) {
+        return _presentationDocument?.selectedObjectId != null;
+      }
+      return true;
     }
     return !{
       EditorAction.rotatePage,
@@ -361,7 +361,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           late Widget Function() rebuild;
           rebuild = () => SlideCanvas(
             document: model,
-            onSelectionChanged: (part) => _selectedPresentationSlide = part,
+            onSelectionChanged: (part) =>
+                setState(() => _selectedPresentationSlide = part),
             onEdit: (before, after) {
               _history.execute(
                 CallbackEditCommand(
@@ -813,13 +814,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       switch (action) {
         case 'Copy':
           await Clipboard.setData(
-            ClipboardData(text: presentation.readSlideText(part)),
+            ClipboardData(text: presentation.editableText(part)),
           );
           _showCapability('Slide text copied.');
           return;
         case 'Cut':
           await Clipboard.setData(
-            ClipboardData(text: presentation.readSlideText(part)),
+            ClipboardData(text: presentation.editableText(part)),
           );
           _applyPresentationMutation(
             presentation,
@@ -853,10 +854,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         case 'Duplicate':
           _applyPresentationMutation(
             presentation,
-            () => presentation.appendSlideText(
-              part,
-              presentation.readSlideText(part),
-            ),
+            () =>
+                _selectedPresentationSlide = presentation.duplicateSlide(part),
           );
         case 'Text':
           _applyPresentationMutation(
@@ -887,36 +886,42 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
 
     if (_mode == 'Format') {
+      if (!mounted) return;
       switch (action) {
         case 'Background':
+          final color = await _promptPdfText(
+            AppLocalizations.of(context).editorBackground,
+            confirmLabel: AppLocalizations.of(context).done,
+          );
+          if (color == null) return;
           _applyPresentationMutation(
             presentation,
-            () => presentation.setSlideFormat(part, background: 'blue'),
+            () => presentation.setSlideFormat(part, background: color),
           );
         case 'Border':
           _applyPresentationMutation(
             presentation,
-            () => presentation.setSlideFormat(part, border: true),
+            () => presentation.borderSelectedObject(part),
           );
         case 'Bring forward':
           _applyPresentationMutation(
             presentation,
-            () => presentation.setSlideFormat(part, layer: 1),
+            () => presentation.orderSelectedObject(part, action),
           );
         case 'Send backward':
           _applyPresentationMutation(
             presentation,
-            () => presentation.setSlideFormat(part, layer: -1),
+            () => presentation.orderSelectedObject(part, action),
           );
         case 'Top':
           _applyPresentationMutation(
             presentation,
-            () => presentation.setSlideFormat(part, layer: 100),
+            () => presentation.orderSelectedObject(part, action),
           );
         case 'Bottom':
           _applyPresentationMutation(
             presentation,
-            () => presentation.setSlideFormat(part, layer: -100),
+            () => presentation.orderSelectedObject(part, action),
           );
       }
       return;
@@ -1015,7 +1020,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     void Function() mutation,
   ) {
     final before = presentation.snapshot();
-    mutation();
+    try {
+      mutation();
+    } catch (_) {
+      presentation.restore(before);
+      rethrow;
+    }
     final after = presentation.snapshot();
     _history.execute(
       CallbackEditCommand(

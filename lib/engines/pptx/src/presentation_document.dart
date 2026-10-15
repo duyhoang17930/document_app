@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:xml/xml.dart';
 
+part 'presentation_slides.dart';
+
 class PresentationSnapshot {
   const PresentationSnapshot({
     required this.packageBytes,
@@ -88,10 +90,63 @@ class PresentationDocument {
   OoxmlPackage package;
   final Map<String, PresentationTextStyle> _textStyles = {};
   final Map<String, PresentationSlideFormat> _slideFormats = {};
+  String? selectedObjectId;
+
+  XmlElement _textRoot(XmlDocument document) {
+    final shapes = document.descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == 'sp')
+        .toList();
+    return shapes
+            .where(
+              (shape) => shape.descendants.whereType<XmlElement>().any(
+                (e) =>
+                    e.name.local == 'cNvPr' &&
+                    e.getAttribute('id') == selectedObjectId,
+              ),
+            )
+            .firstOrNull ??
+        shapes.firstOrNull ??
+        document.rootElement;
+  }
+
+  String editableText(String partName) => _textRoot(package.readXml(partName))
+      .descendants
+      .whereType<XmlElement>()
+      .where((e) => e.name.local == 't')
+      .map((e) => e.innerText)
+      .join();
 
   static final _slideNamePattern = RegExp(r'^ppt/slides/slide(\d+)\.xml$');
 
   List<String> get slidePartNames {
+    if (package.partNames.contains('ppt/presentation.xml') &&
+        package.partNames.contains('ppt/_rels/presentation.xml.rels')) {
+      final targets = <String, String>{
+        for (final relation
+            in package
+                .readXml('ppt/_rels/presentation.xml.rels')
+                .rootElement
+                .childElements)
+          if (relation.getAttribute('Type')?.endsWith('/slide') ?? false)
+            relation.getAttribute('Id')!: _resolveRelationshipTarget(
+              'ppt/presentation.xml',
+              relation.getAttribute('Target')!,
+            ),
+      };
+      return [
+        for (final slide
+            in package
+                .readXml('ppt/presentation.xml')
+                .descendants
+                .whereType<XmlElement>()
+                .where((e) => e.name.local == 'sldId'))
+          for (final attr in slide.attributes.where(
+            (a) => a.name.local == 'id' && a.name.prefix != null,
+          ))
+            if (targets[attr.value] != null) targets[attr.value]!,
+      ];
+    }
     final names = package.partNames
         .where((name) => _slideNamePattern.hasMatch(name))
         .toList();
@@ -117,11 +172,30 @@ class PresentationDocument {
 
   void replaceSlideText(String partName, String value) {
     package.patchXml(partName, (document) {
-      final textNodes = document.descendants
+      final textNodes = _textRoot(document).descendants
           .whereType<XmlElement>()
           .where((element) => element.name.local == 't')
           .toList();
-      if (textNodes.isNotEmpty) textNodes.first.innerText = value;
+      if (textNodes.isNotEmpty) {
+        textNodes.first.innerText = value;
+      } else {
+        final root = _textRoot(document);
+        final body = root.childElements
+            .where((e) => e.name.local == 'txBody')
+            .firstOrNull;
+        if (body == null) {
+          throw StateError('Selected object has no editable text body');
+        }
+        final paragraph =
+            body.childElements.where((e) => e.name.local == 'p').firstOrNull ??
+            XmlElement(XmlName('a:p'));
+        if (paragraph.parent == null) body.children.add(paragraph);
+        paragraph.children.add(
+          XmlElement(XmlName('a:r'), [], [
+            XmlElement(XmlName('a:t'), [], [XmlText(value)]),
+          ]),
+        );
+      }
       for (final node in textNodes.skip(1)) {
         node.innerText = '';
       }
@@ -143,10 +217,10 @@ class PresentationDocument {
           .where((element) => element.name.local == 'spTree')
           .firstOrNull;
       if (tree == null) {
-        insertShapeLabel(partName, shapeName);
-        return;
+        throw StateError('This slide has no native shape tree.');
       }
       final id = _nextShapeId(tree);
+      selectedObjectId = '$id';
       final preset = _shapePreset(shapeName);
       tree.children.add(
         XmlElement(XmlName('p:sp'), const <XmlAttribute>[], [
@@ -435,7 +509,7 @@ class PresentationDocument {
     'Diamond' => 'diamond',
     'Round speech bubble' => 'wedgeRoundRectCallout',
     'Rectangle speech bubble' => 'wedgeRectCallout',
-    'Pentagon' => 'homePlate',
+    'Pentagon' => 'pentagon',
     'Star' => 'star5',
     'Circle' => 'ellipse',
     'Triangle' => 'triangle',
@@ -450,12 +524,21 @@ class PresentationDocument {
   };
 
   void appendSlideText(String partName, String value) {
-    final current = readSlideText(partName);
+    final current = editableText(partName);
     replaceSlideText(partName, current.isEmpty ? value : '$current\n$value');
   }
 
   PresentationTextStyle textStyleFor(String partName) {
-    return _textStyles[partName] ?? const PresentationTextStyle();
+    final properties = _textRoot(package.readXml(partName)).descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == 'rPr')
+        .firstOrNull;
+    return PresentationTextStyle(
+      bold: properties?.getAttribute('b') == '1',
+      italic: properties?.getAttribute('i') == '1',
+      underline: properties?.getAttribute('u') == 'sng',
+      strikeThrough: properties?.getAttribute('strike') == 'sng',
+    );
   }
 
   void toggleTextStyle(String partName, String action) {
@@ -465,7 +548,26 @@ class PresentationDocument {
   }
 
   PresentationSlideFormat slideFormatFor(String partName) {
-    return _slideFormats[partName] ?? const PresentationSlideFormat();
+    if (_slideFormats.containsKey(partName)) return _slideFormats[partName]!;
+    final bg = package
+        .readXml(partName)
+        .descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == 'bg')
+        .firstOrNull;
+    final color = bg?.descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == 'srgbClr')
+        .firstOrNull
+        ?.getAttribute('val');
+    return PresentationSlideFormat(
+      background: switch (color) {
+        'DBEAFE' => 'blue',
+        'FEF3C7' => 'yellow',
+        'DCFCE7' => 'green',
+        _ => color == null ? 'white' : '#$color',
+      },
+    );
   }
 
   void setSlideFormat(
@@ -474,6 +576,40 @@ class PresentationDocument {
     bool? border,
     int? layer,
   }) {
+    if (background != null) {
+      final rgb = switch (background) {
+        'blue' => 'DBEAFE',
+        'yellow' => 'FEF3C7',
+        'green' => 'DCFCE7',
+        _ => background.replaceAll('#', '').toUpperCase(),
+      };
+      if (!RegExp(r'^[0-9A-F]{6}$').hasMatch(rgb)) {
+        throw ArgumentError('Invalid background color');
+      }
+      package.patchXml(partName, (document) {
+        final common = document.descendants
+            .whereType<XmlElement>()
+            .where((e) => e.name.local == 'cSld')
+            .firstOrNull;
+        if (common == null) return;
+        common.children.removeWhere(
+          (e) => e is XmlElement && e.name.local == 'bg',
+        );
+        common.children.insert(
+          0,
+          XmlElement(XmlName('p:bg'), [], [
+            XmlElement(XmlName('p:bgPr'), [], [
+              XmlElement(XmlName('a:solidFill'), [], [
+                XmlElement(XmlName('a:srgbClr'), [
+                  XmlAttribute(XmlName('val'), rgb),
+                ]),
+              ]),
+              XmlElement(XmlName('a:effectLst')),
+            ]),
+          ]),
+        );
+      });
+    }
     _slideFormats[partName] = slideFormatFor(
       partName,
     ).copyWith(background: background, border: border, layer: layer);
@@ -499,7 +635,7 @@ class PresentationDocument {
 
   void _patchFirstRunStyle(String partName, PresentationTextStyle style) {
     package.patchXml(partName, (document) {
-      final textNode = document.descendants
+      final textNode = _textRoot(document).descendants
           .whereType<XmlElement>()
           .where((element) => element.name.local == 't')
           .firstOrNull;

@@ -67,3 +67,15 @@ dependency/cycle detection, freeze panes and structural edits are retained.
 Fixture tests cover save/reopen, unrelated parts, style preservation, unmerge
 and style reuse. Freeze metadata is persisted; full frozen-pane rendering and
 full Excel layout parity remain limitations of the existing grid.
+
+## Phase 7 — PowerPoint
+
+Slides follow presentation relationship order. Added native duplicate/add,
+reorder and confirmed deck removal; removed slides retain package parts to
+preserve inbound notes/hyperlinks. Notes-bearing duplication is explicitly
+unsupported. Background, selected-shape borders/layer order and text styles
+persist in DrawingML. Editing an empty placeholder creates its text run and
+does not overwrite another shape. Controllers resynchronize after undo/redo.
+The 14-shape catalog inserts native objects, with lightweight code-drawn
+geometry and selection previews (no generated images). This remains a limited
+presentation preview, not full animation/layout rendering.

@@ -6,6 +6,8 @@ import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 import 'presentation_document.dart';
+import 'shape_preview.dart';
+import '../../../src/l10n/app_localizations.dart';
 
 final class PptxEngine implements DocumentEngine<PresentationDocument> {
   const PptxEngine();
@@ -73,8 +75,51 @@ class _SlideCanvasState extends State<SlideCanvas> {
     super.initState();
     _controllers = {
       for (final part in widget.document.slidePartNames)
-        part: TextEditingController(text: widget.document.readSlideText(part)),
+        part: TextEditingController(text: widget.document.editableText(part)),
     };
+  }
+
+  @override
+  void didUpdateWidget(covariant SlideCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncControllers();
+  }
+
+  void _syncControllers() {
+    final parts = widget.document.slidePartNames;
+    for (final part in _controllers.keys.toList()) {
+      if (!parts.contains(part)) _controllers.remove(part)?.dispose();
+    }
+    for (final part in parts) {
+      final text = widget.document.editableText(part);
+      final controller = _controllers.putIfAbsent(
+        part,
+        () => TextEditingController(text: text),
+      );
+      if (controller.text != text) {
+        controller.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      }
+    }
+  }
+
+  void _mutate(VoidCallback action) {
+    final before = widget.document.snapshot();
+    try {
+      action();
+    } catch (_) {
+      widget.document.restore(before);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).unsupportedMessage),
+        ),
+      );
+      return;
+    }
+    widget.onEdit?.call(before, widget.document.snapshot());
+    setState(_syncControllers);
   }
 
   @override
@@ -88,8 +133,8 @@ class _SlideCanvasState extends State<SlideCanvas> {
   void _showShapes() {
     const shapes = [
       'Diamond',
-      'Round bubble',
-      'Rectangle bubble',
+      'Round speech bubble',
+      'Rectangle speech bubble',
       'Pentagon',
       'Star',
       'Circle',
@@ -100,7 +145,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
       'Line',
       'Arrow line',
       'Square',
-      'Rounded square',
+      'Rounded rectangle',
     ];
     showModalBottomSheet<void>(
       context: context,
@@ -122,7 +167,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                 widget.onEdit?.call(before, after);
                 final controller = _controllers[part];
                 if (controller == null) return;
-                controller.text = widget.document.readSlideText(part);
+                controller.text = widget.document.editableText(part);
                 controller.selection = TextSelection.collapsed(
                   offset: controller.text.length,
                 );
@@ -168,7 +213,13 @@ class _SlideCanvasState extends State<SlideCanvas> {
       'blue' => Colors.blue.shade50,
       'yellow' => Colors.amber.shade50,
       'green' => Colors.green.shade50,
-      _ => Theme.of(context).colorScheme.surface,
+      _ =>
+        format.background.startsWith('#')
+            ? Color(
+                0xFF000000 |
+                    int.parse(format.background.substring(1), radix: 16),
+              )
+            : Theme.of(context).colorScheme.surface,
     };
     return BoxDecoration(
       color: background,
@@ -183,6 +234,38 @@ class _SlideCanvasState extends State<SlideCanvas> {
     final images = widget.document.imageBytes(part);
     return Stack(
       children: [
+        Positioned.fill(
+          child: LayoutBuilder(
+            builder: (context, constraints) => Stack(
+              children: [
+                for (final shape in widget.document.shapes(part))
+                  if (shape.name != 'Title' && shape.name != 'Content')
+                    Builder(
+                      builder: (context) {
+                        final bounds = widget.document.shapeBounds(
+                          part,
+                          shape.id,
+                        );
+                        return Positioned(
+                          left: bounds.left * constraints.maxWidth,
+                          top: bounds.top * constraints.maxHeight,
+                          width: bounds.width * constraints.maxWidth,
+                          height: bounds.height * constraints.maxHeight,
+                          child: IgnorePointer(
+                            child: CustomPaint(
+                              painter: ShapePreview(
+                                shape.preset,
+                                Theme.of(context).colorScheme.primary,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+              ],
+            ),
+          ),
+        ),
         Positioned.fill(
           child: TextField(
             controller: _controllers[part],
@@ -224,10 +307,18 @@ class _SlideCanvasState extends State<SlideCanvas> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
+        Text(AppLocalizations.of(context).editorPreviewNotice),
         Row(
           children: [
             const Text('Slides', style: TextStyle(fontWeight: FontWeight.w700)),
             const Spacer(),
+            IconButton(
+              tooltip: AppLocalizations.of(context).create,
+              onPressed: parts.isEmpty
+                  ? null
+                  : () => _mutate(() => widget.document.addSlide(parts.last)),
+              icon: const Icon(Icons.add),
+            ),
             OutlinedButton.icon(
               onPressed: _showShapes,
               icon: const Icon(Icons.category_outlined),
@@ -237,6 +328,92 @@ class _SlideCanvasState extends State<SlideCanvas> {
         ),
         const SizedBox(height: 16),
         for (final part in parts) ...[
+          Wrap(
+            children: [
+              Text('${parts.indexOf(part) + 1} / ${parts.length}'),
+              IconButton(
+                tooltip: AppLocalizations.of(context).editorDuplicate,
+                icon: const Icon(Icons.copy),
+                onPressed: () =>
+                    _mutate(() => widget.document.duplicateSlide(part)),
+              ),
+              IconButton(
+                tooltip: AppLocalizations.of(context).editorPrevious,
+                icon: const Icon(Icons.arrow_upward),
+                onPressed: parts.indexOf(part) == 0
+                    ? null
+                    : () => _mutate(
+                        () => widget.document.moveSlide(
+                          part,
+                          parts.indexOf(part) - 1,
+                        ),
+                      ),
+              ),
+              IconButton(
+                tooltip: AppLocalizations.of(context).editorNext,
+                icon: const Icon(Icons.arrow_downward),
+                onPressed: parts.indexOf(part) == parts.length - 1
+                    ? null
+                    : () => _mutate(
+                        () => widget.document.moveSlide(
+                          part,
+                          parts.indexOf(part) + 1,
+                        ),
+                      ),
+              ),
+              IconButton(
+                tooltip: AppLocalizations.of(context).delete,
+                icon: const Icon(Icons.delete_outline),
+                onPressed: parts.length < 2
+                    ? null
+                    : () async {
+                        final l = AppLocalizations.of(context);
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            title: Text(l.delete),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context, false),
+                                child: Text(l.cancel),
+                              ),
+                              FilledButton(
+                                onPressed: () => Navigator.pop(context, true),
+                                child: Text(l.delete),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed == true && mounted) {
+                          _mutate(() => widget.document.deleteSlide(part));
+                        }
+                      },
+              ),
+            ],
+          ),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final shape in widget.document.shapes(part))
+                ChoiceChip(
+                  label: Text(shape.name),
+                  avatar: Icon(switch (shape.preset) {
+                    'ellipse' => Icons.circle_outlined,
+                    'diamond' => Icons.diamond_outlined,
+                    'star5' => Icons.star_outline,
+                    'triangle' => Icons.change_history,
+                    'rightArrow' => Icons.arrow_forward,
+                    _ => Icons.crop_square,
+                  }),
+                  selected: widget.document.selectedObjectId == shape.id,
+                  onSelected: (_) {
+                    widget.document.selectedObjectId = shape.id;
+                    widget.onSelectionChanged?.call(part);
+                    setState(_syncControllers);
+                  },
+                ),
+            ],
+          ),
           AspectRatio(
             aspectRatio: 16 / 9,
             child: Card(
