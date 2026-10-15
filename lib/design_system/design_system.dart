@@ -1,4 +1,11 @@
 export 'src/theme/app_theme.dart';
+export 'src/theme/app_gradients.dart';
+export 'src/theme/office_app_colors.dart';
+export 'src/state/ui_state.dart';
+export 'src/widgets/app_page_header.dart';
+export 'src/widgets/app_choice_controls.dart';
+export 'src/widgets/app_status_view.dart';
+export 'src/widgets/document_type_badge.dart';
 export 'src/theme/document_colors.dart';
 export 'src/widgets/app_action_sheet.dart';
 export 'src/widgets/app_empty_state.dart';

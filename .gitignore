@@ -36,6 +36,7 @@ plans/
 /build/
 **/build/
 /coverage/
+/test/goldens/failures/
 
 # Symbolication related
 app.*.symbols

@@ -11,6 +11,7 @@ import '../screens/tool_output_preview_page.dart';
 import '../services/tool_output_store.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
 import 'app_shell.dart';
+import '../l10n/app_localizations.dart';
 
 GoRouter buildAppRouter() {
   return GoRouter(
@@ -44,7 +45,9 @@ GoRouter buildAppRouter() {
         builder: (context, state) {
           final item = state.extra;
           if (item is! FileItem) {
-            return const ErrorPage(message: 'A document is required.');
+            return ErrorPage(
+              message: AppLocalizations.of(context).documentRequired,
+            );
           }
           return DocumentEditorPage(item: item);
         },
@@ -54,7 +57,9 @@ GoRouter buildAppRouter() {
         builder: (context, state) {
           final item = state.extra;
           if (item is! FileItem) {
-            return const ErrorPage(message: 'A conversion result is required.');
+            return ErrorPage(
+              message: AppLocalizations.of(context).resultRequired,
+            );
           }
           return ConversionResultPage(item: item);
         },
@@ -64,8 +69,8 @@ GoRouter buildAppRouter() {
         builder: (context, state) {
           final args = state.extra;
           if (args is! ToolInputArgs) {
-            return const ErrorPage(
-              message: 'A tool input selection is required.',
+            return ErrorPage(
+              message: AppLocalizations.of(context).toolInputRequired,
             );
           }
           return ToolInputPage(args: args);
@@ -76,7 +81,9 @@ GoRouter buildAppRouter() {
         builder: (context, state) {
           final pages = state.extra;
           if (pages is! List<ScanPage>) {
-            return const ErrorPage(message: 'Scan pages are required.');
+            return ErrorPage(
+              message: AppLocalizations.of(context).scanPagesRequired,
+            );
           }
           return ScanReviewPage(pages: pages);
         },
@@ -86,7 +93,9 @@ GoRouter buildAppRouter() {
         builder: (context, state) {
           final args = state.extra;
           if (args is! OcrReviewArgs) {
-            return const ErrorPage(message: 'OCR pages are required.');
+            return ErrorPage(
+              message: AppLocalizations.of(context).ocrPagesRequired,
+            );
           }
           return ScanOcrPage(args: args);
         },
@@ -96,13 +105,15 @@ GoRouter buildAppRouter() {
         builder: (context, state) {
           final draft = state.extra;
           if (draft is! ToolOutputDraft) {
-            return const ErrorPage(message: 'A tool output is required.');
+            return ErrorPage(
+              message: AppLocalizations.of(context).toolOutputRequired,
+            );
           }
           return ToolOutputPreviewPage(draft: draft);
         },
       ),
     ],
     errorBuilder: (context, state) =>
-        ErrorPage(message: state.error.toString()),
+        ErrorPage(message: AppLocalizations.of(context).pageNotFound),
   );
 }

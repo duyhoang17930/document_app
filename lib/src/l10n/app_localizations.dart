@@ -1,137 +1,696 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-class AppLocalizations {
-  const AppLocalizations(this.locale);
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
 
-  final Locale locale;
+import 'app_localizations_en.dart';
+import 'app_localizations_vi.dart';
 
-  static const delegate = _AppLocalizationsDelegate();
-  static const supportedLocales = [Locale('en'), Locale('vi')];
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
 
   static AppLocalizations of(BuildContext context) {
-    return Localizations.of<AppLocalizations>(context, AppLocalizations) ??
-        const AppLocalizations(Locale('en'));
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  bool get _vi => locale.languageCode == 'vi';
-  String _text(String en, String vi) => _vi ? vi : en;
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
-  String get appName => 'DocumentApp';
-  String get workspaceTitle => _text('Word Office', 'Word Office');
-  String get search => _text('Search', 'Tìm kiếm');
-  String get recent => _text('Recent', 'Gần đây');
-  String get recentTools => _text('Recent tools', 'Công cụ gần đây');
-  String get viewAll => _text('View all', 'Xem tất cả');
-  String get filter => _text('Filter', 'Lọc');
-  String get toggleView => _text('Toggle view', 'Đổi kiểu xem');
-  String get select => _text('Select', 'Chọn');
-  String get selected => _text('Selected', 'Đã chọn');
-  String get selectAll => _text('Select all', 'Chọn tất cả');
-  String get done => _text('Done', 'Xong');
-  String get reset => _text('Reset', 'Đặt lại');
-  String get ok => 'OK';
-  String get open => _text('Open', 'Mở');
-  String get rename => _text('Rename', 'Đổi tên');
-  String get duplicate => _text('Duplicate', 'Sao chép');
-  String get fileInfo => _text('File info', 'Thông tin tệp');
-  String get delete => _text('Delete', 'Xóa');
-  String get save => _text('Save', 'Lưu');
-  String get deleteConfirmation => _text(
-    'This file will be removed from the app.',
-    'Tệp này sẽ được xóa khỏi ứng dụng.',
-  );
-  String get more => _text('More', 'Thêm');
-  String get doc => _text('Doc', 'Tài liệu');
-  String get sheet => _text('Sheet', 'Bảng tính');
-  String get slide => _text('Slide', 'Trang chiếu');
-  String get mergePdf => _text('Merge PDF', 'Gộp PDF');
-  String get lockPdf => _text('Lock PDF', 'Khóa PDF');
-  String get fileExtensions => _text('File extensions', 'Định dạng tệp');
-  String get fileExtensionsDescription =>
-      _text('Show or hide file extensions.', 'Ẩn/hiện phần mở rộng tệp.');
-  String get support => _text('Help & Support', 'Trợ giúp & Hỗ trợ');
-  String get security => _text('Privacy policy', 'Chính sách bảo mật');
-  String get terms => _text('Terms of use', 'Điều khoản sử dụng');
-  String get licenses => _text('Open-source licenses', 'Giấy phép mã nguồn mở');
-  String get rateApp => _text('Rate this app', 'Đánh giá chúng tôi');
-  String get shareApp => _text('Share app', 'Chia sẻ ứng dụng');
-  String get version => _text('Version', 'Phiên bản');
-  String get appFolder => _text('In-app folder', 'Thư mục trong ứng dụng');
-  String get home => _text('Home', 'Trang chủ');
-  String get files => _text('Files', 'Tệp');
-  String get favorites => _text('Favorites', 'Yêu thích');
-  String get favorite => _text('Favorite', 'Yêu thích');
-  String get loading => _text('Loading…', 'Đang tải…');
-  String get noFiles => _text(
-    'Import a document to see it here.',
-    'Nhập tài liệu để xem tài liệu ở đây.',
-  );
-  String get tools => _text('Tools', 'Công cụ');
-  String get templates => _text('Templates', 'Mẫu');
-  String get settings => _text('Settings', 'Cài đặt');
-  String get create => _text('Create or import', 'Tạo hoặc nhập');
-  String get importFile => _text('Import file', 'Nhập tệp');
-  String get recentDocuments => _text('Recent documents', 'Tài liệu gần đây');
-  String get noRecentDocuments => _text(
-    'Your recent documents will appear here.',
-    'Tài liệu gần đây sẽ xuất hiện ở đây.',
-  );
-  String get welcome => _text(
-    'Make every document work for you.',
-    'Không gian tài liệu của bạn.',
-  );
-  String get welcomeMessage => _text(
-    'Edit, organize, scan, and export from one private workspace.',
-    'Chỉnh sửa, sắp xếp, quét và xuất trong một không gian riêng tư.',
-  );
-  String get openFiles => _text('Browse files', 'Duyệt tệp');
-  String get toolsMessage => _text(
-    'Useful document actions, ready when you need them.',
-    'Các thao tác tài liệu hữu ích, sẵn sàng khi bạn cần.',
-  );
-  String get templatesMessage => _text(
-    'Start quickly with a clean, editable template.',
-    'Bắt đầu nhanh với mẫu sạch và có thể chỉnh sửa.',
-  );
-  String get blankDocument => _text('Blank document', 'Tài liệu trống');
-  String get meetingNotes => _text('Meeting notes', 'Biên bản cuộc họp');
-  String get budgetSheet => _text('Budget sheet', 'Bảng ngân sách');
-  String get projectSlides => _text('Project slides', 'Trang trình bày dự án');
-  String get settingsMessage => _text(
-    'Personalize the workspace and privacy choices.',
-    'Cá nhân hóa không gian làm việc và quyền riêng tư.',
-  );
-  String get language => _text('Language', 'Ngôn ngữ');
-  String get theme => _text('Theme', 'Giao diện');
-  String get systemTheme => _text('System', 'Theo hệ thống');
-  String get lightTheme => _text('Light', 'Sáng');
-  String get darkTheme => _text('Dark', 'Tối');
-  String get privacy => _text('Privacy', 'Quyền riêng tư');
-  String get showThumbnails => _text('Show thumbnails', 'Hình thu nhỏ tệp');
-  String get showThumbnailsDescription => _text(
-    'Show document previews in the file library.',
-    'Hiện hình thu nhỏ tệp trong thư viện.',
-  );
-  String get appLock => _text('App lock', 'Khóa ứng dụng');
-  String get appLockDescription => _text(
-    'Biometric adapter is planned and remains disabled for now.',
-    'Tính năng sinh trắc học đang được lên kế hoạch.',
-  );
-  String get aboutPrivacy => _text(
-    'No ads, tracking, payments, or paywalls.',
-    'Không quảng cáo, không theo dõi, không thanh toán.',
-  );
-  String get close => _text('Close', 'Đóng');
-  String get comingSoon => _text(
-    'This workspace is ready for the next feature phase.',
-    'Không gian này sẵn sàng cho tính năng tiếp theo.',
-  );
-  String get createDocument => _text('Create document', 'Tạo tài liệu');
-  String get scanDocument => _text('Scan document', 'Quét tài liệu');
-  String get pdfTool => 'PDF';
-  String get printTool => _text('Print', 'In');
-  String get shareTool => _text('Share', 'Chia sẻ');
-  String get cancel => _text('Cancel', 'Hủy');
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('vi'),
+  ];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'DocumentApp'**
+  String get appName;
+
+  /// No description provided for @workspaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'DocumentApp'**
+  String get workspaceTitle;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @recent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recent;
+
+  /// No description provided for @recentTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent tools'**
+  String get recentTools;
+
+  /// No description provided for @viewAll.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAll;
+
+  /// No description provided for @filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get filter;
+
+  /// No description provided for @toggleView.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle view'**
+  String get toggleView;
+
+  /// No description provided for @select.
+  ///
+  /// In en, this message translates to:
+  /// **'Select'**
+  String get select;
+
+  /// No description provided for @selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected'**
+  String get selected;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicate;
+
+  /// No description provided for @fileInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'File info'**
+  String get fileInfo;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @deleteConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'This file will be removed from the app.'**
+  String get deleteConfirmation;
+
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// No description provided for @doc.
+  ///
+  /// In en, this message translates to:
+  /// **'Doc'**
+  String get doc;
+
+  /// No description provided for @sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheet'**
+  String get sheet;
+
+  /// No description provided for @slide.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get slide;
+
+  /// No description provided for @mergePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge PDF'**
+  String get mergePdf;
+
+  /// No description provided for @lockPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock PDF'**
+  String get lockPdf;
+
+  /// No description provided for @fileExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'File extensions'**
+  String get fileExtensions;
+
+  /// No description provided for @fileExtensionsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Show or hide file extensions.'**
+  String get fileExtensionsDescription;
+
+  /// No description provided for @support.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & Support'**
+  String get support;
+
+  /// No description provided for @security.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get security;
+
+  /// No description provided for @terms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get terms;
+
+  /// No description provided for @licenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-source licenses'**
+  String get licenses;
+
+  /// No description provided for @rateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate this app'**
+  String get rateApp;
+
+  /// No description provided for @shareApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Share app'**
+  String get shareApp;
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get version;
+
+  /// No description provided for @appFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app folder'**
+  String get appFolder;
+
+  /// No description provided for @home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// No description provided for @files.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get files;
+
+  /// No description provided for @favorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get favorites;
+
+  /// No description provided for @favorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get favorite;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loading;
+
+  /// No description provided for @noFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a document to see it here.'**
+  String get noFiles;
+
+  /// No description provided for @tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get tools;
+
+  /// No description provided for @templates.
+  ///
+  /// In en, this message translates to:
+  /// **'Templates'**
+  String get templates;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @create.
+  ///
+  /// In en, this message translates to:
+  /// **'Create or import'**
+  String get create;
+
+  /// No description provided for @importFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import file'**
+  String get importFile;
+
+  /// No description provided for @recentDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent documents'**
+  String get recentDocuments;
+
+  /// No description provided for @noRecentDocuments.
+  ///
+  /// In en, this message translates to:
+  /// **'Your recent documents will appear here.'**
+  String get noRecentDocuments;
+
+  /// No description provided for @welcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Make every document work for you.'**
+  String get welcome;
+
+  /// No description provided for @welcomeMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit, organize, scan, and export from one private workspace.'**
+  String get welcomeMessage;
+
+  /// No description provided for @openFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files'**
+  String get openFiles;
+
+  /// No description provided for @toolsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Useful document actions, ready when you need them.'**
+  String get toolsMessage;
+
+  /// No description provided for @templatesMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Start quickly with a clean, editable template.'**
+  String get templatesMessage;
+
+  /// No description provided for @blankDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank document'**
+  String get blankDocument;
+
+  /// No description provided for @meetingNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting notes'**
+  String get meetingNotes;
+
+  /// No description provided for @budgetSheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget sheet'**
+  String get budgetSheet;
+
+  /// No description provided for @projectSlides.
+  ///
+  /// In en, this message translates to:
+  /// **'Project slides'**
+  String get projectSlides;
+
+  /// No description provided for @settingsMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Personalize the workspace and privacy choices.'**
+  String get settingsMessage;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @systemTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get systemTheme;
+
+  /// No description provided for @lightTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get lightTheme;
+
+  /// No description provided for @darkTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get darkTheme;
+
+  /// No description provided for @privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get privacy;
+
+  /// No description provided for @showThumbnails.
+  ///
+  /// In en, this message translates to:
+  /// **'Show thumbnails'**
+  String get showThumbnails;
+
+  /// No description provided for @showThumbnailsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Show document previews in the file library.'**
+  String get showThumbnailsDescription;
+
+  /// No description provided for @appLock.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get appLock;
+
+  /// No description provided for @appLockDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric adapter is planned and remains disabled for now.'**
+  String get appLockDescription;
+
+  /// No description provided for @aboutPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'No ads, tracking, payments, or paywalls.'**
+  String get aboutPrivacy;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'This workspace is ready for the next feature phase.'**
+  String get comingSoon;
+
+  /// No description provided for @createDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Create document'**
+  String get createDocument;
+
+  /// No description provided for @scanDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan document'**
+  String get scanDocument;
+
+  /// No description provided for @pdfTool.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get pdfTool;
+
+  /// No description provided for @printTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get printTool;
+
+  /// No description provided for @shareTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get shareTool;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get retry;
+
+  /// No description provided for @offlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get offlineTitle;
+
+  /// No description provided for @offlineMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Local documents are available. Connect to use online services.'**
+  String get offlineMessage;
+
+  /// No description provided for @permissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'File access needed'**
+  String get permissionTitle;
+
+  /// No description provided for @permissionMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the file again to grant access.'**
+  String get permissionMessage;
+
+  /// No description provided for @unsupportedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get unsupportedTitle;
+
+  /// No description provided for @unsupportedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This operation is not supported for this document or device.'**
+  String get unsupportedMessage;
+
+  /// No description provided for @errorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorTitle;
+
+  /// No description provided for @actionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The action could not be completed. Try again.'**
+  String get actionFailed;
+
+  /// No description provided for @actionBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get actionBusy;
+
+  /// No description provided for @actionSucceeded.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get actionSucceeded;
+
+  /// No description provided for @importFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not import the file. Check access and try again.'**
+  String get importFailed;
+
+  /// No description provided for @scanFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not scan. Check camera access and try again.'**
+  String get scanFailed;
+
+  /// No description provided for @documentRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a document to continue.'**
+  String get documentRequired;
+
+  /// No description provided for @resultRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A conversion result is required.'**
+  String get resultRequired;
+
+  /// No description provided for @toolInputRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a tool and its input files to continue.'**
+  String get toolInputRequired;
+
+  /// No description provided for @scanPagesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan pages are required.'**
+  String get scanPagesRequired;
+
+  /// No description provided for @ocrPagesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR pages are required.'**
+  String get ocrPagesRequired;
+
+  /// No description provided for @toolOutputRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'A tool output is required.'**
+  String get toolOutputRequired;
+
+  /// No description provided for @pageNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is unavailable.'**
+  String get pageNotFound;
 }
 
 class _AppLocalizationsDelegate
@@ -139,14 +698,31 @@ class _AppLocalizationsDelegate
   const _AppLocalizationsDelegate();
 
   @override
-  bool isSupported(Locale locale) => AppLocalizations.supportedLocales.any(
-    (item) => item.languageCode == locale.languageCode,
-  );
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
 
   @override
-  Future<AppLocalizations> load(Locale locale) async =>
-      AppLocalizations(locale);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'vi'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'vi':
+      return AppLocalizationsVi();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
 }

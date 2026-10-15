@@ -33,54 +33,59 @@ class AppShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 600;
+        final wide = constraints.maxWidth >= AppLayout.tabletBreakpoint;
         final content = SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1200),
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.maxContentWidth,
+              ),
               child: child,
             ),
           ),
         );
         if (wide) {
-          return Scaffold(
-            backgroundColor: Colors.transparent,
-            body: Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: (index) => _goToIndex(context, index),
-                  labelType: NavigationRailLabelType.all,
-                  leading: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.md,
+          return AppGradientBackground(
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              body: Row(
+                children: [
+                  NavigationRail(
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: (index) =>
+                        _goToIndex(context, index),
+                    labelType: NavigationRailLabelType.all,
+                    leading: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.md,
+                      ),
+                      child: IconButton(
+                        tooltip: l10n.create,
+                        onPressed: () => _showCreateSheet(context),
+                        icon: const Icon(Icons.add_circle_outline),
+                      ),
                     ),
-                    child: IconButton(
-                      tooltip: l10n.create,
-                      onPressed: () => _showCreateSheet(context),
-                      icon: const Icon(Icons.add_circle_outline),
+                    destinations: _destinations(l10n)
+                        .map(
+                          (item) => NavigationRailDestination(
+                            icon: Icon(item.icon),
+                            selectedIcon: Icon(item.selectedIcon),
+                            label: Text(item.label),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _AppHeader(title: _title(l10n), l10n: l10n),
+                        Expanded(child: content),
+                      ],
                     ),
                   ),
-                  destinations: _destinations(l10n)
-                      .map(
-                        (item) => NavigationRailDestination(
-                          icon: Icon(item.icon),
-                          selectedIcon: Icon(item.selectedIcon),
-                          label: Text(item.label),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _AppHeader(title: _title(l10n), l10n: l10n),
-                      Expanded(child: content),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         }
@@ -168,7 +173,7 @@ class AppShell extends StatelessWidget {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Could not scan document: $error'),
+                        content: Text(AppLocalizations.of(context).scanFailed),
                       ),
                     );
                   }
@@ -221,7 +226,7 @@ class AppShell extends StatelessWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not import file: $error')),
+          SnackBar(content: Text(AppLocalizations.of(context).importFailed)),
         );
       }
     }
@@ -241,10 +246,9 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
       surfaceTintColor: Colors.transparent,
       title: Text(title),
       actions: [
-        IconButton(
-          tooltip: l10n.settings,
+        AppSettingsButton(
+          label: l10n.settings,
           onPressed: () => context.go('/settings'),
-          icon: const Icon(Icons.settings_outlined),
         ),
       ],
     );

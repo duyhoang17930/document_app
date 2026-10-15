@@ -1,0 +1,318 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'DocumentApp';
+
+  @override
+  String get workspaceTitle => 'DocumentApp';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get recent => 'Recent';
+
+  @override
+  String get recentTools => 'Recent tools';
+
+  @override
+  String get viewAll => 'View all';
+
+  @override
+  String get filter => 'Filter';
+
+  @override
+  String get toggleView => 'Toggle view';
+
+  @override
+  String get select => 'Select';
+
+  @override
+  String get selected => 'Selected';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get duplicate => 'Duplicate';
+
+  @override
+  String get fileInfo => 'File info';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get deleteConfirmation => 'This file will be removed from the app.';
+
+  @override
+  String get more => 'More';
+
+  @override
+  String get doc => 'Doc';
+
+  @override
+  String get sheet => 'Sheet';
+
+  @override
+  String get slide => 'Slide';
+
+  @override
+  String get mergePdf => 'Merge PDF';
+
+  @override
+  String get lockPdf => 'Lock PDF';
+
+  @override
+  String get fileExtensions => 'File extensions';
+
+  @override
+  String get fileExtensionsDescription => 'Show or hide file extensions.';
+
+  @override
+  String get support => 'Help & Support';
+
+  @override
+  String get security => 'Privacy policy';
+
+  @override
+  String get terms => 'Terms of use';
+
+  @override
+  String get licenses => 'Open-source licenses';
+
+  @override
+  String get rateApp => 'Rate this app';
+
+  @override
+  String get shareApp => 'Share app';
+
+  @override
+  String get version => 'Version';
+
+  @override
+  String get appFolder => 'In-app folder';
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get files => 'Files';
+
+  @override
+  String get favorites => 'Favorites';
+
+  @override
+  String get favorite => 'Favorite';
+
+  @override
+  String get loading => 'Loading…';
+
+  @override
+  String get noFiles => 'Import a document to see it here.';
+
+  @override
+  String get tools => 'Tools';
+
+  @override
+  String get templates => 'Templates';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get create => 'Create or import';
+
+  @override
+  String get importFile => 'Import file';
+
+  @override
+  String get recentDocuments => 'Recent documents';
+
+  @override
+  String get noRecentDocuments => 'Your recent documents will appear here.';
+
+  @override
+  String get welcome => 'Make every document work for you.';
+
+  @override
+  String get welcomeMessage =>
+      'Edit, organize, scan, and export from one private workspace.';
+
+  @override
+  String get openFiles => 'Browse files';
+
+  @override
+  String get toolsMessage =>
+      'Useful document actions, ready when you need them.';
+
+  @override
+  String get templatesMessage =>
+      'Start quickly with a clean, editable template.';
+
+  @override
+  String get blankDocument => 'Blank document';
+
+  @override
+  String get meetingNotes => 'Meeting notes';
+
+  @override
+  String get budgetSheet => 'Budget sheet';
+
+  @override
+  String get projectSlides => 'Project slides';
+
+  @override
+  String get settingsMessage =>
+      'Personalize the workspace and privacy choices.';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get systemTheme => 'System';
+
+  @override
+  String get lightTheme => 'Light';
+
+  @override
+  String get darkTheme => 'Dark';
+
+  @override
+  String get privacy => 'Privacy';
+
+  @override
+  String get showThumbnails => 'Show thumbnails';
+
+  @override
+  String get showThumbnailsDescription =>
+      'Show document previews in the file library.';
+
+  @override
+  String get appLock => 'App lock';
+
+  @override
+  String get appLockDescription =>
+      'Biometric adapter is planned and remains disabled for now.';
+
+  @override
+  String get aboutPrivacy => 'No ads, tracking, payments, or paywalls.';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get comingSoon =>
+      'This workspace is ready for the next feature phase.';
+
+  @override
+  String get createDocument => 'Create document';
+
+  @override
+  String get scanDocument => 'Scan document';
+
+  @override
+  String get pdfTool => 'PDF';
+
+  @override
+  String get printTool => 'Print';
+
+  @override
+  String get shareTool => 'Share';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get retry => 'Try again';
+
+  @override
+  String get offlineTitle => 'You\'re offline';
+
+  @override
+  String get offlineMessage =>
+      'Local documents are available. Connect to use online services.';
+
+  @override
+  String get permissionTitle => 'File access needed';
+
+  @override
+  String get permissionMessage => 'Choose the file again to grant access.';
+
+  @override
+  String get unsupportedTitle => 'Not available';
+
+  @override
+  String get unsupportedMessage =>
+      'This operation is not supported for this document or device.';
+
+  @override
+  String get errorTitle => 'Something went wrong';
+
+  @override
+  String get actionFailed => 'The action could not be completed. Try again.';
+
+  @override
+  String get actionBusy => 'Working…';
+
+  @override
+  String get actionSucceeded => 'Completed';
+
+  @override
+  String get importFailed =>
+      'Could not import the file. Check access and try again.';
+
+  @override
+  String get scanFailed => 'Could not scan. Check camera access and try again.';
+
+  @override
+  String get documentRequired => 'Choose a document to continue.';
+
+  @override
+  String get resultRequired => 'A conversion result is required.';
+
+  @override
+  String get toolInputRequired =>
+      'Choose a tool and its input files to continue.';
+
+  @override
+  String get scanPagesRequired => 'Scan pages are required.';
+
+  @override
+  String get ocrPagesRequired => 'OCR pages are required.';
+
+  @override
+  String get toolOutputRequired => 'A tool output is required.';
+
+  @override
+  String get pageNotFound => 'This page is unavailable.';
+}

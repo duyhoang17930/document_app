@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../theme/app_gradients.dart';
+import '../theme/office_app_colors.dart';
 
 class AppSurface extends StatelessWidget {
   const AppSurface({required this.child, this.padding, this.margin, super.key});
@@ -11,23 +13,16 @@ class AppSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = OfficeAppColors.of(context);
     return Container(
       margin: margin,
       padding: padding ?? const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: colors.card,
         borderRadius: AppRadius.card,
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant.withValues(
-            alpha: .35,
-          ),
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x120B2447),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
+        border: Border.all(color: colors.divider),
+        boxShadow: [
+          BoxShadow(color: colors.shadow, blurRadius: 18, offset: Offset(0, 8)),
         ],
       ),
       child: child,
@@ -42,17 +37,8 @@ class AppGradientBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: dark
-              ? const [Color(0xFF0D2138), Color(0xFF111827)]
-              : const [Color(0xFFEAF2FF), Color(0xFFF3FBF7)],
-        ),
-      ),
+      decoration: BoxDecoration(gradient: AppGradients.background(context)),
       child: child,
     );
   }

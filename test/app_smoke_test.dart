@@ -7,7 +7,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Word Office'), findsOneWidget);
+    expect(find.text('DocumentApp'), findsOneWidget);
     expect(find.byTooltip('Create or import'), findsOneWidget);
   });
 }

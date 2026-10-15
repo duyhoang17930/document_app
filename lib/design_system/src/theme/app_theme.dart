@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'office_app_colors.dart';
+
 abstract final class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;
@@ -37,6 +39,7 @@ abstract final class AppTheme {
   static ThemeData _base(ColorScheme scheme) {
     return ThemeData(
       colorScheme: scheme,
+      extensions: [OfficeAppColors.fromScheme(scheme)],
       scaffoldBackgroundColor: scheme.brightness == Brightness.light
           ? paper
           : scheme.surface,
