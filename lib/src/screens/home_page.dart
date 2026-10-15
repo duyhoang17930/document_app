@@ -15,6 +15,7 @@ class _HomePageState extends State<HomePage> {
   DocumentFileType? _type;
   bool _selecting = false;
   final Set<String> _selected = <String>{};
+  int _loadVersion = 0;
 
   @override
   void initState() {
@@ -23,18 +24,25 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _loadRecent() async {
+    final version = ++_loadVersion;
     await LocalDocumentLibrary.instance.initialize();
     final recent = await LocalDocumentLibrary.instance.repository.list(
       query: _query,
       favoritesOnly: _favoritesOnly,
       type: _type,
     );
-    if (mounted) setState(() => _recent = recent);
+    if (mounted && version == _loadVersion) {
+      setState(() {
+        _recent = recent;
+        _selected.retainAll(recent.map((f) => f.id));
+      });
+    }
   }
 
   Future<void> _open(FileItem item) async {
     await LocalDocumentLibrary.instance.markOpened(item);
-    if (mounted) context.push('/editor', extra: item);
+    if (mounted) await context.push('/editor', extra: item);
+    await _loadRecent();
   }
 
   Future<void> _toggleFavorite(FileItem item) async {
@@ -54,168 +62,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _showFileMenu(FileItem item) async {
-    final l10n = AppLocalizations.of(context);
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.open_in_new),
-                title: Text(l10n.open),
-                onTap: () => Navigator.pop(context, 'open'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.drive_file_rename_outline),
-                title: Text(l10n.rename),
-                onTap: () => Navigator.pop(context, 'rename'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.copy_outlined),
-                title: Text(l10n.duplicate),
-                onTap: () => Navigator.pop(context, 'duplicate'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: Text(l10n.fileInfo),
-                onTap: () => Navigator.pop(context, 'info'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.ios_share_outlined),
-                title: Text(l10n.shareTool),
-                onTap: () => Navigator.pop(context, 'share'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.print_outlined),
-                title: Text(l10n.printTool),
-                onTap: () => Navigator.pop(context, 'print'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: Text(
-                  l10n.delete,
-                  style: const TextStyle(color: Colors.red),
-                ),
-                onTap: () => Navigator.pop(context, 'delete'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!mounted || action == null) return;
-    switch (action) {
-      case 'open':
-        await _open(item);
-      case 'rename':
-        await _rename(item);
-      case 'duplicate':
-        await _duplicate(item);
-      case 'info':
-        await _showInfo(item);
-      case 'share':
-        await _printOrShare(item, share: true);
-      case 'print':
-        await _printOrShare(item, share: false);
-      case 'delete':
-        await _confirmDelete(item);
-    }
-  }
-
-  Future<void> _rename(FileItem item) async {
-    final controller = TextEditingController(text: item.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).rename),
-        content: TextField(controller: controller, autofocus: true),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(AppLocalizations.of(context).save),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (!mounted || name == null || name.isEmpty || name == item.name) return;
-    final location = item.location;
-    if (location is SandboxLocation) {
-      final oldFile = File(location.path);
-      final newPath = '${oldFile.parent.path}${Platform.pathSeparator}$name';
-      await oldFile.rename(newPath);
-      await LocalDocumentLibrary.instance.repository.save(
-        item.copyWith(
-          name: name,
-          location: SandboxLocation(newPath),
-          sizeBytes: await File(newPath).length(),
-        ),
-      );
-      await LocalDocumentLibrary.instance.persistMetadata();
-      await _loadRecent();
-    }
-  }
-
-  Future<void> _duplicate(FileItem item) async {
-    final location = item.location;
-    final service = LocalDocumentLibrary.instance.fileService;
-    if (location is! SandboxLocation || service == null) return;
-    final copy = await service.importBytes(
-      bytes: await File(location.path).readAsBytes(),
-      name: item.name,
-    );
-    await LocalDocumentLibrary.instance.repository.save(copy);
-    await LocalDocumentLibrary.instance.persistMetadata();
+    await showLibraryFileActions(context, item);
     await _loadRecent();
   }
-
-  Future<void> _confirmDelete(FileItem item) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).delete),
-        content: Text(AppLocalizations.of(context).deleteConfirmation),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(AppLocalizations.of(context).delete),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) await _delete(item);
-  }
-
-  Future<void> _showInfo(FileItem item) => showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(item.name),
-      content: Text(
-        '${item.type.name.toUpperCase()}\n${item.sizeBytes} bytes\n${item.modifiedAt}',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(AppLocalizations.of(context).close),
-        ),
-      ],
-    ),
-  );
 
   Future<void> _showFilter() async {
     final result = await showModalBottomSheet<_FilterResult>(
@@ -247,6 +96,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _bulkDelete() async {
+    if (!await _confirmFileDelete(context)) return;
     final items = _recent.where((item) => _selected.contains(item.id)).toList();
     for (final item in items) {
       await _delete(item);
@@ -300,29 +150,56 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Future<void> _printOrShare(FileItem item, {required bool share}) async {
-    final location = item.location;
-    if (item.type != DocumentFileType.pdf || location is! SandboxLocation) {
-      _showMessage('Printing and sharing require a PDF.');
-      return;
-    }
-    final bytes = await File(location.path).readAsBytes();
-    if (share) {
-      await Printing.sharePdf(bytes: bytes, filename: item.name);
-    } else {
-      await Printing.layoutPdf(onLayout: (_) async => bytes);
-    }
-  }
-
   void _showMessage(String message) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  String _dateGroup(FileItem item, AppLocalizations l) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final date = item.lastOpenedAt ?? item.modifiedAt;
+    if (!date.isBefore(today)) return l.today;
+    if (!date.isBefore(today.subtract(const Duration(days: 7)))) {
+      return l.lastWeek;
+    }
+    return l.olderFiles;
+  }
+
+  List<Widget> _groupedFiles(AppLocalizations l) {
+    final groups = <String, List<FileItem>>{};
+    for (final item in _recent) {
+      groups.putIfAbsent(_dateGroup(item, l), () => []).add(item);
+    }
+    return [
+      for (final group in groups.entries) ...[
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          child: AppSectionHeader(title: group.key),
+        ),
+        for (final item in group.value)
+          _FileListCard(
+            item: item,
+            selected: _selected.contains(item.id),
+            selecting: _selecting,
+            onTap: () => _selecting ? _toggleSelection(item.id) : _open(item),
+            onFavorite: () => _toggleFavorite(item),
+            onMenu: () => _showFileMenu(item),
+          ),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final selectedItems = _recent
+        .where((f) => _selected.contains(f.id))
+        .toList();
+    final canOutput =
+        selectedItems.length == 1 &&
+        selectedItems.single.type == DocumentFileType.pdf;
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
@@ -346,7 +223,9 @@ class _HomePageState extends State<HomePage> {
         const SizedBox(height: AppSpacing.lg),
         _RecentToolsCard(onViewAll: () => context.go('/tools')),
         const SizedBox(height: AppSpacing.lg),
-        Row(
+        Wrap(
+          spacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             ChoiceChip(
               label: Text(l10n.recent),
@@ -365,7 +244,6 @@ class _HomePageState extends State<HomePage> {
                 _loadRecent();
               },
             ),
-            const Spacer(),
             IconButton(
               tooltip: l10n.filter,
               onPressed: _showFilter,
@@ -391,10 +269,10 @@ class _HomePageState extends State<HomePage> {
         if (_selecting)
           AppSurface(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text('${l10n.selected} ${_selected.length}'),
-                const Spacer(),
                 TextButton(onPressed: _selectAll, child: Text(l10n.selectAll)),
                 TextButton(
                   onPressed: () => setState(() {
@@ -436,16 +314,7 @@ class _HomePageState extends State<HomePage> {
             ),
           )
         else
-          ..._recent.map(
-            (item) => _FileListCard(
-              item: item,
-              selected: _selected.contains(item.id),
-              selecting: _selecting,
-              onTap: () => _selecting ? _toggleSelection(item.id) : _open(item),
-              onFavorite: () => _toggleFavorite(item),
-              onMenu: () => _showFileMenu(item),
-            ),
-          ),
+          ..._groupedFiles(l10n),
         if (_selecting && _selected.isNotEmpty)
           Card(
             child: OverflowBar(
@@ -457,12 +326,12 @@ class _HomePageState extends State<HomePage> {
                   label: Text(l10n.delete),
                 ),
                 TextButton.icon(
-                  onPressed: _bulkPrint,
+                  onPressed: canOutput ? _bulkPrint : null,
                   icon: const Icon(Icons.print_outlined),
                   label: Text(l10n.printTool),
                 ),
                 TextButton.icon(
-                  onPressed: _bulkShare,
+                  onPressed: canOutput ? _bulkShare : null,
                   icon: const Icon(Icons.ios_share_outlined),
                   label: Text(l10n.shareTool),
                 ),

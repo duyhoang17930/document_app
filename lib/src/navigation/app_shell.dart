@@ -94,25 +94,42 @@ class AppShell extends StatelessWidget {
           extendBodyBehindAppBar: true,
           appBar: _AppHeader(title: _title(l10n), l10n: l10n),
           body: AppGradientBackground(child: content),
-          floatingActionButton: FloatingActionButton(
-            tooltip: l10n.create,
-            onPressed: () => _showCreateSheet(context),
-            child: const Icon(Icons.add),
-          ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerDocked,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: (index) => _goToIndex(context, index),
-            destinations: _destinations(l10n)
-                .map(
-                  (item) => NavigationDestination(
-                    icon: Icon(item.icon),
-                    selectedIcon: Icon(item.selectedIcon),
-                    label: item.label,
-                  ),
-                )
-                .toList(),
+          bottomNavigationBar: Material(
+            color: OfficeAppColors.of(context).card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    for (var slot = 0; slot < 5; slot++)
+                      if (slot == 2)
+                        Expanded(
+                          child: Center(
+                            child: IconButton.filled(
+                              tooltip: l10n.create,
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(56, 56),
+                              ),
+                              onPressed: () => _showCreateSheet(context),
+                              icon: const Icon(Icons.add, size: 30),
+                            ),
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: _navigationItem(
+                            context,
+                            slot < 2 ? slot : slot - 1,
+                            l10n,
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },
@@ -123,6 +140,47 @@ class AppShell extends StatelessWidget {
     2 => l10n.tools,
     _ => '',
   };
+
+  Widget _navigationItem(
+    BuildContext context,
+    int index,
+    AppLocalizations l10n,
+  ) {
+    final item = _destinations(l10n)[index];
+    final active = index == _selectedIndex;
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: active,
+      button: true,
+      label: item.label,
+      child: InkWell(
+        onTap: () => _goToIndex(context, index),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  active ? item.selectedIcon : item.icon,
+                  color: active ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  item.label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: active ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   List<_NavItem> _destinations(AppLocalizations l10n) => [
     _NavItem(l10n.home, Icons.home_outlined, Icons.home),
@@ -140,7 +198,7 @@ class AppShell extends StatelessWidget {
     return showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Wrap(
           children: [
             ListTile(
@@ -156,7 +214,10 @@ class AppShell extends StatelessWidget {
               title: Text(l10n.openFiles),
               onTap: () async {
                 Navigator.pop(context);
-                await _importFile(context);
+                final item = await context.push<Object>('/pick-file');
+                if (context.mounted && item != null) {
+                  context.push('/editor', extra: item);
+                }
               },
             ),
             ListTile(

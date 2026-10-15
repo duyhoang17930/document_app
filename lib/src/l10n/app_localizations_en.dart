@@ -315,4 +315,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pageNotFound => 'This page is unavailable.';
+
+  @override
+  String get deviceFiles => 'Device files';
+
+  @override
+  String get localCopyNotice =>
+      'Files are copied into this app. Originals remain unchanged.';
+
+  @override
+  String get cloudUnavailable =>
+      'Cloud connection is unavailable. Use Device files to import from an installed provider.';
+
+  @override
+  String get moveFile => 'Move to folder';
+
+  @override
+  String get folderName => 'Folder name';
+
+  @override
+  String get allFiles => 'All files';
+
+  @override
+  String get nameLabel => 'Name';
+
+  @override
+  String get sizeLabel => 'Size';
+
+  @override
+  String get chooseFile => 'Choose a file';
+
+  @override
+  String get renameFailed =>
+      'Could not rename. Use a unique name and keep the file extension.';
+
+  @override
+  String get singlePdfRequired => 'Select one PDF to print or share.';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get lastWeek => 'Last 7 days';
+
+  @override
+  String get olderFiles => 'Earlier';
 }

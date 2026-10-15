@@ -15,6 +15,9 @@ class _FilesPageState extends State<FilesPage> {
   SandboxFileService? _fileService;
   bool _isImporting = false;
   String _sort = 'Recent';
+  String? _folder;
+  Set<String> _folders = {};
+  int _loadVersion = 0;
 
   @override
   void initState() {
@@ -30,9 +33,13 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _reload() async {
+    final version = ++_loadVersion;
+    final all = await _repository.list();
+    final folders = all.map((f) => f.folderId).whereType<String>().toSet();
     final items = (await _repository.list(
       query: _query,
       favoritesOnly: _favoritesOnly,
+      folderId: _folder,
     )).toList();
     items.sort((left, right) {
       return switch (_sort) {
@@ -43,7 +50,12 @@ class _FilesPageState extends State<FilesPage> {
         ),
       };
     });
-    if (mounted) setState(() => _items = items);
+    if (mounted && version == _loadVersion) {
+      setState(() {
+        _items = items;
+        _folders = folders;
+      });
+    }
   }
 
   Future<void> _importFile() async {
@@ -75,6 +87,12 @@ class _FilesPageState extends State<FilesPage> {
       await _repository.save(item);
       await LocalDocumentLibrary.instance.persistMetadata();
       await _reload();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).importFailed)),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isImporting = false);
     }
@@ -88,166 +106,13 @@ class _FilesPageState extends State<FilesPage> {
 
   Future<void> _open(FileItem item) async {
     await LocalDocumentLibrary.instance.markOpened(item);
-    if (mounted) context.push('/editor', extra: item);
-  }
-
-  Future<void> _showMenu(FileItem item) async {
-    final l10n = AppLocalizations.of(context);
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.open_in_new),
-                title: Text(l10n.open),
-                onTap: () => Navigator.pop(context, 'open'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.drive_file_rename_outline),
-                title: Text(l10n.rename),
-                onTap: () => Navigator.pop(context, 'rename'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.copy_outlined),
-                title: Text(l10n.duplicate),
-                onTap: () => Navigator.pop(context, 'duplicate'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: Text(l10n.fileInfo),
-                onTap: () => Navigator.pop(context, 'info'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.ios_share_outlined),
-                title: Text(l10n.shareTool),
-                onTap: () => Navigator.pop(context, 'share'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.print_outlined),
-                title: Text(l10n.printTool),
-                onTap: () => Navigator.pop(context, 'print'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: Text(
-                  l10n.delete,
-                  style: const TextStyle(color: Colors.red),
-                ),
-                onTap: () => Navigator.pop(context, 'delete'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (action == 'open') await _open(item);
-    if (!mounted) return;
-    if (action == 'info') {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(item.name),
-          content: Text(
-            '${item.type.name.toUpperCase()}\n${item.sizeBytes} bytes\n${item.modifiedAt}',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l10n.close),
-            ),
-          ],
-        ),
-      );
-    }
-    if (action == 'rename') await _rename(item);
-    if (action == 'duplicate') await _duplicate(item);
-    if (action == 'share') await _printOrShare(item, share: true);
-    if (action == 'print') await _printOrShare(item, share: false);
-    if (action == 'delete') {
-      final service = _fileService;
-      if (service != null) await service.delete(item);
-      await _repository.delete(item.id);
-      await LocalDocumentLibrary.instance.persistMetadata();
-      await _reload();
-    }
-  }
-
-  Future<void> _rename(FileItem item) async {
-    final controller = TextEditingController(text: item.name);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).rename),
-        content: TextField(controller: controller, autofocus: true),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(AppLocalizations.of(context).save),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (!mounted || name == null || name.isEmpty || name == item.name) return;
-    final location = item.location;
-    if (location is SandboxLocation) {
-      final oldFile = File(location.path);
-      final newPath = '${oldFile.parent.path}${Platform.pathSeparator}$name';
-      await oldFile.rename(newPath);
-      await _repository.save(
-        item.copyWith(
-          name: name,
-          location: SandboxLocation(newPath),
-          sizeBytes: await File(newPath).length(),
-        ),
-      );
-      await LocalDocumentLibrary.instance.persistMetadata();
-      await _reload();
-    }
-  }
-
-  Future<void> _duplicate(FileItem item) async {
-    final location = item.location;
-    final service = _fileService;
-    if (location is! SandboxLocation || service == null) return;
-    final copy = await service.importBytes(
-      bytes: await File(location.path).readAsBytes(),
-      name: item.name,
-    );
-    await _repository.save(copy);
-    await LocalDocumentLibrary.instance.persistMetadata();
+    if (mounted) await context.push('/editor', extra: item);
     await _reload();
   }
 
-  Future<void> _printOrShare(FileItem item, {required bool share}) async {
-    final location = item.location;
-    if (item.type != DocumentFileType.pdf || location is! SandboxLocation) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Printing and sharing require a PDF.')),
-        );
-      }
-      return;
-    }
-    final bytes = await File(location.path).readAsBytes();
-    if (share) {
-      await Printing.sharePdf(bytes: bytes, filename: item.name);
-    } else {
-      await Printing.layoutPdf(onLayout: (_) async => bytes);
-    }
+  Future<void> _showMenu(FileItem item) async {
+    await showLibraryFileActions(context, item);
+    await _reload();
   }
 
   @override
@@ -284,10 +149,10 @@ class _FilesPageState extends State<FilesPage> {
             trailing: DropdownButton<String>(
               value: _sort,
               underline: const SizedBox.shrink(),
-              items: const [
-                DropdownMenuItem(value: 'Recent', child: Text('Recent')),
-                DropdownMenuItem(value: 'Name', child: Text('Name')),
-                DropdownMenuItem(value: 'Size', child: Text('Size')),
+              items: [
+                DropdownMenuItem(value: 'Recent', child: Text(l10n.recent)),
+                DropdownMenuItem(value: 'Name', child: Text(l10n.nameLabel)),
+                DropdownMenuItem(value: 'Size', child: Text(l10n.sizeLabel)),
               ],
               onChanged: (value) {
                 if (value == null) return;
@@ -298,6 +163,28 @@ class _FilesPageState extends State<FilesPage> {
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
+        Wrap(
+          spacing: AppSpacing.sm,
+          children: [
+            ChoiceChip(
+              label: Text(l10n.allFiles),
+              selected: _folder == null,
+              onSelected: (_) {
+                setState(() => _folder = null);
+                _reload();
+              },
+            ),
+            for (final folder in _folders)
+              ChoiceChip(
+                label: Text(folder),
+                selected: _folder == folder,
+                onSelected: (_) {
+                  setState(() => _folder = folder);
+                  _reload();
+                },
+              ),
+          ],
+        ),
         Row(
           children: [
             FilterChip(

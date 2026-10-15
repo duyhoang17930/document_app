@@ -98,5 +98,19 @@
     "scanPagesRequired": "Scan pages are required.",
     "ocrPagesRequired": "OCR pages are required.",
     "toolOutputRequired": "A tool output is required.",
-    "pageNotFound": "This page is unavailable."
+    "pageNotFound": "This page is unavailable.",
+    "deviceFiles": "Device files",
+    "localCopyNotice": "Files are copied into this app. Originals remain unchanged.",
+    "cloudUnavailable": "Cloud connection is unavailable. Use Device files to import from an installed provider.",
+    "moveFile": "Move to folder",
+    "folderName": "Folder name",
+    "allFiles": "All files",
+    "nameLabel": "Name",
+    "sizeLabel": "Size",
+    "chooseFile": "Choose a file",
+    "renameFailed": "Could not rename. Use a unique name and keep the file extension.",
+    "singlePdfRequired": "Select one PDF to print or share.",
+    "today": "Today",
+    "lastWeek": "Last 7 days",
+    "olderFiles": "Earlier"
 }

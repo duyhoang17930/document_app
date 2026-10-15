@@ -29,3 +29,5 @@ part 'templates_page.dart';
 part 'app_page_widgets.dart';
 part 'settings_page.dart';
 part 'error_page.dart';
+part 'file_actions.dart';
+part 'file_picker_page.dart';

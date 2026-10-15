@@ -98,5 +98,19 @@
     "scanPagesRequired": "Cần có trang đã quét.",
     "ocrPagesRequired": "Cần có trang để nhận dạng văn bản.",
     "toolOutputRequired": "Cần có kết quả từ công cụ.",
-    "pageNotFound": "Trang này không khả dụng."
+    "pageNotFound": "Trang này không khả dụng.",
+    "deviceFiles": "Tệp trên thiết bị",
+    "localCopyNotice": "Tệp được sao chép vào ứng dụng. Tệp gốc không thay đổi.",
+    "cloudUnavailable": "Chưa hỗ trợ kết nối đám mây. Dùng Tệp trên thiết bị để nhập từ nhà cung cấp đã cài đặt.",
+    "moveFile": "Chuyển vào thư mục",
+    "folderName": "Tên thư mục",
+    "allFiles": "Tất cả tệp",
+    "nameLabel": "Tên",
+    "sizeLabel": "Kích thước",
+    "chooseFile": "Chọn tệp",
+    "renameFailed": "Không thể đổi tên. Hãy dùng tên chưa tồn tại và giữ phần mở rộng.",
+    "singlePdfRequired": "Chọn một tệp PDF để in hoặc chia sẻ.",
+    "today": "Hôm nay",
+    "lastWeek": "7 ngày qua",
+    "olderFiles": "Trước đó"
 }

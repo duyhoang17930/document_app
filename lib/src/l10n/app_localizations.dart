@@ -691,6 +691,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This page is unavailable.'**
   String get pageNotFound;
+
+  /// No description provided for @deviceFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Device files'**
+  String get deviceFiles;
+
+  /// No description provided for @localCopyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Files are copied into this app. Originals remain unchanged.'**
+  String get localCopyNotice;
+
+  /// No description provided for @cloudUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud connection is unavailable. Use Device files to import from an installed provider.'**
+  String get cloudUnavailable;
+
+  /// No description provided for @moveFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to folder'**
+  String get moveFile;
+
+  /// No description provided for @folderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Folder name'**
+  String get folderName;
+
+  /// No description provided for @allFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'All files'**
+  String get allFiles;
+
+  /// No description provided for @nameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get nameLabel;
+
+  /// No description provided for @sizeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get sizeLabel;
+
+  /// No description provided for @chooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get chooseFile;
+
+  /// No description provided for @renameFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not rename. Use a unique name and keep the file extension.'**
+  String get renameFailed;
+
+  /// No description provided for @singlePdfRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Select one PDF to print or share.'**
+  String get singlePdfRequired;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @lastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get lastWeek;
+
+  /// No description provided for @olderFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get olderFiles;
 }
 
 class _AppLocalizationsDelegate

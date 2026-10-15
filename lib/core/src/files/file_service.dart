@@ -30,6 +30,24 @@ final class SandboxFileService implements FileService {
   final Directory _root;
   final AtomicFileWriter _writer;
 
+  /// Rename inside the sandbox without replacing an existing document.
+  Future<FileItem> rename(FileItem item, String name) async {
+    final source = _fileFor(item);
+    final safe = sanitizeFileName(name);
+    if (safe != name.trim() ||
+        safe.isEmpty ||
+        DocumentFileType.fromFileName(safe) != item.type) {
+      throw const FormatException('Invalid file name or extension.');
+    }
+    if (safe == item.name) return item;
+    final target = File('${_root.path}${Platform.pathSeparator}$safe');
+    if (await target.exists()) {
+      throw const FormatException('File already exists.');
+    }
+    await source.rename(target.path);
+    return item.copyWith(name: safe, location: SandboxLocation(target.path));
+  }
+
   @override
   Future<FileItem> importBytes({
     required List<int> bytes,

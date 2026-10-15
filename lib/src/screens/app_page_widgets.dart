@@ -211,8 +211,8 @@ class _StorageProvidersCard extends StatelessWidget {
         children: [
           ListTile(
             leading: const Icon(Icons.cloud_outlined),
-            title: const Text('iCloud / device files'),
-            subtitle: Text(l10n.importFile),
+            title: Text(l10n.deviceFiles),
+            subtitle: Text(l10n.localCopyNotice),
             trailing: const Icon(Icons.chevron_right),
             onTap: onImport,
           ),
@@ -220,26 +220,18 @@ class _StorageProvidersCard extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.add_to_drive_outlined),
             title: const Text('Google Drive'),
-            subtitle: const Text('Connect when OAuth is configured'),
-            trailing: const Icon(Icons.add_circle_outline),
-            onTap: () => _showConnectionState(context, 'Google Drive'),
+            subtitle: Text(l10n.cloudUnavailable),
+            enabled: false,
           ),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.cloud_queue_outlined),
             title: const Text('Dropbox'),
-            subtitle: const Text('Connect when OAuth is configured'),
-            trailing: const Icon(Icons.add_circle_outline),
-            onTap: () => _showConnectionState(context, 'Dropbox'),
+            subtitle: Text(l10n.cloudUnavailable),
+            enabled: false,
           ),
         ],
       ),
-    );
-  }
-
-  void _showConnectionState(BuildContext context, String provider) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$provider connection is not configured yet.')),
     );
   }
 }

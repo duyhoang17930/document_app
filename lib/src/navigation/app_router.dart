@@ -17,6 +17,14 @@ GoRouter buildAppRouter() {
   return GoRouter(
     initialLocation: '/home',
     routes: [
+      GoRoute(
+        path: '/pick-file',
+        builder: (context, state) => LibraryPickerPage(
+          args: state.extra is LibraryPickerArgs
+              ? state.extra as LibraryPickerArgs
+              : const LibraryPickerArgs(),
+        ),
+      ),
       ShellRoute(
         builder: (context, state, child) =>
             AppShell(location: state.matchedLocation, child: child),

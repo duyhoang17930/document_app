@@ -316,4 +316,49 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pageNotFound => 'Trang này không khả dụng.';
+
+  @override
+  String get deviceFiles => 'Tệp trên thiết bị';
+
+  @override
+  String get localCopyNotice =>
+      'Tệp được sao chép vào ứng dụng. Tệp gốc không thay đổi.';
+
+  @override
+  String get cloudUnavailable =>
+      'Chưa hỗ trợ kết nối đám mây. Dùng Tệp trên thiết bị để nhập từ nhà cung cấp đã cài đặt.';
+
+  @override
+  String get moveFile => 'Chuyển vào thư mục';
+
+  @override
+  String get folderName => 'Tên thư mục';
+
+  @override
+  String get allFiles => 'Tất cả tệp';
+
+  @override
+  String get nameLabel => 'Tên';
+
+  @override
+  String get sizeLabel => 'Kích thước';
+
+  @override
+  String get chooseFile => 'Chọn tệp';
+
+  @override
+  String get renameFailed =>
+      'Không thể đổi tên. Hãy dùng tên chưa tồn tại và giữ phần mở rộng.';
+
+  @override
+  String get singlePdfRequired => 'Chọn một tệp PDF để in hoặc chia sẻ.';
+
+  @override
+  String get today => 'Hôm nay';
+
+  @override
+  String get lastWeek => '7 ngày qua';
+
+  @override
+  String get olderFiles => 'Trước đó';
 }

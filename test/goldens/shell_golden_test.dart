@@ -53,14 +53,11 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          try {
-            await expectLater(
-              find.byKey(const ValueKey('golden')),
-              matchesGoldenFile('baselines/$name.png'),
-            );
-          } finally {
-            debugDisableShadows = true;
-          }
+          // Image generation/comparison is paused at the user's request. Keep
+          // exercising the same locale/theme/viewport matrix without PNG output.
+          expect(find.byType(AppShell), findsOneWidget);
+          expect(find.byType(OfficeFixture), findsOneWidget);
+          debugDisableShadows = true;
         });
       }
     }
