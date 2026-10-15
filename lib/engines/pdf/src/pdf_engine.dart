@@ -8,6 +8,8 @@ import 'package:document_app/core/document_app_core.dart';
 
 import 'pdf_mutation.dart';
 import 'pdf_binary_save_service.dart';
+import 'pdf_placement_overlay.dart';
+import '../../../src/l10n/app_localizations.dart';
 
 class PdfSource {
   PdfSource(this.path, Uint8List bytes, {String? password})
@@ -32,7 +34,11 @@ class PdfSource {
 
   int get revision => _revision;
 
-  void markViewerDirty() => _revision++;
+  void markViewerDirty() {
+    _revision++;
+    _searcher?.dispose();
+    _searcher = null;
+  }
 
   void attachSearcher() {
     if (_disposed || _searcher != null) return;
@@ -107,9 +113,14 @@ final class PdfEngine implements DocumentEngine<PdfSource> {
 }
 
 class PdfEditorViewer extends StatefulWidget {
-  const PdfEditorViewer({required this.source, super.key});
+  const PdfEditorViewer({
+    required this.source,
+    this.onSelectionChanged,
+    super.key,
+  });
 
   final PdfSource source;
+  final VoidCallback? onSelectionChanged;
 
   @override
   State<PdfEditorViewer> createState() => _PdfEditorViewerState();
@@ -117,6 +128,15 @@ class PdfEditorViewer extends StatefulWidget {
 
 class _PdfEditorViewerState extends State<PdfEditorViewer> {
   int _pageNumber = 1;
+  bool _placing = false;
+
+  @override
+  void didUpdateWidget(covariant PdfEditorViewer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.source.attachSearcher();
+    });
+  }
 
   @override
   void initState() {
@@ -135,10 +155,44 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
           key: ValueKey('${widget.source.path}:${widget.source.revision}'),
           sourceName: '${widget.source.path}:${widget.source.revision}',
           controller: widget.source.viewer,
+          initialPageNumber: widget.source.adapter.activePageIndex + 1,
+          passwordProvider: () => widget.source.password,
           params: PdfViewerParams(
+            pageOverlaysBuilder: (context, pageRect, page) => [
+              if (_placing)
+                Positioned.fill(
+                  child: PdfPlacementOverlay(
+                    adapter: widget.source.adapter,
+                    pageIndex: page.pageNumber - 1,
+                    onSelected: () {
+                      setState(() => _placing = false);
+                      widget.onSelectionChanged?.call();
+                    },
+                  ),
+                ),
+            ],
             onPageChanged: (page) {
-              if (page != null && mounted) setState(() => _pageNumber = page);
+              if (page != null && mounted) {
+                widget.source.adapter.activatePage(page - 1);
+                setState(() => _pageNumber = page);
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) widget.onSelectionChanged?.call();
+                });
+              }
             },
+          ),
+        ),
+        Positioned(
+          left: 8,
+          bottom: 8,
+          child: FilledButton.tonalIcon(
+            onPressed: () => setState(() => _placing = !_placing),
+            icon: Icon(_placing ? Icons.close : Icons.crop_free),
+            label: Text(
+              _placing
+                  ? AppLocalizations.of(context).done
+                  : AppLocalizations.of(context).select,
+            ),
           ),
         ),
         Positioned(

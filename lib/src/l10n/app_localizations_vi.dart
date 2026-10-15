@@ -724,4 +724,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get recoverDraft =>
       'Có bản nháp khôi phục trên thiết bị. Mở hoặc bỏ bản nháp?';
+
+  @override
+  String get pdfPassword => 'Mật khẩu PDF';
+
+  @override
+  String get pdfPasswordIncorrect => 'Mật khẩu không đúng. Hãy thử lại.';
 }

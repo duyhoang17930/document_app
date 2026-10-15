@@ -1489,6 +1489,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A local recovery draft is available. Open it or discard it?'**
   String get recoverDraft;
+
+  /// No description provided for @pdfPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF password'**
+  String get pdfPassword;
+
+  /// No description provided for @pdfPasswordIncorrect.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect password. Try again.'**
+  String get pdfPasswordIncorrect;
 }
 
 class _AppLocalizationsDelegate

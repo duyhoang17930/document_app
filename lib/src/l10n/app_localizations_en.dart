@@ -724,4 +724,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recoverDraft =>
       'A local recovery draft is available. Open it or discard it?';
+
+  @override
+  String get pdfPassword => 'PDF password';
+
+  @override
+  String get pdfPasswordIncorrect => 'Incorrect password. Try again.';
 }

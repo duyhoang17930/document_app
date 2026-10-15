@@ -79,3 +79,16 @@ does not overwrite another shape. Controllers resynchronize after undo/redo.
 The 14-shape catalog inserts native objects, with lightweight code-drawn
 geometry and selection previews (no generated images). This remains a limited
 presentation preview, not full animation/layout rendering.
+
+## Phase 8 — PDF
+
+PDF selection uses a drag rectangle mapped through page rotation/crop bounds.
+Insert/markup/signature actions use the current page and selected region; the
+deterministic fallback is retained for model-only callers. Page changes clear
+off-screen annotation selection. Compose rotates, inserts, removes and reorders
+pages through byte-producing undoable operations. Destructive apply/flatten/
+delete require confirmation. Password retry keeps secrets in memory, and the
+viewer receives the same password as the mutation adapter. Search/zoom no
+longer unnecessarily rebuild the PDF. Coordinate, page-operation, annotation,
+redaction and encrypted-edit reopen tests cover these paths. Native viewer,
+printer and platform interactions still require device validation.

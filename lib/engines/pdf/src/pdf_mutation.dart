@@ -63,6 +63,76 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   PdfEditTool? _armedTool;
   PdfAnnotationHandle? _selectedAnnotation;
   int _annotationSequence = 0;
+  int activePageIndex = 0;
+  void activatePage(int index) {
+    if (index == activePageIndex) return;
+    activePageIndex = index.clamp(0, pageCount - 1);
+    placement = null;
+    _selectedAnnotation = null;
+  }
+
+  PdfRect? placement;
+  int get pageCount => _document.pageCount;
+  int pageRotation(int index) => _document.page(index).rotation;
+  bool get hasRedactions => _document.pages.any(
+    (page) => page.annotations.any((a) => a.subtype == 'Redact'),
+  );
+
+  void selectPlacement(int pageIndex, PdfRect rect) {
+    RangeError.checkValidIndex(pageIndex, _document.pages);
+    activePageIndex = pageIndex;
+    placement = rect;
+    _selectedAnnotation = null;
+    for (final annotation in _document.page(pageIndex).annotations.reversed) {
+      final box = annotation.rect;
+      if (annotation.name != null &&
+          box.left <= rect.right &&
+          box.right >= rect.left &&
+          box.bottom <= rect.top &&
+          box.top >= rect.bottom) {
+        _selectedAnnotation = PdfAnnotationHandle(
+          pageIndex: pageIndex,
+          name: annotation.name!,
+        );
+        break;
+      }
+    }
+  }
+
+  void rotateCurrentPage() => _commit(() {
+    _editor.rotatePages([activePageIndex], 90);
+    placement = null;
+    return _editor.save();
+  });
+  void insertBlankPage() => _commit(() {
+    final box = pageCropBox(activePageIndex);
+    _editor.insertBlankPage(
+      at: activePageIndex + 1,
+      width: box.width,
+      height: box.height,
+    );
+    return _editor.save();
+  });
+  void deleteCurrentPage() {
+    if (pageCount <= 1) throw StateError('Keep at least one page');
+    _commit(() {
+      _editor.removePage(activePageIndex);
+      return _editor.save();
+    });
+    _selectedAnnotation = null;
+    placement = null;
+  }
+
+  void moveCurrentPage(int to) {
+    _commit(() {
+      _editor.movePage(activePageIndex, to);
+      return _editor.save();
+    });
+    activePageIndex = to;
+    _selectedAnnotation = null;
+    placement = null;
+  }
+
   int _color = 0x00D02020;
   double _strokeWidth = 2;
 
@@ -94,9 +164,11 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
 
   PdfEditTool? get armedTool => _armedTool;
 
-  PdfAnnotationHandle? get selectedAnnotation => _selectedAnnotation;
+  PdfAnnotationHandle? get selectedAnnotation =>
+      _findSelectedAnnotation() == null ? null : _selectedAnnotation;
 
-  PdfRect pageCropBox([int pageIndex = 0]) {
+  PdfRect pageCropBox([int? pageIndex]) {
+    pageIndex ??= activePageIndex;
     if (pageIndex < 0 || pageIndex >= _document.pageCount) {
       throw RangeError.index(pageIndex, _document.pages);
     }
@@ -131,7 +203,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     _replace(_redoStack.removeLast());
   }
 
-  void addFreeText(String text, {int pageIndex = 0, PdfRect? rect}) {
+  void addFreeText(String text, {int? pageIndex, PdfRect? rect}) {
     if (text.trim().isEmpty) return;
     _mutate(
       pageIndex: pageIndex,
@@ -142,7 +214,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     );
   }
 
-  void addNote(String text, {int pageIndex = 0, PdfRect? rect}) {
+  void addNote(String text, {int? pageIndex, PdfRect? rect}) {
     if (text.trim().isEmpty) return;
     _mutate(
       pageIndex: pageIndex,
@@ -161,7 +233,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   }
 
   void addInk({
-    int pageIndex = 0,
+    int? pageIndex,
     PdfRect? rect,
     List<List<(double, double)>>? strokes,
   }) {
@@ -188,7 +260,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     );
   }
 
-  void addMarkup(PdfMarkupKind kind, {int pageIndex = 0, PdfRect? rect}) {
+  void addMarkup(PdfMarkupKind kind, {int? pageIndex, PdfRect? rect}) {
     _mutate(
       pageIndex: pageIndex,
       rect: rect,
@@ -206,7 +278,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     );
   }
 
-  void addRedaction({int pageIndex = 0, PdfRect? rect}) {
+  void addRedaction({int? pageIndex, PdfRect? rect}) {
     _mutate(
       pageIndex: pageIndex,
       rect: rect,
@@ -216,7 +288,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     );
   }
 
-  void addLink(String uri, {int pageIndex = 0, PdfRect? rect}) {
+  void addLink(String uri, {int? pageIndex, PdfRect? rect}) {
     if (uri.trim().isEmpty) return;
     _mutate(
       pageIndex: pageIndex,
@@ -233,7 +305,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     );
   }
 
-  void addStamp(String text, {int pageIndex = 0, PdfRect? rect}) {
+  void addStamp(String text, {int? pageIndex, PdfRect? rect}) {
     if (text.trim().isEmpty) return;
     _mutate(
       pageIndex: pageIndex,
@@ -249,7 +321,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   /// Handwritten signatures use this path. It is intentionally separate from
   /// cryptographic PDF signing: an image appearance does not establish signer
   /// identity or document integrity.
-  void addImage(Uint8List imageBytes, {int pageIndex = 0, PdfRect? rect}) {
+  void addImage(Uint8List imageBytes, {int? pageIndex, PdfRect? rect}) {
     if (imageBytes.isEmpty) return;
     _mutate(
       pageIndex: pageIndex,
@@ -264,7 +336,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   void addAttachment({
     required String fileName,
     required Uint8List data,
-    int pageIndex = 0,
+    int? pageIndex,
     PdfRect? rect,
   }) {
     if (fileName.trim().isEmpty || data.isEmpty) return;
@@ -360,7 +432,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   }
 
   void _mutate({
-    required int pageIndex,
+    required int? pageIndex,
     required PdfRect? rect,
     required void Function(
       PdfEditor editor,
@@ -371,13 +443,14 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     operation,
     bool selectLast = false,
   }) {
+    pageIndex ??= activePageIndex;
     if (pageIndex < 0 || pageIndex >= _document.pageCount) return;
-    final box = rect ?? _defaultPlacement(pageIndex);
+    final box = rect ?? placement ?? _defaultPlacement(pageIndex);
     final name = _nextAnnotationName();
     final before = bytes;
     final after = _commit(
       () => _saveMutation((editor) {
-        operation(editor, pageIndex, box, name);
+        operation(editor, pageIndex!, box, name);
       }),
     );
     if (!_sameBytes(before, after)) {
@@ -418,19 +491,14 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   PdfAnnotation? _findSelectedAnnotation() {
     final selected = _selectedAnnotation;
     if (selected != null &&
+        selected.pageIndex == activePageIndex &&
         selected.pageIndex >= 0 &&
         selected.pageIndex < _document.pageCount) {
       for (final annotation in _document.page(selected.pageIndex).annotations) {
         if (annotation.name == selected.name) return annotation;
       }
     }
-    if (_document.pageCount == 0) return null;
-    final annotations = _document.page(0).annotations;
-    if (annotations.isEmpty) return null;
-    final last = annotations.last;
-    if (last.name == null) return null;
-    _selectedAnnotation = PdfAnnotationHandle(pageIndex: 0, name: last.name!);
-    return last;
+    return null;
   }
 
   String _nextAnnotationName() {
@@ -462,6 +530,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     _bytes = Uint8List.fromList(bytes);
     _document = PdfDocument.open(_bytes, password: _password);
     _editor = PdfEditor(_document);
+    activePageIndex = activePageIndex.clamp(0, _document.pageCount - 1);
   }
 
   static bool _sameBytes(Uint8List left, Uint8List right) {

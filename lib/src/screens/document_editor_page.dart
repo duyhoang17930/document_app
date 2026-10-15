@@ -7,11 +7,13 @@ import '../l10n/app_localizations.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 import 'package:flutter/services.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:pdf_document/pdf_document.dart';
+import 'package:pdf_cos/pdf_cos.dart' show CosPasswordException;
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
@@ -159,11 +161,25 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       }
       return true;
     }
-    return !{
-      EditorAction.rotatePage,
-      EditorAction.insertPage,
-      EditorAction.deletePage,
-    }.contains(action);
+    final adapter = _pdfSource?.adapter;
+    if (adapter == null) return false;
+    if (_mode == 'Compose' && action == EditorAction.previous) {
+      return adapter.activePageIndex > 0;
+    }
+    if (_mode == 'Compose' && action == EditorAction.next) {
+      return adapter.activePageIndex + 1 < adapter.pageCount;
+    }
+    if (action == EditorAction.deletePage) return adapter.pageCount > 1;
+    if (action == EditorAction.apply) return adapter.hasRedactions;
+    if ({
+      EditorAction.delete,
+      EditorAction.erase,
+      EditorAction.moveSignature,
+      EditorAction.resizeSignature,
+    }.contains(action)) {
+      return adapter.selectedAnnotation != null;
+    }
+    return true;
   }
 
   Future<void> _dispatch(EditorAction action) async {
@@ -388,11 +404,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.pdf:
           final engine = const PdfEngine();
-          final model = await engine.open(Uri.file(sourcePath));
+          final model = await _openPdf(sourcePath);
           _pdfSource = model;
           _savedPdfSignatures = await _signatureRepository.load();
           late Widget Function() rebuild;
-          rebuild = () => PdfEditorViewer(source: model);
+          rebuild = () => PdfEditorViewer(
+            source: model,
+            onSelectionChanged: () {
+              if (mounted) setState(() {});
+            },
+          );
           _undo = () {
             if (model.adapter.canUndo) {
               model.adapter.undo();
@@ -432,6 +453,52 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         _error = error.toString();
       });
     }
+  }
+
+  Future<PdfSource> _openPdf(String path) async {
+    String? password;
+    while (mounted) {
+      try {
+        return await const PdfEngine().open(Uri.file(path), password: password);
+      } on CosPasswordException {
+        if (!mounted) rethrow;
+        final l = AppLocalizations.of(context);
+        final controller = TextEditingController();
+        final route = DialogRoute<String>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l.pdfPassword),
+            content: TextField(
+              controller: controller,
+              obscureText: true,
+              autofocus: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              decoration: InputDecoration(
+                errorText: password == null ? null : l.pdfPasswordIncorrect,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, controller.text),
+                child: Text(l.openFiles),
+              ),
+            ],
+          ),
+        );
+        password = await Navigator.of(context).push(route);
+        await route.completed;
+        controller.dispose();
+        if (password == null) {
+          throw const UnsupportedFileFailure('Password required');
+        }
+      }
+    }
+    throw StateError('Editor closed');
   }
 
   Future<bool> _saveDocument() async {
@@ -497,6 +564,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       'Sign',
       'Insert',
       'Draw',
+      'Compose',
     ],
     DocumentFileType.docx => const ['Edit', 'Insert', 'Draw', 'Review'],
     DocumentFileType.xlsx => const ['Formula', 'Format', 'Insert', 'Edit'],
@@ -727,7 +795,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       return;
     }
     final controller = TextEditingController();
-    final page = await showDialog<int>(
+    final route = DialogRoute<int>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Go to page'),
@@ -750,8 +818,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         ],
       ),
     );
+    final page = await Navigator.of(context).push(route);
+    await route.completed;
     controller.dispose();
-    if (!mounted || page == null || page < 1) return;
+    if (!mounted || page == null || page < 1 || page > source.adapter.pageCount) {
+      return;
+    }
     await source.viewer.goToPage(pageNumber: page);
   }
 
@@ -1464,6 +1536,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final source = _pdfSource;
     if (source == null) return;
     final adapter = source.adapter;
+    final before = adapter.bytes;
+    final l = AppLocalizations.of(context);
     switch (action) {
       case 'Text':
         final value = await _promptPdfText('Insert text');
@@ -1496,12 +1570,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         final strokes = await showInkCaptureDialog(context);
         if (strokes != null) {
           final page = adapter.pageCropBox();
-          final target = PdfRect(
-            page.left + 36,
-            page.bottom + page.height * 0.45,
-            page.right - 36,
-            page.bottom + page.height * 0.75,
-          );
+          final target =
+              adapter.placement ??
+              PdfRect(
+                page.left + 36,
+                page.bottom + page.height * 0.45,
+                page.right - 36,
+                page.bottom + page.height * 0.75,
+              );
           final width = 640.0;
           final height = 260.0;
           adapter.addInk(
@@ -1519,11 +1595,22 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           );
         }
       case 'Color':
-        adapter.setColor(Colors.red);
-        _showCapability('PDF annotation color set to red.');
+        final value = await _promptPdfText(l.editorColor);
+        if (value == null) return;
+        if (!RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(value)) {
+          throw ArgumentError('Color');
+        }
+        adapter.setColor(
+          Color(0xFF000000 | int.parse(value.replaceAll('#', ''), radix: 16)),
+        );
       case 'Thickness':
-        adapter.setStrokeWidth(4);
-        _showCapability('PDF pen thickness set to 4.');
+        final value = await _promptPdfText(l.editorThickness);
+        if (value == null) return;
+        final width = double.tryParse(value);
+        if (width == null || !width.isFinite || width < 1 || width > 24) {
+          throw ArgumentError('Width');
+        }
+        adapter.setStrokeWidth(width);
       case 'Erase':
         adapter.deleteSelected();
       case 'Highlight':
@@ -1535,6 +1622,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       case 'Redact':
         adapter.addRedaction();
       case 'Apply':
+        if (!await _confirmPdfOperation(l.editorApply)) {
+          return;
+        }
         if (!adapter.applyRedactions()) {
           _showCapability('Mark a PDF area for redaction first.');
         }
@@ -1588,16 +1678,59 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       case 'Zoom out':
         await source.viewer.zoomDown();
       case 'Previous':
-        await source.previousMatch();
+        if (_mode == 'Compose') {
+          adapter.moveCurrentPage(adapter.activePageIndex - 1);
+        } else {
+          await source.previousMatch();
+        }
       case 'Next':
-        await source.nextMatch();
+        if (_mode == 'Compose') {
+          adapter.moveCurrentPage(adapter.activePageIndex + 1);
+        } else {
+          await source.nextMatch();
+        }
       case 'Accept':
+        if (!await _confirmPdfOperation(l.editorFlatten)) {
+          return;
+        }
         adapter.flattenAnnotations();
+      case 'Rotate page':
+        adapter.rotateCurrentPage();
+      case 'Insert page':
+        adapter.insertBlankPage();
+      case 'Delete page':
+        if (!await _confirmPdfOperation(l.delete)) {
+          return;
+        }
+        adapter.deleteCurrentPage();
       case 'Reject':
         adapter.deleteSelected();
     }
-    source.markViewerDirty();
-    _refreshViewer();
+    if (!listEquals(before, adapter.bytes)) {
+      source.markViewerDirty();
+      _refreshViewer();
+    }
+  }
+
+  Future<bool> _confirmPdfOperation(String title) async {
+    final l = AppLocalizations.of(context);
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l.done),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 
   Future<void> _showSignatureHistory(PdfEditingMutationAdapter adapter) async {

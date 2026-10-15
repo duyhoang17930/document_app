@@ -232,4 +232,4 @@
   "editorUndo": "Hoàn tác",
   "editorRedo": "Làm lại"
 , "recoverDraft": "Có bản nháp khôi phục trên thiết bị. Mở hoặc bỏ bản nháp?"
-}
+, "pdfPassword":"Mật khẩu PDF","pdfPasswordIncorrect":"Mật khẩu không đúng. Hãy thử lại."}

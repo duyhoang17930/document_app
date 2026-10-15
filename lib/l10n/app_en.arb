@@ -232,4 +232,4 @@
   "editorUndo": "Undo",
   "editorRedo": "Redo"
 , "recoverDraft": "A local recovery draft is available. Open it or discard it?"
-}
+, "pdfPassword":"PDF password","pdfPasswordIncorrect":"Incorrect password. Try again."}

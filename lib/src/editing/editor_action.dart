@@ -326,6 +326,8 @@ List<EditorAction> editorActions(EditorKind kind, EditorMode mode) =>
         EditorAction.resizeSignature,
       ],
       (EditorKind.pdf, EditorMode.compose) => [
+        EditorAction.previous,
+        EditorAction.next,
         EditorAction.rotatePage,
         EditorAction.insertPage,
         EditorAction.deletePage,
@@ -333,6 +335,8 @@ List<EditorAction> editorActions(EditorKind kind, EditorMode mode) =>
       ],
       (EditorKind.pdf, _) => [
         EditorAction.search,
+        EditorAction.previous,
+        EditorAction.next,
         EditorAction.zoomIn,
         EditorAction.zoomOut,
         EditorAction.redact,
