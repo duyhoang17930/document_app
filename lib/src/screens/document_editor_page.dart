@@ -89,8 +89,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         _draftBusy ||
         _cleaningDraft ||
         _allowLeave ||
-        _path == null)
+        _path == null) {
       return;
+    }
     _draftBusy = true;
     try {
       final bytes =
@@ -146,7 +147,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   );
   bool _supports(EditorAction action) {
     if (_loading || _saving || _save == null) return false;
-    if (_kind == EditorKind.sheet) return action != EditorAction.unmerge;
+    if (_kind == EditorKind.sheet) return true;
     if (_kind == EditorKind.slide) {
       return !{
         EditorAction.duplicate,
@@ -1039,6 +1040,52 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       await _showFormulaGroup(spreadsheet, address, action);
       return;
     }
+    if ((_mode == 'Format' && {'Width', 'Height'}.contains(action)) ||
+        (_mode == 'Edit' &&
+            {'Font size', 'Text color', 'Fill color'}.contains(action))) {
+      final typed = EditorAction.values.firstWhere(
+        (value) => value.command == action,
+      );
+      final input = await _promptPdfText(
+        typed.label(AppLocalizations.of(context)),
+        confirmLabel: AppLocalizations.of(context).done,
+      );
+      if (input == null || !mounted) return;
+      if (action.endsWith('color')) {
+        if (!RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(input)) {
+          _showCapability(AppLocalizations.of(context).actionFailed);
+          return;
+        }
+        final color = input.startsWith('#') ? input : '#$input';
+        _applySpreadsheetMutation(
+          () => spreadsheet.setCellStyleRange(
+            range,
+            action == 'Text color'
+                ? SpreadsheetCellStyle(fontColor: color)
+                : SpreadsheetCellStyle(fillColor: color),
+          ),
+        );
+      } else {
+        final number = double.tryParse(input);
+        if (number == null || !number.isFinite || number <= 0 || number > 409) {
+          _showCapability(AppLocalizations.of(context).actionFailed);
+          return;
+        }
+        _applySpreadsheetMutation(() {
+          if (action == 'Width') {
+            spreadsheet.setColumnWidth(column, number);
+          } else if (action == 'Height') {
+            spreadsheet.setRowHeight(row, number);
+          } else {
+            spreadsheet.setCellStyleRange(
+              range,
+              SpreadsheetCellStyle(fontSize: number),
+            );
+          }
+        });
+      }
+      return;
+    }
     final formula = switch (action) {
       'SUM' => '=SUM(B$row:F$row)',
       'AVERAGE' => '=AVERAGE(B$row:F$row)',
@@ -1116,31 +1163,19 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           }
         case 'Bold':
           _applySpreadsheetMutation(
-            () => spreadsheet.setCellStyleRange(
-              range,
-              const SpreadsheetCellStyle(bold: true),
-            ),
+            () => spreadsheet.toggleRangeStyle(range, 'Bold'),
           );
         case 'Italic':
           _applySpreadsheetMutation(
-            () => spreadsheet.setCellStyleRange(
-              range,
-              const SpreadsheetCellStyle(italic: true),
-            ),
+            () => spreadsheet.toggleRangeStyle(range, 'Italic'),
           );
         case 'Underline':
           _applySpreadsheetMutation(
-            () => spreadsheet.setCellStyleRange(
-              range,
-              const SpreadsheetCellStyle(underline: true),
-            ),
+            () => spreadsheet.toggleRangeStyle(range, 'Underline'),
           );
         case 'Strike':
           _applySpreadsheetMutation(
-            () => spreadsheet.setCellStyleRange(
-              range,
-              const SpreadsheetCellStyle(strikeThrough: true),
-            ),
+            () => spreadsheet.toggleRangeStyle(range, 'Strike'),
           );
         case 'Font size':
           _applySpreadsheetMutation(
@@ -1203,6 +1238,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
             spreadsheet.setRowHeight(row, 24);
           case 'Merge':
             spreadsheet.mergeCells(range);
+          case 'Unmerge':
+            spreadsheet.unmergeCells(range);
           case 'Number':
             spreadsheet.setCellStyleRange(
               range,
@@ -1660,7 +1697,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     String confirmLabel = 'Insert',
   }) async {
     final controller = TextEditingController();
-    final query = await showDialog<String>(
+    final route = DialogRoute<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
@@ -1683,6 +1720,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         ],
       ),
     );
+    final query = await Navigator.of(context).push(route);
+    await route.completed;
     controller.dispose();
     if (query == null || query.isEmpty) return null;
     return query;

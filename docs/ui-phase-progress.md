@@ -56,3 +56,14 @@ Word toolbar presentation is unchanged. Unsupported Office native share/print
 and object-layer operations are disabled rather than redirected to Save.
 Office conversion saves current edits first. Dispatcher/history tests and six
 phone/tablet editor-shell cases pass; PDF binary persistence tests also pass.
+
+## Phase 6 — Excel
+
+Formula/Format/Insert/Edit use the shared green shell. Added intersection-based
+unmerge, reversible B/I/U/strike toggles, independent range style preservation,
+and validated size/color input instead of fixed values. Range transforms reuse
+styles by source index. Existing virtualized grid, sheet lifecycle, formulas,
+dependency/cycle detection, freeze panes and structural edits are retained.
+Fixture tests cover save/reopen, unrelated parts, style preservation, unmerge
+and style reuse. Freeze metadata is persisted; full frozen-pane rendering and
+full Excel layout parity remain limitations of the existing grid.

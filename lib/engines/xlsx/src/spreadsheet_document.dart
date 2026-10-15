@@ -51,6 +51,22 @@ final class SpreadsheetCellStyle {
   final bool wrapText;
   final String numberFormat;
 
+  SpreadsheetCellStyle toggle(String property) => SpreadsheetCellStyle(
+    bold: property == 'Bold' ? !bold : bold,
+    italic: property == 'Italic' ? !italic : italic,
+    underline: property == 'Underline' ? !underline : underline,
+    strikeThrough: property == 'Strike' ? !strikeThrough : strikeThrough,
+    fontSize: fontSize,
+    fontColor: fontColor,
+    fillColor: fillColor,
+    borderColor: borderColor,
+    borderStyle: borderStyle,
+    horizontalAlignment: horizontalAlignment,
+    verticalAlignment: verticalAlignment,
+    wrapText: wrapText,
+    numberFormat: numberFormat,
+  );
+
   SpreadsheetCellStyle merge(SpreadsheetCellStyle update) {
     return SpreadsheetCellStyle(
       bold: bold || update.bold,
@@ -520,10 +536,44 @@ final class SpreadsheetDocument {
       _copyRange(source, destination);
 
   void setCellStyleRange(String range, SpreadsheetCellStyle style) {
+    _transformRangeStyle(range, (current) => current.merge(style));
+  }
+
+  void toggleRangeStyle(String range, String property) {
+    _transformRangeStyle(range, (current) => current.toggle(property));
+  }
+
+  void _transformRangeStyle(
+    String range,
+    SpreadsheetCellStyle Function(SpreadsheetCellStyle) transform,
+  ) {
     final bounds = _rangeBounds(range);
-    final styleIndex = _ensureStyle(
-      styleFor(_cellAddress(bounds.first)).merge(style),
-    );
+    final indices = <String, int>{};
+    final transformed = <int, int>{};
+    final sourceStyles = <String, int>{
+      for (final cell
+          in _package
+              .readXml(_sheetPart)
+              .descendants
+              .whereType<XmlElement>()
+              .where((element) => element.name.local == 'c'))
+        if (cell.getAttribute('r') != null)
+          cell.getAttribute('r')!:
+              int.tryParse(cell.getAttribute('s') ?? '') ?? 0,
+    };
+    for (var row = bounds.first.row; row <= bounds.last.row; row++) {
+      for (
+        var column = bounds.first.column;
+        column <= bounds.last.column;
+        column++
+      ) {
+        final address = '${_columnName(column)}$row';
+        indices[address] = transformed.putIfAbsent(
+          sourceStyles[address] ?? 0,
+          () => _ensureStyle(transform(styleFor(address))),
+        );
+      }
+    }
     _package.patchXml(_sheetPart, (document) {
       for (var row = bounds.first.row; row <= bounds.last.row; row++) {
         for (
@@ -532,7 +582,7 @@ final class SpreadsheetDocument {
           column++
         ) {
           final cell = _ensureCell(document, '${_columnName(column)}$row');
-          _setAttribute(cell, 's', '$styleIndex');
+          _setAttribute(cell, 's', '${indices['${_columnName(column)}$row']}');
         }
       }
     });
@@ -690,6 +740,28 @@ final class SpreadsheetDocument {
         'count',
         '${merges.children.whereType<XmlElement>().length}',
       );
+    });
+  }
+
+  void unmergeCells(String range) {
+    final selected = _rangeBounds(range);
+    _package.patchXml(_sheetPart, (document) {
+      final merges = _child(document.rootElement, 'mergeCells');
+      if (merges == null) return;
+      merges.children.removeWhere((node) {
+        if (node is! XmlElement || node.name.local != 'mergeCell') return false;
+        final bounds = _rangeBounds(_attribute(node, 'ref') ?? 'A1');
+        return bounds.first.row <= selected.last.row &&
+            bounds.last.row >= selected.first.row &&
+            bounds.first.column <= selected.last.column &&
+            bounds.last.column >= selected.first.column;
+      });
+      final count = merges.children.whereType<XmlElement>().length;
+      if (count == 0) {
+        merges.parent?.children.remove(merges);
+      } else {
+        _setAttribute(merges, 'count', '$count');
+      }
     });
   }
 
@@ -918,9 +990,6 @@ final class SpreadsheetDocument {
 
   String _rangeText(_CellCoordinate first, _CellCoordinate last) =>
       '${_columnName(first.column)}${first.row}:${_columnName(last.column)}${last.row}';
-
-  String _cellAddress(_CellCoordinate coordinate) =>
-      '${_columnName(coordinate.column)}${coordinate.row}';
 
   String? _sharedString(String? raw) {
     final index = int.tryParse(raw ?? '');
