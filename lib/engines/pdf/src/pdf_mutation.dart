@@ -116,7 +116,8 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
 
   /// Marks the current byte stream as the persisted baseline after a
   /// successful Save/Save As operation.
-  void markSaved() => _initialBytes = bytes;
+  void markSaved([Uint8List? savedBytes]) =>
+      _initialBytes = Uint8List.fromList(savedBytes ?? bytes);
 
   void undo() {
     if (_undoStack.isEmpty) return;

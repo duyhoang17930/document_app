@@ -91,12 +91,13 @@ final class PdfEngine implements DocumentEngine<PdfSource> {
     if (target.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file PDF target');
     }
+    final savedBytes = model.bytes;
     await const PdfBinarySaveService().save(
-      model.bytes,
+      savedBytes,
       File(target.toFilePath()),
       password: model.password,
     );
-    model.adapter.markSaved();
+    model.adapter.markSaved(savedBytes);
   }
 
   @override

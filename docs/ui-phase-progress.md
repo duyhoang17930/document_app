@@ -44,3 +44,15 @@ Settings use grouped surfaces and a collapsible privacy section; theme/language
 and display preferences stay in typed Riverpod providers. Writes are serialized.
 Unavailable store/app-link actions are explicitly disabled; help/terms/licenses
 have readable destinations. No commercial card or copied assets were added.
+
+## Phase 5 — Shared editor shell
+
+Non-Word editors use typed localized modes/actions, responsive headers and a
+scrolling capability-gated ribbon. Saved history checkpoints remain correct
+across undo, redo, branching and concurrent saves. Back navigation offers save,
+discard or cancel. Ten-second local recovery sidecars preserve originals and
+are offered on reopen. This is recovery autosave, not silent original overwrite.
+Word toolbar presentation is unchanged. Unsupported Office native share/print
+and object-layer operations are disabled rather than redirected to Save.
+Office conversion saves current edits first. Dispatcher/history tests and six
+phone/tablet editor-shell cases pass; PDF binary persistence tests also pass.

@@ -919,6 +919,576 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tiếng Việt'**
   String get vietnameseLanguage;
+
+  /// No description provided for @editorCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get editorCut;
+
+  /// No description provided for @editorCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get editorCopy;
+
+  /// No description provided for @editorPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get editorPaste;
+
+  /// No description provided for @editorBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get editorBold;
+
+  /// No description provided for @editorItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get editorItalic;
+
+  /// No description provided for @editorUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get editorUnderline;
+
+  /// No description provided for @editorStrike.
+  ///
+  /// In en, this message translates to:
+  /// **'Strike'**
+  String get editorStrike;
+
+  /// No description provided for @editorFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get editorFontSize;
+
+  /// No description provided for @editorTextColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text color'**
+  String get editorTextColor;
+
+  /// No description provided for @editorFillColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill color'**
+  String get editorFillColor;
+
+  /// No description provided for @editorAlignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Align left'**
+  String get editorAlignLeft;
+
+  /// No description provided for @editorAlignCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Align center'**
+  String get editorAlignCenter;
+
+  /// No description provided for @editorAlignRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Align right'**
+  String get editorAlignRight;
+
+  /// No description provided for @editorAlignMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Align middle'**
+  String get editorAlignMiddle;
+
+  /// No description provided for @editorWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get editorWidth;
+
+  /// No description provided for @editorHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get editorHeight;
+
+  /// No description provided for @editorMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get editorMerge;
+
+  /// No description provided for @editorUnmerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmerge'**
+  String get editorUnmerge;
+
+  /// No description provided for @editorNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get editorNumber;
+
+  /// No description provided for @editorCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get editorCurrency;
+
+  /// No description provided for @editorPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get editorPercent;
+
+  /// No description provided for @editorWrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap'**
+  String get editorWrap;
+
+  /// No description provided for @editorBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Border'**
+  String get editorBorder;
+
+  /// No description provided for @editorInsertRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert row'**
+  String get editorInsertRow;
+
+  /// No description provided for @editorDeleteRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete row'**
+  String get editorDeleteRow;
+
+  /// No description provided for @editorInsertColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert column'**
+  String get editorInsertColumn;
+
+  /// No description provided for @editorDeleteColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete column'**
+  String get editorDeleteColumn;
+
+  /// No description provided for @editorFreezeRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze row'**
+  String get editorFreezeRow;
+
+  /// No description provided for @editorFreezeColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Freeze column'**
+  String get editorFreezeColumn;
+
+  /// No description provided for @editorInformation.
+  ///
+  /// In en, this message translates to:
+  /// **'Information'**
+  String get editorInformation;
+
+  /// No description provided for @editorLogical.
+  ///
+  /// In en, this message translates to:
+  /// **'Logical'**
+  String get editorLogical;
+
+  /// No description provided for @editorLookup.
+  ///
+  /// In en, this message translates to:
+  /// **'Lookup'**
+  String get editorLookup;
+
+  /// No description provided for @editorMath.
+  ///
+  /// In en, this message translates to:
+  /// **'Math'**
+  String get editorMath;
+
+  /// No description provided for @editorCriteria.
+  ///
+  /// In en, this message translates to:
+  /// **'Criteria'**
+  String get editorCriteria;
+
+  /// No description provided for @editorText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get editorText;
+
+  /// No description provided for @editorStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get editorStatistics;
+
+  /// No description provided for @editorDateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date/Time'**
+  String get editorDateTime;
+
+  /// No description provided for @editorFindReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Find/Replace'**
+  String get editorFindReplace;
+
+  /// No description provided for @editorFillDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill down'**
+  String get editorFillDown;
+
+  /// No description provided for @editorFillRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill right'**
+  String get editorFillRight;
+
+  /// No description provided for @editorSortAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort ascending'**
+  String get editorSortAscending;
+
+  /// No description provided for @editorSortDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort descending'**
+  String get editorSortDescending;
+
+  /// No description provided for @editorFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get editorFilter;
+
+  /// No description provided for @editorDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get editorDuplicate;
+
+  /// No description provided for @editorImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get editorImage;
+
+  /// No description provided for @editorCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get editorCamera;
+
+  /// No description provided for @editorShape.
+  ///
+  /// In en, this message translates to:
+  /// **'Shape'**
+  String get editorShape;
+
+  /// No description provided for @editorBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get editorBackground;
+
+  /// No description provided for @editorBringForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring forward'**
+  String get editorBringForward;
+
+  /// No description provided for @editorSendBackward.
+  ///
+  /// In en, this message translates to:
+  /// **'Send backward'**
+  String get editorSendBackward;
+
+  /// No description provided for @editorTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get editorTop;
+
+  /// No description provided for @editorBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get editorBottom;
+
+  /// No description provided for @editorLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get editorLink;
+
+  /// No description provided for @editorStamp.
+  ///
+  /// In en, this message translates to:
+  /// **'Stamp'**
+  String get editorStamp;
+
+  /// No description provided for @editorAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment'**
+  String get editorAttachment;
+
+  /// No description provided for @editorNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get editorNote;
+
+  /// No description provided for @editorPen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen'**
+  String get editorPen;
+
+  /// No description provided for @editorColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get editorColor;
+
+  /// No description provided for @editorThickness.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get editorThickness;
+
+  /// No description provided for @editorErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get editorErase;
+
+  /// No description provided for @editorHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get editorHighlight;
+
+  /// No description provided for @editorStrikeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikeout'**
+  String get editorStrikeout;
+
+  /// No description provided for @editorRedact.
+  ///
+  /// In en, this message translates to:
+  /// **'Redact'**
+  String get editorRedact;
+
+  /// No description provided for @editorApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get editorApply;
+
+  /// No description provided for @editorDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get editorDelete;
+
+  /// No description provided for @editorNewSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'New signature'**
+  String get editorNewSignature;
+
+  /// No description provided for @editorHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get editorHistory;
+
+  /// No description provided for @editorMoveSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Move signature'**
+  String get editorMoveSignature;
+
+  /// No description provided for @editorResizeSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize signature'**
+  String get editorResizeSignature;
+
+  /// No description provided for @editorSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get editorSearch;
+
+  /// No description provided for @editorZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get editorZoomIn;
+
+  /// No description provided for @editorZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get editorZoomOut;
+
+  /// No description provided for @editorPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get editorPrevious;
+
+  /// No description provided for @editorNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get editorNext;
+
+  /// No description provided for @editorFlatten.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get editorFlatten;
+
+  /// No description provided for @editorRotatePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate page'**
+  String get editorRotatePage;
+
+  /// No description provided for @editorInsertPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert page'**
+  String get editorInsertPage;
+
+  /// No description provided for @editorDeletePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete page'**
+  String get editorDeletePage;
+
+  /// No description provided for @modeEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get modeEdit;
+
+  /// No description provided for @modeInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get modeInsert;
+
+  /// No description provided for @modeFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Format'**
+  String get modeFormat;
+
+  /// No description provided for @modeFormula.
+  ///
+  /// In en, this message translates to:
+  /// **'Formula'**
+  String get modeFormula;
+
+  /// No description provided for @modeSign.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign'**
+  String get modeSign;
+
+  /// No description provided for @modeDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get modeDraw;
+
+  /// No description provided for @modeAnnotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Annotate'**
+  String get modeAnnotate;
+
+  /// No description provided for @modeCompose.
+  ///
+  /// In en, this message translates to:
+  /// **'Compose'**
+  String get modeCompose;
+
+  /// No description provided for @unsavedChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get unsavedChanges;
+
+  /// No description provided for @discard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discard;
+
+  /// No description provided for @saveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as'**
+  String get saveAs;
+
+  /// No description provided for @goToPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to page'**
+  String get goToPage;
+
+  /// No description provided for @savedLocally.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this device'**
+  String get savedLocally;
+
+  /// No description provided for @editorPreviewNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview may differ from the original document.'**
+  String get editorPreviewNotice;
+
+  /// No description provided for @editorUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get editorUndo;
+
+  /// No description provided for @editorRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get editorRedo;
+
+  /// No description provided for @recoverDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'A local recovery draft is available. Open it or discard it?'**
+  String get recoverDraft;
 }
 
 class _AppLocalizationsDelegate

@@ -437,4 +437,291 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get vietnameseLanguage => 'Tiếng Việt';
+
+  @override
+  String get editorCut => 'Cut';
+
+  @override
+  String get editorCopy => 'Copy';
+
+  @override
+  String get editorPaste => 'Paste';
+
+  @override
+  String get editorBold => 'Bold';
+
+  @override
+  String get editorItalic => 'Italic';
+
+  @override
+  String get editorUnderline => 'Underline';
+
+  @override
+  String get editorStrike => 'Strike';
+
+  @override
+  String get editorFontSize => 'Font size';
+
+  @override
+  String get editorTextColor => 'Text color';
+
+  @override
+  String get editorFillColor => 'Fill color';
+
+  @override
+  String get editorAlignLeft => 'Align left';
+
+  @override
+  String get editorAlignCenter => 'Align center';
+
+  @override
+  String get editorAlignRight => 'Align right';
+
+  @override
+  String get editorAlignMiddle => 'Align middle';
+
+  @override
+  String get editorWidth => 'Width';
+
+  @override
+  String get editorHeight => 'Height';
+
+  @override
+  String get editorMerge => 'Merge';
+
+  @override
+  String get editorUnmerge => 'Unmerge';
+
+  @override
+  String get editorNumber => 'Number';
+
+  @override
+  String get editorCurrency => 'Currency';
+
+  @override
+  String get editorPercent => 'Percent';
+
+  @override
+  String get editorWrap => 'Wrap';
+
+  @override
+  String get editorBorder => 'Border';
+
+  @override
+  String get editorInsertRow => 'Insert row';
+
+  @override
+  String get editorDeleteRow => 'Delete row';
+
+  @override
+  String get editorInsertColumn => 'Insert column';
+
+  @override
+  String get editorDeleteColumn => 'Delete column';
+
+  @override
+  String get editorFreezeRow => 'Freeze row';
+
+  @override
+  String get editorFreezeColumn => 'Freeze column';
+
+  @override
+  String get editorInformation => 'Information';
+
+  @override
+  String get editorLogical => 'Logical';
+
+  @override
+  String get editorLookup => 'Lookup';
+
+  @override
+  String get editorMath => 'Math';
+
+  @override
+  String get editorCriteria => 'Criteria';
+
+  @override
+  String get editorText => 'Text';
+
+  @override
+  String get editorStatistics => 'Statistics';
+
+  @override
+  String get editorDateTime => 'Date/Time';
+
+  @override
+  String get editorFindReplace => 'Find/Replace';
+
+  @override
+  String get editorFillDown => 'Fill down';
+
+  @override
+  String get editorFillRight => 'Fill right';
+
+  @override
+  String get editorSortAscending => 'Sort ascending';
+
+  @override
+  String get editorSortDescending => 'Sort descending';
+
+  @override
+  String get editorFilter => 'Filter';
+
+  @override
+  String get editorDuplicate => 'Duplicate';
+
+  @override
+  String get editorImage => 'Image';
+
+  @override
+  String get editorCamera => 'Camera';
+
+  @override
+  String get editorShape => 'Shape';
+
+  @override
+  String get editorBackground => 'Background';
+
+  @override
+  String get editorBringForward => 'Bring forward';
+
+  @override
+  String get editorSendBackward => 'Send backward';
+
+  @override
+  String get editorTop => 'Top';
+
+  @override
+  String get editorBottom => 'Bottom';
+
+  @override
+  String get editorLink => 'Link';
+
+  @override
+  String get editorStamp => 'Stamp';
+
+  @override
+  String get editorAttachment => 'Attachment';
+
+  @override
+  String get editorNote => 'Note';
+
+  @override
+  String get editorPen => 'Pen';
+
+  @override
+  String get editorColor => 'Color';
+
+  @override
+  String get editorThickness => 'Thickness';
+
+  @override
+  String get editorErase => 'Erase';
+
+  @override
+  String get editorHighlight => 'Highlight';
+
+  @override
+  String get editorStrikeout => 'Strikeout';
+
+  @override
+  String get editorRedact => 'Redact';
+
+  @override
+  String get editorApply => 'Apply';
+
+  @override
+  String get editorDelete => 'Delete';
+
+  @override
+  String get editorNewSignature => 'New signature';
+
+  @override
+  String get editorHistory => 'History';
+
+  @override
+  String get editorMoveSignature => 'Move signature';
+
+  @override
+  String get editorResizeSignature => 'Resize signature';
+
+  @override
+  String get editorSearch => 'Search';
+
+  @override
+  String get editorZoomIn => 'Zoom in';
+
+  @override
+  String get editorZoomOut => 'Zoom out';
+
+  @override
+  String get editorPrevious => 'Previous';
+
+  @override
+  String get editorNext => 'Next';
+
+  @override
+  String get editorFlatten => 'Accept';
+
+  @override
+  String get editorRotatePage => 'Rotate page';
+
+  @override
+  String get editorInsertPage => 'Insert page';
+
+  @override
+  String get editorDeletePage => 'Delete page';
+
+  @override
+  String get modeEdit => 'Edit';
+
+  @override
+  String get modeInsert => 'Insert';
+
+  @override
+  String get modeFormat => 'Format';
+
+  @override
+  String get modeFormula => 'Formula';
+
+  @override
+  String get modeSign => 'Sign';
+
+  @override
+  String get modeDraw => 'Draw';
+
+  @override
+  String get modeAnnotate => 'Annotate';
+
+  @override
+  String get modeCompose => 'Compose';
+
+  @override
+  String get unsavedChanges => 'Unsaved changes';
+
+  @override
+  String get discard => 'Discard';
+
+  @override
+  String get saveAs => 'Save as';
+
+  @override
+  String get goToPage => 'Go to page';
+
+  @override
+  String get savedLocally => 'Saved on this device';
+
+  @override
+  String get editorPreviewNotice =>
+      'Preview may differ from the original document.';
+
+  @override
+  String get editorUndo => 'Undo';
+
+  @override
+  String get editorRedo => 'Redo';
+
+  @override
+  String get recoverDraft =>
+      'A local recovery draft is available. Open it or discard it?';
 }

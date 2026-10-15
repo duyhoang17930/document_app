@@ -438,4 +438,290 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get vietnameseLanguage => 'Tiếng Việt';
+
+  @override
+  String get editorCut => 'Cắt';
+
+  @override
+  String get editorCopy => 'Sao chép';
+
+  @override
+  String get editorPaste => 'Dán';
+
+  @override
+  String get editorBold => 'Đậm';
+
+  @override
+  String get editorItalic => 'Nghiêng';
+
+  @override
+  String get editorUnderline => 'Gạch chân';
+
+  @override
+  String get editorStrike => 'Gạch ngang';
+
+  @override
+  String get editorFontSize => 'Cỡ chữ';
+
+  @override
+  String get editorTextColor => 'Màu chữ';
+
+  @override
+  String get editorFillColor => 'Màu nền';
+
+  @override
+  String get editorAlignLeft => 'Căn trái';
+
+  @override
+  String get editorAlignCenter => 'Căn giữa';
+
+  @override
+  String get editorAlignRight => 'Căn phải';
+
+  @override
+  String get editorAlignMiddle => 'Căn giữa dọc';
+
+  @override
+  String get editorWidth => 'Chiều rộng';
+
+  @override
+  String get editorHeight => 'Chiều cao';
+
+  @override
+  String get editorMerge => 'Gộp ô';
+
+  @override
+  String get editorUnmerge => 'Bỏ gộp ô';
+
+  @override
+  String get editorNumber => 'Số';
+
+  @override
+  String get editorCurrency => 'Tiền tệ';
+
+  @override
+  String get editorPercent => 'Phần trăm';
+
+  @override
+  String get editorWrap => 'Xuống dòng';
+
+  @override
+  String get editorBorder => 'Viền';
+
+  @override
+  String get editorInsertRow => 'Chèn hàng';
+
+  @override
+  String get editorDeleteRow => 'Xóa hàng';
+
+  @override
+  String get editorInsertColumn => 'Chèn cột';
+
+  @override
+  String get editorDeleteColumn => 'Xóa cột';
+
+  @override
+  String get editorFreezeRow => 'Cố định hàng';
+
+  @override
+  String get editorFreezeColumn => 'Cố định cột';
+
+  @override
+  String get editorInformation => 'Thông tin';
+
+  @override
+  String get editorLogical => 'Logic';
+
+  @override
+  String get editorLookup => 'Tra cứu';
+
+  @override
+  String get editorMath => 'Toán học';
+
+  @override
+  String get editorCriteria => 'Điều kiện';
+
+  @override
+  String get editorText => 'Văn bản';
+
+  @override
+  String get editorStatistics => 'Thống kê';
+
+  @override
+  String get editorDateTime => 'Ngày giờ';
+
+  @override
+  String get editorFindReplace => 'Tìm và thay';
+
+  @override
+  String get editorFillDown => 'Điền xuống';
+
+  @override
+  String get editorFillRight => 'Điền sang phải';
+
+  @override
+  String get editorSortAscending => 'Sắp xếp tăng';
+
+  @override
+  String get editorSortDescending => 'Sắp xếp giảm';
+
+  @override
+  String get editorFilter => 'Lọc';
+
+  @override
+  String get editorDuplicate => 'Nhân đôi';
+
+  @override
+  String get editorImage => 'Ảnh';
+
+  @override
+  String get editorCamera => 'Máy ảnh';
+
+  @override
+  String get editorShape => 'Hình dạng';
+
+  @override
+  String get editorBackground => 'Nền';
+
+  @override
+  String get editorBringForward => 'Đưa lên trước';
+
+  @override
+  String get editorSendBackward => 'Đưa ra sau';
+
+  @override
+  String get editorTop => 'Trên cùng';
+
+  @override
+  String get editorBottom => 'Dưới cùng';
+
+  @override
+  String get editorLink => 'Liên kết';
+
+  @override
+  String get editorStamp => 'Dấu';
+
+  @override
+  String get editorAttachment => 'Tệp đính kèm';
+
+  @override
+  String get editorNote => 'Ghi chú';
+
+  @override
+  String get editorPen => 'Bút';
+
+  @override
+  String get editorColor => 'Màu';
+
+  @override
+  String get editorThickness => 'Độ dày';
+
+  @override
+  String get editorErase => 'Tẩy';
+
+  @override
+  String get editorHighlight => 'Tô sáng';
+
+  @override
+  String get editorStrikeout => 'Gạch bỏ';
+
+  @override
+  String get editorRedact => 'Che xóa nội dung';
+
+  @override
+  String get editorApply => 'Áp dụng';
+
+  @override
+  String get editorDelete => 'Xóa';
+
+  @override
+  String get editorNewSignature => 'Chữ ký mới';
+
+  @override
+  String get editorHistory => 'Lịch sử';
+
+  @override
+  String get editorMoveSignature => 'Di chuyển chữ ký';
+
+  @override
+  String get editorResizeSignature => 'Đổi cỡ chữ ký';
+
+  @override
+  String get editorSearch => 'Tìm kiếm';
+
+  @override
+  String get editorZoomIn => 'Phóng to';
+
+  @override
+  String get editorZoomOut => 'Thu nhỏ';
+
+  @override
+  String get editorPrevious => 'Trước';
+
+  @override
+  String get editorNext => 'Tiếp';
+
+  @override
+  String get editorFlatten => 'Gộp chú thích';
+
+  @override
+  String get editorRotatePage => 'Xoay trang';
+
+  @override
+  String get editorInsertPage => 'Chèn trang';
+
+  @override
+  String get editorDeletePage => 'Xóa trang';
+
+  @override
+  String get modeEdit => 'Chỉnh sửa';
+
+  @override
+  String get modeInsert => 'Chèn';
+
+  @override
+  String get modeFormat => 'Định dạng';
+
+  @override
+  String get modeFormula => 'Công thức';
+
+  @override
+  String get modeSign => 'Ký tên';
+
+  @override
+  String get modeDraw => 'Vẽ';
+
+  @override
+  String get modeAnnotate => 'Chú thích';
+
+  @override
+  String get modeCompose => 'Quản lý trang';
+
+  @override
+  String get unsavedChanges => 'Thay đổi chưa lưu';
+
+  @override
+  String get discard => 'Bỏ thay đổi';
+
+  @override
+  String get saveAs => 'Lưu thành';
+
+  @override
+  String get goToPage => 'Đến trang';
+
+  @override
+  String get savedLocally => 'Đã lưu trên thiết bị';
+
+  @override
+  String get editorPreviewNotice => 'Bản xem trước có thể khác tài liệu gốc.';
+
+  @override
+  String get editorUndo => 'Hoàn tác';
+
+  @override
+  String get editorRedo => 'Làm lại';
+
+  @override
+  String get recoverDraft =>
+      'Có bản nháp khôi phục trên thiết bị. Mở hoặc bỏ bản nháp?';
 }
