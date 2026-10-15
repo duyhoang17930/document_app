@@ -18,6 +18,7 @@ import '../l10n/app_localizations.dart';
 import '../services/local_document_library.dart';
 import '../services/offline_document_tool_service.dart';
 import '../services/tool_file_picker.dart';
+import '../services/tool_contract.dart';
 import '../services/tool_output_store.dart';
 import 'scan_ocr_page.dart';
 

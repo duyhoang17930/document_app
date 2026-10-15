@@ -21,3 +21,16 @@ print/share is disabled. Logical folders change library metadata, not disk paths
 Validation: rename collision/traversal/content tests, navigation and app smoke,
 shared components, route contracts and eight layout combinations. Reviewer
 identified sheet-context and dialog-controller lifecycle issues; both fixed.
+
+## Phase 3 — Tools and results
+
+Added shared input/cardinality/output contracts, incompatible-selection gating,
+recent-tool persistence and localized hub labels. Result shortcuts retain the
+produced file. Print/share use validated printable bytes and show failures;
+non-document ZIP outputs cannot be opened in a document editor. Password-dialog
+controllers now survive reverse route transitions before disposal.
+
+Existing offline merge/split/encryption/decryption, unique output naming and
+conversion implementations are retained. Office-to-PDF/PDF-to-Word are text
+conversions, not full-fidelity layout converters. Native printer options remain
+owned by the operating system. Scanner/OCR remain platform-dependent.

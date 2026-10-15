@@ -361,4 +361,59 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get olderFiles => 'Trước đó';
+
+  @override
+  String get conversionComplete => 'Đã chuyển đổi';
+
+  @override
+  String get annotate => 'Chú thích';
+
+  @override
+  String get sign => 'Ký tên';
+
+  @override
+  String get pdfTools => 'Công cụ PDF';
+
+  @override
+  String get allTools => 'Tất cả công cụ';
+
+  @override
+  String get conversion => 'Chuyển đổi';
+
+  @override
+  String get otherTools => 'Công cụ khác';
+
+  @override
+  String get wordToPdf => 'Word sang PDF';
+
+  @override
+  String get excelToPdf => 'Excel sang PDF';
+
+  @override
+  String get pptToPdf => 'Trang chiếu sang PDF';
+
+  @override
+  String get pdfToWord => 'PDF sang Word';
+
+  @override
+  String get pdfToImage => 'PDF sang ảnh';
+
+  @override
+  String get imageToPdf => 'Ảnh sang PDF';
+
+  @override
+  String get splitPdf => 'Tách PDF';
+
+  @override
+  String get unlockPdf => 'Mở khóa PDF';
+
+  @override
+  String get compressFiles => 'Nén tệp';
+
+  @override
+  String get ocrTool => 'Nhận dạng văn bản';
+
+  @override
+  String get conversionLimit =>
+      'Chuyển đổi Office giữ văn bản, không giữ bố cục gốc. Kiểm tra kết quả trước khi chia sẻ.';
 }

@@ -360,4 +360,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get olderFiles => 'Earlier';
+
+  @override
+  String get conversionComplete => 'Conversion complete';
+
+  @override
+  String get annotate => 'Annotate';
+
+  @override
+  String get sign => 'Sign';
+
+  @override
+  String get pdfTools => 'PDF tools';
+
+  @override
+  String get allTools => 'All tools';
+
+  @override
+  String get conversion => 'Conversion';
+
+  @override
+  String get otherTools => 'Other tools';
+
+  @override
+  String get wordToPdf => 'Word to PDF';
+
+  @override
+  String get excelToPdf => 'Excel to PDF';
+
+  @override
+  String get pptToPdf => 'Slides to PDF';
+
+  @override
+  String get pdfToWord => 'PDF to Word';
+
+  @override
+  String get pdfToImage => 'PDF to image';
+
+  @override
+  String get imageToPdf => 'Images to PDF';
+
+  @override
+  String get splitPdf => 'Split PDF';
+
+  @override
+  String get unlockPdf => 'Unlock PDF';
+
+  @override
+  String get compressFiles => 'Compress files';
+
+  @override
+  String get ocrTool => 'Recognize text';
+
+  @override
+  String get conversionLimit =>
+      'Office conversion preserves text, not the original layout. Review the output before sharing.';
 }

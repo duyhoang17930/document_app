@@ -775,6 +775,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Earlier'**
   String get olderFiles;
+
+  /// No description provided for @conversionComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion complete'**
+  String get conversionComplete;
+
+  /// No description provided for @annotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Annotate'**
+  String get annotate;
+
+  /// No description provided for @sign.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign'**
+  String get sign;
+
+  /// No description provided for @pdfTools.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF tools'**
+  String get pdfTools;
+
+  /// No description provided for @allTools.
+  ///
+  /// In en, this message translates to:
+  /// **'All tools'**
+  String get allTools;
+
+  /// No description provided for @conversion.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion'**
+  String get conversion;
+
+  /// No description provided for @otherTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Other tools'**
+  String get otherTools;
+
+  /// No description provided for @wordToPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Word to PDF'**
+  String get wordToPdf;
+
+  /// No description provided for @excelToPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel to PDF'**
+  String get excelToPdf;
+
+  /// No description provided for @pptToPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Slides to PDF'**
+  String get pptToPdf;
+
+  /// No description provided for @pdfToWord.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF to Word'**
+  String get pdfToWord;
+
+  /// No description provided for @pdfToImage.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF to image'**
+  String get pdfToImage;
+
+  /// No description provided for @imageToPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Images to PDF'**
+  String get imageToPdf;
+
+  /// No description provided for @splitPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Split PDF'**
+  String get splitPdf;
+
+  /// No description provided for @unlockPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock PDF'**
+  String get unlockPdf;
+
+  /// No description provided for @compressFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Compress files'**
+  String get compressFiles;
+
+  /// No description provided for @ocrTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognize text'**
+  String get ocrTool;
+
+  /// No description provided for @conversionLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Office conversion preserves text, not the original layout. Review the output before sharing.'**
+  String get conversionLimit;
 }
 
 class _AppLocalizationsDelegate

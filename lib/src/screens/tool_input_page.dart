@@ -19,12 +19,13 @@ class _ToolInputPageState extends State<ToolInputPage> {
   bool _cancelRequested = false;
   String? _progressLabel;
 
-  bool get _multiSelect =>
-      const {'merge', 'imageToPdf', 'compress'}.contains(widget.args.action);
+  bool get _multiSelect => _contract.multiple;
 
   @override
   void initState() {
     super.initState();
+    final initial = widget.args.initialFile;
+    if (initial != null && _accepts(initial)) _selected.add(initial.id);
     _load();
   }
 
@@ -58,74 +59,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
     }
   }
 
-  bool _accepts(FileItem item) {
-    return switch (widget.args.action) {
-      'wordToPdf' => item.type == DocumentFileType.docx,
-      'excelToPdf' => item.type == DocumentFileType.xlsx,
-      'pptToPdf' => item.type == DocumentFileType.pptx,
-      'imageToPdf' => item.type == DocumentFileType.image,
-      'pdfToWord' ||
-      'pdfToImage' ||
-      'merge' ||
-      'split' ||
-      'annotate' ||
-      'sign' ||
-      'lock' ||
-      'unlock' => item.type == DocumentFileType.pdf,
-      'print' || 'share' => item.type != DocumentFileType.unknown,
-      'compress' => true,
-      'ocr' =>
-        item.type == DocumentFileType.image ||
-            item.type == DocumentFileType.pdf,
-      _ => false,
-    };
-  }
-
-  ToolFilePickerSpec get _pickerSpec => switch (widget.args.action) {
-    'wordToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.docx}),
-    'excelToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.xlsx}),
-    'pptToPdf' => const ToolFilePickerSpec(types: {DocumentFileType.pptx}),
-    'imageToPdf' => const ToolFilePickerSpec(
-      types: {DocumentFileType.image},
-      allowMultiple: true,
-    ),
-    'pdfToWord' ||
-    'pdfToImage' ||
-    'merge' ||
-    'split' ||
-    'annotate' ||
-    'sign' ||
-    'lock' ||
-    'unlock' => ToolFilePickerSpec(
-      types: const {DocumentFileType.pdf},
-      allowMultiple: widget.args.action == 'merge',
-    ),
-    'print' || 'share' => const ToolFilePickerSpec(
-      types: {
-        DocumentFileType.pdf,
-        DocumentFileType.docx,
-        DocumentFileType.xlsx,
-        DocumentFileType.pptx,
-        DocumentFileType.image,
-      },
-    ),
-    'compress' => const ToolFilePickerSpec(
-      types: {
-        DocumentFileType.docx,
-        DocumentFileType.xlsx,
-        DocumentFileType.pptx,
-        DocumentFileType.pdf,
-        DocumentFileType.image,
-        DocumentFileType.unknown,
-      },
-      allowUnknown: true,
-      allowMultiple: true,
-    ),
-    'ocr' => const ToolFilePickerSpec(
-      types: {DocumentFileType.image, DocumentFileType.pdf},
-    ),
-    _ => const ToolFilePickerSpec(types: {}),
-  };
+  ToolContract get _contract => ToolContract.forAction(widget.args.action);
+  bool _accepts(FileItem item) => _contract.accepts(item);
+  ToolFilePickerSpec get _pickerSpec => _contract.picker;
 
   void _select(FileItem item) {
     setState(() {
@@ -144,7 +80,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
     final items = [
       for (final id in _selected) ..._items.where((item) => item.id == id),
     ];
-    if (!_multiSelect && items.length != 1) return;
+    if (!_contract.acceptsSelection(items)) return;
     setState(() {
       _busy = true;
       _cancelRequested = false;
@@ -362,7 +298,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
     } on PdfToolCancelled {
       if (mounted) _showMessage('PDF operation cancelled.');
     } catch (error) {
-      if (mounted) _showMessage('Could not complete the tool: $error');
+      if (mounted) _showMessage(AppLocalizations.of(context).actionFailed);
     } finally {
       if (mounted) {
         setState(() {
@@ -459,7 +395,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
     var everyPage = true;
     var obscure = true;
     String? error;
-    final result = await showDialog<(int?, int?, String)>(
+    final dialogRoute = DialogRoute<(int?, int?, String)>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
@@ -571,6 +507,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
         },
       ),
     );
+    final result = await Navigator.of(context).push(dialogRoute);
+    await dialogRoute.completed;
     startController.dispose();
     endController.dispose();
     passwordController.dispose();
@@ -592,7 +530,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
     var allowCopying = false;
     var allowEditing = false;
     var allowAnnotations = false;
-    final result = await showDialog<(String, String?, PdfLockOptions)>(
+    final dialogRoute = DialogRoute<(String, String?, PdfLockOptions)>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
@@ -693,6 +631,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
         ),
       ),
     );
+    final result = await Navigator.of(context).push(dialogRoute);
+    await dialogRoute.completed;
     userController.dispose();
     ownerController.dispose();
     return result;
@@ -705,7 +645,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
   }) async {
     final controller = TextEditingController();
     var obscure = true;
-    final password = await showDialog<String>(
+    final dialogRoute = DialogRoute<String>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) {
@@ -745,6 +685,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
         },
       ),
     );
+    final password = await Navigator.of(context).push(dialogRoute);
+    await dialogRoute.completed;
     controller.dispose();
     return password;
   }
@@ -765,15 +707,25 @@ class _ToolInputPageState extends State<ToolInputPage> {
       appBar: AppBar(title: Text(widget.args.label)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
-          ? const AppEmptyState(
-              icon: Icons.folder_open_outlined,
-              title: 'No matching local files',
-              message: 'Import or create a supported file, then try again.',
-            )
           : ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
+                if (const {
+                  'wordToPdf',
+                  'excelToPdf',
+                  'pptToPdf',
+                  'pdfToWord',
+                }.contains(widget.args.action))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: Text(AppLocalizations.of(context).conversionLimit),
+                  ),
+                if (_items.isEmpty)
+                  AppEmptyState(
+                    icon: Icons.folder_open_outlined,
+                    title: AppLocalizations.of(context).files,
+                    message: AppLocalizations.of(context).noFiles,
+                  ),
                 TextField(
                   decoration: InputDecoration(
                     hintText: AppLocalizations.of(context).search,
@@ -847,7 +799,11 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 FilledButton.icon(
                   onPressed: _busy
                       ? () => setState(() => _cancelRequested = true)
-                      : _selected.isEmpty
+                      : !_contract.acceptsSelection(
+                          _items
+                              .where((f) => _selected.contains(f.id))
+                              .toList(),
+                        )
                       ? null
                       : _execute,
                   icon: _busy

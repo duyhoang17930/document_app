@@ -25,6 +25,8 @@ final class LocalDocumentLibrary {
   SandboxFileService? _fileService;
   File? _metadataFile;
   File? _templateUsageFile;
+  File? _recentToolsFile;
+  Future<void> _toolWrites = Future.value();
   bool _loaded = false;
 
   Future<SandboxFileService?> initialize() async {
@@ -40,6 +42,9 @@ final class LocalDocumentLibrary {
       );
       _templateUsageFile = File(
         '${root.path}${Platform.pathSeparator}.template-recent.json',
+      );
+      _recentToolsFile = File(
+        '${root.path}${Platform.pathSeparator}.recent-tools.json',
       );
       await _migrateLegacyMetadata();
       await _pruneMissingFiles();
@@ -57,6 +62,43 @@ final class LocalDocumentLibrary {
   }
 
   SandboxFileService? get fileService => _fileService;
+
+  Future<List<String>> recentTools() async {
+    await initialize();
+    final file = _recentToolsFile;
+    try {
+      if (file == null || !await file.exists()) return [];
+      return (jsonDecode(await file.readAsString()) as List)
+          .whereType<String>()
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> recordToolUse(String action) {
+    return _toolWrites = _toolWrites.then((_) async {
+      try {
+        await _recordToolUse(action);
+      } catch (_) {
+        // Usage history is optional and must not prevent a tool from opening.
+      }
+    });
+  }
+
+  Future<void> _recordToolUse(String action) async {
+    final recent = await recentTools();
+    final file = _recentToolsFile;
+    if (file == null) return;
+    await const AtomicFileWriter().write(
+      file,
+      utf8.encode(
+        jsonEncode(
+          [action, ...recent.where((v) => v != action)].take(8).toList(),
+        ),
+      ),
+    );
+  }
 
   /// Kept for existing call sites. Drift commits metadata on each operation.
   Future<void> persistMetadata() async {}

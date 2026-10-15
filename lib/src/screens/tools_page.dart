@@ -10,6 +10,17 @@ class ToolsPage extends StatefulWidget {
 class _ToolsPageState extends State<ToolsPage> {
   bool _busy = false;
   String _toolFilter = 'All Tools';
+  List<String> _recent = [];
+  @override
+  void initState() {
+    super.initState();
+    _loadRecent();
+  }
+
+  Future<void> _loadRecent() async {
+    final recent = await LocalDocumentLibrary.instance.recentTools();
+    if (mounted) setState(() => _recent = recent);
+  }
 
   Future<void> _run(String action) async {
     if (_busy) return;
@@ -57,7 +68,7 @@ class _ToolsPageState extends State<ToolsPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not complete this action: $error')),
+          SnackBar(content: Text(AppLocalizations.of(context).actionFailed)),
         );
       }
     } finally {
@@ -73,6 +84,9 @@ class _ToolsPageState extends State<ToolsPage> {
   }
 
   void _openTool(_ToolSpec tool) {
+    LocalDocumentLibrary.instance
+        .recordToolUse(tool.action)
+        .then((_) => _loadRecent());
     if (tool.action == 'scan' || tool.action == 'createPdf') {
       _run(tool.action);
       return;
@@ -89,42 +103,42 @@ class _ToolsPageState extends State<ToolsPage> {
     final tools = [
       _ToolSpec(
         Icons.description_outlined,
-        'Word to PDF',
+        l10n.wordToPdf,
         'wordToPdf',
         DocumentSemanticColor.word,
         'Conversion',
       ),
       _ToolSpec(
         Icons.table_chart_outlined,
-        'Excel to PDF',
+        l10n.excelToPdf,
         'excelToPdf',
         DocumentSemanticColor.sheet,
         'Conversion',
       ),
       _ToolSpec(
         Icons.slideshow_outlined,
-        'PPT to PDF',
+        l10n.pptToPdf,
         'pptToPdf',
         DocumentSemanticColor.slide,
         'Conversion',
       ),
       _ToolSpec(
         Icons.picture_as_pdf_outlined,
-        'PDF to Word',
+        l10n.pdfToWord,
         'pdfToWord',
         DocumentSemanticColor.pdf,
         'Conversion',
       ),
       _ToolSpec(
         Icons.image_outlined,
-        'PDF to image',
+        l10n.pdfToImage,
         'pdfToImage',
         DocumentSemanticColor.image,
         'Conversion',
       ),
       _ToolSpec(
         Icons.photo_library_outlined,
-        'Images to PDF',
+        l10n.imageToPdf,
         'imageToPdf',
         DocumentSemanticColor.image,
         'Conversion',
@@ -138,42 +152,42 @@ class _ToolsPageState extends State<ToolsPage> {
       ),
       _ToolSpec(
         Icons.edit_note_outlined,
-        'Annotate',
+        l10n.annotate,
         'annotate',
         DocumentSemanticColor.pdf,
         'PDF Tools',
       ),
       _ToolSpec(
         Icons.draw_outlined,
-        'Sign',
+        l10n.sign,
         'sign',
         DocumentSemanticColor.slide,
         'PDF Tools',
       ),
       _ToolSpec(
         Icons.merge_type_outlined,
-        'Merge PDF',
+        l10n.mergePdf,
         'merge',
         DocumentSemanticColor.pdf,
         'PDF Tools',
       ),
       _ToolSpec(
         Icons.call_split_outlined,
-        'Split PDF',
+        l10n.splitPdf,
         'split',
         DocumentSemanticColor.pdf,
         'PDF Tools',
       ),
       _ToolSpec(
         Icons.lock_outline,
-        'Lock PDF',
+        l10n.lockPdf,
         'lock',
         DocumentSemanticColor.sheet,
         'PDF Tools',
       ),
       _ToolSpec(
         Icons.lock_open_outlined,
-        'Unlock PDF',
+        l10n.unlockPdf,
         'unlock',
         DocumentSemanticColor.slide,
         'PDF Tools',
@@ -194,19 +208,25 @@ class _ToolsPageState extends State<ToolsPage> {
       ),
       _ToolSpec(
         Icons.archive_outlined,
-        'Compress files',
+        l10n.compressFiles,
         'compress',
         DocumentSemanticColor.sheet,
         'Other Tools',
       ),
       _ToolSpec(
         Icons.text_snippet_outlined,
-        'OCR image/PDF',
+        l10n.ocrTool,
         'ocr',
         DocumentSemanticColor.image,
         'Other Tools',
       ),
     ];
+    final groupLabels = {
+      'All Tools': l10n.allTools,
+      'Conversion': l10n.conversion,
+      'PDF Tools': l10n.pdfTools,
+      'Other Tools': l10n.otherTools,
+    };
     final groups = ['Conversion', 'PDF Tools', 'Other Tools'];
     final visibleTools = tools
         .where(
@@ -216,6 +236,24 @@ class _ToolsPageState extends State<ToolsPage> {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
+        if (_recent.isNotEmpty)
+          AppSurface(
+            child: Wrap(
+              spacing: AppSpacing.sm,
+              children: [
+                for (final action in _recent)
+                  if (tools.any((t) => t.action == action))
+                    ActionChip(
+                      label: Text(
+                        tools.firstWhere((t) => t.action == action).label,
+                      ),
+                      onPressed: () => _openTool(
+                        tools.firstWhere((t) => t.action == action),
+                      ),
+                    ),
+              ],
+            ),
+          ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -224,7 +262,7 @@ class _ToolsPageState extends State<ToolsPage> {
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.sm),
                   child: ChoiceChip(
-                    label: Text(filter),
+                    label: Text(groupLabels[filter]!),
                     selected: _toolFilter == filter,
                     onSelected: (_) => setState(() => _toolFilter = filter),
                   ),
@@ -235,7 +273,10 @@ class _ToolsPageState extends State<ToolsPage> {
         const SizedBox(height: AppSpacing.lg),
         for (final group in groups)
           if (_toolFilter == 'All Tools' || _toolFilter == group) ...[
-            Text(group, style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              groupLabels[group]!,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: AppSpacing.sm),
             GridView.builder(
               shrinkWrap: true,
@@ -291,8 +332,13 @@ class _ToolsPageState extends State<ToolsPage> {
 }
 
 final class ToolInputArgs {
-  const ToolInputArgs({required this.action, required this.label});
+  const ToolInputArgs({
+    required this.action,
+    required this.label,
+    this.initialFile,
+  });
 
   final String action;
   final String label;
+  final FileItem? initialFile;
 }
