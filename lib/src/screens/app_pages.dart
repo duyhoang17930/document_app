@@ -79,48 +79,55 @@ class _HomePageState extends State<HomePage> {
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.open_in_new),
-              title: Text(l10n.open),
-              onTap: () => Navigator.pop(context, 'open'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.drive_file_rename_outline),
-              title: Text(l10n.rename),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy_outlined),
-              title: Text(l10n.duplicate),
-              onTap: () => Navigator.pop(context, 'duplicate'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(l10n.fileInfo),
-              onTap: () => Navigator.pop(context, 'info'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.ios_share_outlined),
-              title: Text(l10n.shareTool),
-              onTap: () => Navigator.pop(context, 'share'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.print_outlined),
-              title: Text(l10n.printTool),
-              onTap: () => Navigator.pop(context, 'print'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: Text(
-                l10n.delete,
-                style: const TextStyle(color: Colors.red),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.open_in_new),
+                title: Text(l10n.open),
+                onTap: () => Navigator.pop(context, 'open'),
               ),
-              onTap: () => Navigator.pop(context, 'delete'),
-            ),
-          ],
+              ListTile(
+                leading: const Icon(Icons.drive_file_rename_outline),
+                title: Text(l10n.rename),
+                onTap: () => Navigator.pop(context, 'rename'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.copy_outlined),
+                title: Text(l10n.duplicate),
+                onTap: () => Navigator.pop(context, 'duplicate'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(l10n.fileInfo),
+                onTap: () => Navigator.pop(context, 'info'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.ios_share_outlined),
+                title: Text(l10n.shareTool),
+                onTap: () => Navigator.pop(context, 'share'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.print_outlined),
+                title: Text(l10n.printTool),
+                onTap: () => Navigator.pop(context, 'print'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: Text(
+                  l10n.delete,
+                  style: const TextStyle(color: Colors.red),
+                ),
+                onTap: () => Navigator.pop(context, 'delete'),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -584,48 +591,55 @@ class _FilesPageState extends State<FilesPage> {
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.open_in_new),
-              title: Text(l10n.open),
-              onTap: () => Navigator.pop(context, 'open'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.drive_file_rename_outline),
-              title: Text(l10n.rename),
-              onTap: () => Navigator.pop(context, 'rename'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.copy_outlined),
-              title: Text(l10n.duplicate),
-              onTap: () => Navigator.pop(context, 'duplicate'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.info_outline),
-              title: Text(l10n.fileInfo),
-              onTap: () => Navigator.pop(context, 'info'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.ios_share_outlined),
-              title: Text(l10n.shareTool),
-              onTap: () => Navigator.pop(context, 'share'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.print_outlined),
-              title: Text(l10n.printTool),
-              onTap: () => Navigator.pop(context, 'print'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: Text(
-                l10n.delete,
-                style: const TextStyle(color: Colors.red),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.open_in_new),
+                title: Text(l10n.open),
+                onTap: () => Navigator.pop(context, 'open'),
               ),
-              onTap: () => Navigator.pop(context, 'delete'),
-            ),
-          ],
+              ListTile(
+                leading: const Icon(Icons.drive_file_rename_outline),
+                title: Text(l10n.rename),
+                onTap: () => Navigator.pop(context, 'rename'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.copy_outlined),
+                title: Text(l10n.duplicate),
+                onTap: () => Navigator.pop(context, 'duplicate'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(l10n.fileInfo),
+                onTap: () => Navigator.pop(context, 'info'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.ios_share_outlined),
+                title: Text(l10n.shareTool),
+                onTap: () => Navigator.pop(context, 'share'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.print_outlined),
+                title: Text(l10n.printTool),
+                onTap: () => Navigator.pop(context, 'print'),
+              ),
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                title: Text(
+                  l10n.delete,
+                  style: const TextStyle(color: Colors.red),
+                ),
+                onTap: () => Navigator.pop(context, 'delete'),
+              ),
+            ],
+          ),
         ),
       ),
     );
