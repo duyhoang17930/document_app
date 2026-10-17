@@ -2,7 +2,7 @@ part of 'presentation_document.dart';
 
 extension PresentationSlides on PresentationDocument {
   String addSlide(String after) {
-    final part = duplicateSlide(after);
+    final part = duplicateSlide(after, includeNotes: false);
     package.patchXml(part, (document) {
       final tree = document.descendants.whereType<XmlElement>().firstWhere(
         (e) => e.name.local == 'spTree',
@@ -93,18 +93,8 @@ extension PresentationSlides on PresentationDocument {
     );
   }
 
-  String duplicateSlide(String source) {
+  String duplicateSlide(String source, {bool includeNotes = true}) {
     final sourceRelations = _relationshipsPartName(source);
-    if (package.partNames.contains(sourceRelations) &&
-        package
-            .readXml(sourceRelations)
-            .rootElement
-            .childElements
-            .any(
-              (e) => e.getAttribute('Type')?.endsWith('/notesSlide') ?? false,
-            )) {
-      throw UnsupportedError('Duplicating slides with notes is not supported.');
-    }
     final presentation = package.readXml('ppt/presentation.xml');
     final list = presentation.descendants.whereType<XmlElement>().firstWhere(
       (e) => e.name.local == 'sldIdLst',
@@ -143,9 +133,61 @@ extension PresentationSlides on PresentationDocument {
     );
     package.addPart(target, package.partBytes(source));
     if (package.partNames.contains(sourceRelations)) {
+      final cloned = package.readXml(sourceRelations);
+      for (final relation in cloned.rootElement.childElements.toList()) {
+        if (!(relation.getAttribute('Type')?.endsWith('/notesSlide') ??
+            false)) {
+          continue;
+        }
+        if (!includeNotes) {
+          cloned.rootElement.children.remove(relation);
+          continue;
+        }
+        final notesSource = _resolveRelationshipTarget(
+          source,
+          relation.getAttribute('Target')!,
+        );
+        var noteNumber = 1;
+        while (package.partNames.contains(
+          'ppt/notesSlides/notesSlide$noteNumber.xml',
+        )) {
+          noteNumber++;
+        }
+        final notesTarget = 'ppt/notesSlides/notesSlide$noteNumber.xml';
+        package.addPart(notesTarget, package.partBytes(notesSource));
+        relation.setAttribute(
+          'Target',
+          '../notesSlides/notesSlide$noteNumber.xml',
+        );
+        final notesRels = _relationshipsPartName(notesSource);
+        if (package.partNames.contains(notesRels)) {
+          final xml = package.readXml(notesRels);
+          for (final rel in xml.rootElement.childElements) {
+            if (rel.getAttribute('Type')?.endsWith('/slide') ?? false) {
+              rel.setAttribute('Target', '../slides/slide$number.xml');
+            }
+          }
+          package.addPart(
+            _relationshipsPartName(notesTarget),
+            utf8.encode(xml.toXmlString()),
+          );
+        }
+        package.patchXml(
+          '[Content_Types].xml',
+          (xml) => xml.rootElement.children.add(
+            XmlElement(XmlName('Override'), [
+              XmlAttribute(XmlName('PartName'), '/$notesTarget'),
+              XmlAttribute(
+                XmlName('ContentType'),
+                'application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml',
+              ),
+            ]),
+          ),
+        );
+      }
       package.addPart(
         _relationshipsPartName(target),
-        package.partBytes(sourceRelations),
+        utf8.encode(cloned.toXmlString()),
       );
     }
     package.replacePart(

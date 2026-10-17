@@ -16,12 +16,17 @@ import 'package:document_app/features/settings/settings.dart';
 import '../app.dart';
 import '../l10n/app_localizations.dart';
 import '../services/local_document_library.dart';
+import '../services/document_handoff.dart';
 import '../services/offline_document_tool_service.dart';
 import '../services/tool_file_picker.dart';
 import '../services/tool_contract.dart';
 import '../services/tool_output_store.dart';
 import '../services/document_thumbnail_service.dart';
 import 'scan_ocr_page.dart';
+import 'cloud_files_page.dart';
+import '../services/cloud_documents.dart';
+import 'pdf_password_dialog.dart';
+import 'spreadsheet_pdf_options.dart';
 
 part 'home_page.dart';
 part 'files_page.dart';

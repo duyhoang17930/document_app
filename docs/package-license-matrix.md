@@ -36,9 +36,12 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | drift_dev | Drift code generation | 2.31.0 resolved | Development | MIT | Phase 1 |
 | build_runner | Drift code generation runner | 2.15.1 resolved | Development | Apache-2.0 | Phase 1 |
 | sqlite3 | Raw SQLite fixture setup for migration tests | 2.9.4 | Development | MIT | Phase 1 |
-| flutter_secure_storage | Signatures/tokens | pending | Android/iOS | BSD-3-Clause | Candidate |
+| flutter_secure_storage | Dropbox refresh token storage | 9.2.4 | Android/iOS | BSD-3-Clause | Resolved LICENSE verified; native device gate |
 | file_picker | System/cloud file picking | pending | Android/iOS | MIT | SDK gate |
-| share_plus | OS share sheet | pending | Android/iOS | BSD-3-Clause | SDK gate |
+| share_plus | Original-file OS share sheet | 11.1.0 | Android/iOS | BSD-3-Clause | Resolved LICENSE verified |
+| google_sign_in | Drive OAuth | 6.3.0 | Android/iOS | BSD-3-Clause | Resolved LICENSE verified; provider registration required |
+| flutter_web_auth_2 | Dropbox PKCE browser callback | 4.1.0 | Android/iOS | MIT | Resolved LICENSE verified |
+| crypto | PKCE SHA-256 challenge | 3.0.6 | Dart | BSD-3-Clause | Resolved LICENSE verified |
 | pdfrx | PDF viewing/rendering | pending | Android/iOS | MIT | Mutation spike |
 | pdf / printing | PDF creation/printing | pending | Android/iOS | Apache-2.0 | Verify exact versions |
 | archive | OOXML ZIP access | pending | Android/iOS | MIT | Candidate |

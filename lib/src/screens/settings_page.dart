@@ -2,6 +2,8 @@ part of 'app_pages.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
+  static const _storeUrl = String.fromEnvironment('APP_STORE_URL');
+  static const _publicUrl = String.fromEnvironment('APP_PUBLIC_URL');
   static Future<void> _pendingSave = Future.value();
 
   void _persist(BuildContext context, WidgetRef ref) {
@@ -154,14 +156,31 @@ class SettingsPage extends ConsumerWidget {
                   ListTile(
                     leading: const Icon(Icons.star_outline),
                     title: Text(l.rateApp),
-                    subtitle: Text(l.storeUnavailable),
-                    enabled: false,
+                    subtitle: _storeUrl.isEmpty
+                        ? Text(l.storeUnavailable)
+                        : null,
+                    enabled: _storeUrl.isNotEmpty,
+                    onTap: () => _openPolicy(context, _storeUrl),
                   ),
                   ListTile(
                     leading: const Icon(Icons.ios_share),
                     title: Text(l.shareApp),
-                    subtitle: Text(l.shareAppUnavailable),
-                    enabled: false,
+                    subtitle: _publicUrl.isEmpty && _storeUrl.isEmpty
+                        ? Text(l.shareAppUnavailable)
+                        : null,
+                    enabled: _publicUrl.isNotEmpty || _storeUrl.isNotEmpty,
+                    onTap: () async {
+                      try {
+                        await DocumentHandoff.shareLink(
+                          context,
+                          _publicUrl.isNotEmpty ? _publicUrl : _storeUrl,
+                        );
+                      } catch (_) {
+                        if (context.mounted) {
+                          _info(context, l.shareApp, l.actionFailed);
+                        }
+                      }
+                    },
                   ),
                   ListTile(
                     leading: const Icon(Icons.help_outline),

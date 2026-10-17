@@ -14,6 +14,7 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/tool_output_store.dart';
+import '../services/document_handoff.dart';
 
 class ToolOutputPreviewPage extends StatefulWidget {
   const ToolOutputPreviewPage({
@@ -63,12 +64,8 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   }
 
   Future<void> _share() async {
-    if (_selected.type != DocumentFileType.pdf) {
-      _message('Sharing is available for PDF output.');
-      return;
-    }
     try {
-      await Printing.sharePdf(bytes: _selected.bytes, filename: _selected.name);
+      await DocumentHandoff.share(context, _selected.bytes, _selected.name);
     } catch (error) {
       if (mounted) _message('Could not share output: $error');
     }
@@ -251,12 +248,25 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
                       icon: const Icon(Icons.print_outlined),
                       label: Text(l10n.printTool),
                     ),
-                  if (primary.type == DocumentFileType.pdf)
-                    OutlinedButton.icon(
-                      onPressed: _share,
-                      icon: const Icon(Icons.ios_share_outlined),
-                      label: Text(l10n.shareTool),
-                    ),
+                  OutlinedButton.icon(
+                    onPressed: _share,
+                    icon: const Icon(Icons.ios_share_outlined),
+                    label: Text(l10n.shareTool),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      try {
+                        await DocumentHandoff.export(
+                          _selected.bytes,
+                          _selected.name,
+                        );
+                      } catch (e) {
+                        if (mounted) _message('Could not export: $e');
+                      }
+                    },
+                    icon: const Icon(Icons.save_alt),
+                    label: const Text('Export file'),
+                  ),
                 ],
               ),
             ),

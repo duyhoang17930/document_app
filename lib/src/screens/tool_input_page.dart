@@ -94,10 +94,6 @@ class _ToolInputPageState extends State<ToolInputPage> {
       switch (widget.args.action) {
         case 'annotate':
         case 'sign':
-          await tool.validateInput(
-            items.single,
-            allowedTypes: const {DocumentFileType.pdf},
-          );
           if (mounted) {
             await context.push(
               '/editor?mode=${widget.args.action == 'sign' ? 'Sign' : 'Annotate'}',
@@ -158,7 +154,15 @@ class _ToolInputPageState extends State<ToolInputPage> {
         case 'pptToPdf':
           final source = items.single;
           _setProgress('Converting document…');
-          final bytes = await tool.officeToPdf(source);
+          if (!mounted) return;
+          final layout = source.type == DocumentFileType.xlsx
+              ? await chooseSpreadsheetPdfLayout(context)
+              : true;
+          if (layout == null) return;
+          final bytes = await tool.officeToPdf(
+            source,
+            preserveSpreadsheetLayout: layout,
+          );
           await _showOutput(
             ToolOutputPart(
               bytes: bytes,
@@ -251,11 +255,20 @@ class _ToolInputPageState extends State<ToolInputPage> {
             ],
           );
           return;
-        case 'print':
         case 'share':
           final source = items.single;
+          final bytes = await tool.readBytes(source);
+          if (mounted) await DocumentHandoff.share(context, bytes, source.name);
+          return;
+        case 'print':
+          final source = items.single;
+          final password = source.type == DocumentFileType.pdf
+              ? await _pdfPassword(source, tool)
+              : '';
+          if (password == null) return;
           final bytes = await tool.printablePdf(
             source,
+            password: password,
             onProgress: _updateProgress,
           );
           await _showOutput(
@@ -284,6 +297,10 @@ class _ToolInputPageState extends State<ToolInputPage> {
           return;
         case 'ocr':
           final source = items.single;
+          final password = source.type == DocumentFileType.pdf
+              ? await _pdfPassword(source, tool)
+              : '';
+          if (password == null) return;
           final sourceBytes = await tool.readBytes(source);
           final ocrService = const OfflineOcrService();
           if (!ocrService.isSupported) {
@@ -294,6 +311,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
           final pages = source.type == DocumentFileType.pdf
               ? await ocrService.rasterizePdf(
                   sourceBytes,
+                  password: password,
                   onProgress: _updateProgress,
                   isCancelled: () => _cancelRequested,
                 )
@@ -673,15 +691,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
   Future<String?> _pdfPassword(
     FileItem item,
     OfflineDocumentToolService tool,
-  ) async {
-    if (!await tool.needsPdfPassword(item)) return '';
-    if (!mounted) return null;
-    return _promptPassword(
-      locking: false,
-      title: 'Password for ${item.name}',
-      allowEmpty: false,
-    );
-  }
+  ) => promptPdfPassword(context, item, tool);
 
   Future<String?> _promptPassword({
     required bool locking,

@@ -1,6 +1,16 @@
 part of 'app_pages.dart';
 
-enum _FileAction { open, rename, duplicate, move, info, share, print, delete }
+enum _FileAction {
+  open,
+  rename,
+  duplicate,
+  move,
+  info,
+  share,
+  export,
+  print,
+  delete,
+}
 
 Future<bool> _confirmFileDelete(BuildContext context) async {
   final l = AppLocalizations.of(context);
@@ -65,6 +75,7 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
     (_FileAction.move, Icons.drive_file_move_outlined, l.moveFile),
     (_FileAction.info, Icons.info_outline, l.fileInfo),
     (_FileAction.share, Icons.ios_share_outlined, l.shareTool),
+    (_FileAction.export, Icons.save_alt, 'Export file'),
     (_FileAction.print, Icons.print_outlined, l.printTool),
     (_FileAction.delete, Icons.delete_outline, l.delete),
   ];
@@ -78,10 +89,7 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
           AppSheetAction(
             icon: entry.$2,
             label: entry.$3,
-            state:
-                !pdf &&
-                    (entry.$1 == _FileAction.share ||
-                        entry.$1 == _FileAction.print)
+            state: !pdf && entry.$1 == _FileAction.print
                 ? UiActionState(
                     status: UiActionStatus.unsupported,
                     message: l.singlePdfRequired,
@@ -142,15 +150,22 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
             ],
           ),
         );
-      case _FileAction.print:
       case _FileAction.share:
         final bytes = Uint8List.fromList(await service.read(item));
-        ToolFileValidator.validateBytes(DocumentFileType.pdf, bytes);
-        if (action == _FileAction.print) {
-          await Printing.layoutPdf(onLayout: (_) async => bytes);
-        } else {
-          await Printing.sharePdf(bytes: bytes, filename: item.name);
+        if (context.mounted) {
+          await DocumentHandoff.share(context, bytes, item.name);
         }
+      case _FileAction.export:
+        await DocumentHandoff.export(
+          Uint8List.fromList(await service.read(item)),
+          item.name,
+        );
+      case _FileAction.print:
+        const tool = OfflineDocumentToolService();
+        final password = await promptPdfPassword(context, item, tool);
+        if (password == null) return;
+        final bytes = await tool.printablePdf(item, password: password);
+        await Printing.layoutPdf(onLayout: (_) async => bytes);
       case _FileAction.delete:
         if (!await _confirmFileDelete(context)) return;
         await service.delete(item);

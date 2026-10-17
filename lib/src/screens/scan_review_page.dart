@@ -10,6 +10,7 @@ import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
 
 import 'scan_ocr_page.dart';
+import 'scan_crop_page.dart';
 import '../services/tool_output_store.dart';
 
 class ScanReviewPage extends StatefulWidget {
@@ -24,7 +25,8 @@ class ScanReviewPage extends StatefulWidget {
 class _ScanReviewPageState extends State<ScanReviewPage> {
   late final List<ScanPage> _pages = [...widget.pages];
   final Set<String> _grayscale = <String>{};
-  final Set<String> _cropped = <String>{};
+  final Map<String, Rect> _crops = {};
+  final Map<String, Future<Uint8List>> _previews = {};
   final Map<String, int> _rotations = <String, int>{};
   bool _exporting = false;
 
@@ -65,7 +67,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
           await File(page.path).readAsBytes(),
           rotationQuarterTurns: _rotations[page.path] ?? 0,
           grayscale: _grayscale.contains(page.path),
-          crop: _cropped.contains(page.path),
+          cropBounds: _crops[page.path],
         ),
       );
     }
@@ -115,7 +117,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
               title: Text(AppLocalizations.of(context).uiCrop),
               onTap: () {
                 Navigator.pop(context);
-                setState(() => _toggle(_cropped, _pages[index].path));
+                _crop(_pages[index]);
               },
             ),
             ListTile(
@@ -134,6 +136,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
                 final path = _pages[index].path;
                 setState(() {
                   _rotations[path] = ((_rotations[path] ?? 0) + 1) % 4;
+                  _crops.remove(path);
                 });
               },
             ),
@@ -234,46 +237,61 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
     if (!values.add(value)) values.remove(value);
   }
 
+  Future<void> _crop(ScanPage page) async {
+    try {
+      final bytes = const ScanImageTransformer().transform(
+        await File(page.path).readAsBytes(),
+        rotationQuarterTurns: _rotations[page.path] ?? 0,
+        grayscale: _grayscale.contains(page.path),
+      );
+      final decoded = await decodeImageFromList(bytes);
+      final ratio = decoded.width / decoded.height;
+      decoded.dispose();
+      if (!mounted) return;
+      final rect = await Navigator.of(context).push<Rect>(
+        MaterialPageRoute(
+          builder: (_) => ScanCropPage(
+            bytes: bytes,
+            aspectRatio: ratio,
+            initial: _crops[page.path] ?? const Rect.fromLTRB(0, 0, 1, 1),
+          ),
+        ),
+      );
+      if (rect != null && mounted) setState(() => _crops[page.path] = rect);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not crop image: $error')));
+      }
+    }
+  }
+
   Widget _preview(ScanPage page) {
-    Widget image = Image.file(File(page.path), fit: BoxFit.cover);
-    if (_grayscale.contains(page.path)) {
-      image = ColorFiltered(
-        colorFilter: const ColorFilter.matrix(<double>[
-          0.2126,
-          0.7152,
-          0.0722,
-          0,
-          0,
-          0.2126,
-          0.7152,
-          0.0722,
-          0,
-          0,
-          0.2126,
-          0.7152,
-          0.0722,
-          0,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-        ]),
-        child: image,
-      );
-    }
-    if (_cropped.contains(page.path)) {
-      image = ClipRect(
-        child: Align(widthFactor: 0.9, heightFactor: 0.9, child: image),
-      );
-    }
+    final rotation = _rotations[page.path] ?? 0;
+    final crop = _crops[page.path];
+    final grayscale = _grayscale.contains(page.path);
+    final key = '${page.path}:$rotation:$crop:$grayscale';
+    _previews.removeWhere(
+      (old, _) => old.startsWith('${page.path}:') && old != key,
+    );
+    final future = _previews.putIfAbsent(
+      key,
+      () async => const ScanImageTransformer().transform(
+        await File(page.path).readAsBytes(),
+        rotationQuarterTurns: rotation,
+        grayscale: grayscale,
+        cropBounds: crop,
+      ),
+    );
     return SizedBox(
       width: 72,
       height: 92,
-      child: Transform.rotate(
-        angle: (_rotations[page.path] ?? 0) * 1.5708,
-        child: image,
+      child: FutureBuilder<Uint8List>(
+        future: future,
+        builder: (context, snapshot) => snapshot.hasData
+            ? Image.memory(snapshot.data!, fit: BoxFit.contain)
+            : const Icon(Icons.image_outlined),
       ),
     );
   }

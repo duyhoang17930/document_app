@@ -29,10 +29,11 @@ enum PdfMarkupKind { highlight, underline, strikeOut }
 /// The handle is backed by the PDF annotation name (`/NM`), not by an array
 /// index, so it remains valid after an incremental save and reopen.
 final class PdfAnnotationHandle {
-  const PdfAnnotationHandle({required this.pageIndex, required this.name});
+  const PdfAnnotationHandle({required this.pageIndex, this.name, this.index});
 
   final int pageIndex;
-  final String name;
+  final String? name;
+  final int? index;
 }
 
 abstract interface class PdfMutationAdapter {
@@ -83,16 +84,18 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     activePageIndex = pageIndex;
     placement = rect;
     _selectedAnnotation = null;
-    for (final annotation in _document.page(pageIndex).annotations.reversed) {
+    final annotations = _document.page(pageIndex).annotations;
+    for (var index = annotations.length - 1; index >= 0; index--) {
+      final annotation = annotations[index];
       final box = annotation.rect;
-      if (annotation.name != null &&
-          box.left <= rect.right &&
+      if (box.left <= rect.right &&
           box.right >= rect.left &&
           box.bottom <= rect.top &&
           box.top >= rect.bottom) {
         _selectedAnnotation = PdfAnnotationHandle(
           pageIndex: pageIndex,
-          name: annotation.name!,
+          name: annotation.name,
+          index: index,
         );
         break;
       }
@@ -364,6 +367,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     final pageIndex = _selectedAnnotation!.pageIndex;
     final before = bytes;
     _commit(() {
+      _nameSelected(annotation);
       _editor.moveAnnotation(pageIndex, annotation, dx, dy);
       return _editor.save();
     });
@@ -377,6 +381,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     final rect = annotation.rect;
     final before = bytes;
     _commit(() {
+      _nameSelected(annotation);
       _editor.resizeAnnotation(
         pageIndex,
         annotation,
@@ -494,11 +499,28 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
         selected.pageIndex == activePageIndex &&
         selected.pageIndex >= 0 &&
         selected.pageIndex < _document.pageCount) {
-      for (final annotation in _document.page(selected.pageIndex).annotations) {
+      final annotations = _document.page(selected.pageIndex).annotations;
+      if (selected.name == null) {
+        final index = selected.index;
+        return index != null && index >= 0 && index < annotations.length
+            ? annotations[index]
+            : null;
+      }
+      for (final annotation in annotations) {
         if (annotation.name == selected.name) return annotation;
       }
     }
     return null;
+  }
+
+  void _nameSelected(PdfAnnotation annotation) {
+    if (annotation.name != null) return;
+    final name = _nextAnnotationName();
+    _editor.setAnnotationName(activePageIndex, annotation, name);
+    _selectedAnnotation = PdfAnnotationHandle(
+      pageIndex: activePageIndex,
+      name: name,
+    );
   }
 
   String _nextAnnotationName() {
@@ -527,6 +549,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   }
 
   void _replace(Uint8List bytes) {
+    if (_selectedAnnotation?.name == null) _selectedAnnotation = null;
     _bytes = Uint8List.fromList(bytes);
     _document = PdfDocument.open(_bytes, password: _password);
     _editor = PdfEditor(_document);

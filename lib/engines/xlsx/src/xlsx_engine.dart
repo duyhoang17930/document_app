@@ -8,6 +8,7 @@ import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 import 'spreadsheet_document.dart';
+import '../../../src/screens/spreadsheet_formula_dialog.dart';
 import 'spreadsheet_editing_session.dart';
 
 final class XlsxEngine implements DocumentEngine<SpreadsheetDocument> {
@@ -110,8 +111,61 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   Object? _offsetKey;
   String _selectionAnchor = 'A1';
 
-  static const _columnCount = 50;
-  static const _rowCount = 10000;
+  int _columnCount = 50;
+  int _rowCount = 10000;
+  Object? _extentKey;
+  List<double> _columnOffsets = [];
+
+  void _expandTo(String range) {
+    for (final address in range.split(':')) {
+      final point = _coordinate(address);
+      if (point.$1 >= 16384 || point.$2 > 1048576) {
+        throw const FormatException('Address exceeds spreadsheet limits');
+      }
+      if (point.$1 >= _columnCount) {
+        _columnCount = (point.$1 + 20).clamp(50, 16384);
+      }
+      if (point.$2 > _rowCount) {
+        _rowCount = (point.$2 + 100).clamp(10000, 1048576);
+      }
+    }
+  }
+
+  List<int> _visibleColumns(BuildContext context) {
+    final scroll = _horizontalController.hasClients
+        ? _horizontalController.offset
+        : 0.0;
+    final end = scroll + MediaQuery.sizeOf(context).width + 200;
+    var low = 0, high = _columnCount;
+    while (low < high) {
+      final mid = (low + high) ~/ 2;
+      if (_columnOffsets[mid + 1] < scroll - 200) {
+        low = mid + 1;
+      } else {
+        high = mid;
+      }
+    }
+    final result = <int>{
+      for (
+        var c = 0;
+        c < widget.document.frozenPanes.columns.clamp(0, _columnCount);
+        c++
+      )
+        c,
+      for (var c = low; c < _columnCount && _columnOffsets[c] < end; c++) c,
+    };
+    for (final range in widget.document.mergedRanges) {
+      final a = _coordinate(range.split(':').first).$1;
+      final b = _coordinate(range.split(':').last).$1;
+      if (a < _columnCount &&
+          _columnOffsets[a] < end &&
+          _columnOffsets[(b + 1).clamp(0, _columnCount)] >= scroll) {
+        result.add(a);
+      }
+    }
+    return result.toList()..sort();
+  }
+
   static const _rowHeaderWidth = 54.0;
 
   int get _frozenRows {
@@ -180,17 +234,49 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   }
 
   void _scrollColumns() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {
+      if (_verticalController.hasClients &&
+          _verticalController.position.extentAfter < 500) {
+        _rowCount = (_rowCount + 1000).clamp(10000, 1048576);
+      }
+      if (_horizontalController.hasClients &&
+          _horizontalController.position.extentAfter < 200) {
+        _columnCount = (_columnCount + 20).clamp(50, 16384);
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    final extentKey = (
+      widget.document.package,
+      widget.document.package.revision,
+      widget.document.sheetPart,
+    );
+    if (_extentKey != extentKey) {
+      for (final address in widget.document.populatedAddresses) {
+        _expandTo(address);
+      }
+      for (final range in widget.document.mergedRanges) {
+        _expandTo(range);
+      }
+      _extentKey = extentKey;
+    }
     final key = (
+      _rowCount,
+      _columnCount,
       widget.document.layoutRevision,
       widget.document.sheetPart,
       MediaQuery.textScalerOf(context).scale(1),
     );
     if (_offsetKey != key) {
+      _columnOffsets = [_rowHeaderWidth];
+      for (var c = 0; c < _columnCount; c++) {
+        _columnOffsets.add(
+          _columnOffsets.last + widget.document.columnWidth(_columnName(c)),
+        );
+      }
       _rowOffsets = [0];
       for (var row = 1; row <= _rowCount; row++) {
         _rowOffsets.add(_rowOffsets.last + _height(context, row));
@@ -256,13 +342,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
                 controller: _horizontalController,
                 scrollDirection: Axis.horizontal,
                 child: SizedBox(
-                  width:
-                      _rowHeaderWidth +
-                      List<double>.generate(
-                        _columnCount,
-                        (index) =>
-                            widget.document.columnWidth(_columnName(index)),
-                      ).fold<double>(0, (sum, width) => sum + width),
+                  width: _columnOffsets.last,
                   child: Column(
                     children: [
                       _headerRow(context),
@@ -317,19 +397,22 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
 
   Widget _headerRow(BuildContext context) {
     final frozen = widget.document.frozenPanes.columns.clamp(0, _columnCount);
-    final cells = [
-      for (var column = 0; column < _columnCount; column++)
-        _headerCell(
-          context,
-          _columnName(column),
-          widget.document.columnWidth(_columnName(column)),
-          30,
-        ),
-    ];
-    return _pinColumns(
-      [SizedBox(width: _rowHeaderWidth), ...cells],
-      [_headerCell(context, '', _rowHeaderWidth, 30), ...cells.take(frozen)],
-    );
+    final cells = <Widget>[SizedBox(width: _rowHeaderWidth)];
+    final pinned = <Widget>[_headerCell(context, '', _rowHeaderWidth, 30)];
+    var left = _rowHeaderWidth;
+    for (final column in _visibleColumns(context)) {
+      final start = _columnOffsets[column],
+          width = _columnOffsets[column + 1] - _columnOffsets[column];
+      if (start > left) cells.add(SizedBox(width: start - left));
+      final cell = _headerCell(context, _columnName(column), width, 30);
+      cells.add(column < frozen ? SizedBox(width: width) : cell);
+      if (column < frozen) pinned.add(cell);
+      left = start + width;
+    }
+    if (left < _columnOffsets.last) {
+      cells.add(SizedBox(width: _columnOffsets.last - left));
+    }
+    return _pinColumns(cells, pinned);
   }
 
   Widget _row(BuildContext context, int row, {bool suppressMerges = false}) {
@@ -347,7 +430,12 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     final pinned = <Widget>[
       _headerCell(context, '$row', _rowHeaderWidth, height),
     ];
-    for (var column = 0; column < _columnCount; column++) {
+    for (final column in _visibleColumns(context)) {
+      if (_columnOffsets[column] < left) continue;
+      if (_columnOffsets[column] > left) {
+        cells.add(SizedBox(width: _columnOffsets[column] - left));
+      }
+      left = _columnOffsets[column];
       final name = _columnName(column);
       var width = widget.document.columnWidth(name);
       String? merged;
@@ -383,6 +471,9 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         );
       }
       left += width;
+    }
+    if (left < _columnOffsets.last) {
+      cells.add(SizedBox(width: _columnOffsets.last - left));
     }
     return _pinColumns(cells, pinned);
   }
@@ -500,7 +591,19 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
               if (RegExp(
                 r'^[A-Za-z]+[1-9][0-9]*(?::[A-Za-z]+[1-9][0-9]*)?$',
               ).hasMatch(controller.text.trim())) {
-                Navigator.pop(context, controller.text.trim().toUpperCase());
+                final value = controller.text.trim().toUpperCase();
+                if (value.split(':').every((address) {
+                  final p = _coordinate(address);
+                  return p.$1 < 16384 && p.$2 <= 1048576;
+                })) {
+                  Navigator.pop(context, value);
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Range must be within A1:XFD1048576.'),
+                    ),
+                  );
+                }
               }
             },
             child: const Text('Select'),
@@ -513,12 +616,33 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     controller.dispose();
     if (!mounted || range == null) return;
     setState(() {
+      _expandTo(range);
       _selectionRange = range;
       _activeAddress = range.split(':').first;
       _selectionAnchor = _activeAddress;
       _session.select(_activeAddress);
     });
     widget.onSelectionChanged?.call(range);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final point = _coordinate(_activeAddress);
+      if (_verticalController.hasClients) {
+        _verticalController.jumpTo(
+          (_rowOffsets[point.$2 - 1] - _rowOffsets[_frozenRows]).clamp(
+            0,
+            _verticalController.position.maxScrollExtent,
+          ),
+        );
+      }
+      if (_horizontalController.hasClients) {
+        _horizontalController.jumpTo(
+          (_columnOffsets[point.$1] - _rowHeaderWidth).clamp(
+            0,
+            _horizontalController.position.maxScrollExtent,
+          ),
+        );
+      }
+    });
   }
 
   Future<void> _filterColumn(int column) async {
@@ -778,7 +902,12 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         ),
       ),
       TextButton(
-        onPressed: () => _setValue(_activeAddress, '=SUM(B1:F1)'),
+        onPressed: () async {
+          final address = _activeAddress;
+          _finishEditing();
+          final formula = await promptSpreadsheetFormula(context, 'SUM');
+          if (formula != null && mounted) _setValue(address, formula);
+        },
         child: const Text('SUM'),
       ),
     ],

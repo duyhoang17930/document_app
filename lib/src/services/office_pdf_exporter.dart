@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'package:xml/xml.dart';
+import 'package:document_app/engines/pptx/src/chart_preview.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart' show Color, Colors;
 import 'package:document_app/engines/pptx/src/shape_preview.dart';
@@ -43,7 +46,11 @@ final class OfficePdfExporter {
     return PdfColor.fromHex(rgb);
   }
 
-  static Future<Uint8List> spreadsheet(SpreadsheetDocument model) async {
+  static Future<Uint8List> spreadsheet(
+    SpreadsheetDocument model, {
+    bool preserveLayout = false,
+  }) async {
+    if (preserveLayout) return _spreadsheetLayout(model);
     final output = pw.Document(theme: await _theme());
     final original = model.sheetPart;
     try {
@@ -112,6 +119,286 @@ final class OfficePdfExporter {
     return output.save();
   }
 
+  static Future<Uint8List> _spreadsheetLayout(SpreadsheetDocument model) async {
+    final output = pw.Document(theme: await _theme());
+    final original = model.sheetPart;
+    XmlElement? child(XmlElement? node, String tag) =>
+        node?.childElements.where((e) => e.name.local == tag).firstOrNull;
+    XmlElement? desc(XmlElement? node, String tag) => node?.descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == tag)
+        .firstOrNull;
+    String resolve(String source, String target) =>
+        Uri(path: source).resolve(target).path.replaceFirst(RegExp(r'^/'), '');
+    Map<String, String> relations(String source) {
+      final slash = source.lastIndexOf('/');
+      final rel =
+          '${source.substring(0, slash)}/_rels/${source.substring(slash + 1)}.rels';
+      return {
+        if (model.package.partNames.contains(rel))
+          for (final r in model.package.readXml(rel).rootElement.childElements)
+            if (r.getAttribute('TargetMode') != 'External')
+              r.getAttribute('Id')!: resolve(source, r.getAttribute('Target')!),
+      };
+    }
+
+    var pages = 0;
+    try {
+      for (final sheet in model.sheets) {
+        model.selectSheet(sheet.part);
+        final root = model.package.readXml(sheet.part).rootElement;
+        final cells = model.populatedAddresses;
+        final merges = model.mergedRanges;
+        var maxRow = cells.fold<int>(1, (m, a) => math.max(m, _row(a)));
+        var maxCol = cells.fold<int>(0, (m, a) => math.max(m, _column(a)));
+        for (final merge in merges) {
+          maxRow = math.max(maxRow, _row(merge.split(':').last));
+          maxCol = math.max(maxCol, _column(merge.split(':').last));
+        }
+        final anchors = <(XmlElement, String)>[];
+        final sheetRels = relations(sheet.part);
+        for (final drawing in root.childElements.where(
+          (e) => e.name.local == 'drawing',
+        )) {
+          final id = drawing.attributes
+              .where((a) => a.name.local == 'id')
+              .firstOrNull
+              ?.value;
+          final part = sheetRels[id];
+          if (part == null || !model.package.partNames.contains(part)) continue;
+          for (final anchor
+              in model.package.readXml(part).rootElement.childElements) {
+            anchors.add((anchor, part));
+            final end = child(anchor, 'to') ?? child(anchor, 'from');
+            maxCol = math.max(
+              maxCol,
+              int.tryParse(child(end, 'col')?.innerText ?? '') ?? 0,
+            );
+            maxRow = math.max(
+              maxRow,
+              (int.tryParse(child(end, 'row')?.innerText ?? '') ?? 0) + 1,
+            );
+          }
+        }
+        final cols =
+            child(root, 'cols')?.childElements.toList() ?? <XmlElement>[];
+        final rows = {
+          for (final r
+              in child(root, 'sheetData')?.childElements ?? <XmlElement>[])
+            int.tryParse(r.getAttribute('r') ?? '') ?? 0: r,
+        };
+        final defaults = child(root, 'sheetFormatPr');
+        final defaultWidth =
+            double.tryParse(defaults?.getAttribute('defaultColWidth') ?? '') ??
+            8.43;
+        final defaultHeight =
+            double.tryParse(defaults?.getAttribute('defaultRowHeight') ?? '') ??
+            15;
+        final xs = <double>[0], ys = <double>[0];
+        for (var c = 0; c <= maxCol; c++) {
+          final col = cols
+              .where(
+                (e) =>
+                    (int.tryParse(e.getAttribute('min') ?? '') ?? 0) <= c + 1 &&
+                    (int.tryParse(e.getAttribute('max') ?? '') ?? 0) >= c + 1,
+              )
+              .lastOrNull;
+          final width =
+              double.tryParse(col?.getAttribute('width') ?? '') ?? defaultWidth;
+          xs.add(
+            xs.last +
+                (col?.getAttribute('hidden') == '1'
+                    ? 0
+                    : (width * 7 + 5) * .75),
+          );
+        }
+        for (var r = 1; r <= maxRow; r++) {
+          final hidden =
+              rows[r]?.getAttribute('hidden') == '1' ||
+              !model.rowMatchesFilters(r);
+          ys.add(
+            ys.last +
+                (hidden
+                    ? 0
+                    : double.tryParse(rows[r]?.getAttribute('ht') ?? '') ??
+                          defaultHeight),
+          );
+        }
+        final pictures = <(double, double, double, double, Uint8List)>[];
+        for (final entry in anchors) {
+          final anchor = entry.$1, rels = relations(entry.$2);
+          final from = child(anchor, 'from'), to = child(anchor, 'to');
+          double point(XmlElement? mark, String axis) {
+            final index = int.tryParse(child(mark, axis)?.innerText ?? '') ?? 0;
+            final offsets = axis == 'col' ? xs : ys;
+            return offsets[index.clamp(0, offsets.length - 1)] +
+                (double.tryParse(child(mark, '${axis}Off')?.innerText ?? '') ??
+                        0) /
+                    12700;
+          }
+
+          final x = point(from, 'col'), y = point(from, 'row');
+          final ext = child(anchor, 'ext');
+          final w = to != null
+              ? point(to, 'col') - x
+              : (double.tryParse(ext?.getAttribute('cx') ?? '') ?? 1270000) /
+                    12700;
+          final h = to != null
+              ? point(to, 'row') - y
+              : (double.tryParse(ext?.getAttribute('cy') ?? '') ?? 1270000) /
+                    12700;
+          final blip = desc(anchor, 'blip');
+          final embed = blip?.attributes
+              .where((a) => a.name.local == 'embed')
+              .firstOrNull
+              ?.value;
+          final media = rels[embed];
+          if (media != null && model.package.partNames.contains(media)) {
+            pictures.add((x, y, w, h, model.package.partBytes(media)));
+          }
+          final chartRef = desc(anchor, 'chart');
+          final chartId = chartRef?.attributes
+              .where((a) => a.name.local == 'id')
+              .firstOrNull
+              ?.value;
+          final chartPart = rels[chartId];
+          if (chartPart != null) {
+            final chart = PresentationDocument(
+              model.package,
+            ).readChart(chartPart);
+            if (chart == null || chart.series.every((s) => s.isEmpty)) {
+              throw const FormatException(
+                'A workbook chart has no cached values; share the original workbook.',
+              );
+            }
+            final recorder = ui.PictureRecorder();
+            PresentationChartPainter(
+              chart,
+            ).paint(ui.Canvas(recorder), ui.Size(w, h));
+            final picture = recorder.endRecording();
+            final image = await picture.toImage(
+              w.ceil().clamp(1, 4096),
+              h.ceil().clamp(1, 4096),
+            );
+            final bytes = (await image.toByteData(
+              format: ui.ImageByteFormat.png,
+            ))!.buffer.asUint8List();
+            pictures.add((x, y, w, h, bytes));
+            image.dispose();
+            picture.dispose();
+          }
+        }
+        final setup = child(root, 'pageSetup');
+        final page = setup?.getAttribute('orientation') == 'landscape'
+            ? PdfPageFormat.a4.landscape
+            : PdfPageFormat.a4;
+        const margin = 28.0;
+        final pageW = page.width - margin * 2, pageH = page.height - margin * 2;
+        final contentW = pictures.fold<double>(
+          xs.last,
+          (m, p) => math.max(m, p.$1 + p.$3),
+        );
+        final contentH = pictures.fold<double>(
+          ys.last,
+          (m, p) => math.max(m, p.$2 + p.$4),
+        );
+        final columns = math.max(1, (contentW / pageW).ceil()),
+            rowPages = math.max(1, (contentH / pageH).ceil());
+        if (pages + columns * rowPages > 1000) {
+          throw const FormatException(
+            'Layout needs over 1000 pages. Use the cell-data PDF option or set a smaller used area.',
+          );
+        }
+        for (var py = 0; py < rowPages; py++) {
+          for (var px = 0; px < columns; px++) {
+            pages++;
+            final left = px * pageW, top = py * pageH;
+            final widgets = <pw.Widget>[];
+            for (final address in {
+              ...cells,
+              ...merges.map((r) => r.split(':').first),
+            }) {
+              final r = _row(address), c = _column(address);
+              String? merged;
+              for (final m in merges) {
+                final a = m.split(':').first, b = m.split(':').last;
+                if (r >= _row(a) &&
+                    r <= _row(b) &&
+                    c >= _column(a) &&
+                    c <= _column(b)) {
+                  merged = m;
+                  break;
+                }
+              }
+              if (merged != null && address != merged.split(':').first) {
+                continue;
+              }
+              final end = merged?.split(':').last ?? address;
+              final x = xs[c],
+                  y = ys[r - 1],
+                  w = xs[_column(end) + 1] - xs[c],
+                  h = ys[_row(end)] - ys[r - 1];
+              if (w <= 0 ||
+                  h <= 0 ||
+                  x + w <= left ||
+                  x >= left + pageW ||
+                  y + h <= top ||
+                  y >= top + pageH) {
+                continue;
+              }
+              widgets.add(
+                pw.Positioned(
+                  left: x - left,
+                  top: y - top,
+                  child: pw.SizedBox(
+                    width: w,
+                    height: h,
+                    child: pw.ClipRect(
+                      child: _cell(model, address, fixedLayout: true),
+                    ),
+                  ),
+                ),
+              );
+            }
+            for (final p in pictures) {
+              if (p.$1 + p.$3 <= left ||
+                  p.$1 >= left + pageW ||
+                  p.$2 + p.$4 <= top ||
+                  p.$2 >= top + pageH) {
+                continue;
+              }
+              widgets.add(
+                pw.Positioned(
+                  left: p.$1 - left,
+                  top: p.$2 - top,
+                  child: pw.SizedBox(
+                    width: p.$3,
+                    height: p.$4,
+                    child: pw.Image(pw.MemoryImage(p.$5), fit: pw.BoxFit.fill),
+                  ),
+                ),
+              );
+            }
+            output.addPage(
+              pw.Page(
+                pageFormat: page,
+                margin: const pw.EdgeInsets.all(margin),
+                build: (_) => pw.SizedBox(
+                  width: pageW,
+                  height: pageH,
+                  child: pw.ClipRect(child: pw.Stack(children: widgets)),
+                ),
+              ),
+            );
+          }
+        }
+      }
+    } finally {
+      model.selectSheet(original);
+    }
+    return output.save();
+  }
+
   static List<String> _chunks(String text) {
     if (text.isEmpty) return [''];
     final result = <String>[];
@@ -173,20 +460,45 @@ final class OfficePdfExporter {
     SpreadsheetDocument model,
     String address, {
     String? text,
+    bool fixedLayout = false,
   }) {
     final style = model.styleFor(address);
     return pw.Container(
-      padding: const pw.EdgeInsets.all(4),
-      color: _color(style.fillColor),
+      padding: fixedLayout
+          ? const pw.EdgeInsets.symmetric(horizontal: 2)
+          : const pw.EdgeInsets.all(4),
+      decoration: pw.BoxDecoration(
+        color: _color(style.fillColor),
+        border: style.borderStyle == null
+            ? null
+            : pw.Border.all(
+                color: _color(style.borderColor) ?? PdfColors.black,
+              ),
+      ),
+      alignment: pw.Alignment(
+        switch (style.horizontalAlignment) {
+          'right' => 1,
+          'center' => 0,
+          _ => -1,
+        },
+        switch (style.verticalAlignment) {
+          'top' => 1,
+          'center' => 0,
+          _ => -1,
+        },
+      ),
       child: pw.Text(
         text ?? model.displayValue(address),
+        softWrap: !fixedLayout || style.wrapText,
+        maxLines: fixedLayout && !style.wrapText ? 1 : null,
         textAlign: switch (style.horizontalAlignment) {
           'right' => pw.TextAlign.right,
           'center' => pw.TextAlign.center,
           _ => pw.TextAlign.left,
         },
         style: pw.TextStyle(
-          fontSize: (style.fontSize ?? 10).clamp(6, 24),
+          fontSize: style.fontSize ?? 10,
+          fontStyle: style.italic ? pw.FontStyle.italic : pw.FontStyle.normal,
           color: _color(style.fontColor),
           fontWeight: style.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
           decoration: style.underline
@@ -204,6 +516,11 @@ final class OfficePdfExporter {
     final size = model.slideSize;
     for (final part in model.slidePartNames) {
       final objects = model.visualObjects(part);
+      if (objects.any((o) => o.unsupported)) {
+        throw const FormatException(
+          'A chart or diagram has no supported drawing/cache. Share the original presentation; PDF export would omit content.',
+        );
+      }
       final backgrounds = <String, pw.MemoryImage>{};
       for (final object in objects) {
         if (object.image != null) {
@@ -216,14 +533,20 @@ final class OfficePdfExporter {
         final canvas = ui.Canvas(recorder);
         Color color(String hex) =>
             Color(0xFF000000 | int.parse(hex.replaceFirst('#', ''), radix: 16));
-        ShapePreview(
-          object.preset,
-          color(object.border ?? '000000'),
-          fillColor: object.fill == null
-              ? Colors.transparent
-              : color(object.fill!),
-          strokeWidth: object.borderWidth,
-        ).paint(canvas, ui.Size(width.toDouble(), height.toDouble()));
+        if (object.chart != null) {
+          PresentationChartPainter(
+            object.chart!,
+          ).paint(canvas, ui.Size(width.toDouble(), height.toDouble()));
+        } else {
+          ShapePreview(
+            object.preset,
+            color(object.border ?? '000000'),
+            fillColor: object.fill == null
+                ? Colors.transparent
+                : color(object.fill!),
+            strokeWidth: object.borderWidth,
+          ).paint(canvas, ui.Size(width.toDouble(), height.toDouble()));
+        }
         final picture = recorder.endRecording();
         final image = await picture.toImage(width, height);
         try {
@@ -265,7 +588,7 @@ final class OfficePdfExporter {
                                 fit: pw.BoxFit.fill,
                               ),
                             ),
-                            if (object.image == null)
+                            if (object.image == null && object.chart == null)
                               pw.Center(
                                 child: pw.Text(
                                   object.text,

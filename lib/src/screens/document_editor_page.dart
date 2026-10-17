@@ -23,6 +23,9 @@ import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
+import '../services/document_handoff.dart';
+import 'spreadsheet_formula_dialog.dart';
+import 'spreadsheet_pdf_options.dart';
 import '../services/offline_document_tool_service.dart';
 import '../services/signature_repository.dart';
 import '../widgets/ink_capture_dialog.dart';
@@ -683,7 +686,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       case 'print':
         await _printDocument();
       case 'share':
-        await _sharePdf();
+        if (widget.item.type == DocumentFileType.pdf) {
+          await _sharePdf();
+        } else if (await _saveDocument() && mounted) {
+          final bytes = await File(_path!).readAsBytes();
+          if (mounted) {
+            await DocumentHandoff.share(context, bytes, widget.item.name);
+          }
+        }
       case 'info':
         _showDocumentDetails();
       case 'delete':
@@ -701,7 +711,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         !_saving &&
         switch (value) {
           'save' || 'saveAs' => _save != null,
-          'page' || 'print' || 'share' => _pdfSource != null,
+          'page' || 'print' => _pdfSource != null,
+          'share' =>
+            _pdfSource != null ||
+                _spreadsheetDocument != null ||
+                _presentationDocument != null,
           'convert' =>
             _spreadsheetDocument != null ||
                 _presentationDocument != null ||
@@ -787,7 +801,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       _showCapability('Printing is currently available for PDF documents.');
       return;
     }
-    final bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+    var bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+    final password = _pdfSource?.password ?? '';
+    if (password.isNotEmpty) {
+      bytes = await const OfflineDocumentToolService().unlockPdfBytes(
+        bytes,
+        password: password,
+      );
+    }
     await Printing.layoutPdf(onLayout: (_) async => bytes);
   }
 
@@ -809,8 +830,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
     try {
       if (!await _saveDocument()) return;
+      if (!mounted) return;
+      final layout = widget.item.type == DocumentFileType.xlsx
+          ? await chooseSpreadsheetPdfLayout(context)
+          : true;
+      if (layout == null) return;
       final bytes = await const OfflineDocumentToolService().officeToPdf(
         widget.item,
+        preserveSpreadsheetLayout: layout,
       );
       final result = await service.importBytes(
         bytes: bytes,
@@ -1273,42 +1300,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       }
       return;
     }
-    final formula = switch (action) {
-      'SUM' => '=SUM(B$row:F$row)',
-      'AVERAGE' => '=AVERAGE(B$row:F$row)',
-      'COUNT' => '=COUNT(B$row:F$row)',
-      'COUNTA' => '=COUNTA(B$row:F$row)',
-      'ISBLANK' => '=ISBLANK(B$row)',
-      'MIN' => '=MIN(B$row:F$row)',
-      'MAX' => '=MAX(B$row:F$row)',
-      'IF' => '=IF(B$row>0,1,0)',
-      'AND' => '=AND(B$row>0,C$row>0)',
-      'OR' => '=OR(B$row>0,C$row>0)',
-      'NOT' => '=NOT(B$row>0)',
-      'ROUND' => '=ROUND(B$row,2)',
-      'CONCAT' => '=CONCAT(B$row,C$row)',
-      'VLOOKUP' => '=VLOOKUP(B$row,A1:C1000,2,FALSE)',
-      'HLOOKUP' => '=HLOOKUP(B$row,A1:F2,2,FALSE)',
-      'XLOOKUP' => '=XLOOKUP(B$row,A1:A1000,B1:B1000,"Not found")',
-      'INDEX' => '=INDEX(A1:C1000,$row,2)',
-      'MATCH' => '=MATCH(B$row,A1:A1000,0)',
-      'SUMIF' => '=SUMIF(A1:A1000,B$row,C1:C1000)',
-      'SUMIFS' => '=SUMIFS(C1:C1000,A1:A1000,B$row)',
-      'COUNTIF' => '=COUNTIF(A1:A1000,B$row)',
-      'COUNTIFS' => '=COUNTIFS(A1:A1000,B$row)',
-      'IFERROR' => '=IFERROR(B$row,"Error")',
-      'LEFT' => '=LEFT(B$row,3)',
-      'RIGHT' => '=RIGHT(B$row,3)',
-      'MID' => '=MID(B$row,2,3)',
-      'LEN' => '=LEN(B$row)',
-      'TRIM' => '=TRIM(B$row)',
-      'ABS' => '=ABS(B$row)',
-      'MOD' => '=MOD(B$row,2)',
-      'POWER' => '=POWER(B$row,2)',
-      _ => null,
-    };
-    if (_mode == 'Formula' && formula != null) {
-      _applySpreadsheetMutation(() => spreadsheet.setFormula(address, formula));
+    if (_mode == 'Formula' &&
+        _spreadsheetFormulaGroups.values.any(
+          (functions) => functions.contains(action),
+        )) {
+      final formula = await promptSpreadsheetFormula(context, action);
+      if (formula != null && mounted) {
+        _applySpreadsheetMutation(
+          () => spreadsheet.setFormula(address, formula),
+        );
+      }
       return;
     }
     if (_mode == 'Edit') {
@@ -1512,46 +1513,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       ),
     );
     if (function == null || !mounted) return;
-    final row =
-        int.tryParse(RegExp(r'[0-9]+$').firstMatch(address)?.group(0) ?? '1') ??
-        1;
-    final formula = switch (function) {
-      'SUM' => '=SUM(B$row:F$row)',
-      'AVERAGE' => '=AVERAGE(B$row:F$row)',
-      'COUNT' => '=COUNT(B$row:F$row)',
-      'COUNTA' => '=COUNTA(B$row:F$row)',
-      'ISBLANK' => '=ISBLANK(B$row)',
-      'MIN' => '=MIN(B$row:F$row)',
-      'MAX' => '=MAX(B$row:F$row)',
-      'IF' => '=IF(B$row>0,1,0)',
-      'AND' => '=AND(B$row>0,C$row>0)',
-      'OR' => '=OR(B$row>0,C$row>0)',
-      'NOT' => '=NOT(B$row>0)',
-      'ROUND' => '=ROUND(B$row,2)',
-      'CONCAT' => '=CONCAT(B$row,C$row)',
-      'TODAY' => '=TODAY()',
-      'NOW' => '=NOW()',
-      'DATE' => '=DATE(2026,1,1)',
-      'VLOOKUP' => '=VLOOKUP(B$row,A1:C1000,2,FALSE)',
-      'HLOOKUP' => '=HLOOKUP(B$row,A1:F2,2,FALSE)',
-      'XLOOKUP' => '=XLOOKUP(B$row,A1:A1000,B1:B1000,"Not found")',
-      'INDEX' => '=INDEX(A1:C1000,$row,2)',
-      'MATCH' => '=MATCH(B$row,A1:A1000,0)',
-      'SUMIF' => '=SUMIF(A1:A1000,B$row,C1:C1000)',
-      'SUMIFS' => '=SUMIFS(C1:C1000,A1:A1000,B$row)',
-      'COUNTIF' => '=COUNTIF(A1:A1000,B$row)',
-      'COUNTIFS' => '=COUNTIFS(A1:A1000,B$row)',
-      'IFERROR' => '=IFERROR(B$row,"Error")',
-      'LEFT' => '=LEFT(B$row,3)',
-      'RIGHT' => '=RIGHT(B$row,3)',
-      'MID' => '=MID(B$row,2,3)',
-      'LEN' => '=LEN(B$row)',
-      'TRIM' => '=TRIM(B$row)',
-      'ABS' => '=ABS(B$row)',
-      'MOD' => '=MOD(B$row,2)',
-      'POWER' => '=POWER(B$row,2)',
-      _ => '=$address',
-    };
+    final formula = await promptSpreadsheetFormula(context, function);
+    if (formula == null || !mounted) return;
     _applySpreadsheetMutation(() => spreadsheet.setFormula(address, formula));
   }
 

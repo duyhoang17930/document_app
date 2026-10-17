@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:pdf_cos/pdf_cos.dart' show CosPasswordException;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -104,6 +105,8 @@ final class OfflineDocumentToolService {
         case DocumentFileType.unknown:
           break;
       }
+    } on CosPasswordException {
+      rethrow;
     } on CoreFailure {
       rethrow;
     } on Object {
@@ -117,9 +120,11 @@ final class OfflineDocumentToolService {
   Future<Uint8List> printablePdf(
     FileItem item, {
     void Function(int completed, int total)? onProgress,
+    String password = '',
   }) async {
     await validateInput(
       item,
+      password: password,
       allowedTypes: const {
         DocumentFileType.pdf,
         DocumentFileType.docx,
@@ -130,7 +135,10 @@ final class OfflineDocumentToolService {
     );
     onProgress?.call(1, 2);
     final bytes = switch (item.type) {
-      DocumentFileType.pdf => await readBytes(item),
+      DocumentFileType.pdf =>
+        password.isEmpty
+            ? await readBytes(item)
+            : await unlockPdf(item, password: password),
       DocumentFileType.docx ||
       DocumentFileType.xlsx ||
       DocumentFileType.pptx => await officeToPdf(item),
@@ -189,7 +197,7 @@ final class OfflineDocumentToolService {
     return output;
   }
 
-  Future<Uint8List> officeToPdf(FileItem item) async {
+  Future<Uint8List> officeToPdf(FileItem item, {bool preserveSpreadsheetLayout = true}) async {
     await validateInput(
       item,
       allowedTypes: const {
@@ -201,6 +209,7 @@ final class OfflineDocumentToolService {
     if (item.type == DocumentFileType.xlsx) {
       return OfficePdfExporter.spreadsheet(
         await const XlsxEngine().open(Uri.file(_path(item))),
+        preserveLayout: preserveSpreadsheetLayout,
       );
     }
     if (item.type == DocumentFileType.pptx) {
@@ -258,7 +267,7 @@ final class OfflineDocumentToolService {
     try {
       _openPdf(bytes);
       return false;
-    } on PdfToolFailure {
+    } on CosPasswordException {
       return true;
     }
   }
@@ -602,6 +611,8 @@ final class OfflineDocumentToolService {
   document_pdf.PdfDocument _openPdf(Uint8List bytes, {String password = ''}) {
     try {
       return document_pdf.PdfDocument.open(bytes, password: password);
+    } on CosPasswordException {
+      rethrow;
     } catch (_) {
       throw PdfToolFailure(
         password.isEmpty

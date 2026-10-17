@@ -1,3 +1,4 @@
+import 'chart_preview.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -230,15 +231,21 @@ class _SlideCanvasState extends State<SlideCanvas> {
               width: object.width * constraints.maxWidth,
               height: object.height * constraints.maxHeight,
               child: GestureDetector(
-                onTap: () {
-                  widget.document.selectedObjectId = object.id;
-                  widget.onSelectionChanged?.call(part);
-                  setState(_syncControllers);
-                },
-                onDoubleTap: object.image == null
+                onTap: !object.editable
+                    ? null
+                    : () {
+                        widget.document.selectedObjectId = object.id;
+                        widget.onSelectionChanged?.call(part);
+                        setState(_syncControllers);
+                      },
+                onDoubleTap: object.editable && object.image == null
                     ? () => _editObject(part, object)
                     : null,
-                child: object.image != null
+                child: object.chart != null
+                    ? CustomPaint(
+                        painter: PresentationChartPainter(object.chart!),
+                      )
+                    : object.image != null
                     ? Container(
                         decoration: BoxDecoration(
                           border: object.border == null

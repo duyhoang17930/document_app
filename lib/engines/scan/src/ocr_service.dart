@@ -90,10 +90,28 @@ final class OcrCancelled extends OcrFailure {
   const OcrCancelled() : super('OCR was cancelled.');
 }
 
-final class OfflineOcrService {
-  const OfflineOcrService();
+abstract interface class OcrBackend {
+  bool get supportsHocr;
+  Future<String> recognize(String path, String language, {required bool hocr});
+}
 
-  bool get isSupported => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+class TesseractOcrBackend implements OcrBackend {
+  const TesseractOcrBackend();
+  @override
+  bool get supportsHocr => !Platform.isIOS;
+  @override
+  Future<String> recognize(String path, String language, {required bool hocr}) => hocr
+      ? FlutterTesseractOcr.extractHocr(path, language: language, args: const {'psm': '3', 'preserve_interword_spaces': '1'})
+      : FlutterTesseractOcr.extractText(path, language: language, args: const {'psm': '3', 'preserve_interword_spaces': '1'});
+}
+
+final class OfflineOcrService {
+  const OfflineOcrService({this.backend = const TesseractOcrBackend(), this.temporaryDirectory, this.recognitionTimeout = const Duration(minutes: 2)});
+  final OcrBackend backend;
+  final Directory? temporaryDirectory;
+  final Duration recognitionTimeout;
+
+  bool get isSupported => backend is! TesseractOcrBackend || (!kIsWeb && (Platform.isAndroid || Platform.isIOS));
 
   Future<List<OcrPageResult>> recognizeImages(
     List<OcrImagePage> pages, {
@@ -117,6 +135,7 @@ final class OfflineOcrService {
   Future<List<OcrImagePage>> rasterizePdf(
     Uint8List bytes, {
     int? maxPages,
+    String password = '',
     void Function(int completed, int total)? onProgress,
     bool Function()? isCancelled,
   }) async {
@@ -125,7 +144,11 @@ final class OfflineOcrService {
     }
     late final PdfDocument document;
     try {
-      document = await PdfDocument.openData(bytes);
+      document = await PdfDocument.openData(
+        bytes,
+        passwordProvider: () => password,
+        firstAttemptByEmptyPassword: password.isEmpty,
+      );
     } on Object catch (error) {
       throw OcrFailure('Could not read the PDF for OCR: $error');
     }
@@ -179,7 +202,7 @@ final class OfflineOcrService {
     OcrImagePage page,
     OcrLanguage language,
   ) async {
-    final temp = await getTemporaryDirectory();
+    final temp = temporaryDirectory ?? await getTemporaryDirectory();
     final file = File(
       '${temp.path}${Platform.pathSeparator}'
       'document-app-ocr-${DateTime.now().microsecondsSinceEpoch}.png',
@@ -190,11 +213,7 @@ final class OfflineOcrService {
       if (decoded == null) {
         throw const OcrFailure('The image could not be decoded.');
       }
-      final hocr = await FlutterTesseractOcr.extractHocr(
-        file.path,
-        language: language.tesseractCode,
-        args: const {'psm': '3', 'preserve_interword_spaces': '1'},
-      );
+      final hocr = backend.supportsHocr ? await backend.recognize(file.path, language.tesseractCode, hocr: true).timeout(recognitionTimeout) : '';
       final parsed = _parseHocr(
         hocr,
         page.pageIndex,
@@ -202,11 +221,7 @@ final class OfflineOcrService {
         decoded.height,
       );
       if (parsed.text.trim().isNotEmpty) return parsed;
-      final text = await FlutterTesseractOcr.extractText(
-        file.path,
-        language: language.tesseractCode,
-        args: const {'psm': '3', 'preserve_interword_spaces': '1'},
-      );
+      final text = await backend.recognize(file.path, language.tesseractCode, hocr: false).timeout(recognitionTimeout);
       return OcrPageResult(
         pageIndex: page.pageIndex,
         text: text.trim(),

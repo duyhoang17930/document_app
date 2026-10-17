@@ -5,6 +5,7 @@ import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:xml/xml.dart';
 
 part 'presentation_slides.dart';
+part 'presentation_visuals.dart';
 
 class PresentationSnapshot {
   const PresentationSnapshot({
@@ -84,6 +85,13 @@ class PresentationSlideFormat {
   }
 }
 
+class PresentationChart {
+  const PresentationChart(this.kind, this.categories, this.series, this.names);
+  final String kind;
+  final List<String> categories, names;
+  final List<List<double>> series;
+}
+
 class PresentationVisual {
   const PresentationVisual({
     required this.id,
@@ -103,7 +111,12 @@ class PresentationVisual {
     this.italic = false,
     this.underline = false,
     this.strikeThrough = false,
+    this.editable = true,
+    this.chart,
+    this.unsupported = false,
   });
+  final bool editable, unsupported;
+  final PresentationChart? chart;
   final String id, text, preset, fontColor;
   final double left, top, width, height, borderWidth, fontSize;
   final String? fill, border;
@@ -188,9 +201,23 @@ class PresentationDocument {
             ),
     };
     final result = <PresentationVisual>[];
-    for (final object in tree.childElements.where(
-      (e) => e.name.local == 'sp' || e.name.local == 'pic',
-    )) {
+    for (final entry in _flattenVisualNodes(part)) {
+      final object = entry.$1;
+      if (entry.$2 != part) {
+        final sourceRels = _relationshipsPartName(entry.$2);
+        if (package.partNames.contains(sourceRels)) {
+          for (final rel
+              in package.readXml(sourceRels).rootElement.childElements) {
+            if (rel.getAttribute('TargetMode') != 'External') {
+              targets['${entry.$2}:${rel.getAttribute('Id')}'] =
+                  _resolveRelationshipTarget(
+                    entry.$2,
+                    rel.getAttribute('Target')!,
+                  );
+            }
+          }
+        }
+      }
       final id = descendant(object, 'cNvPr')?.getAttribute('id') ?? '';
       final transform = descendant(object, 'xfrm');
       final offset = child(transform, 'off');
@@ -203,10 +230,24 @@ class PresentationDocument {
           .where((a) => a.name.local == 'embed')
           .firstOrNull
           ?.value;
-      final target = targets[embed];
+      final chartRef = descendant(object, 'chart');
+      final chartId = chartRef?.attributes
+          .where((a) => a.name.local == 'id')
+          .firstOrNull
+          ?.value;
+      final chartPart =
+          targets[entry.$2 == part ? chartId : '${entry.$2}:$chartId'];
+      final chart = chartPart == null ? null : readChart(chartPart);
+      final target = targets[entry.$2 == part ? embed : '${entry.$2}:$embed'];
       result.add(
         PresentationVisual(
-          id: id,
+          id: entry.$3 ? id : '${entry.$2}:$id',
+          editable: entry.$3,
+          chart: chart,
+          unsupported:
+              object.getAttribute('unsupported') == '1' ||
+              (chartRef != null &&
+                  (chart == null || chart.series.every((s) => s.isEmpty))),
           left:
               (double.tryParse(offset?.getAttribute('x') ?? '') ?? 0) /
               slideWidth,
@@ -221,17 +262,19 @@ class PresentationDocument {
               (double.tryParse(extent?.getAttribute('cy') ?? '') ??
                   slideHeight) /
               slideHeight,
-          text: object.descendants
-              .whereType<XmlElement>()
-              .where((e) => e.name.local == 'p')
-              .map(
-                (p) => p.descendants
+          text: chartRef != null && chart == null
+              ? 'This chart requires its original presentation viewer.'
+              : object.descendants
                     .whereType<XmlElement>()
-                    .where((e) => e.name.local == 't')
-                    .map((e) => e.innerText)
-                    .join(),
-              )
-              .join('\n'),
+                    .where((e) => e.name.local == 'p')
+                    .map(
+                      (p) => p.descendants
+                          .whereType<XmlElement>()
+                          .where((e) => e.name.local == 't')
+                          .map((e) => e.innerText)
+                          .join(),
+                    )
+                    .join('\n'),
           image: target != null && package.partNames.contains(target)
               ? package.partBytes(target)
               : null,

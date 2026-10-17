@@ -54,7 +54,12 @@ class ToolContract {
       DocumentFileType.pdf,
       DocumentFileType.image,
     }, output: null),
-    'print' || 'share' => ToolContract(action, const {
+    'share' => ToolContract(
+      action,
+      DocumentFileType.values.toSet(),
+      output: null,
+    ),
+    'print' => ToolContract(action, const {
       DocumentFileType.docx,
       DocumentFileType.xlsx,
       DocumentFileType.pptx,

@@ -161,7 +161,53 @@ final class _RangeBounds {
 final class SpreadsheetDocument {
   SpreadsheetDocument(OoxmlPackage package, {String? sheetPart})
     : _package = package,
-      _sheetPart = sheetPart ?? _firstSheetPart(package);
+      _sheetPart = sheetPart ?? _firstSheetPart(package) {
+    _expandSharedFormulas();
+  }
+
+  void _expandSharedFormulas() {
+    for (final part
+        in _package.partNames
+            .where((p) => RegExp(r'^xl/worksheets/[^/]+\.xml$').hasMatch(p))
+            .toList()) {
+      final xml = _package.readXml(part);
+      final shared = xml
+          .findAllElements('c')
+          .where((c) => _attribute(_child(c, 'f'), 't') == 'shared')
+          .toList();
+      if (shared.isEmpty) continue;
+      final anchors = <String, (String, String)>{};
+      for (final cell in shared) {
+        final formula = _child(cell, 'f')!;
+        if (formula.innerText.isNotEmpty) {
+          anchors[_attribute(formula, 'si')!] = (
+            _attribute(cell, 'r')!,
+            formula.innerText,
+          );
+        }
+      }
+      for (final cell in shared) {
+        final formula = _child(cell, 'f')!;
+        final anchor = anchors[_attribute(formula, 'si')];
+        if (anchor == null) {
+          throw const FormatException('Shared formula anchor is missing');
+        }
+        final address = _attribute(cell, 'r')!;
+        formula.innerText = _formulaEngine.translateReferences(
+          anchor.$2,
+          rowDelta:
+              int.parse(_rowPart(address)) - int.parse(_rowPart(anchor.$1)),
+          columnDelta:
+              _columnNumber(_columnPart(address)) -
+              _columnNumber(_columnPart(anchor.$1)),
+        );
+        formula.attributes.removeWhere(
+          (a) => {'t', 'si', 'ref'}.contains(a.name.local),
+        );
+      }
+      _package.replacePart(part, utf8.encode(xml.toXmlString()));
+    }
+  }
 
   OoxmlPackage _package;
   String _sheetPart;
@@ -240,7 +286,8 @@ final class SpreadsheetDocument {
   SpreadsheetCellEdit? editCell(String address, String value) {
     final normalized = _normalizeAddress(address);
     final cell = readCell(normalized);
-    if ((cell.formula == null ? cell.value ?? '' : '=${cell.formula}') == value) {
+    if ((cell.formula == null ? cell.value ?? '' : '=${cell.formula}') ==
+        value) {
       return null;
     }
     final before = _cachedCell(_sheetPart, normalized)?.copy();
@@ -1674,6 +1721,33 @@ final class SpreadsheetDocument {
           _setAttribute(cell, 'r', '${_columnName(next)}${_rowPart(address)}');
         }
       }
+      final cols = _child(document.rootElement, 'cols');
+      for (final col in cols?.childElements.toList() ?? <XmlElement>[]) {
+        final first = int.tryParse(_attribute(col, 'min') ?? '');
+        final last = int.tryParse(_attribute(col, 'max') ?? '');
+        if (first == null || last == null) continue;
+        final shifted = _shiftRangeReference(
+          '${_columnName(first - 1)}1:${_columnName(last - 1)}1',
+          delta,
+          at,
+          row: false,
+        );
+        if (shifted == '#REF!') {
+          cols!.children.remove(col);
+          continue;
+        }
+        final ends = shifted.split(':');
+        _setAttribute(
+          col,
+          'min',
+          '${_columnNumber(_columnPart(ends.first)) + 1}',
+        );
+        _setAttribute(
+          col,
+          'max',
+          '${_columnNumber(_columnPart(ends.last)) + 1}',
+        );
+      }
       _updateRangeAttributes(
         document,
         (address) => _shiftRangeReference(address, delta, at, row: false),
@@ -1729,18 +1803,43 @@ final class SpreadsheetDocument {
     XmlDocument document,
     String Function(String value) transform,
   ) {
-    for (final element in document.descendants.whereType<XmlElement>()) {
-      if (!const {
+    for (final element
+        in document.descendants.whereType<XmlElement>().toList()) {
+      if (const {
         'dimension',
         'mergeCell',
         'autoFilter',
       }.contains(element.name.local)) {
-        continue;
+        final reference = _attribute(element, 'ref');
+        if (reference == null) continue;
+        final next = transform(reference);
+        if (next == '#REF!') {
+          if (element.name.local == 'dimension') {
+            _setAttribute(element, 'ref', 'A1');
+          } else {
+            element.parent?.children.remove(element);
+          }
+        } else {
+          _setAttribute(element, 'ref', next);
+        }
       }
-      final reference = _attribute(element, 'ref');
-      if (reference != null) {
-        _setAttribute(element, 'ref', transform(reference));
+      final sqref = _attribute(element, 'sqref');
+      if (sqref != null) {
+        final shifted = sqref
+            .split(RegExp(r'\s+'))
+            .map(transform)
+            .where((r) => r != '#REF!')
+            .join(' ');
+        if (shifted.isEmpty) {
+          element.parent?.children.remove(element);
+        } else {
+          _setAttribute(element, 'sqref', shifted);
+        }
       }
+    }
+    final merges = _child(document.rootElement, 'mergeCells');
+    if (merges != null) {
+      _setAttribute(merges, 'count', '${merges.childElements.length}');
     }
   }
 
@@ -2053,17 +2152,13 @@ final class SpreadsheetDocument {
     int at, {
     required bool row,
   }) {
-    final parts = range.split(':');
-    String shift(String address) {
-      final value = row
-          ? int.tryParse(_rowPart(address)) ?? 1
-          : _columnNumber(_columnPart(address));
-      return value < at ? address : _shiftAddress(address, delta, row);
-    }
-
-    return parts.length == 1
-        ? shift(parts.first)
-        : '${shift(parts.first)}:${shift(parts[1])}';
+    return const SpreadsheetFormulaEngine().translateReferences(
+      range,
+      rowDelta: row ? delta : 0,
+      columnDelta: row ? 0 : delta,
+      rowAt: row ? at : null,
+      columnAt: row ? null : at,
+    );
   }
 
   static String _formatValue(Object value) =>
