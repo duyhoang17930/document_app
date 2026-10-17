@@ -8,6 +8,7 @@ import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 import 'spreadsheet_document.dart';
+import 'spreadsheet_editing_session.dart';
 
 final class XlsxEngine implements DocumentEngine<SpreadsheetDocument> {
   const XlsxEngine();
@@ -80,12 +81,14 @@ class SpreadsheetGrid extends StatefulWidget {
   const SpreadsheetGrid({
     required this.document,
     this.onEdit,
+    this.session,
     this.onSelectionChanged,
     super.key,
   });
 
   final SpreadsheetDocument document;
-  final void Function(Uint8List before, Uint8List after)? onEdit;
+  final ValueChanged<EditCommand>? onEdit;
+  final SpreadsheetEditingSession? session;
   final ValueChanged<String>? onSelectionChanged;
 
   @override
@@ -93,19 +96,19 @@ class SpreadsheetGrid extends StatefulWidget {
 }
 
 class _SpreadsheetGridState extends State<SpreadsheetGrid> {
-  final Map<String, TextEditingController> _controllers = {};
-  final TextEditingController _formulaController = TextEditingController();
+  late SpreadsheetEditingSession _session;
+  final FocusNode _cellFocus = FocusNode();
+  final FocusNode _formulaFocus = FocusNode();
+  final FocusNode _gridFocus = FocusNode();
   final ScrollController _horizontalController = ScrollController();
   String _activeAddress = 'A1';
   String _selectionRange = 'A1';
-  bool _syncingFormula = false;
   bool _extendSelection = false;
   final ScrollController _verticalController = ScrollController();
   final ScrollController _frozenController = ScrollController();
   List<double> _rowOffsets = [];
   Object? _offsetKey;
   String _selectionAnchor = 'A1';
-  String? _editingAddress;
 
   static const _columnCount = 50;
   static const _rowCount = 10000;
@@ -131,30 +134,48 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   @override
   void initState() {
     super.initState();
-    _syncFormulaBar();
+    _session =
+        widget.session ??
+        SpreadsheetEditingSession(widget.document, onEdit: widget.onEdit);
+    _session.addListener(_sessionChanged);
+    _formulaFocus.addListener(_formulaFocused);
     _horizontalController.addListener(_scrollColumns);
     _verticalController.addListener(_scrollColumns);
     _frozenController.addListener(_scrollColumns);
-    _formulaController.addListener(_formulaChanged);
   }
 
   @override
   void didUpdateWidget(covariant SpreadsheetGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _syncControllers();
+    if (!identical(oldWidget.session, widget.session) ||
+        !identical(oldWidget.document, widget.document)) {
+      _session.removeListener(_sessionChanged);
+      if (oldWidget.session == null) _session.dispose();
+      _session =
+          widget.session ??
+          SpreadsheetEditingSession(widget.document, onEdit: widget.onEdit);
+      _session.addListener(_sessionChanged);
+    }
+  }
+
+  void _sessionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _formulaFocused() {
+    if (_formulaFocus.hasFocus) _session.begin(_activeAddress);
   }
 
   @override
   void dispose() {
-    _formulaController
-      ..removeListener(_formulaChanged)
-      ..dispose();
+    _session.removeListener(_sessionChanged);
+    if (widget.session == null) _session.dispose();
+    _cellFocus.dispose();
+    _formulaFocus.dispose();
+    _gridFocus.dispose();
     _horizontalController.dispose();
     _verticalController.dispose();
     _frozenController.dispose();
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
     super.dispose();
   }
 
@@ -165,8 +186,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   @override
   Widget build(BuildContext context) {
     final key = (
-      widget.document.package,
-      widget.document.package.revision,
+      widget.document.layoutRevision,
       widget.document.sheetPart,
       MediaQuery.textScalerOf(context).scale(1),
     );
@@ -178,79 +198,104 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       _offsetKey = key;
     }
     final sheets = widget.document.sheets;
-    return Column(
-      children: [
-        TextField(
-          controller: _formulaController,
-          decoration: InputDecoration(
-            prefixIcon: IconButton(
-              tooltip: 'Extend selection: tap the last cell of a range',
-              isSelected: _extendSelection,
-              onPressed: () => setState(() {
-                _extendSelection = !_extendSelection;
-                _selectionAnchor = _activeAddress;
-              }),
-              icon: const Icon(Icons.select_all),
+    return Focus(
+      focusNode: _gridFocus,
+      onFocusChange: (inside) {
+        if (!inside && _session.isEditing) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && !_gridFocus.hasFocus) _session.commit();
+          });
+        }
+      },
+      onKeyEvent: (_, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.escape &&
+            _session.isEditing) {
+          _session.cancel();
+          _cellFocus.unfocus();
+          _formulaFocus.unfocus();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Column(
+        children: [
+          TextField(
+            controller: _session.controller,
+            focusNode: _formulaFocus,
+            textInputAction: TextInputAction.done,
+            onTap: () => _session.begin(_activeAddress),
+            onSubmitted: (_) => _finishEditing(),
+            decoration: InputDecoration(
+              prefixIcon: IconButton(
+                tooltip: 'Extend selection: tap the last cell of a range',
+                isSelected: _extendSelection,
+                onPressed: () => setState(() {
+                  _extendSelection = !_extendSelection;
+                  _selectionAnchor = _activeAddress;
+                }),
+                icon: const Icon(Icons.select_all),
+              ),
+              suffixIcon: IconButton(
+                tooltip: 'Select range',
+                icon: const Icon(Icons.grid_on),
+                onPressed: _promptRange,
+              ),
+              labelText: 'Selection: $_selectionRange',
+              hintText: AppLocalizations.of(context).uiFormulaOrValue,
             ),
-            suffixIcon: IconButton(
-              tooltip: 'Select range',
-              icon: const Icon(Icons.grid_on),
-              onPressed: _promptRange,
-            ),
-            labelText: 'Selection: $_selectionRange',
-            hintText: AppLocalizations.of(context).uiFormulaOrValue,
           ),
-        ),
-        const SizedBox(height: 8),
-        Expanded(
-          child: Scrollbar(
-            controller: _horizontalController,
-            thumbVisibility: true,
-            notificationPredicate: (notification) =>
-                notification.metrics.axis == Axis.horizontal,
-            child: SingleChildScrollView(
+          const SizedBox(height: 8),
+          Expanded(
+            child: Scrollbar(
               controller: _horizontalController,
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width:
-                    _rowHeaderWidth +
-                    List<double>.generate(
-                      _columnCount,
-                      (index) =>
-                          widget.document.columnWidth(_columnName(index)),
-                    ).fold<double>(0, (sum, width) => sum + width),
-                child: Column(
-                  children: [
-                    _headerRow(context),
-                    if (_frozenRows > 0)
-                      SizedBox(
-                        height: (_frozenRows * 48.0).clamp(
-                          48,
-                          MediaQuery.sizeOf(context).height * .3,
+              thumbVisibility: true,
+              notificationPredicate: (notification) =>
+                  notification.metrics.axis == Axis.horizontal,
+              child: SingleChildScrollView(
+                controller: _horizontalController,
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width:
+                      _rowHeaderWidth +
+                      List<double>.generate(
+                        _columnCount,
+                        (index) =>
+                            widget.document.columnWidth(_columnName(index)),
+                      ).fold<double>(0, (sum, width) => sum + width),
+                  child: Column(
+                    children: [
+                      _headerRow(context),
+                      if (_frozenRows > 0)
+                        SizedBox(
+                          height: (_frozenRows * 48.0).clamp(
+                            48,
+                            MediaQuery.sizeOf(context).height * .3,
+                          ),
+                          child: ListView.builder(
+                            controller: _frozenController,
+                            itemCount: _frozenRows,
+                            itemBuilder: (context, index) =>
+                                _rowGroup(context, index + 1),
+                          ),
                         ),
+                      Expanded(
                         child: ListView.builder(
-                          controller: _frozenController,
-                          itemCount: _frozenRows,
+                          controller: _verticalController,
+                          itemCount: _rowCount - _frozenRows,
                           itemBuilder: (context, index) =>
-                              _rowGroup(context, index + 1),
+                              _rowGroup(context, index + 1 + _frozenRows),
                         ),
                       ),
-                    Expanded(
-                      child: ListView.builder(
-                        controller: _verticalController,
-                        itemCount: _rowCount - _frozenRows,
-                        itemBuilder: (context, index) =>
-                            _rowGroup(context, index + 1 + _frozenRows),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-        _sheetBar(context, sheets),
-      ],
+          _sheetBar(context, sheets),
+        ],
+      ),
     );
   }
 
@@ -471,7 +516,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       _selectionRange = range;
       _activeAddress = range.split(':').first;
       _selectionAnchor = _activeAddress;
-      _syncFormulaBar();
+      _session.select(_activeAddress);
     });
     widget.onSelectionChanged?.call(range);
   }
@@ -583,7 +628,6 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     double? width,
     String? merged,
   }) {
-    final controller = _controllerFor(address);
     final selected = _containsAddress(_selectionRange, address);
     final style = widget.document.styleFor(address);
     final column = RegExp(r'^[A-Z]+').firstMatch(address)?.group(0) ?? 'A';
@@ -612,62 +656,88 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: merged != null && address != merged.split(':').first
             ? const SizedBox.shrink()
-            : Focus(
-                onFocusChange: (focused) {
-                  if (focused) {
-                    _editingAddress = address;
-                    _select(address, extend: _extendSelection);
-                  } else if (_editingAddress == address) {
-                    _editingAddress = null;
-                  }
-                  final text = focused
-                      ? widget.document.readCell(address).value ?? ''
-                      : widget.document.displayValue(address);
-                  if (controller.text != text) controller.text = text;
-                },
-                child: TextField(
-                  controller: controller,
-                  textAlign: switch (style.horizontalAlignment) {
-                    'center' => TextAlign.center,
-                    'right' => TextAlign.right,
-                    _ => TextAlign.left,
-                  },
-                  textAlignVertical: switch (style.verticalAlignment) {
-                    'center' => TextAlignVertical.center,
-                    'bottom' => TextAlignVertical.bottom,
-                    _ => TextAlignVertical.top,
-                  },
-                  maxLines: style.wrapText ? 3 : 1,
-                  style: TextStyle(
-                    color: _colorFromExcel(style.fontColor),
-                    fontSize: style.fontSize,
-                    fontWeight: style.bold ? FontWeight.bold : null,
-                    fontStyle: style.italic ? FontStyle.italic : null,
-                    decoration: TextDecoration.combine([
-                      if (style.underline) TextDecoration.underline,
-                      if (style.strikeThrough) TextDecoration.lineThrough,
-                    ]),
-                  ),
-                  onTap: () => _select(
-                    address,
-                    extend:
-                        _extendSelection ||
-                        HardwareKeyboard.instance.logicalKeysPressed.any(
-                          (key) =>
-                              key == LogicalKeyboardKey.shiftLeft ||
-                              key == LogicalKeyboardKey.shiftRight,
-                        ),
-                  ),
-                  onChanged: (value) => _setValue(address, value),
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _select(
+                  address,
+                  extend:
+                      _extendSelection ||
+                      HardwareKeyboard.instance.logicalKeysPressed.any(
+                        (key) =>
+                            key == LogicalKeyboardKey.shiftLeft ||
+                            key == LogicalKeyboardKey.shiftRight,
+                      ),
                 ),
+                onDoubleTap: () {
+                  _select(address);
+                  _session.begin(address);
+                  _cellFocus.requestFocus();
+                },
+                child: _session.isEditing && _session.address == address
+                    ? TextField(
+                        key: ValueKey('edit-$address'),
+                        controller: _session.controller,
+                        focusNode: _cellFocus,
+                        textInputAction: TextInputAction.done,
+                        textAlign: switch (style.horizontalAlignment) {
+                          'center' => TextAlign.center,
+                          'right' => TextAlign.right,
+                          _ => TextAlign.left,
+                        },
+                        textAlignVertical: switch (style.verticalAlignment) {
+                          'top' => TextAlignVertical.top,
+                          'bottom' => TextAlignVertical.bottom,
+                          _ => TextAlignVertical.center,
+                        },
+                        maxLines: style.wrapText ? 3 : 1,
+                        onSubmitted: (_) => _finishEditing(),
+                        style: _cellTextStyle(style),
+                        decoration: const InputDecoration(
+                          border: InputBorder.none,
+                          isDense: true,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      )
+                    : Align(
+                        alignment: Alignment(
+                          switch (style.horizontalAlignment) {
+                            'center' => 0,
+                            'right' => 1,
+                            _ => -1,
+                          },
+                          switch (style.verticalAlignment) {
+                            'top' => -1,
+                            'bottom' => 1,
+                            _ => 0,
+                          },
+                        ),
+                        child: Text(
+                          widget.document.displayValue(address),
+                          maxLines: style.wrapText ? 3 : 1,
+                          overflow: TextOverflow.clip,
+                          style: _cellTextStyle(style),
+                        ),
+                      ),
               ),
       ),
     );
+  }
+
+  TextStyle _cellTextStyle(SpreadsheetCellStyle style) => TextStyle(
+    color: _colorFromExcel(style.fontColor),
+    fontSize: style.fontSize,
+    fontWeight: style.bold ? FontWeight.bold : null,
+    fontStyle: style.italic ? FontStyle.italic : null,
+    decoration: TextDecoration.combine([
+      if (style.underline) TextDecoration.underline,
+      if (style.strikeThrough) TextDecoration.lineThrough,
+    ]),
+  );
+
+  void _finishEditing() {
+    _cellFocus.unfocus();
+    _formulaFocus.unfocus();
+    _session.commit();
   }
 
   Widget _sheetBar(BuildContext context, List<SpreadsheetSheet> sheets) => Row(
@@ -691,9 +761,14 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
                       label: Text(sheet.name),
                       selected: widget.document.sheetPart == sheet.part,
                       onSelected: (_) {
-                        widget.document.selectSheet(sheet.part);
-                        _syncControllers();
-                        setState(_syncFormulaBar);
+                        _finishEditing();
+                        _session.selectSheet(sheet.part);
+                        setState(() {
+                          _activeAddress = 'A1';
+                          _selectionRange = 'A1';
+                          _selectionAnchor = 'A1';
+                        });
+                        widget.onSelectionChanged?.call('A1');
                       },
                     ),
                   ),
@@ -780,13 +855,6 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     });
   }
 
-  TextEditingController _controllerFor(String address) =>
-      _controllers.putIfAbsent(
-        address,
-        () =>
-            TextEditingController(text: widget.document.displayValue(address)),
-      );
-
   void _select(String address, {bool extend = false}) {
     final range = extend ? _makeRange(_selectionAnchor, address) : address;
     if (!extend) _selectionAnchor = address;
@@ -794,7 +862,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     setState(() {
       _activeAddress = address;
       _selectionRange = range;
-      _syncFormulaBar();
+      _session.select(_activeAddress);
     });
     widget.onSelectionChanged?.call(range);
   }
@@ -832,75 +900,26 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     return (number - 1, row);
   }
 
-  void _syncFormulaBar() {
-    _syncingFormula = true;
-    final cell = widget.document.readCell(_activeAddress);
-    final cellController = _controllerFor(_activeAddress);
-    final displayValue = _editingAddress == _activeAddress
-        ? cell.value ?? ''
-        : widget.document.displayValue(_activeAddress);
-    if (cellController.text != displayValue) {
-      cellController.value = TextEditingValue(
-        text: displayValue,
-        selection: TextSelection.collapsed(offset: displayValue.length),
-      );
-    }
-    _formulaController.value = TextEditingValue(
-      text: cell.formula == null ? cell.value ?? '' : '=${cell.formula}',
-      selection: TextSelection.collapsed(
-        offset: (cell.formula == null ? cell.value ?? '' : '=${cell.formula}')
-            .length,
-      ),
-    );
-    _syncingFormula = false;
-  }
-
-  void _syncControllers() {
-    for (final entry in _controllers.entries) {
-      final value = entry.key == _editingAddress
-          ? widget.document.readCell(entry.key).value ?? ''
-          : widget.document.displayValue(entry.key);
-      if (entry.value.text == value) continue;
-      entry.value.value = TextEditingValue(
-        text: value,
-        selection: TextSelection.collapsed(offset: value.length),
-      );
-    }
-    _syncFormulaBar();
-  }
-
-  void _formulaChanged() {
-    if (!_syncingFormula) _setValue(_activeAddress, _formulaController.text);
-  }
-
   void _setValue(String address, String value) {
-    _mutate(() {
-      if (value.startsWith('=')) {
-        widget.document.setFormula(address, value);
-      } else {
-        widget.document.setText(address, value);
-      }
-    }, sync: false);
-    if (mounted) setState(_syncControllers);
+    _finishEditing();
+    final edit = widget.document.editCell(address, value);
+    if (edit != null) (widget.onEdit ?? _session.onEdit)?.call(edit);
+    _session.refresh();
+    if (mounted) setState(() {});
   }
 
-  void _mutate(void Function() mutation, {bool sync = true}) {
-    final before = widget.document.snapshot();
+  void _mutate(void Function() mutation) {
+    _finishEditing();
     try {
-      mutation();
+      final edit = widget.document.edit(mutation);
+      if (edit != null) (widget.onEdit ?? _session.onEdit)?.call(edit);
     } on Object catch (error) {
-      widget.document.restore(before);
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(error.toString())));
-      return;
     }
-    final after = widget.document.snapshot();
-    if (!_sameBytes(before, after)) widget.onEdit?.call(before, after);
-    if (sync && mounted) {
-      _syncControllers();
-      setState(() {});
-    }
+    _session.refresh();
+    if (mounted) setState(() {});
   }
 
   static String _columnName(int number) {
@@ -912,14 +931,6 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       value = (value - 1) ~/ 26;
     }
     return output.toString().split('').reversed.join();
-  }
-
-  static bool _sameBytes(Uint8List left, Uint8List right) {
-    if (left.length != right.length) return false;
-    for (var index = 0; index < left.length; index++) {
-      if (left[index] != right[index]) return false;
-    }
-    return true;
   }
 
   static Color? _colorFromExcel(String? value) {

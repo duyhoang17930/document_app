@@ -15,6 +15,11 @@ class CommandHistory {
 
   void execute(EditCommand command) {
     command.apply();
+    recordApplied(command);
+  }
+
+  /// Records a mutation that has already been applied by its model.
+  void recordApplied(EditCommand command) {
     _undoStack.add((command: command, before: _state, after: ++_nextState));
     _state = _nextState;
     _redoStack.clear();

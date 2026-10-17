@@ -6,6 +6,14 @@ import 'package:xml/xml.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 
+/// Only parts touched by an edit, without recompressing or copying the archive.
+class OoxmlChanges {
+  OoxmlChanges(this.before, this.after);
+  final Map<String, Uint8List?> before;
+  final Map<String, Uint8List?> after;
+  bool get isEmpty => before.isEmpty;
+}
+
 class OoxmlPackage {
   OoxmlPackage._(this._parts);
 
@@ -42,6 +50,45 @@ class OoxmlPackage {
     return OoxmlPackage._(parts);
   }
 
+  Map<String, Uint8List?>? _recording;
+
+  void _record(String name) {
+    final recording = _recording;
+    if (recording != null && !recording.containsKey(name)) {
+      // Part buffers are replaced, never mutated in place.
+      recording[name] = _parts[name];
+    }
+  }
+
+  OoxmlChanges captureChanges(void Function() mutation) {
+    if (_recording != null) throw StateError('Nested OOXML edit');
+    final before = <String, Uint8List?>{};
+    _recording = before;
+    try {
+      mutation();
+      return OoxmlChanges(before, {
+        for (final name in before.keys) name: _parts[name],
+      });
+    } catch (_) {
+      restoreParts(before);
+      rethrow;
+    } finally {
+      _recording = null;
+    }
+  }
+
+  void restoreParts(Map<String, Uint8List?> parts) {
+    for (final entry in parts.entries) {
+      if (entry.value == null) {
+        _parts.remove(entry.key);
+      } else {
+        _parts[entry.key] = entry.value!;
+      }
+      _changedParts.add(entry.key);
+    }
+    _revision++;
+  }
+
   int _revision = 0;
   int get revision => _revision;
 
@@ -62,6 +109,7 @@ class OoxmlPackage {
   void patchXml(String name, void Function(XmlDocument document) patch) {
     final document = readXml(name);
     patch(document);
+    _record(name);
     _parts[name] = Uint8List.fromList(
       utf8.encode(document.toXmlString(pretty: false)),
     );
@@ -74,6 +122,7 @@ class OoxmlPackage {
     if (_parts.containsKey(validated)) {
       throw StateError('OOXML part already exists: $validated');
     }
+    _record(validated);
     _parts[validated] = Uint8List.fromList(bytes);
     _changedParts.add(validated);
     _revision++;
@@ -87,6 +136,7 @@ class OoxmlPackage {
   void removePart(String name) {
     final validated = _validateEntryName(name);
     if (!_parts.containsKey(validated)) return;
+    _record(validated);
     _parts.remove(validated);
     _changedParts.add(validated);
     _revision++;
@@ -96,6 +146,7 @@ class OoxmlPackage {
   void replacePart(String name, List<int> bytes) {
     final validated = _validateEntryName(name);
     if (!_parts.containsKey(validated)) throw NotFoundFailure(validated);
+    _record(validated);
     _parts[validated] = Uint8List.fromList(bytes);
     _changedParts.add(validated);
     _revision++;

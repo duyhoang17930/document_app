@@ -15,6 +15,53 @@ Widget app(Widget child) => MaterialApp(
 
 void main() {
   testWidgets(
+    'grid shares one controller, preserves composition and bounds editors after scrolling',
+    (tester) async {
+      final model = SpreadsheetDocument(
+        OoxmlPackage.open(LocalDocumentFactory.xlsx()),
+      );
+      final session = SpreadsheetEditingSession(model);
+      addTearDown(session.dispose);
+      await tester.pumpWidget(
+        app(SpreadsheetGrid(document: model, session: session)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      final revision = model.package.revision;
+      await tester.tap(find.byType(TextField).first);
+      await tester.pump();
+      const composing = TextEditingValue(
+        text: '\u0111ang',
+        selection: TextSelection.collapsed(offset: 4),
+        composing: TextRange(start: 0, end: 4),
+      );
+      tester.testTextInput.updateEditingValue(composing);
+      await tester.pump();
+      expect(session.controller.value, composing);
+      expect(model.package.revision, revision);
+      final fields = tester
+          .widgetList<TextField>(find.byType(TextField))
+          .toList();
+      expect(fields, hasLength(2));
+      expect(fields.map((field) => field.controller).toSet(), {
+        session.controller,
+      });
+      await tester.tap(find.byKey(const ValueKey('edit-A1')));
+      await tester.pump();
+      expect(model.package.revision, revision);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(model.readCell('A1').value, '\u0111ang');
+      expect(find.byType(TextField), findsOneWidget);
+      await tester.drag(find.byType(SpreadsheetGrid), const Offset(0, -900));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets(
     'slide text refreshes after snapshot restore at narrow large text',
     (tester) async {
       tester.view.physicalSize = const Size(320, 850);
@@ -46,24 +93,26 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets(
-    'spreadsheet exposes selected cell semantics and live formula editing',
-    (tester) async {
-      final model = SpreadsheetDocument(
-        OoxmlPackage.open(LocalDocumentFactory.xlsx()),
-      );
-      await tester.pumpWidget(app(SpreadsheetGrid(document: model)));
-      await tester.pumpAndSettle();
-      final semantics = tester.ensureSemantics();
-      try {
-        expect(find.bySemanticsLabel('A1'), findsOneWidget);
-      } finally {
-        semantics.dispose();
-      }
-      await tester.enterText(find.byType(TextField).first, '=SUM(1,2)');
-      await tester.pump();
-      expect(model.readCell('A1').formula, 'SUM(1,2)');
-      expect(tester.takeException(), isNull);
-    },
-  );
+  testWidgets('spreadsheet keeps formula input in a draft until Done', (
+    tester,
+  ) async {
+    final model = SpreadsheetDocument(
+      OoxmlPackage.open(LocalDocumentFactory.xlsx()),
+    );
+    await tester.pumpWidget(app(SpreadsheetGrid(document: model)));
+    await tester.pumpAndSettle();
+    final semantics = tester.ensureSemantics();
+    try {
+      expect(find.bySemanticsLabel('A1'), findsOneWidget);
+    } finally {
+      semantics.dispose();
+    }
+    await tester.enterText(find.byType(TextField).first, '=SUM(1,2)');
+    await tester.pump();
+    expect(model.readCell('A1').formula, isNull);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(model.readCell('A1').formula, 'SUM(1,2)');
+    expect(tester.takeException(), isNull);
+  });
 }

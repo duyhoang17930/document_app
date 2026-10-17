@@ -65,6 +65,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   VoidCallback? _redo;
   DocxDocument? _wordDocument;
   SpreadsheetDocument? _spreadsheetDocument;
+  SpreadsheetEditingSession? _spreadsheetSession;
   PresentationDocument? _presentationDocument;
   Widget Function()? _rebuildViewer;
   String _selectedSpreadsheetCell = 'A1';
@@ -74,10 +75,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   List<SavedSignature> _savedPdfSignatures = const [];
 
   bool get _canUndo =>
-      _history.canUndo || (_pdfSource?.adapter.canUndo ?? false);
+      (_spreadsheetSession?.hasDraftChanges ?? false) ||
+      _history.canUndo ||
+      (_pdfSource?.adapter.canUndo ?? false);
 
   bool get _canRedo =>
-      _history.canRedo || (_pdfSource?.adapter.canRedo ?? false);
+      !(_spreadsheetSession?.hasDraftChanges ?? false) &&
+      (_history.canRedo || (_pdfSource?.adapter.canRedo ?? false));
 
   bool _allowLeave = false;
   bool _leaving = false;
@@ -99,15 +103,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
     _draftBusy = true;
     try {
-      final bytes =
-          _spreadsheetDocument?.snapshot() ??
-          _presentationDocument?.snapshot().packageBytes ??
-          _pdfSource?.bytes;
-      if (bytes == null) return;
-      _draftWrite = const AtomicFileWriter().write(
-        File('${_path!}.recovery'),
-        bytes,
-      );
+      // Track the complete async operation so Save/Discard can wait for it
+      // before deleting recovery data, including the background encoding step.
+      _draftWrite = () async {
+        final bytes =
+            (await _spreadsheetSession?.recoveryBytes()) ??
+            _presentationDocument?.snapshot().packageBytes ??
+            _pdfSource?.bytes;
+        if (bytes == null) return;
+        await const AtomicFileWriter().write(File('${_path!}.recovery'), bytes);
+      }();
       await _draftWrite;
       _draftFailed = false;
     } catch (_) {
@@ -140,6 +145,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   bool get _dirty =>
       _recovered ||
       _history.isModified ||
+      (_spreadsheetSession?.hasDraftChanges ?? false) ||
       (_pdfSource?.adapter.isModified ?? false);
   EditorKind get _kind => switch (widget.item.type) {
     DocumentFileType.xlsx => EditorKind.sheet,
@@ -261,6 +267,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         if (choice && !await _saveDocument()) return;
         if (choice && _dirty) return;
         if (!choice) {
+          _spreadsheetSession?.cancel();
           _draftTimer?.cancel();
           await _clearDraft();
         }
@@ -294,6 +301,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   void dispose() {
     _draftTimer?.cancel();
     _pdfSource?.dispose();
+    _spreadsheetSession?.dispose();
     super.dispose();
   }
 
@@ -382,25 +390,39 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           final engine = const XlsxEngine();
           final model = await engine.open(Uri.file(sourcePath));
           _spreadsheetDocument = model;
-          late Widget Function() rebuild;
-          rebuild = () => SpreadsheetGrid(
-            document: model,
-            onSelectionChanged: (address) => _selectedSpreadsheetCell = address,
-            onEdit: (before, after) {
-              _history.execute(
-                CallbackEditCommand(
-                  onApply: () => model.restore(after),
-                  onUndo: () => model.restore(before),
-                ),
-              );
+          final session = SpreadsheetEditingSession(
+            model,
+            onEdit: (edit) {
+              _history.recordApplied(edit);
               if (mounted) setState(() {});
             },
           );
+          _spreadsheetSession = session;
+          var hadDraft = false;
+          session.addListener(() {
+            if (hadDraft != session.hasDraftChanges) {
+              hadDraft = session.hasDraftChanges;
+              if (mounted) setState(() {});
+            }
+          });
+          Widget rebuild() => SpreadsheetGrid(
+            document: model,
+            session: session,
+            onSelectionChanged: (address) => _selectedSpreadsheetCell = address,
+          );
           _undo = () {
-            if (_history.undo() && mounted) setState(() => _viewer = rebuild());
+            session.commit();
+            if (_history.undo()) {
+              session.refresh();
+              _refreshViewer();
+            }
           };
           _redo = () {
-            if (_history.redo() && mounted) setState(() => _viewer = rebuild());
+            session.commit();
+            if (_history.redo()) {
+              session.refresh();
+              _refreshViewer();
+            }
           };
           _rebuildViewer = rebuild;
           viewer = rebuild();
@@ -540,6 +562,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   Future<bool> _saveDocument() async {
     final save = _save;
     if (save == null || _saving) return false;
+    _spreadsheetSession?.commit();
     setState(() => _saving = true);
     final savedState = _history.stateId;
     try {
@@ -700,6 +723,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   }
 
   Future<void> _saveAs() async {
+    _spreadsheetSession?.commit();
     final controller = TextEditingController(
       text: 'Copy of ${widget.item.name}',
     );
@@ -733,6 +757,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       return;
     }
     try {
+      _spreadsheetSession?.commit();
       final bytes =
           _pdfSource?.bytes ??
           _spreadsheetDocument?.snapshot() ??
@@ -1191,6 +1216,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     SpreadsheetDocument spreadsheet,
     String action,
   ) async {
+    _spreadsheetSession?.commit();
     final range = _selectedSpreadsheetCell;
     final address = _spreadsheetActiveAddress(range);
     final column = RegExp(r'^[A-Z]+').firstMatch(address)?.group(0) ?? 'A';
@@ -1587,15 +1613,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   void _applySpreadsheetMutation(void Function() mutation) {
     final spreadsheet = _spreadsheetDocument;
     if (spreadsheet == null) return;
-    final before = spreadsheet.snapshot();
-    mutation();
-    final after = spreadsheet.snapshot();
-    _history.execute(
-      CallbackEditCommand(
-        onApply: () => spreadsheet.restore(after),
-        onUndo: () => spreadsheet.restore(before),
-      ),
-    );
+    _spreadsheetSession?.commit();
+    final edit = spreadsheet.edit(mutation);
+    if (edit != null) _history.recordApplied(edit);
+    _spreadsheetSession?.refresh();
     _refreshViewer();
   }
 

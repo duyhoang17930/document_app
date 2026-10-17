@@ -5,6 +5,48 @@ import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:xml/xml.dart';
 
 import 'formula_engine.dart';
+import 'package:document_app/core/document_app_core.dart';
+
+final class SpreadsheetCellEdit implements EditCommand {
+  SpreadsheetCellEdit(
+    this.document,
+    this.part,
+    this.address,
+    this.before,
+    this.after,
+    this.rowExisted,
+  );
+  final SpreadsheetDocument document;
+  final String part, address;
+  final XmlElement? before, after;
+  final bool rowExisted;
+  @override
+  void apply() => document._restoreCell(part, address, after, true);
+  @override
+  void undo() => document._restoreCell(part, address, before, rowExisted);
+}
+
+final class SpreadsheetPartEdit implements EditCommand {
+  SpreadsheetPartEdit(
+    this.document,
+    this.changes,
+    this.beforeSheet,
+    this.afterSheet,
+  );
+  final SpreadsheetDocument document;
+  final OoxmlChanges changes;
+  final String beforeSheet, afterSheet;
+  void _restore(Map<String, Uint8List?> parts, String sheet) {
+    document.package.restoreParts(parts);
+    document._sheetPart = sheet;
+    document._invalidateDependencies();
+  }
+
+  @override
+  void apply() => _restore(changes.after, afterSheet);
+  @override
+  void undo() => _restore(changes.before, beforeSheet);
+}
 
 final class SpreadsheetCell {
   const SpreadsheetCell({
@@ -153,6 +195,115 @@ final class SpreadsheetDocument {
             _attribute(element, 'r')!: element,
       },
     )[address];
+  }
+
+  int _layoutRevision = 0;
+  OoxmlPackage? _layoutPackage;
+  int _layoutPackageRevision = -1;
+  String? _layoutSignature;
+  int get layoutRevision {
+    if (!identical(_layoutPackage, _package) ||
+        _layoutPackageRevision != _package.revision) {
+      final root = _readXml(_sheetPart).rootElement;
+      final signature = StringBuffer(_sheetPart);
+      for (final tag in ['cols', 'mergeCells', 'sheetViews', 'autoFilter']) {
+        signature.write(_child(root, tag)?.toXmlString() ?? '');
+      }
+      for (final row
+          in _child(root, 'sheetData')?.childElements ?? <XmlElement>[]) {
+        if (_attribute(row, 'ht') != null ||
+            _attribute(row, 'hidden') != null) {
+          signature.write(
+            '${_attribute(row, 'r')}:${_attribute(row, 'ht')}:${_attribute(row, 'hidden')};',
+          );
+        }
+      }
+      // A filter can change row visibility without changing geometry metadata.
+      if (_child(root, 'autoFilter') != null) {
+        signature.write(_package.revision);
+      }
+      final next = signature.toString();
+      if (next != _layoutSignature) {
+        _layoutRevision++;
+        _layoutSignature = next;
+      }
+      _layoutPackage = _package;
+      _layoutPackageRevision = _package.revision;
+    }
+    return _layoutRevision;
+  }
+
+  void _finishValueEdit() {
+    layoutRevision;
+  }
+
+  SpreadsheetCellEdit? editCell(String address, String value) {
+    final normalized = _normalizeAddress(address);
+    final cell = readCell(normalized);
+    if ((cell.formula == null ? cell.value ?? '' : '=${cell.formula}') == value) {
+      return null;
+    }
+    final before = _cachedCell(_sheetPart, normalized)?.copy();
+    final rowExisted =
+        _findRow(_readXml(_sheetPart), int.parse(_rowPart(normalized))) != null;
+    if (value.startsWith('=')) {
+      setFormula(normalized, value);
+    } else {
+      setText(normalized, value);
+    }
+    return SpreadsheetCellEdit(
+      this,
+      _sheetPart,
+      normalized,
+      before,
+      _cachedCell(_sheetPart, normalized)?.copy(),
+      rowExisted,
+    );
+  }
+
+  void _restoreCell(
+    String part,
+    String address,
+    XmlElement? state,
+    bool rowExisted,
+  ) {
+    layoutRevision;
+    _ensureDependencies();
+    _package.patchXml(part, (document) {
+      final existing = _findCell(document, address);
+      if (state == null) {
+        existing?.parent?.children.remove(existing);
+      } else {
+        final target = existing ?? _ensureCell(document, address);
+        final parent = target.parent!;
+        final index = parent.children.indexOf(target);
+        parent.children[index] = state.copy();
+      }
+      if (!rowExisted) {
+        final row = _findRow(document, int.parse(_rowPart(address)));
+        if (row != null && row.childElements.isEmpty) {
+          row.parent?.children.remove(row);
+        }
+      }
+    });
+    _updateDependency('$part!$address', _child(state, 'f')?.innerText, part);
+    _recalculateAffected('$part!$address');
+    _finishValueEdit();
+  }
+
+  SpreadsheetPartEdit? edit(void Function() mutation) {
+    final beforeSheet = _sheetPart;
+    late OoxmlChanges changes;
+    try {
+      changes = _package.captureChanges(mutation);
+    } catch (_) {
+      _sheetPart = beforeSheet;
+      _invalidateDependencies();
+      rethrow;
+    }
+    return changes.isEmpty
+        ? null
+        : SpreadsheetPartEdit(this, changes, beforeSheet, _sheetPart);
   }
 
   OoxmlPackage get package => _package;
@@ -401,14 +552,21 @@ final class SpreadsheetDocument {
     );
   }
 
-  List<String> get mergedRanges => _readXml(_sheetPart).descendants
-      .whereType<XmlElement>()
-      .where((e) => e.name.local == 'mergeCell')
-      .map((e) => e.getAttribute('ref')!)
-      .toList();
+  List<String> get mergedRanges =>
+      _child(_readXml(_sheetPart).rootElement, 'mergeCells')?.childElements
+          .where((e) => e.name.local == 'mergeCell')
+          .map((e) => e.getAttribute('ref')!)
+          .toList() ??
+      const [];
 
   ({int rows, int columns}) get frozenPanes {
-    final pane = _descendant(_readXml(_sheetPart).rootElement, 'pane');
+    final pane = _child(
+      _child(
+        _child(_readXml(_sheetPart).rootElement, 'sheetViews'),
+        'sheetView',
+      ),
+      'pane',
+    );
     if (_attribute(pane, 'state') != 'frozen') return (rows: 0, columns: 0);
     return (
       rows: int.tryParse(_attribute(pane, 'ySplit') ?? '') ?? 0,
@@ -536,6 +694,8 @@ final class SpreadsheetDocument {
   }
 
   void setText(String address, String value) {
+    layoutRevision;
+    _ensureDependencies();
     final normalized = _normalizeAddress(address);
     _package.patchXml(_sheetPart, (document) {
       final cell = _ensureCell(document, normalized);
@@ -556,10 +716,14 @@ final class SpreadsheetDocument {
               ]),
       );
     });
-    recalculate();
+    _updateDependency('$_sheetPart!$normalized', null, _sheetPart);
+    _recalculateAffected('$_sheetPart!$normalized');
+    _finishValueEdit();
   }
 
   void setFormula(String address, String formula) {
+    layoutRevision;
+    _ensureDependencies();
     final normalized = _normalizeAddress(address);
     final clean = formula.startsWith('=') ? formula.substring(1) : formula;
     _package.patchXml(_sheetPart, (document) {
@@ -573,38 +737,157 @@ final class SpreadsheetDocument {
         XmlElement(XmlName('v'), const <XmlAttribute>[], [XmlText('0')]),
       );
     });
-    recalculate();
+    _updateDependency('$_sheetPart!$normalized', clean, _sheetPart);
+    _recalculateAffected('$_sheetPart!$normalized');
+    _finishValueEdit();
   }
 
-  void recalculate() {
-    final formulas = <(String part, String address)>[];
+  Map<String, Set<String>> _dependencies = {};
+  final Map<String, Set<String>> _dependents = {};
+  OoxmlPackage? _dependencyPackage;
+  int _dependencyRevision = -1;
+  bool _dependenciesComplete = true;
+  Set<String> lastRecalculatedCells = {};
+
+  void _invalidateDependencies() {
+    _dependencyRevision = -1;
+  }
+
+  void _ensureDependencies() {
+    if (identical(_dependencyPackage, _package) &&
+        _dependencyRevision == _package.revision) {
+      return;
+    }
+    _dependencies = {};
+    _dependents.clear();
+    _dependenciesComplete = true;
     for (final sheet in sheets) {
-      final document = _package.readXml(sheet.part);
-      for (final element in document.descendants.whereType<XmlElement>()) {
-        final address = _attribute(element, 'r');
-        if (element.name.local == 'c' &&
-            address != null &&
-            _child(element, 'f') != null) {
-          formulas.add((sheet.part, address));
+      for (final cell
+          in _readXml(sheet.part).descendants.whereType<XmlElement>().where(
+            (e) => e.name.local == 'c' && _child(e, 'f') != null,
+          )) {
+        final address = _attribute(cell, 'r');
+        if (address != null) {
+          _updateDependency(
+            '${sheet.part}!$address',
+            _child(cell, 'f')!.innerText,
+            sheet.part,
+          );
         }
       }
     }
-    for (final formula in formulas) {
-      final value = _evaluateCell('${formula.$1}!${formula.$2}', <String>{});
-      _package.patchXml(formula.$1, (current) {
-        final cell = _findCell(current, formula.$2);
-        if (cell == null) return;
-        final cached = _child(cell, 'v');
-        final text = _formatValue(value);
-        if (cached == null) {
-          cell.children.add(
-            XmlElement(XmlName('v'), const <XmlAttribute>[], [XmlText(text)]),
+    _dependencyPackage = _package;
+    _dependencyRevision = _package.revision;
+  }
+
+  void _updateDependency(String key, String? formula, String part) {
+    for (final old in _dependencies.remove(key) ?? <String>{}) {
+      _dependents[old]?.remove(key);
+    }
+    if (formula == null) return;
+    final references = <String>{};
+    try {
+      if (RegExp(
+        r'\b(INDIRECT|OFFSET)\s*\(',
+        caseSensitive: false,
+      ).hasMatch(formula)) {
+        _dependenciesComplete = false;
+      }
+      for (final reference in _formulaEngine.references(formula)) {
+        final ends = reference.split(':');
+        references.addAll(
+          _resolvedRangeAddresses(
+            ends.first,
+            ends.last,
+            part,
+          ).map((cell) => '${cell.$1}!${cell.$2}'),
+        );
+      }
+    } catch (_) {
+      _dependenciesComplete = false;
+    }
+    _dependencies[key] = references;
+    for (final source in references) {
+      _dependents.putIfAbsent(source, () => {}).add(key);
+    }
+  }
+
+  void _recalculateAffected(String changed) {
+    final affected = <String>{};
+    final queue = <String>[changed];
+    final visited = <String>{};
+    while (queue.isNotEmpty) {
+      final key = queue.removeLast();
+      if (!visited.add(key)) continue;
+      if (_dependencies.containsKey(key)) affected.add(key);
+      queue.addAll(_dependents[key] ?? const <String>{});
+    }
+    _recalculateKeys(
+      _dependenciesComplete ? affected : _dependencies.keys.toSet(),
+    );
+  }
+
+  void recalculate() {
+    _invalidateDependencies();
+    _ensureDependencies();
+    _recalculateKeys(_dependencies.keys.toSet());
+  }
+
+  void _recalculateKeys(Set<String> keys) {
+    lastRecalculatedCells = Set.unmodifiable(keys);
+    final memo = <String, Object>{};
+    for (final key in _dependencies.keys.where((key) => !keys.contains(key))) {
+      final ref = _resolveReference(key, _sheetPart);
+      final cached = _readCellInPart(ref.$1, ref.$2).value;
+      if (cached != null) {
+        final node = _cachedCell(ref.$1, ref.$2);
+        memo[key] = _attribute(node, 't') == 'b'
+            ? _child(node, 'v')?.innerText == '1'
+            : cached;
+      }
+    }
+    final updates = <String, Map<String, Object>>{};
+    for (final key in keys) {
+      final ref = _resolveReference(key, _sheetPart);
+      updates.putIfAbsent(ref.$1, () => {})[ref.$2] = _evaluateCell(
+        key,
+        <String>{},
+        null,
+        memo,
+      );
+    }
+    for (final entry in updates.entries) {
+      _package.patchXml(entry.key, (document) {
+        final cells = {
+          for (final cell in document.descendants.whereType<XmlElement>().where(
+            (e) => e.name.local == 'c',
+          ))
+            _attribute(cell, 'r'): cell,
+        };
+        for (final update in entry.value.entries) {
+          final cell = cells[update.key];
+          if (cell == null) continue;
+          final value = update.value is bool
+              ? (update.value == true ? '1' : '0')
+              : _formatValue(update.value);
+          final cached = _child(cell, 'v') ?? _append(cell, 'v');
+          cached.innerText = value;
+          _setAttribute(
+            cell,
+            't',
+            update.value is bool
+                ? 'b'
+                : value.startsWith('#')
+                ? 'e'
+                : num.tryParse(value) == null
+                ? 'str'
+                : null,
           );
-        } else {
-          cached.innerText = text;
         }
       });
     }
+    _dependencyPackage = _package;
+    _dependencyRevision = _package.revision;
   }
 
   Map<String, Set<String>> formulaDependencies() {
@@ -980,25 +1263,31 @@ final class SpreadsheetDocument {
     String address,
     Set<String> stack, [
     String? fallbackPart,
+    Map<String, Object>? memo,
   ]) {
     final reference = _resolveReference(address, fallbackPart ?? _sheetPart);
     final key = '${reference.$1}!${reference.$2}';
+    if (memo?.containsKey(key) ?? false) return memo![key]!;
     if (!stack.add(key)) return '#CIRCULAR!';
     final cell = _readCellInPart(reference.$1, reference.$2);
     final formula = cell.formula;
     if (formula == null) {
       stack.remove(key);
+      if (_attribute(_cachedCell(reference.$1, reference.$2), 't') == 'b') {
+        return cell.value == '1';
+      }
       return cell.value ?? '';
     }
     final result = _formulaEngine.evaluate(
       formula,
-      readCell: (value) => _evaluateCell(value, stack, reference.$1),
+      readCell: (value) => _evaluateCell(value, stack, reference.$1, memo),
       readRange: (start, end) => [
         for (final item in _resolvedRangeAddresses(start, end, reference.$1))
-          _evaluateCell('${item.$1}!${item.$2}', stack),
+          _evaluateCell('${item.$1}!${item.$2}', stack, null, memo),
       ],
     );
     stack.remove(key);
+    memo?[key] = result;
     return result;
   }
 
