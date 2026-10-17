@@ -862,9 +862,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get uiSavedCopy => 'Đã lưu thành tệp cục bộ mới.';
 
   @override
-  String get noRecentTools => 'C?c c?ng c? b?n s? d?ng s? xu?t hi?n ? ??y.';
+  String get noRecentTools => 'Các công cụ bạn sử dụng sẽ xuất hiện ở đây.';
 
   @override
   String get pdfSelectionHelp =>
-      'Nh?n Ch?n, sau ?? k?o m?t v?ng tr?n trang ?? b?t c?c c?ng c? n?y.';
+      'Nhấn Chọn, sau đó kéo một vùng trên trang để bật các công cụ này.';
 }
