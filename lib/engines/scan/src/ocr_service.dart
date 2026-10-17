@@ -116,7 +116,7 @@ final class OfflineOcrService {
 
   Future<List<OcrImagePage>> rasterizePdf(
     Uint8List bytes, {
-    int maxPages = 100,
+    int? maxPages,
     void Function(int completed, int total)? onProgress,
     bool Function()? isCancelled,
   }) async {
@@ -131,7 +131,12 @@ final class OfflineOcrService {
     }
     try {
       final pages = <OcrImagePage>[];
-      final count = document.pages.length.clamp(0, maxPages);
+      if (maxPages != null && document.pages.length > maxPages) {
+        throw OcrFailure(
+          'This PDF has ${document.pages.length} pages; the requested limit is $maxPages. Split it before OCR.',
+        );
+      }
+      final count = document.pages.length;
       for (var index = 0; index < count; index++) {
         if (isCancelled?.call() ?? false) throw const OcrCancelled();
         final page = document.pages[index];

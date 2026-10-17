@@ -99,16 +99,42 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   String _activeAddress = 'A1';
   String _selectionRange = 'A1';
   bool _syncingFormula = false;
+  bool _extendSelection = false;
+  final ScrollController _verticalController = ScrollController();
+  final ScrollController _frozenController = ScrollController();
+  List<double> _rowOffsets = [];
+  Object? _offsetKey;
+  String _selectionAnchor = 'A1';
+  String? _editingAddress;
 
   static const _columnCount = 50;
   static const _rowCount = 10000;
   static const _rowHeaderWidth = 54.0;
+
+  int get _frozenRows {
+    var count = widget.document.frozenPanes.rows.clamp(0, _rowCount);
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final range in widget.document.mergedRanges) {
+        final first = _coordinate(range.split(':').first).$2;
+        final last = _coordinate(range.split(':').last).$2;
+        if (first <= count && last > count) {
+          count = last;
+          changed = true;
+        }
+      }
+    }
+    return count.clamp(0, _rowCount);
+  }
 
   @override
   void initState() {
     super.initState();
     _syncFormulaBar();
     _horizontalController.addListener(_scrollColumns);
+    _verticalController.addListener(_scrollColumns);
+    _frozenController.addListener(_scrollColumns);
     _formulaController.addListener(_formulaChanged);
   }
 
@@ -124,6 +150,8 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       ..removeListener(_formulaChanged)
       ..dispose();
     _horizontalController.dispose();
+    _verticalController.dispose();
+    _frozenController.dispose();
     for (final controller in _controllers.values) {
       controller.dispose();
     }
@@ -136,13 +164,40 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
 
   @override
   Widget build(BuildContext context) {
+    final key = (
+      widget.document.package,
+      widget.document.package.revision,
+      widget.document.sheetPart,
+      MediaQuery.textScalerOf(context).scale(1),
+    );
+    if (_offsetKey != key) {
+      _rowOffsets = [0];
+      for (var row = 1; row <= _rowCount; row++) {
+        _rowOffsets.add(_rowOffsets.last + _height(context, row));
+      }
+      _offsetKey = key;
+    }
     final sheets = widget.document.sheets;
     return Column(
       children: [
         TextField(
           controller: _formulaController,
           decoration: InputDecoration(
-            prefixIcon: Padding(padding: EdgeInsets.all(12), child: Text('fx')),
+            prefixIcon: IconButton(
+              tooltip: 'Extend selection: tap the last cell of a range',
+              isSelected: _extendSelection,
+              onPressed: () => setState(() {
+                _extendSelection = !_extendSelection;
+                _selectionAnchor = _activeAddress;
+              }),
+              icon: const Icon(Icons.select_all),
+            ),
+            suffixIcon: IconButton(
+              tooltip: 'Select range',
+              icon: const Icon(Icons.grid_on),
+              onPressed: _promptRange,
+            ),
+            labelText: 'Selection: $_selectionRange',
             hintText: AppLocalizations.of(context).uiFormulaOrValue,
           ),
         ),
@@ -167,11 +222,25 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
                 child: Column(
                   children: [
                     _headerRow(context),
+                    if (_frozenRows > 0)
+                      SizedBox(
+                        height: (_frozenRows * 48.0).clamp(
+                          48,
+                          MediaQuery.sizeOf(context).height * .3,
+                        ),
+                        child: ListView.builder(
+                          controller: _frozenController,
+                          itemCount: _frozenRows,
+                          itemBuilder: (context, index) =>
+                              _rowGroup(context, index + 1),
+                        ),
+                      ),
                     Expanded(
                       child: ListView.builder(
-                        itemCount: _rowCount,
+                        controller: _verticalController,
+                        itemCount: _rowCount - _frozenRows,
                         itemBuilder: (context, index) =>
-                            _row(context, index + 1),
+                            _rowGroup(context, index + 1 + _frozenRows),
                       ),
                     ),
                   ],
@@ -185,9 +254,25 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     );
   }
 
-  Widget _headerRow(BuildContext context) => Row(
-    children: [
-      _headerCell(context, '', _rowHeaderWidth, 30),
+  Widget _pinColumns(List<Widget> scrolling, List<Widget> pinned) {
+    final scroll = _horizontalController.hasClients
+        ? _horizontalController.offset
+        : 0.0;
+    return Stack(
+      children: [
+        Row(children: scrolling),
+        Positioned(
+          left: scroll,
+          top: 0,
+          child: Row(children: pinned),
+        ),
+      ],
+    );
+  }
+
+  Widget _headerRow(BuildContext context) {
+    final frozen = widget.document.frozenPanes.columns.clamp(0, _columnCount);
+    final cells = [
       for (var column = 0; column < _columnCount; column++)
         _headerCell(
           context,
@@ -195,38 +280,267 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
           widget.document.columnWidth(_columnName(column)),
           30,
         ),
-    ],
-  );
+    ];
+    return _pinColumns(
+      [SizedBox(width: _rowHeaderWidth), ...cells],
+      [_headerCell(context, '', _rowHeaderWidth, 30), ...cells.take(frozen)],
+    );
+  }
 
-  Widget _row(BuildContext context, int row) {
+  Widget _row(BuildContext context, int row, {bool suppressMerges = false}) {
+    if (!widget.document.rowMatchesFilters(row)) return const SizedBox.shrink();
     final height = widget.document
         .rowHeight(row)
         .clamp(48 * MediaQuery.textScalerOf(context).scale(1), double.infinity);
     final scroll = _horizontalController.hasClients
         ? _horizontalController.offset
         : 0.0;
-    final viewport =
-        _horizontalController.hasClients &&
-            _horizontalController.position.hasViewportDimension
-        ? _horizontalController.position.viewportDimension
-        : MediaQuery.sizeOf(context).width;
+    final viewport = MediaQuery.sizeOf(context).width;
+    final frozen = widget.document.frozenPanes.columns.clamp(0, _columnCount);
     var left = _rowHeaderWidth;
-    final cells = <Widget>[
+    final cells = <Widget>[SizedBox(width: _rowHeaderWidth)];
+    final pinned = <Widget>[
       _headerCell(context, '$row', _rowHeaderWidth, height),
     ];
     for (var column = 0; column < _columnCount; column++) {
       final name = _columnName(column);
-      final width = widget.document.columnWidth(name);
+      var width = widget.document.columnWidth(name);
+      String? merged;
+      for (final range in widget.document.mergedRanges) {
+        if (_containsAddress(range, '$name$row')) {
+          merged = range;
+          break;
+        }
+      }
+      if (merged != null) {
+        final bounds = merged.split(':');
+        final start = _coordinate(bounds.first);
+        final end = _coordinate(bounds.last);
+        if (column != start.$1) continue;
+        width = 0;
+        for (var c = start.$1; c <= end.$1; c++) {
+          width += widget.document.columnWidth(_columnName(c));
+        }
+      }
       final visible =
           left + width >= scroll - width && left <= scroll + viewport + width;
+      final cell = (visible || column < frozen)
+          ? _cell(context, '$name$row', height, width: width, merged: merged)
+          : SizedBox(width: width, height: height);
       cells.add(
-        visible
-            ? _cell(context, '$name$row', height)
-            : SizedBox(width: width, height: height),
+        column < frozen || (suppressMerges && merged != null)
+            ? SizedBox(width: width, height: height)
+            : cell,
       );
+      if (column < frozen && !(suppressMerges && merged != null)) {
+        pinned.add(
+          _cell(context, '$name$row', height, width: width, merged: merged),
+        );
+      }
       left += width;
     }
-    return Row(children: cells);
+    return _pinColumns(cells, pinned);
+  }
+
+  double _height(BuildContext context, int row) =>
+      widget.document.rowMatchesFilters(row)
+      ? widget.document
+            .rowHeight(row)
+            .clamp(
+              48 * MediaQuery.textScalerOf(context).scale(1),
+              double.infinity,
+            )
+      : 0;
+
+  Widget _rowGroup(BuildContext context, int row) {
+    final ranges = widget.document.mergedRanges;
+    var first = row;
+    var last = row;
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final range in ranges) {
+        final ends = range.split(':');
+        final a = _coordinate(ends.first).$2;
+        final b = _coordinate(ends.last).$2;
+        if (a <= last && b >= first && (a < first || b > last)) {
+          if (a < first) first = a;
+          if (b > last) last = b;
+          changed = true;
+        }
+      }
+    }
+    if (first != row) return const SizedBox.shrink();
+    if (first == last) return _row(context, row);
+    last = last.clamp(first, _rowCount);
+    final controller = first <= _frozenRows
+        ? _frozenController
+        : _verticalController;
+    final visibleTop =
+        (controller.hasClients ? controller.offset : 0.0) +
+        (first <= _frozenRows ? 0 : _rowOffsets[_frozenRows]) -
+        100;
+    final visibleBottom = visibleTop + MediaQuery.sizeOf(context).height + 200;
+    final scroll = _horizontalController.hasClients
+        ? _horizontalController.offset
+        : 0.0;
+    return Stack(
+      children: [
+        SizedBox(height: _rowOffsets[last] - _rowOffsets[first - 1]),
+        for (var r = first; r <= last; r++)
+          if (_rowOffsets[r] >= visibleTop &&
+              _rowOffsets[r - 1] <= visibleBottom)
+            Positioned(
+              left: 0,
+              right: 0,
+              top: _rowOffsets[r - 1] - _rowOffsets[first - 1],
+              child: _row(context, r, suppressMerges: true),
+            ),
+        for (final range in ranges)
+          if (_coordinate(range.split(':').first).$2 >= first &&
+              _coordinate(range.split(':').last).$2 <= last)
+            Builder(
+              builder: (context) {
+                final a = _coordinate(range.split(':').first);
+                final b = _coordinate(range.split(':').last);
+                var left = _rowHeaderWidth;
+                var width = 0.0;
+                var top = 0.0;
+                var height = 0.0;
+                for (var c = 0; c < a.$1; c++) {
+                  left += widget.document.columnWidth(_columnName(c));
+                }
+                for (var c = a.$1; c <= b.$1; c++) {
+                  width += widget.document.columnWidth(_columnName(c));
+                }
+                top = _rowOffsets[a.$2 - 1] - _rowOffsets[first - 1];
+                height =
+                    _rowOffsets[b.$2.clamp(1, _rowCount)] -
+                    _rowOffsets[a.$2 - 1];
+                if (a.$1 < widget.document.frozenPanes.columns) left += scroll;
+                return Positioned(
+                  left: left,
+                  top: top,
+                  child: _cell(
+                    context,
+                    range.split(':').first,
+                    height,
+                    width: width,
+                    merged: range,
+                  ),
+                );
+              },
+            ),
+      ],
+    );
+  }
+
+  Future<void> _promptRange() async {
+    final controller = TextEditingController(text: _selectionRange);
+    final route = DialogRoute<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Select range'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(hintText: 'A1:D20'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (RegExp(
+                r'^[A-Za-z]+[1-9][0-9]*(?::[A-Za-z]+[1-9][0-9]*)?$',
+              ).hasMatch(controller.text.trim())) {
+                Navigator.pop(context, controller.text.trim().toUpperCase());
+              }
+            },
+            child: const Text('Select'),
+          ),
+        ],
+      ),
+    );
+    final range = await Navigator.of(context).push(route);
+    await route.completed;
+    controller.dispose();
+    if (!mounted || range == null) return;
+    setState(() {
+      _selectionRange = range;
+      _activeAddress = range.split(':').first;
+      _selectionAnchor = _activeAddress;
+      _syncFormulaBar();
+    });
+    widget.onSelectionChanged?.call(range);
+  }
+
+  Future<void> _filterColumn(int column) async {
+    final range = widget.document.autoFilterRange;
+    if (range == null) return;
+    final bounds = range.split(':');
+    final start = _coordinate(bounds.first);
+    final end = _coordinate(bounds.last);
+    final values = <String>{
+      for (var row = start.$2 + 1; row <= end.$2; row++)
+        widget.document.readCell('${_columnName(column)}$row').value ?? '',
+    }.toList()..sort();
+    final selected = Set<String>.of(
+      widget.document.filters[column - start.$1] ?? values.toSet(),
+    );
+    final result = await showDialog<Set<String>>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: Text('Filter ${_columnName(column)}'),
+          content: SizedBox(
+            width: 300,
+            height: 320,
+            child: ListView(
+              children: [
+                CheckboxListTile(
+                  title: const Text('Select all'),
+                  value: selected.length == values.length,
+                  onChanged: (value) => update(() {
+                    selected.clear();
+                    if (value == true) selected.addAll(values);
+                  }),
+                ),
+                for (final value in values)
+                  CheckboxListTile(
+                    title: Text(value.isEmpty ? '(Blank)' : value),
+                    value: selected.contains(value),
+                    onChanged: (checked) => update(() {
+                      checked == true
+                          ? selected.add(value)
+                          : selected.remove(value);
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, selected),
+              child: const Text('Apply'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && result != null) {
+      _mutate(
+        () => widget.document.setFilterValues(
+          column - start.$1,
+          result.length == values.length ? null : result,
+        ),
+      );
+    }
   }
 
   Widget _headerCell(
@@ -242,10 +556,33 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
-    child: Text(text),
+    child:
+        text.isNotEmpty &&
+            RegExp(r'^[A-Z]+$').hasMatch(text) &&
+            widget.document.autoFilterRange != null &&
+            _coordinate('${text}1').$1 >=
+                _coordinate(
+                  widget.document.autoFilterRange!.split(':').first,
+                ).$1 &&
+            _coordinate('${text}1').$1 <=
+                _coordinate(widget.document.autoFilterRange!.split(':').last).$1
+        ? InkWell(
+            onTap: () => _filterColumn(_coordinate('${text}1').$1),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [Text(text), const Icon(Icons.filter_alt, size: 16)],
+            ),
+          )
+        : Text(text),
   );
 
-  Widget _cell(BuildContext context, String address, double rowHeight) {
+  Widget _cell(
+    BuildContext context,
+    String address,
+    double rowHeight, {
+    double? width,
+    String? merged,
+  }) {
     final controller = _controllerFor(address);
     final selected = _containsAddress(_selectionRange, address);
     final style = widget.document.styleFor(address);
@@ -254,7 +591,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       label: address,
       selected: selected,
       child: Container(
-        width: widget.document.columnWidth(column),
+        width: width ?? widget.document.columnWidth(column),
         height: rowHeight,
         decoration: BoxDecoration(
           color: selected
@@ -262,48 +599,73 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
               : _colorFromExcel(style.fillColor) ??
                     Theme.of(context).colorScheme.surface,
           border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
+            color:
+                _colorFromExcel(style.borderColor) ??
+                Theme.of(context).colorScheme.outlineVariant,
+            width: style.borderStyle == null
+                ? 0.5
+                : style.borderStyle == 'thick'
+                ? 3
+                : 1.5,
           ),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: TextField(
-          controller: controller,
-          textAlign: switch (style.horizontalAlignment) {
-            'center' => TextAlign.center,
-            'right' => TextAlign.right,
-            _ => TextAlign.left,
-          },
-          textAlignVertical: switch (style.verticalAlignment) {
-            'center' => TextAlignVertical.center,
-            'bottom' => TextAlignVertical.bottom,
-            _ => TextAlignVertical.top,
-          },
-          maxLines: style.wrapText ? 3 : 1,
-          style: TextStyle(
-            color: _colorFromExcel(style.fontColor),
-            fontSize: style.fontSize,
-            fontWeight: style.bold ? FontWeight.bold : null,
-            fontStyle: style.italic ? FontStyle.italic : null,
-            decoration: TextDecoration.combine([
-              if (style.underline) TextDecoration.underline,
-              if (style.strikeThrough) TextDecoration.lineThrough,
-            ]),
-          ),
-          onTap: () => _select(
-            address,
-            extend: HardwareKeyboard.instance.logicalKeysPressed.any(
-              (key) =>
-                  key == LogicalKeyboardKey.shiftLeft ||
-                  key == LogicalKeyboardKey.shiftRight,
-            ),
-          ),
-          onChanged: (value) => _setValue(address, value),
-          decoration: InputDecoration(
-            border: InputBorder.none,
-            isDense: true,
-            contentPadding: EdgeInsets.zero,
-          ),
-        ),
+        child: merged != null && address != merged.split(':').first
+            ? const SizedBox.shrink()
+            : Focus(
+                onFocusChange: (focused) {
+                  if (focused) {
+                    _editingAddress = address;
+                    _select(address, extend: _extendSelection);
+                  } else if (_editingAddress == address) {
+                    _editingAddress = null;
+                  }
+                  final text = focused
+                      ? widget.document.readCell(address).value ?? ''
+                      : widget.document.displayValue(address);
+                  if (controller.text != text) controller.text = text;
+                },
+                child: TextField(
+                  controller: controller,
+                  textAlign: switch (style.horizontalAlignment) {
+                    'center' => TextAlign.center,
+                    'right' => TextAlign.right,
+                    _ => TextAlign.left,
+                  },
+                  textAlignVertical: switch (style.verticalAlignment) {
+                    'center' => TextAlignVertical.center,
+                    'bottom' => TextAlignVertical.bottom,
+                    _ => TextAlignVertical.top,
+                  },
+                  maxLines: style.wrapText ? 3 : 1,
+                  style: TextStyle(
+                    color: _colorFromExcel(style.fontColor),
+                    fontSize: style.fontSize,
+                    fontWeight: style.bold ? FontWeight.bold : null,
+                    fontStyle: style.italic ? FontStyle.italic : null,
+                    decoration: TextDecoration.combine([
+                      if (style.underline) TextDecoration.underline,
+                      if (style.strikeThrough) TextDecoration.lineThrough,
+                    ]),
+                  ),
+                  onTap: () => _select(
+                    address,
+                    extend:
+                        _extendSelection ||
+                        HardwareKeyboard.instance.logicalKeysPressed.any(
+                          (key) =>
+                              key == LogicalKeyboardKey.shiftLeft ||
+                              key == LogicalKeyboardKey.shiftRight,
+                        ),
+                  ),
+                  onChanged: (value) => _setValue(address, value),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ),
       ),
     );
   }
@@ -421,13 +783,13 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   TextEditingController _controllerFor(String address) =>
       _controllers.putIfAbsent(
         address,
-        () => TextEditingController(
-          text: widget.document.readCell(address).value ?? '',
-        ),
+        () =>
+            TextEditingController(text: widget.document.displayValue(address)),
       );
 
   void _select(String address, {bool extend = false}) {
-    final range = extend ? _makeRange(_activeAddress, address) : address;
+    final range = extend ? _makeRange(_selectionAnchor, address) : address;
+    if (!extend) _selectionAnchor = address;
     if (_activeAddress == address && _selectionRange == range) return;
     setState(() {
       _activeAddress = address;
@@ -474,7 +836,9 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     _syncingFormula = true;
     final cell = widget.document.readCell(_activeAddress);
     final cellController = _controllerFor(_activeAddress);
-    final displayValue = cell.value ?? '';
+    final displayValue = _editingAddress == _activeAddress
+        ? cell.value ?? ''
+        : widget.document.displayValue(_activeAddress);
     if (cellController.text != displayValue) {
       cellController.value = TextEditingValue(
         text: displayValue,
@@ -493,7 +857,9 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
 
   void _syncControllers() {
     for (final entry in _controllers.entries) {
-      final value = widget.document.readCell(entry.key).value ?? '';
+      final value = entry.key == _editingAddress
+          ? widget.document.readCell(entry.key).value ?? ''
+          : widget.document.displayValue(entry.key);
       if (entry.value.text == value) continue;
       entry.value.value = TextEditingValue(
         text: value,
@@ -515,12 +881,20 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         widget.document.setText(address, value);
       }
     }, sync: false);
-    if (mounted) setState(_syncFormulaBar);
+    if (mounted) setState(_syncControllers);
   }
 
   void _mutate(void Function() mutation, {bool sync = true}) {
     final before = widget.document.snapshot();
-    mutation();
+    try {
+      mutation();
+    } on Object catch (error) {
+      widget.document.restore(before);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      return;
+    }
     final after = widget.document.snapshot();
     if (!_sameBytes(before, after)) widget.onEdit?.call(before, after);
     if (sync && mounted) {

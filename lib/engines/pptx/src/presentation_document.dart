@@ -84,6 +84,33 @@ class PresentationSlideFormat {
   }
 }
 
+class PresentationVisual {
+  const PresentationVisual({
+    required this.id,
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+    this.text = '',
+    this.image,
+    this.preset = 'rect',
+    this.fill,
+    this.border,
+    this.borderWidth = 0,
+    this.fontSize = 18,
+    this.fontColor = '000000',
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.strikeThrough = false,
+  });
+  final String id, text, preset, fontColor;
+  final double left, top, width, height, borderWidth, fontSize;
+  final String? fill, border;
+  final Uint8List? image;
+  final bool bold, italic, underline, strikeThrough;
+}
+
 class PresentationDocument {
   PresentationDocument(this.package);
 
@@ -95,7 +122,7 @@ class PresentationDocument {
   XmlElement _textRoot(XmlDocument document) {
     final shapes = document.descendants
         .whereType<XmlElement>()
-        .where((e) => e.name.local == 'sp')
+        .where((e) => e.name.local == 'sp' || e.name.local == 'pic')
         .toList();
     return shapes
             .where(
@@ -110,12 +137,147 @@ class PresentationDocument {
         document.rootElement;
   }
 
+  ({double width, double height}) get slideSize {
+    final size = package.partNames.contains('ppt/presentation.xml')
+        ? package
+              .readXml('ppt/presentation.xml')
+              .descendants
+              .whereType<XmlElement>()
+              .where((e) => e.name.local == 'sldSz')
+              .firstOrNull
+        : null;
+    return (
+      width:
+          (double.tryParse(size?.getAttribute('cx') ?? '') ?? 12192000) / 12700,
+      height:
+          (double.tryParse(size?.getAttribute('cy') ?? '') ?? 6858000) / 12700,
+    );
+  }
+
+  List<PresentationVisual> visualObjects(String part) {
+    final document = package.readXml(part);
+    final tree = document.descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == 'spTree')
+        .firstOrNull;
+    if (tree == null) return [];
+    XmlElement? child(XmlElement? node, String name) =>
+        node?.childElements.where((e) => e.name.local == name).firstOrNull;
+    XmlElement? descendant(XmlElement? node, String name) => node?.descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == name)
+        .firstOrNull;
+    final size = package.partNames.contains('ppt/presentation.xml')
+        ? descendant(
+            package.readXml('ppt/presentation.xml').rootElement,
+            'sldSz',
+          )
+        : null;
+    final slideWidth =
+        double.tryParse(size?.getAttribute('cx') ?? '') ?? 12192000;
+    final slideHeight =
+        double.tryParse(size?.getAttribute('cy') ?? '') ?? 6858000;
+    final relPart = _relationshipsPartName(part);
+    final targets = <String, String>{
+      if (package.partNames.contains(relPart))
+        for (final rel in package.readXml(relPart).rootElement.childElements)
+          if (rel.getAttribute('TargetMode') != 'External')
+            rel.getAttribute('Id')!: _resolveRelationshipTarget(
+              part,
+              rel.getAttribute('Target')!,
+            ),
+    };
+    final result = <PresentationVisual>[];
+    for (final object in tree.childElements.where(
+      (e) => e.name.local == 'sp' || e.name.local == 'pic',
+    )) {
+      final id = descendant(object, 'cNvPr')?.getAttribute('id') ?? '';
+      final transform = descendant(object, 'xfrm');
+      final offset = child(transform, 'off');
+      final extent = child(transform, 'ext');
+      final properties = child(object, 'spPr');
+      final line = child(properties, 'ln');
+      final textProperties = descendant(object, 'rPr');
+      final blip = descendant(object, 'blip');
+      final embed = blip?.attributes
+          .where((a) => a.name.local == 'embed')
+          .firstOrNull
+          ?.value;
+      final target = targets[embed];
+      result.add(
+        PresentationVisual(
+          id: id,
+          left:
+              (double.tryParse(offset?.getAttribute('x') ?? '') ?? 0) /
+              slideWidth,
+          top:
+              (double.tryParse(offset?.getAttribute('y') ?? '') ?? 0) /
+              slideHeight,
+          width:
+              (double.tryParse(extent?.getAttribute('cx') ?? '') ??
+                  slideWidth) /
+              slideWidth,
+          height:
+              (double.tryParse(extent?.getAttribute('cy') ?? '') ??
+                  slideHeight) /
+              slideHeight,
+          text: object.descendants
+              .whereType<XmlElement>()
+              .where((e) => e.name.local == 'p')
+              .map(
+                (p) => p.descendants
+                    .whereType<XmlElement>()
+                    .where((e) => e.name.local == 't')
+                    .map((e) => e.innerText)
+                    .join(),
+              )
+              .join('\n'),
+          image: target != null && package.partNames.contains(target)
+              ? package.partBytes(target)
+              : null,
+          preset:
+              descendant(properties, 'prstGeom')?.getAttribute('prst') ??
+              'rect',
+          fill: descendant(
+            child(properties, 'solidFill'),
+            'srgbClr',
+          )?.getAttribute('val'),
+          border: descendant(line, 'srgbClr')?.getAttribute('val'),
+          borderWidth:
+              (double.tryParse(line?.getAttribute('w') ?? '') ?? 0) / 12700,
+          fontSize:
+              (double.tryParse(textProperties?.getAttribute('sz') ?? '') ??
+                  1800) /
+              100,
+          fontColor:
+              descendant(textProperties, 'srgbClr')?.getAttribute('val') ??
+              '000000',
+          bold: textProperties?.getAttribute('b') == '1',
+          italic: textProperties?.getAttribute('i') == '1',
+          underline:
+              textProperties?.getAttribute('u') != null &&
+              textProperties?.getAttribute('u') != 'none',
+          strikeThrough:
+              textProperties?.getAttribute('strike') != null &&
+              textProperties?.getAttribute('strike') != 'noStrike',
+        ),
+      );
+    }
+    return result;
+  }
+
   String editableText(String partName) => _textRoot(package.readXml(partName))
       .descendants
       .whereType<XmlElement>()
-      .where((e) => e.name.local == 't')
-      .map((e) => e.innerText)
-      .join();
+      .where((e) => e.name.local == 'p')
+      .map(
+        (p) => p.descendants
+            .whereType<XmlElement>()
+            .where((e) => e.name.local == 't')
+            .map((e) => e.innerText)
+            .join(),
+      )
+      .join('\n');
 
   static final _slideNamePattern = RegExp(r'^ppt/slides/slide(\d+)\.xml$');
 
@@ -172,32 +334,77 @@ class PresentationDocument {
 
   void replaceSlideText(String partName, String value) {
     package.patchXml(partName, (document) {
-      final textNodes = _textRoot(document).descendants
-          .whereType<XmlElement>()
-          .where((element) => element.name.local == 't')
-          .toList();
-      if (textNodes.isNotEmpty) {
-        textNodes.first.innerText = value;
-      } else {
-        final root = _textRoot(document);
-        final body = root.childElements
-            .where((e) => e.name.local == 'txBody')
-            .firstOrNull;
-        if (body == null) {
-          throw StateError('Selected object has no editable text body');
-        }
-        final paragraph =
-            body.childElements.where((e) => e.name.local == 'p').firstOrNull ??
-            XmlElement(XmlName('a:p'));
-        if (paragraph.parent == null) body.children.add(paragraph);
-        paragraph.children.add(
-          XmlElement(XmlName('a:r'), [], [
-            XmlElement(XmlName('a:t'), [], [XmlText(value)]),
-          ]),
-        );
+      final body = _textRoot(
+        document,
+      ).childElements.where((e) => e.name.local == 'txBody').firstOrNull;
+      if (body == null) {
+        throw StateError('Selected object has no editable text body');
       }
-      for (final node in textNodes.skip(1)) {
-        node.innerText = '';
+      final paragraphs = body.childElements
+          .where((e) => e.name.local == 'p')
+          .toList();
+      final lines = value.split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        final paragraph = i < paragraphs.length
+            ? paragraphs[i]
+            : XmlElement(XmlName('a:p'));
+        if (paragraph.parent == null) {
+          final properties = paragraphs.lastOrNull?.childElements
+              .where((e) => e.name.local == 'pPr')
+              .firstOrNull;
+          if (properties != null) paragraph.children.add(properties.copy());
+          body.children.add(paragraph);
+        }
+        final nodes = paragraph.descendants
+            .whereType<XmlElement>()
+            .where((e) => e.name.local == 't')
+            .toList();
+        final old = nodes.map((e) => e.innerText).join();
+        final next = lines[i];
+        if (old == next) continue;
+        if (nodes.isEmpty) {
+          paragraph.children.add(
+            XmlElement(XmlName('a:r'), [], [
+              XmlElement(XmlName('a:t'), [], [XmlText(next)]),
+            ]),
+          );
+          continue;
+        }
+        var prefix = 0;
+        while (prefix < old.length &&
+            prefix < next.length &&
+            old[prefix] == next[prefix]) {
+          prefix++;
+        }
+        var suffix = 0;
+        while (suffix < old.length - prefix &&
+            suffix < next.length - prefix &&
+            old[old.length - suffix - 1] == next[next.length - suffix - 1]) {
+          suffix++;
+        }
+        final inserted = next.substring(prefix, next.length - suffix);
+        var offset = 0;
+        var added = false;
+        for (final node in nodes) {
+          final text = node.innerText;
+          final end = offset + text.length;
+          final keepBefore = (prefix - offset).clamp(0, text.length);
+          final keepAfter = (old.length - suffix - offset).clamp(
+            0,
+            text.length,
+          );
+          var updated = text.substring(0, keepBefore);
+          if (!added && prefix <= end) {
+            updated += inserted;
+            added = true;
+          }
+          updated += text.substring(keepAfter);
+          node.innerText = updated;
+          offset = end;
+        }
+      }
+      for (final paragraph in paragraphs.skip(lines.length)) {
+        body.children.remove(paragraph);
       }
     });
   }
@@ -229,10 +436,30 @@ class PresentationDocument {
               XmlAttribute(XmlName('id'), '$id'),
               XmlAttribute(XmlName('name'), shapeName),
             ]),
-            XmlElement(XmlName('p:cNvSpPr')),
+            XmlElement(XmlName('p:cNvSpPr'), [
+              if (shapeName == 'Text box') XmlAttribute(XmlName('txBox'), '1'),
+            ]),
             XmlElement(XmlName('p:nvPr')),
           ]),
           XmlElement(XmlName('p:spPr'), const <XmlAttribute>[], [
+            if (shapeName != 'Text box') ...[
+              XmlElement(XmlName('a:solidFill'), [], [
+                XmlElement(XmlName('a:srgbClr'), [
+                  XmlAttribute(XmlName('val'), 'DBEAFE'),
+                ]),
+              ]),
+              XmlElement(
+                XmlName('a:ln'),
+                [XmlAttribute(XmlName('w'), '25400')],
+                [
+                  XmlElement(XmlName('a:solidFill'), [], [
+                    XmlElement(XmlName('a:srgbClr'), [
+                      XmlAttribute(XmlName('val'), '1D4ED8'),
+                    ]),
+                  ]),
+                ],
+              ),
+            ],
             XmlElement(XmlName('a:xfrm'), const <XmlAttribute>[], [
               XmlElement(XmlName('a:off'), [
                 XmlAttribute(XmlName('x'), '914400'),

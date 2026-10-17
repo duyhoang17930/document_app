@@ -953,6 +953,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         ? _selectedPresentationSlide!
         : parts.first;
 
+    final selectedVisual = presentation
+        .visualObjects(part)
+        .where((object) => object.id == presentation.selectedObjectId)
+        .firstOrNull;
+    if (_mode == 'Edit' && selectedVisual?.image != null) {
+      _showCapability('Select a text box to edit its text.');
+      return;
+    }
     if (_mode == 'Edit') {
       switch (action) {
         case 'Copy':
@@ -1003,7 +1011,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
         case 'Text':
           _applyPresentationMutation(
             presentation,
-            () => presentation.appendSlideText(part, '[Text box]'),
+            () => presentation.insertShape(part, 'Text box'),
           );
         case 'Image':
           final image = await _pickPdfFile(
@@ -1383,6 +1391,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       return;
     }
     if (_mode == 'Format') {
+      FocusScope.of(context).unfocus();
       _applySpreadsheetMutation(() {
         switch (action) {
           case 'Width':
@@ -1655,8 +1664,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                 page.right - 36,
                 page.bottom + page.height * 0.75,
               );
-          final width = 640.0;
-          final height = 260.0;
+          final width = 1.0;
+          final height = 1.0;
           adapter.addInk(
             rect: target,
             strokes: [

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import '../errors/core_failure.dart';
 import '../models/document_file_type.dart';
@@ -59,7 +60,7 @@ final class SandboxFileService implements FileService {
     await _writer.write(file, bytes);
     final now = DateTime.now();
     return FileItem(
-      id: file.path,
+      id: 'file-${DateTime.now().microsecondsSinceEpoch}-${List.generate(16, (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0')).join()}',
       name: safeName,
       type: DocumentFileType.fromFileName(safeName),
       location: SandboxLocation(file.path),

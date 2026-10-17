@@ -30,15 +30,19 @@ void main() {
       await tester.pumpWidget(app(SlideCanvas(document: model)));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Before').first);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tap(find.text('Before').first);
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Changed');
+      await tester.tap(find.text('Apply'));
+      await tester.pumpAndSettle();
       expect(model.editableText(model.slidePartNames.first), 'Changed');
       model.restore(before);
       await tester.pumpWidget(app(SlideCanvas(document: model)));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
-        'Before',
-      );
+      expect(find.text('Before'), findsWidgets);
+      expect(find.text('Changed'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

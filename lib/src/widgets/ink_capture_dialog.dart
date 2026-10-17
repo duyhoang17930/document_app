@@ -17,6 +17,7 @@ final class InkCaptureDialog extends StatefulWidget {
 final class _InkCaptureDialogState extends State<InkCaptureDialog> {
   final List<List<Offset>> _strokes = [];
   List<Offset>? _activeStroke;
+  Size _canvasSize = const Size(640, 260);
 
   bool get _hasInk => _strokes.any((stroke) => stroke.length > 1);
 
@@ -34,18 +35,27 @@ final class _InkCaptureDialogState extends State<InkCaptureDialog> {
               border: Border.all(color: Theme.of(context).dividerColor),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanStart: (details) {
-                setState(() {
-                  _activeStroke = [details.localPosition];
-                  _strokes.add(_activeStroke!);
-                });
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _canvasSize = constraints.biggest;
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onPanStart: (details) {
+                    setState(() {
+                      _activeStroke = [details.localPosition];
+                      _strokes.add(_activeStroke!);
+                    });
+                  },
+                  onPanUpdate: (details) =>
+                      setState(() => _activeStroke?.add(details.localPosition)),
+                  onPanEnd: (_) => _activeStroke = null,
+                  child: CustomPaint(
+                    painter: _InkPainter([
+                      for (final stroke in _strokes) List.of(stroke),
+                    ]),
+                  ),
+                );
               },
-              onPanUpdate: (details) =>
-                  setState(() => _activeStroke?.add(details.localPosition)),
-              onPanEnd: (_) => _activeStroke = null,
-              child: CustomPaint(painter: _InkPainter(_strokes)),
             ),
           ),
         ),
@@ -60,7 +70,18 @@ final class _InkCaptureDialogState extends State<InkCaptureDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _hasInk ? () => Navigator.pop(context, _strokes) : null,
+          onPressed: _hasInk
+              ? () => Navigator.pop(context, [
+                  for (final stroke in _strokes)
+                    [
+                      for (final point in stroke)
+                        Offset(
+                          point.dx / _canvasSize.width,
+                          point.dy / _canvasSize.height,
+                        ),
+                    ],
+                ])
+              : null,
           child: const Text('Apply'),
         ),
       ],

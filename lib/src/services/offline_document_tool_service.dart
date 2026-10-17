@@ -17,6 +17,7 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import 'local_document_library.dart';
 import 'tool_file_picker.dart';
+import 'office_pdf_exporter.dart';
 
 final class PdfToolFailure implements Exception {
   const PdfToolFailure(this.message);
@@ -197,6 +198,16 @@ final class OfflineDocumentToolService {
         DocumentFileType.pptx,
       },
     );
+    if (item.type == DocumentFileType.xlsx) {
+      return OfficePdfExporter.spreadsheet(
+        await const XlsxEngine().open(Uri.file(_path(item))),
+      );
+    }
+    if (item.type == DocumentFileType.pptx) {
+      return OfficePdfExporter.presentation(
+        await const PptxEngine().open(Uri.file(_path(item))),
+      );
+    }
     final text = await _readOfficeText(item);
     final document = pw.Document();
     document.addPage(
@@ -236,6 +247,63 @@ final class OfflineDocumentToolService {
         throw const PdfToolFailure('The generated DOCX is invalid.');
       }
       return output;
+    } finally {
+      await document.dispose();
+    }
+  }
+
+  Future<bool> needsPdfPassword(FileItem item) async {
+    final bytes = await readBytes(item);
+    ToolFileValidator.validateBytes(DocumentFileType.pdf, bytes);
+    try {
+      _openPdf(bytes);
+      return false;
+    } on PdfToolFailure {
+      return true;
+    }
+  }
+
+  Future<List<Uint8List>> pdfToImages(
+    FileItem item, {
+    String password = '',
+    void Function(int completed, int total)? onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    await validateInput(
+      item,
+      allowedTypes: const {DocumentFileType.pdf},
+      password: password,
+    );
+    final document = await PdfDocument.openFile(
+      _path(item),
+      passwordProvider: () => password,
+      firstAttemptByEmptyPassword: password.isEmpty,
+    );
+    try {
+      final images = <Uint8List>[];
+      for (final page in document.pages) {
+        _throwIfCancelled(isCancelled);
+        final rendered = await page.render(fullWidth: 1600);
+        if (rendered == null) {
+          throw const PdfToolFailure('A PDF page could not be rendered.');
+        }
+        try {
+          final image = await rendered.createImage();
+          try {
+            final data = await image.toByteData(format: ui.ImageByteFormat.png);
+            if (data == null) {
+              throw const PdfToolFailure('PNG encoding failed.');
+            }
+            images.add(data.buffer.asUint8List());
+          } finally {
+            image.dispose();
+          }
+        } finally {
+          rendered.dispose();
+        }
+        onProgress?.call(images.length, document.pages.length);
+      }
+      return images;
     } finally {
       await document.dispose();
     }

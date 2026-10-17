@@ -3,7 +3,14 @@ import 'package:flutter/material.dart';
 
 /// Lightweight native-geometry preview, not a replacement for PowerPoint layout.
 class ShapePreview extends CustomPainter {
-  const ShapePreview(this.preset, this.color);
+  const ShapePreview(
+    this.preset,
+    this.color, {
+    this.fillColor,
+    this.strokeWidth = 2,
+  });
+  final Color? fillColor;
+  final double strokeWidth;
   final String preset;
   final Color color;
   @override
@@ -77,18 +84,26 @@ class ShapePreview extends CustomPainter {
         path.addRect(box);
     }
     if (preset != 'line') {
-      canvas.drawPath(path, Paint()..color = color.withValues(alpha: .15));
+      canvas.drawPath(
+        path,
+        Paint()..color = (fillColor ?? color.withValues(alpha: .15)),
+      );
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
+    if (strokeWidth > 0) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth,
+      );
+    }
   }
 
   @override
   bool shouldRepaint(covariant ShapePreview oldDelegate) =>
-      preset != oldDelegate.preset || color != oldDelegate.color;
+      preset != oldDelegate.preset ||
+      color != oldDelegate.color ||
+      fillColor != oldDelegate.fillColor ||
+      strokeWidth != oldDelegate.strokeWidth;
 }

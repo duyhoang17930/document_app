@@ -12,19 +12,25 @@ void main() {
       ..addFile(
         ArchiveFile.bytes(
           'ppt/slides/slide1.xml',
-          utf8.encode('<p:sld xmlns:a="urn:test"><a:t>before</a:t></p:sld>'),
+          utf8.encode(
+            '<p:sld xmlns:p="urn:p" xmlns:a="urn:test"><p:cSld><p:spTree><p:sp><p:txBody><a:bodyPr/><a:p><a:r><a:t>before</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
+          ),
         ),
       )
       ..addFile(
         ArchiveFile.bytes(
           'ppt/slides/slide10.xml',
-          utf8.encode('<p:sld xmlns:a="urn:test"><a:t>ten</a:t></p:sld>'),
+          utf8.encode(
+            '<p:sld xmlns:p="urn:p" xmlns:a="urn:test"><p:cSld><p:spTree><p:sp><p:txBody><a:bodyPr/><a:p><a:r><a:t>ten</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
+          ),
         ),
       )
       ..addFile(
         ArchiveFile.bytes(
           'ppt/slides/slide2.xml',
-          utf8.encode('<p:sld xmlns:a="urn:test"><a:t>two</a:t></p:sld>'),
+          utf8.encode(
+            '<p:sld xmlns:p="urn:p" xmlns:a="urn:test"><p:cSld><p:spTree><p:sp><p:txBody><a:bodyPr/><a:p><a:r><a:t>two</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:sld>',
+          ),
         ),
       )
       ..addFile(ArchiveFile.bytes('custom.bin', <int>[2, 4, 6]));

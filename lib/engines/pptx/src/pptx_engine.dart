@@ -194,18 +194,6 @@ class _SlideCanvasState extends State<SlideCanvas> {
     widget.onEdit?.call(before, after);
   }
 
-  TextStyle? _textStyle(BuildContext context, String part) {
-    final style = widget.document.textStyleFor(part);
-    return Theme.of(context).textTheme.headlineSmall?.copyWith(
-      fontWeight: style.bold ? FontWeight.bold : null,
-      fontStyle: style.italic ? FontStyle.italic : null,
-      decoration: TextDecoration.combine([
-        if (style.underline) TextDecoration.underline,
-        if (style.strikeThrough) TextDecoration.lineThrough,
-      ]),
-    );
-  }
-
   BoxDecoration _slideDecoration(String part) {
     final format = widget.document.slideFormatFor(part);
     final background = switch (format.background) {
@@ -230,78 +218,125 @@ class _SlideCanvasState extends State<SlideCanvas> {
   }
 
   Widget _slideContent(String part) {
-    _controllers.putIfAbsent(
-      part,
-      () => TextEditingController(text: widget.document.editableText(part)),
-    );
-    final images = widget.document.imageBytes(part);
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, constraints) => Stack(
-              children: [
-                for (final shape in widget.document.shapes(part))
-                  if (shape.name != 'Title' && shape.name != 'Content')
-                    Builder(
-                      builder: (context) {
-                        final bounds = widget.document.shapeBounds(
-                          part,
-                          shape.id,
-                        );
-                        return Positioned(
-                          left: bounds.left * constraints.maxWidth,
-                          top: bounds.top * constraints.maxHeight,
-                          width: bounds.width * constraints.maxWidth,
-                          height: bounds.height * constraints.maxHeight,
-                          child: IgnorePointer(
-                            child: CustomPaint(
-                              painter: ShapePreview(
-                                shape.preset,
-                                Theme.of(context).colorScheme.primary,
-                              ),
+    final objects = widget.document.visualObjects(part);
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        children: [
+          for (final object in objects)
+            Positioned(
+              key: ValueKey('$part:${object.id}'),
+              left: object.left * constraints.maxWidth,
+              top: object.top * constraints.maxHeight,
+              width: object.width * constraints.maxWidth,
+              height: object.height * constraints.maxHeight,
+              child: GestureDetector(
+                onTap: () {
+                  widget.document.selectedObjectId = object.id;
+                  widget.onSelectionChanged?.call(part);
+                  setState(_syncControllers);
+                },
+                onDoubleTap: object.image == null
+                    ? () => _editObject(part, object)
+                    : null,
+                child: object.image != null
+                    ? Container(
+                        decoration: BoxDecoration(
+                          border: object.border == null
+                              ? null
+                              : Border.all(
+                                  color: _hex(object.border!),
+                                  width: object.borderWidth,
+                                ),
+                        ),
+                        child: Image.memory(
+                          object.image!,
+                          fit: BoxFit.fill,
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.broken_image),
+                        ),
+                      )
+                    : CustomPaint(
+                        painter: ShapePreview(
+                          object.preset,
+                          _hex(object.border ?? '000000'),
+                          fillColor: object.fill == null
+                              ? Colors.transparent
+                              : _hex(object.fill!),
+                          strokeWidth: object.borderWidth,
+                        ),
+                        child: Align(
+                          alignment: Alignment.center,
+                          child: Text(
+                            object.text,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize:
+                                  (object.fontSize *
+                                          constraints.maxWidth /
+                                          widget.document.slideSize.width)
+                                      .clamp(6, 72),
+                              color: _hex(object.fontColor),
+                              fontWeight: object.bold
+                                  ? FontWeight.bold
+                                  : FontWeight.normal,
+                              decoration: TextDecoration.combine([
+                                if (object.underline) TextDecoration.underline,
+                                if (object.strikeThrough)
+                                  TextDecoration.lineThrough,
+                              ]),
+                              fontStyle: object.italic
+                                  ? FontStyle.italic
+                                  : FontStyle.normal,
                             ),
                           ),
-                        );
-                      },
-                    ),
-              ],
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: TextField(
-            controller: _controllers[part],
-            maxLines: null,
-            expands: true,
-            textAlign: TextAlign.center,
-            textAlignVertical: TextAlignVertical.center,
-            decoration: InputDecoration(border: InputBorder.none),
-            style: _textStyle(context, part),
-            onTap: () => widget.onSelectionChanged?.call(part),
-            onChanged: (value) => _replaceText(part, value),
-          ),
-        ),
-        for (var index = 0; index < images.length && index < 3; index++)
-          Positioned(
-            right: 12 + index * 92,
-            bottom: 12,
-            width: 80,
-            height: 56,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.black12),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.memory(images[index], fit: BoxFit.cover),
+                        ),
+                      ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
+  }
+
+  Color _hex(String value) => Color(
+    0xFF000000 | (int.tryParse(value.replaceFirst('#', ''), radix: 16) ?? 0),
+  );
+
+  Future<void> _editObject(String part, PresentationVisual object) async {
+    widget.document.selectedObjectId = object.id;
+    widget.onSelectionChanged?.call(part);
+    final controller = TextEditingController(
+      text: widget.document.editableText(part),
+    );
+    final route = DialogRoute<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit text'),
+        content: SizedBox(
+          width: 480,
+          child: TextField(
+            controller: controller,
+            minLines: 3,
+            maxLines: 10,
+            autofocus: true,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: const Text('Apply'),
+          ),
+        ],
+      ),
+    );
+    final text = await Navigator.of(context).push(route);
+    await route.completed;
+    controller.dispose();
+    if (mounted && text != null) setState(() => _replaceText(part, text));
   }
 
   @override
@@ -316,6 +351,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(AppLocalizations.of(context).editorPreviewNotice),
+                const Text(
+                  'Tap an object to select it. Double-tap text to edit.',
+                ),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
@@ -445,7 +483,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
                     ],
                   ),
                   AspectRatio(
-                    aspectRatio: 16 / 9,
+                    aspectRatio:
+                        widget.document.slideSize.width /
+                        widget.document.slideSize.height,
                     child: Card(
                       clipBehavior: Clip.antiAlias,
                       child: DecoratedBox(

@@ -47,52 +47,117 @@ final class SpreadsheetFormulaEngine {
     return result;
   }
 
+  String renameSheetReferences(String formula, String oldName, String newName) {
+    final pattern = RegExp(
+      r"(?:'[^']*(?:''[^']*)*'|[A-Za-z_][A-Za-z0-9_. ]*)!",
+    );
+    return formula.replaceAllMapped(pattern, (match) {
+      var quoted = false;
+      for (var i = 0; i < match.start; i++) {
+        if (formula[i] == '"') quoted = !quoted;
+      }
+      if (quoted) return match.group(0)!;
+      final name = match.group(0)!;
+      if (_unquoteSheet(name.substring(0, name.length - 1)).toLowerCase() !=
+          oldName.toLowerCase()) {
+        return name;
+      }
+      return "'${newName.replaceAll("'", "''")}'!";
+    });
+  }
+
   String translateReferences(
     String formula, {
     int rowDelta = 0,
     int columnDelta = 0,
     bool Function(String? sheetName)? shouldShift,
+    int? rowAt,
+    int? columnAt,
   }) {
+    const sheetPattern = r"(?:'[^']*(?:''[^']*)*'|[A-Za-z_][A-Za-z0-9_. ]*)!";
+    const cellPattern = r'\$?[A-Za-z]{1,3}\$?[0-9]+';
     final pattern = RegExp(
-      r"(?:(?:'[^']*(?:''[^']*)*'|[A-Za-z_][A-Za-z0-9_. ]*)!)?"
-      r"\$?[A-Za-z]{1,3}\$?[0-9]+",
+      '(?<![A-Za-z0-9_.])(?:$sheetPattern)?$cellPattern(?::(?:$sheetPattern)?$cellPattern)?(?![A-Za-z0-9_(])',
     );
+    final coordinate = RegExp(r'^(\$?)([A-Za-z]{1,3})(\$?)([0-9]+)$');
     return formula.replaceAllMapped(pattern, (match) {
       final full = match.group(0)!;
-      // Cell-looking text inside a quoted string is literal text, not a
-      // reference that should move during copy/fill operations.
-      final before = formula.substring(0, match.start);
       var quoted = false;
-      for (var index = 0; index < before.length; index++) {
-        if (before[index] != '"') continue;
-        if (index + 1 < before.length && before[index + 1] == '"') {
-          index++;
-        } else {
-          quoted = !quoted;
-        }
+      for (var i = 0; i < match.start; i++) {
+        if (formula[i] == '"') quoted = !quoted;
       }
       if (quoted) return full;
-      final bang = full.lastIndexOf('!');
-      final prefix = bang < 0 ? '' : full.substring(0, bang + 1);
-      final reference = bang < 0 ? full : full.substring(bang + 1);
-      final sheet = bang < 0 ? null : _unquoteSheet(full.substring(0, bang));
+      final endpoints = full.split(':');
+      String prefixOf(String value) => value.contains('!')
+          ? value.substring(0, value.lastIndexOf('!') + 1)
+          : '';
+      final firstPrefix = prefixOf(endpoints.first);
+      final prefix = firstPrefix;
+      final sheet = prefix.isEmpty
+          ? null
+          : _unquoteSheet(prefix.substring(0, prefix.length - 1));
       if (shouldShift != null && !shouldShift(sheet)) return full;
-      final parts = RegExp(
-        r'^(\$?)([A-Za-z]{1,3})(\$?)([0-9]+)$',
-      ).firstMatch(reference);
-      if (parts == null) return full;
-      final absoluteColumn = parts.group(1) == r'$';
-      final absoluteRow = parts.group(3) == r'$';
-      final column = _columnNumber(parts.group(2)!);
-      final row = int.parse(parts.group(4)!);
-      final nextColumn = absoluteColumn ? column : column + columnDelta;
-      final nextRow = absoluteRow ? row : row + rowDelta;
-      if (nextColumn < 0 || nextRow < 1) return '#REF!';
-      return prefix +
-          (absoluteColumn ? r'$' : '') +
-          _columnName(nextColumn) +
-          (absoluteRow ? r'$' : '') +
-          nextRow.toString();
+      final parts = endpoints
+          .map(
+            (value) =>
+                coordinate.firstMatch(value.substring(prefixOf(value).length))!,
+          )
+          .toList();
+      final columns = parts.map((p) => _columnNumber(p.group(2)!)).toList();
+      final rows = parts.map((p) => int.parse(p.group(4)!)).toList();
+      List<int>? shift(
+        List<int> values,
+        int delta,
+        int? at,
+        int absoluteGroup,
+      ) {
+        if (at == null) {
+          return [
+            for (var i = 0; i < values.length; i++)
+              values[i] + (parts[i].group(absoluteGroup) == r'$' ? 0 : delta),
+          ];
+        }
+        if (delta >= 0) {
+          return [
+            for (final value in values) value + (value >= at ? delta : 0),
+          ];
+        }
+        final removedEnd = at - delta - 1;
+        if (values.length == 1) {
+          final value = values.single;
+          if (value >= at && value <= removedEnd) return null;
+          return [value > removedEnd ? value + delta : value];
+        }
+        final low = math.min(values.first, values.last);
+        final high = math.max(values.first, values.last);
+        if (low >= at && high <= removedEnd) return null;
+        final newLow = low < at
+            ? low
+            : low <= removedEnd
+            ? at
+            : low + delta;
+        final newHigh = high < at
+            ? high
+            : high <= removedEnd
+            ? at - 1
+            : high + delta;
+        return values.first <= values.last
+            ? [newLow, newHigh]
+            : [newHigh, newLow];
+      }
+
+      final shiftedColumns = shift(columns, columnDelta, columnAt, 1);
+      final shiftedRows = shift(rows, rowDelta, rowAt, 3);
+      if (shiftedColumns == null ||
+          shiftedRows == null ||
+          shiftedColumns.any((v) => v < 0) ||
+          shiftedRows.any((v) => v < 1)) {
+        return '#REF!';
+      }
+      return [
+        for (var i = 0; i < parts.length; i++)
+          '${prefixOf(endpoints[i])}${parts[i].group(1)}${_columnName(shiftedColumns[i])}${parts[i].group(3)}${shiftedRows[i]}',
+      ].join(':');
     });
   }
 }
@@ -755,6 +820,7 @@ double _number(Object value) {
   }
   if (value is num) return value.toDouble();
   if (value is String) {
+    if (value.isEmpty) return 0;
     final parsed = double.tryParse(value.replaceAll(',', '.'));
     if (parsed != null) return parsed;
     if (_isError(value)) throw _FormulaError(value);

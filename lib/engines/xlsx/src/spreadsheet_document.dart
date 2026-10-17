@@ -12,12 +12,14 @@ final class SpreadsheetCell {
     this.value,
     this.formula,
     this.styleIndex = 0,
+    this.isText = false,
   });
 
   final String address;
   final String? value;
   final String? formula;
   final int styleIndex;
+  final bool isText;
 }
 
 final class SpreadsheetCellStyle {
@@ -126,6 +128,7 @@ final class SpreadsheetDocument {
   int _cachedRevision = -1;
   final Map<String, XmlDocument> _readCache = {};
   final Map<String, Map<String, XmlElement>> _cellIndex = {};
+  final Map<String, Map<int, XmlElement>> _rowIndex = {};
 
   // Private read-only views; mutations always go through OoxmlPackage.
   XmlDocument _readXml(String part) {
@@ -133,6 +136,7 @@ final class SpreadsheetDocument {
         _cachedRevision != _package.revision) {
       _readCache.clear();
       _cellIndex.clear();
+      _rowIndex.clear();
       _cachedPackage = _package;
       _cachedRevision = _package.revision;
     }
@@ -186,6 +190,32 @@ final class SpreadsheetDocument {
   void renameSheet(String part, String name) {
     final trimmed = name.trim();
     if (trimmed.isEmpty || !sheetParts.contains(part)) return;
+    final oldName = sheets.firstWhere((sheet) => sheet.part == part).name;
+    if (trimmed.length > 31 ||
+        RegExp(r'[\\/\?\*\[\]:]').hasMatch(trimmed) ||
+        sheets.any(
+          (sheet) =>
+              sheet.part != part &&
+              sheet.name.toLowerCase() == trimmed.toLowerCase(),
+        )) {
+      throw const FormatException(
+        'Use a unique sheet name of at most 31 characters without / \\ ? * [ ] :',
+      );
+    }
+    for (final sheet in sheets) {
+      _package.patchXml(sheet.part, (document) {
+        for (final formula
+            in document.descendants.whereType<XmlElement>().where(
+              (e) => e.name.local == 'f',
+            )) {
+          formula.innerText = _formulaEngine.renameSheetReferences(
+            formula.innerText,
+            oldName,
+            trimmed,
+          );
+        }
+      });
+    }
     _patchWorkbook((workbook, relationships) {
       final relationshipId = _relationshipIdForPart(part, _readRelationships());
       final sheet = workbook.descendants.whereType<XmlElement>().firstWhere(
@@ -196,6 +226,7 @@ final class SpreadsheetDocument {
       );
       if (sheet.name.local == 'sheet') _setAttribute(sheet, 'name', trimmed);
     });
+    recalculate();
   }
 
   void deleteSheet(String part) {
@@ -269,6 +300,7 @@ final class SpreadsheetDocument {
     return SpreadsheetCell(
       address: normalized,
       value: value,
+      isText: type == 's' || type == 'inlineStr' || type == 'str',
       formula: _child(cell, 'f')?.innerText,
       styleIndex: int.tryParse(_attribute(cell, 's') ?? '') ?? 0,
     );
@@ -369,6 +401,108 @@ final class SpreadsheetDocument {
     );
   }
 
+  List<String> get mergedRanges => _readXml(_sheetPart).descendants
+      .whereType<XmlElement>()
+      .where((e) => e.name.local == 'mergeCell')
+      .map((e) => e.getAttribute('ref')!)
+      .toList();
+
+  ({int rows, int columns}) get frozenPanes {
+    final pane = _descendant(_readXml(_sheetPart).rootElement, 'pane');
+    if (_attribute(pane, 'state') != 'frozen') return (rows: 0, columns: 0);
+    return (
+      rows: int.tryParse(_attribute(pane, 'ySplit') ?? '') ?? 0,
+      columns: int.tryParse(_attribute(pane, 'xSplit') ?? '') ?? 0,
+    );
+  }
+
+  String? get autoFilterRange =>
+      _attribute(_child(_readXml(_sheetPart).rootElement, 'autoFilter'), 'ref');
+
+  List<String> get populatedAddresses => _readXml(_sheetPart).descendants
+      .whereType<XmlElement>()
+      .where((e) => e.name.local == 'c')
+      .map((e) => e.getAttribute('r'))
+      .whereType<String>()
+      .toList();
+
+  String displayValue(String address) {
+    final value = readCell(address).value ?? '';
+    final number = double.tryParse(value);
+    if (number == null) return value;
+    return switch (styleFor(address).numberFormat) {
+      'number' => number.toStringAsFixed(2),
+      'currency' => '\$${number.toStringAsFixed(2)}',
+      'percent' => '${(number * 100).toStringAsFixed(2)}%',
+      'date' => DateTime(
+        1899,
+        12,
+        30,
+      ).add(Duration(days: number.floor())).toIso8601String().split('T').first,
+      _ => value,
+    };
+  }
+
+  Map<int, Set<String>> get filters {
+    final filter = _child(_readXml(_sheetPart).rootElement, 'autoFilter');
+    return {
+      if (filter != null)
+        for (final column in filter.childElements.where(
+          (e) => e.name.local == 'filterColumn' && _child(e, 'filters') != null,
+        ))
+          int.parse(column.getAttribute('colId')!): column.descendants
+              .whereType<XmlElement>()
+              .where((e) => e.name.local == 'filter')
+              .map((e) => e.getAttribute('val') ?? '')
+              .toSet(),
+    };
+  }
+
+  void setFilterValues(int column, Set<String>? values) {
+    _package.patchXml(_sheetPart, (document) {
+      final filter = _child(document.rootElement, 'autoFilter');
+      if (filter == null) return;
+      filter.children.removeWhere(
+        (e) =>
+            e is XmlElement &&
+            e.name.local == 'filterColumn' &&
+            e.getAttribute('colId') == '$column',
+      );
+      if (values != null) {
+        filter.children.add(
+          XmlElement(
+            XmlName('filterColumn'),
+            [XmlAttribute(XmlName('colId'), '$column')],
+            [
+              XmlElement(XmlName('filters'), [], [
+                for (final value in values)
+                  XmlElement(XmlName('filter'), [
+                    XmlAttribute(XmlName('val'), value),
+                  ]),
+              ]),
+            ],
+          ),
+        );
+      }
+    });
+  }
+
+  bool rowMatchesFilters(int row) {
+    final range = autoFilterRange;
+    if (range == null) return true;
+    final bounds = _rangeBounds(range);
+    if (row <= bounds.first.row || row > bounds.last.row) return true;
+    for (final entry in filters.entries) {
+      if (!entry.value.contains(
+        readCell('${_columnName(bounds.first.column + entry.key)}$row').value ??
+            '',
+      )) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   double columnWidth(String column) {
     final index = _columnNumber(column) + 1;
     final document = _readXml(_sheetPart);
@@ -387,7 +521,17 @@ final class SpreadsheetDocument {
 
   double rowHeight(int row) {
     final document = _readXml(_sheetPart);
-    final rowElement = _findRow(document, row);
+    final rowElement = _rowIndex.putIfAbsent(
+      _sheetPart,
+      () => {
+        for (final element
+            in document.descendants.whereType<XmlElement>().where(
+              (e) => e.name.local == 'row',
+            ))
+          if (int.tryParse(element.getAttribute('r') ?? '') != null)
+            int.parse(element.getAttribute('r')!): element,
+      },
+    )[row];
     return double.tryParse(_attribute(rowElement, 'ht') ?? '') ?? 38;
   }
 
@@ -396,13 +540,23 @@ final class SpreadsheetDocument {
     _package.patchXml(_sheetPart, (document) {
       final cell = _ensureCell(document, normalized);
       _removeChildren(cell, const {'f', 'v', 'is'});
-      _setAttribute(cell, 't', 'inlineStr');
+      final number = num.tryParse(value);
+      final numeric =
+          number != null && number.isFinite && value.trim() == value;
+      _setAttribute(cell, 't', numeric ? null : 'inlineStr');
       cell.children.add(
-        XmlElement(XmlName('is'), const <XmlAttribute>[], <XmlNode>[
-          XmlElement(XmlName('t'), const <XmlAttribute>[], [XmlText(value)]),
-        ]),
+        numeric
+            ? XmlElement(XmlName('v'), [], [XmlText(value)])
+            : XmlElement(XmlName('is'), [], [
+                XmlElement(
+                  XmlName('t'),
+                  [XmlAttribute(XmlName('space', 'xml'), 'preserve')],
+                  [XmlText(value)],
+                ),
+              ]),
       );
     });
+    recalculate();
   }
 
   void setFormula(String address, String formula) {
@@ -410,7 +564,7 @@ final class SpreadsheetDocument {
     final clean = formula.startsWith('=') ? formula.substring(1) : formula;
     _package.patchXml(_sheetPart, (document) {
       final cell = _ensureCell(document, normalized);
-      _removeChildren(cell, const {'t', 'is', 'v'});
+      _removeChildren(cell, const {'f', 'is', 'v'});
       _setAttribute(cell, 't', null);
       cell.children.add(
         XmlElement(XmlName('f'), const <XmlAttribute>[], [XmlText(clean)]),
@@ -962,6 +1116,12 @@ final class SpreadsheetDocument {
           XmlElement(XmlName('f'), const [], [XmlText(formula)]),
         );
         cell.children.add(XmlElement(XmlName('v'), const [], [XmlText('0')]));
+      } else if (!source.isText &&
+          num.tryParse(source.value ?? '')?.isFinite == true) {
+        _setAttribute(cell, 't', null);
+        cell.children.add(
+          XmlElement(XmlName('v'), [], [XmlText(source.value!)]),
+        );
       } else {
         _setAttribute(cell, 't', 'inlineStr');
         cell.children.add(
@@ -1197,7 +1357,12 @@ final class SpreadsheetDocument {
         (address) => _shiftRangeReference(address, delta, at, row: true),
       );
     });
-    _rewriteFormulaReferences(rowDelta: delta, targetPart: _sheetPart);
+    _rewriteFormulaReferences(
+      rowDelta: delta,
+      rowAt: at,
+      targetPart: _sheetPart,
+    );
+    recalculate();
   }
 
   void _shiftColumns(int at, int delta) {
@@ -1225,13 +1390,20 @@ final class SpreadsheetDocument {
         (address) => _shiftRangeReference(address, delta, at, row: false),
       );
     });
-    _rewriteFormulaReferences(columnDelta: delta, targetPart: _sheetPart);
+    _rewriteFormulaReferences(
+      columnDelta: delta,
+      columnAt: at,
+      targetPart: _sheetPart,
+    );
+    recalculate();
   }
 
   void _rewriteFormulaReferences({
     int rowDelta = 0,
     int columnDelta = 0,
     required String targetPart,
+    int? rowAt,
+    int? columnAt,
   }) {
     for (final sheet in sheets) {
       _package.patchXml(sheet.part, (document) {
@@ -1245,6 +1417,8 @@ final class SpreadsheetDocument {
             formula.innerText,
             rowDelta: rowDelta,
             columnDelta: columnDelta,
+            rowAt: rowAt,
+            columnAt: columnAt,
             shouldShift: (sheetName) {
               if (sheetName == null) return sheet.part == targetPart;
               final resolved = sheets

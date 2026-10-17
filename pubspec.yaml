@@ -46,5 +46,8 @@ flutter:
     - assets/tessdata/
     - assets/tessdata_config.json
     - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf
+    - assets/fonts/NotoSans-Italic.ttf
+    - assets/fonts/NotoSans-BoldItalic.ttf
 
   # Feature assets and localization delegates will be added in later phases.

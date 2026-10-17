@@ -180,20 +180,36 @@ class _ToolInputPageState extends State<ToolInputPage> {
           return;
         case 'pdfToImage':
           final source = items.single;
-          final bytes = await tool.pdfToImage(source);
-          await _showOutput(
-            ToolOutputPart(
-              bytes: bytes,
-              type: DocumentFileType.image,
-              name: '${_withoutExtension(source.name)}-page-1.png',
-            ),
+          final password = await _pdfPassword(source, tool);
+          if (password == null) return;
+          final images = await tool.pdfToImages(
+            source,
+            password: password,
+            onProgress: _updateProgress,
+            isCancelled: () => _cancelRequested,
           );
+          final outputs = [
+            for (var i = 0; i < images.length; i++)
+              ToolOutputPart(
+                bytes: images[i],
+                type: DocumentFileType.image,
+                name: '${_withoutExtension(source.name)}-page-${i + 1}.png',
+              ),
+          ];
+          await _showOutput(outputs.first, more: outputs.skip(1).toList());
           return;
         case 'merge':
           final ordered = await _chooseMergeOrder(items);
           if (ordered == null) return;
+          final passwords = <String, String>{};
+          for (final item in ordered) {
+            final password = await _pdfPassword(item, tool);
+            if (password == null) return;
+            passwords[item.id] = password;
+          }
           final bytes = await tool.mergePdfs(
             ordered,
+            passwords: passwords,
             onProgress: _updateProgress,
             isCancelled: () => _cancelRequested,
           );
@@ -221,7 +237,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
             ToolOutputPart(
               bytes: pages.first,
               type: DocumentFileType.pdf,
-              name: '${_withoutExtension(source.name)}-page-1.pdf',
+              name:
+                  '${_withoutExtension(source.name)}-page-${splitOptions.$1 ?? 1}.pdf',
             ),
             more: [
               for (var index = 1; index < pages.length; index++)
@@ -229,7 +246,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                   bytes: pages[index],
                   type: DocumentFileType.pdf,
                   name:
-                      '${_withoutExtension(source.name)}-page-${index + 1}.pdf',
+                      '${_withoutExtension(source.name)}-page-${(splitOptions.$1 ?? 1) + index}.pdf',
                 ),
             ],
           );
@@ -651,6 +668,19 @@ class _ToolInputPageState extends State<ToolInputPage> {
     userController.dispose();
     ownerController.dispose();
     return result;
+  }
+
+  Future<String?> _pdfPassword(
+    FileItem item,
+    OfflineDocumentToolService tool,
+  ) async {
+    if (!await tool.needsPdfPassword(item)) return '';
+    if (!mounted) return null;
+    return _promptPassword(
+      locking: false,
+      title: 'Password for ${item.name}',
+      allowEmpty: false,
+    );
   }
 
   Future<String?> _promptPassword({
