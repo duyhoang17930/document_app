@@ -9,11 +9,15 @@ final class ToolOutputPart {
     required this.name,
     required this.type,
     required this.bytes,
+    this.previewPassword,
   });
 
   final String name;
   final DocumentFileType type;
   final Uint8List bytes;
+
+  /// Used only while previewing; never persisted with the output file.
+  final String? previewPassword;
 }
 
 final class ToolOutputDraft {
@@ -42,7 +46,8 @@ final class LocalToolOutputStore {
 
   Future<List<FileItem>> save(List<ToolOutputPart> parts) async {
     if (parts.isEmpty) throw const FormatException('No output was produced.');
-    final library = fileService == null || repository == null || persistMetadata == null
+    final library =
+        fileService == null || repository == null || persistMetadata == null
         ? LocalDocumentLibrary.instance
         : null;
     final service = fileService ?? await library!.initialize();
@@ -50,7 +55,10 @@ final class LocalToolOutputStore {
     final targetRepository = repository ?? library!.repository;
     final saved = <FileItem>[];
     for (final part in parts) {
-      final item = await service.importBytes(bytes: part.bytes, name: part.name);
+      final item = await service.importBytes(
+        bytes: part.bytes,
+        name: part.name,
+      );
       await targetRepository.save(item);
       saved.add(item);
     }

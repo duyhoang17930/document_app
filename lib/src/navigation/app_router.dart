@@ -64,7 +64,10 @@ GoRouter buildAppRouter() {
               message: AppLocalizations.of(context).documentRequired,
             );
           }
-          return DocumentEditorPage(item: item);
+          return DocumentEditorPage(
+            item: item,
+            initialMode: state.uri.queryParameters['mode'],
+          );
         },
       ),
       GoRoute(

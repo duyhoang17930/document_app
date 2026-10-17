@@ -860,4 +860,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uiSavedCopy => 'Đã lưu thành tệp cục bộ mới.';
+
+  @override
+  String get noRecentTools => 'C?c c?ng c? b?n s? d?ng s? xu?t hi?n ? ??y.';
+
+  @override
+  String get pdfSelectionHelp =>
+      'Nh?n Ch?n, sau ?? k?o m?t v?ng tr?n trang ?? b?t c?c c?ng c? n?y.';
 }

@@ -27,6 +27,7 @@ import '../services/offline_document_tool_service.dart';
 import '../services/signature_repository.dart';
 import '../widgets/ink_capture_dialog.dart';
 import '../widgets/signature_capture_dialog.dart';
+import '../widgets/document_color_picker.dart';
 
 part 'document_editor_widgets.dart';
 
@@ -42,9 +43,10 @@ const _spreadsheetFormulaGroups = <String, List<String>>{
 };
 
 class DocumentEditorPage extends StatefulWidget {
-  const DocumentEditorPage({required this.item, super.key});
+  const DocumentEditorPage({required this.item, this.initialMode, super.key});
 
   final FileItem item;
+  final String? initialMode;
 
   @override
   State<DocumentEditorPage> createState() => _DocumentEditorPageState();
@@ -78,6 +80,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       _history.canRedo || (_pdfSource?.adapter.canRedo ?? false);
 
   bool _allowLeave = false;
+  bool _leaving = false;
   bool _recovered = false;
   Timer? _draftTimer;
   Future<void> _draftWrite = Future.value();
@@ -219,44 +222,58 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     setState(() {});
   }
 
-  Future<void> _leave() async {
-    if (_saving) return;
-    if (_dirty) {
-      final l = AppLocalizations.of(context);
-      final choice = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(l.unsavedChanges),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(l.discard),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l.save),
-            ),
-          ],
-        ),
-      );
-      if (choice == null || !mounted) return;
-      if (choice && !await _saveDocument()) return;
-      if (choice && _dirty) return;
-      if (!choice) {
-        _draftTimer?.cancel();
-        await _clearDraft();
-      }
-    }
-    if (!_dirty && _path != null) await _clearDraft();
+  void _popOrHome() {
     if (!mounted) return;
-    setState(() => _allowLeave = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) context.pop();
-    });
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/home');
+    }
+  }
+
+  Future<void> _leave() async {
+    if (_saving || _leaving) return;
+    _leaving = true;
+    try {
+      if (_dirty) {
+        final l = AppLocalizations.of(context);
+        final choice = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l.unsavedChanges),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l.discard),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l.save),
+              ),
+            ],
+          ),
+        );
+        if (choice == null || !mounted) return;
+        if (choice && !await _saveDocument()) return;
+        if (choice && _dirty) return;
+        if (!choice) {
+          _draftTimer?.cancel();
+          await _clearDraft();
+        }
+      }
+      if (!_dirty && _path != null) await _clearDraft();
+      if (!mounted) return;
+      setState(() => _allowLeave = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _popOrHome();
+      });
+    } finally {
+      if (!_allowLeave) _leaving = false;
+    }
   }
 
   String? get _path {
@@ -267,7 +284,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   @override
   void initState() {
     super.initState();
-    _mode = _modes.first;
+    _mode = _modes.contains(widget.initialMode)
+        ? widget.initialMode!
+        : _modes.first;
     _open();
   }
 
@@ -318,7 +337,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           if (mounted) {
             setState(() => _allowLeave = true);
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) context.pop();
+              if (mounted) _popOrHome();
             });
           }
           return;
@@ -814,7 +833,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       if (mounted) {
         setState(() => _allowLeave = true);
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) context.pop();
+          if (mounted) _popOrHome();
         });
       }
     } catch (_) {
@@ -1653,14 +1672,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
           );
         }
       case 'Color':
-        final value = await _promptPdfText(l.editorColor);
-        if (value == null) return;
-        if (!RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(value)) {
-          throw ArgumentError('Color');
-        }
-        adapter.setColor(
-          Color(0xFF000000 | int.parse(value.replaceAll('#', ''), radix: 16)),
-        );
+        final color = await showDocumentColorPicker(context);
+        if (color == null) return;
+        adapter.setColor(color);
       case 'Thickness':
         final value = await _promptPdfText(l.editorThickness);
         if (value == null) return;
@@ -2018,7 +2032,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                 title: Text(widget.item.name),
                 leading: IconButton(
                   tooltip: 'Back',
-                  onPressed: () => context.pop(),
+                  onPressed: _popOrHome,
                   icon: const Icon(Icons.arrow_back),
                 ),
                 actions: [
@@ -2109,6 +2123,17 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                 presentation: widget.item.type == DocumentFileType.pptx,
                 pdf: widget.item.type == DocumentFileType.pdf,
                 onAction: _handleContextAction,
+              ),
+            if (!_loading &&
+                _pdfSource != null &&
+                {'Insert', 'Sign', 'Draw', 'Annotate'}.contains(_mode) &&
+                _pdfSource!.adapter.placement == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Text(AppLocalizations.of(context).pdfSelectionHelp),
               ),
             Expanded(
               child: _loading

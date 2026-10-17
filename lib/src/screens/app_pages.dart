@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
-import 'package:document_app/engines/pdf/engine_pdf.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
 import 'package:document_app/features/settings/settings.dart';
 
@@ -20,6 +20,7 @@ import '../services/offline_document_tool_service.dart';
 import '../services/tool_file_picker.dart';
 import '../services/tool_contract.dart';
 import '../services/tool_output_store.dart';
+import '../services/document_thumbnail_service.dart';
 import 'scan_ocr_page.dart';
 
 part 'home_page.dart';

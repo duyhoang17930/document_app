@@ -859,4 +859,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiSavedCopy => 'Saved as a new local file.';
+
+  @override
+  String get noRecentTools => 'Tools you use will appear here.';
+
+  @override
+  String get pdfSelectionHelp =>
+      'Tap Select, then drag an area on the page to enable these tools.';
 }

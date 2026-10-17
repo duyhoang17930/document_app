@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
@@ -20,8 +21,9 @@ final class PptxEngine implements DocumentEngine<PresentationDocument> {
     if (source.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file PPTX source');
     }
-    return PresentationDocument(
-      OoxmlPackage.open(await File(source.toFilePath()).readAsBytes()),
+    return compute(
+      _decodePresentation,
+      await File(source.toFilePath()).readAsBytes(),
     );
   }
 
@@ -73,10 +75,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
   @override
   void initState() {
     super.initState();
-    _controllers = {
-      for (final part in widget.document.slidePartNames)
-        part: TextEditingController(text: widget.document.editableText(part)),
-    };
+    _controllers = {};
   }
 
   @override
@@ -90,7 +89,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
     for (final part in _controllers.keys.toList()) {
       if (!parts.contains(part)) _controllers.remove(part)?.dispose();
     }
-    for (final part in parts) {
+    for (final part in _controllers.keys.toList()) {
       final text = widget.document.editableText(part);
       final controller = _controllers.putIfAbsent(
         part,
@@ -231,6 +230,10 @@ class _SlideCanvasState extends State<SlideCanvas> {
   }
 
   Widget _slideContent(String part) {
+    _controllers.putIfAbsent(
+      part,
+      () => TextEditingController(text: widget.document.editableText(part)),
+    );
     final images = widget.document.imageBytes(part);
     return Stack(
       children: [
@@ -304,135 +307,166 @@ class _SlideCanvasState extends State<SlideCanvas> {
   @override
   Widget build(BuildContext context) {
     final parts = widget.document.slidePartNames;
-    return ListView(
-      padding: const EdgeInsets.all(24),
-      children: [
-        Text(AppLocalizations.of(context).editorPreviewNotice),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              AppLocalizations.of(context).uiSlides,
-              style: TextStyle(fontWeight: FontWeight.w700),
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(AppLocalizations.of(context).editorPreviewNotice),
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context).uiSlides,
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    IconButton(
+                      tooltip: AppLocalizations.of(context).create,
+                      onPressed: parts.isEmpty
+                          ? null
+                          : () => _mutate(
+                              () => widget.document.addSlide(parts.last),
+                            ),
+                      icon: const Icon(Icons.add),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _showShapes,
+                      icon: const Icon(Icons.category_outlined),
+                      label: Text(AppLocalizations.of(context).uiInsertShape),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
             ),
-            IconButton(
-              tooltip: AppLocalizations.of(context).create,
-              onPressed: parts.isEmpty
-                  ? null
-                  : () => _mutate(() => widget.document.addSlide(parts.last)),
-              icon: const Icon(Icons.add),
-            ),
-            OutlinedButton.icon(
-              onPressed: _showShapes,
-              icon: const Icon(Icons.category_outlined),
-              label: Text(AppLocalizations.of(context).uiInsertShape),
-            ),
-          ],
+          ),
         ),
-        const SizedBox(height: 16),
-        for (final part in parts) ...[
-          Wrap(
-            children: [
-              Text('${parts.indexOf(part) + 1} / ${parts.length}'),
-              IconButton(
-                tooltip: AppLocalizations.of(context).editorDuplicate,
-                icon: const Icon(Icons.copy),
-                onPressed: () =>
-                    _mutate(() => widget.document.duplicateSlide(part)),
-              ),
-              IconButton(
-                tooltip: AppLocalizations.of(context).editorPrevious,
-                icon: const Icon(Icons.arrow_upward),
-                onPressed: parts.indexOf(part) == 0
-                    ? null
-                    : () => _mutate(
-                        () => widget.document.moveSlide(
-                          part,
-                          parts.indexOf(part) - 1,
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          sliver: SliverList.builder(
+            itemCount: parts.length,
+            itemBuilder: (context, index) {
+              final part = parts[index];
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    children: [
+                      Text('${parts.indexOf(part) + 1} / ${parts.length}'),
+                      IconButton(
+                        tooltip: AppLocalizations.of(context).editorDuplicate,
+                        icon: const Icon(Icons.copy),
+                        onPressed: () =>
+                            _mutate(() => widget.document.duplicateSlide(part)),
+                      ),
+                      IconButton(
+                        tooltip: AppLocalizations.of(context).editorPrevious,
+                        icon: const Icon(Icons.arrow_upward),
+                        onPressed: parts.indexOf(part) == 0
+                            ? null
+                            : () => _mutate(
+                                () => widget.document.moveSlide(
+                                  part,
+                                  parts.indexOf(part) - 1,
+                                ),
+                              ),
+                      ),
+                      IconButton(
+                        tooltip: AppLocalizations.of(context).editorNext,
+                        icon: const Icon(Icons.arrow_downward),
+                        onPressed: parts.indexOf(part) == parts.length - 1
+                            ? null
+                            : () => _mutate(
+                                () => widget.document.moveSlide(
+                                  part,
+                                  parts.indexOf(part) + 1,
+                                ),
+                              ),
+                      ),
+                      IconButton(
+                        tooltip: AppLocalizations.of(context).delete,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: parts.length < 2
+                            ? null
+                            : () async {
+                                final l = AppLocalizations.of(context);
+                                final confirmed = await showDialog<bool>(
+                                  context: context,
+                                  builder: (context) => AlertDialog(
+                                    title: Text(l.delete),
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context, false),
+                                        child: Text(l.cancel),
+                                      ),
+                                      FilledButton(
+                                        onPressed: () =>
+                                            Navigator.pop(context, true),
+                                        child: Text(l.delete),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                                if (confirmed == true && mounted) {
+                                  _mutate(
+                                    () => widget.document.deleteSlide(part),
+                                  );
+                                }
+                              },
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 6,
+                    children: [
+                      for (final shape in widget.document.shapes(part))
+                        ChoiceChip(
+                          label: Text(shape.name),
+                          avatar: Icon(switch (shape.preset) {
+                            'ellipse' => Icons.circle_outlined,
+                            'diamond' => Icons.diamond_outlined,
+                            'star5' => Icons.star_outline,
+                            'triangle' => Icons.change_history,
+                            'rightArrow' => Icons.arrow_forward,
+                            _ => Icons.crop_square,
+                          }),
+                          selected:
+                              widget.document.selectedObjectId == shape.id,
+                          onSelected: (_) {
+                            widget.document.selectedObjectId = shape.id;
+                            widget.onSelectionChanged?.call(part);
+                            setState(_syncControllers);
+                          },
+                        ),
+                    ],
+                  ),
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: DecoratedBox(
+                        decoration: _slideDecoration(part),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: _slideContent(part),
                         ),
                       ),
-              ),
-              IconButton(
-                tooltip: AppLocalizations.of(context).editorNext,
-                icon: const Icon(Icons.arrow_downward),
-                onPressed: parts.indexOf(part) == parts.length - 1
-                    ? null
-                    : () => _mutate(
-                        () => widget.document.moveSlide(
-                          part,
-                          parts.indexOf(part) + 1,
-                        ),
-                      ),
-              ),
-              IconButton(
-                tooltip: AppLocalizations.of(context).delete,
-                icon: const Icon(Icons.delete_outline),
-                onPressed: parts.length < 2
-                    ? null
-                    : () async {
-                        final l = AppLocalizations.of(context);
-                        final confirmed = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text(l.delete),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: Text(l.cancel),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: Text(l.delete),
-                              ),
-                            ],
-                          ),
-                        );
-                        if (confirmed == true && mounted) {
-                          _mutate(() => widget.document.deleteSlide(part));
-                        }
-                      },
-              ),
-            ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+              );
+            },
           ),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final shape in widget.document.shapes(part))
-                ChoiceChip(
-                  label: Text(shape.name),
-                  avatar: Icon(switch (shape.preset) {
-                    'ellipse' => Icons.circle_outlined,
-                    'diamond' => Icons.diamond_outlined,
-                    'star5' => Icons.star_outline,
-                    'triangle' => Icons.change_history,
-                    'rightArrow' => Icons.arrow_forward,
-                    _ => Icons.crop_square,
-                  }),
-                  selected: widget.document.selectedObjectId == shape.id,
-                  onSelected: (_) {
-                    widget.document.selectedObjectId = shape.id;
-                    widget.onSelectionChanged?.call(part);
-                    setState(_syncControllers);
-                  },
-                ),
-            ],
-          ),
-          AspectRatio(
-            aspectRatio: 16 / 9,
-            child: Card(
-              clipBehavior: Clip.antiAlias,
-              child: DecoratedBox(
-                decoration: _slideDecoration(part),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: _slideContent(part),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
+        ),
       ],
     );
   }
 }
+
+PresentationDocument _decodePresentation(Uint8List bytes) =>
+    PresentationDocument(OoxmlPackage.open(bytes));

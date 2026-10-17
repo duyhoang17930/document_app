@@ -99,8 +99,10 @@ class _ToolInputPageState extends State<ToolInputPage> {
             allowedTypes: const {DocumentFileType.pdf},
           );
           if (mounted) {
-            context.pop();
-            context.push('/editor', extra: items.single);
+            await context.push(
+              '/editor?mode=${widget.args.action == 'sign' ? 'Sign' : 'Annotate'}',
+              extra: items.single,
+            );
           }
           return;
         case 'lock':
@@ -117,6 +119,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
               bytes: bytes,
               type: DocumentFileType.pdf,
               name: '${_withoutExtension(items.single.name)}-locked.pdf',
+              previewPassword: credentials.$1,
             ),
           );
           return;
@@ -297,6 +300,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
       }
     } on PdfToolCancelled {
       if (mounted) _showMessage('PDF operation cancelled.');
+    } on PdfToolFailure catch (error) {
+      if (mounted) _showMessage(error.message);
     } catch (error) {
       if (mounted) _showMessage(AppLocalizations.of(context).actionFailed);
     } finally {

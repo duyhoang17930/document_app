@@ -276,5 +276,7 @@
   "uiRunOCR": "Run OCR",
   "uiExportPDF": "Export PDF",
   "uiSelectPdfArea": "Select an area on a page first.",
-  "uiSavedCopy": "Saved as a new local file."
+  "uiSavedCopy": "Saved as a new local file.",
+  "noRecentTools": "Tools you use will appear here.",
+  "pdfSelectionHelp": "Tap Select, then drag an area on the page to enable these tools."
 }

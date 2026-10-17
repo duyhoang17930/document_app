@@ -16,9 +16,14 @@ import '../l10n/app_localizations.dart';
 import '../services/tool_output_store.dart';
 
 class ToolOutputPreviewPage extends StatefulWidget {
-  const ToolOutputPreviewPage({required this.draft, super.key});
+  const ToolOutputPreviewPage({
+    required this.draft,
+    this.outputStore = const LocalToolOutputStore(),
+    super.key,
+  });
 
   final ToolOutputDraft draft;
+  final LocalToolOutputStore outputStore;
 
   @override
   State<ToolOutputPreviewPage> createState() => _ToolOutputPreviewPageState();
@@ -27,15 +32,16 @@ class ToolOutputPreviewPage extends StatefulWidget {
 class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   bool _saving = false;
   bool _saved = false;
+  int _selectedOutput = 0;
+  ToolOutputPart get _selected => widget.draft.parts[_selectedOutput];
 
   Future<void> _saveLocally() async {
     if (_saving || _saved) return;
     setState(() => _saving = true);
     try {
-      await const LocalToolOutputStore().save(widget.draft.parts);
+      await widget.outputStore.save(widget.draft.parts);
       if (mounted) {
         setState(() => _saved = true);
-        _message('Output saved to the local document library.');
       }
     } catch (error) {
       if (mounted) _message('Could not save output: $error');
@@ -45,29 +51,24 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   }
 
   Future<void> _print() async {
-    if (widget.draft.primary.type != DocumentFileType.pdf) {
+    if (_selected.type != DocumentFileType.pdf) {
       _message('Printing is available for PDF output.');
       return;
     }
     try {
-      await Printing.layoutPdf(
-        onLayout: (_) async => widget.draft.primary.bytes,
-      );
+      await Printing.layoutPdf(onLayout: (_) async => _selected.bytes);
     } catch (error) {
       if (mounted) _message('Could not print output: $error');
     }
   }
 
   Future<void> _share() async {
-    if (widget.draft.primary.type != DocumentFileType.pdf) {
+    if (_selected.type != DocumentFileType.pdf) {
       _message('Sharing is available for PDF output.');
       return;
     }
     try {
-      await Printing.sharePdf(
-        bytes: widget.draft.primary.bytes,
-        filename: widget.draft.primary.name,
-      );
+      await Printing.sharePdf(bytes: _selected.bytes, filename: _selected.name);
     } catch (error) {
       if (mounted) _message('Could not share output: $error');
     }
@@ -78,9 +79,25 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   }
 
   Widget _preview() {
-    final part = widget.draft.primary;
+    final part = _selected;
     return switch (part.type) {
-      DocumentFileType.pdf => PdfViewer.data(part.bytes, sourceName: part.name),
+      DocumentFileType.pdf => PdfViewer.data(
+        part.bytes,
+        key: ValueKey(part),
+        sourceName: part.name,
+        passwordProvider: part.previewPassword == null
+            ? null
+            : () => part.previewPassword,
+        params: PdfViewerParams(
+          errorBannerBuilder: (context, error, stackTrace, documentRef) =>
+              Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Text(AppLocalizations.of(context).actionFailed),
+                ),
+              ),
+        ),
+      ),
       DocumentFileType.image => Image.memory(part.bytes, fit: BoxFit.contain),
       DocumentFileType.docx ||
       DocumentFileType.xlsx ||
@@ -132,7 +149,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
     children: [
       const Icon(Icons.archive_outlined, size: 80),
       const SizedBox(height: AppSpacing.md),
-      Text(widget.draft.primary.name, textAlign: TextAlign.center),
+      Text(_selected.name, textAlign: TextAlign.center),
       const SizedBox(height: AppSpacing.md),
       for (final part in widget.draft.parts)
         ListTile(
@@ -146,11 +163,19 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final primary = widget.draft.primary;
+    final primary = _selected;
     return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context).uiPreviewOutput),
-        leading: BackButton(onPressed: () => context.pop()),
+        leading: BackButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/home');
+            }
+          },
+        ),
       ),
       body: Column(
         children: [
@@ -163,6 +188,31 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
                   : '${widget.draft.parts.length} output files',
             ),
           ),
+          if (widget.draft.parts.length > 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              child: DropdownButton<int>(
+                isExpanded: true,
+                value: _selectedOutput,
+                items: [
+                  for (
+                    var index = 0;
+                    index < widget.draft.parts.length;
+                    index++
+                  )
+                    DropdownMenuItem(
+                      value: index,
+                      child: Text(
+                        widget.draft.parts[index].name,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (index) {
+                  if (index != null) setState(() => _selectedOutput = index);
+                },
+              ),
+            ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.sm),
@@ -178,6 +228,12 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
                 runSpacing: AppSpacing.sm,
                 alignment: WrapAlignment.center,
                 children: [
+                  if (_saved)
+                    FilledButton.icon(
+                      onPressed: () => context.go('/home'),
+                      icon: const Icon(Icons.home_outlined),
+                      label: Text(l10n.home),
+                    ),
                   FilledButton.icon(
                     onPressed: _saving || _saved ? null : _saveLocally,
                     icon: _saving
@@ -188,7 +244,8 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
                         : const Icon(Icons.save_outlined),
                     label: Text(_saved ? 'Saved' : l10n.save),
                   ),
-                  if (primary.type == DocumentFileType.pdf)
+                  if (primary.type == DocumentFileType.pdf &&
+                      primary.previewPassword == null)
                     OutlinedButton.icon(
                       onPressed: _print,
                       icon: const Icon(Icons.print_outlined),

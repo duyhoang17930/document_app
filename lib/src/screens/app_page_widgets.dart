@@ -1,23 +1,23 @@
 part of 'app_pages.dart';
 
 class _RecentToolsCard extends StatelessWidget {
-  const _RecentToolsCard({required this.onViewAll});
-
+  const _RecentToolsCard({
+    required this.onViewAll,
+    required this.recent,
+    required this.onOpen,
+  });
   final VoidCallback onViewAll;
+  final List<String> recent;
+  final ValueChanged<_ToolSpec>? onOpen;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l = AppLocalizations.of(context);
+    final available = _toolSpecs(l);
     final tools = [
-      (
-        Icons.document_scanner_outlined,
-        l10n.scanDocument,
-        DocumentSemanticColor.image,
-      ),
-      (Icons.picture_as_pdf_outlined, l10n.pdfTool, DocumentSemanticColor.pdf),
-      (Icons.merge_type_outlined, l10n.mergePdf, DocumentSemanticColor.slide),
-      (Icons.lock_outline, l10n.lockPdf, DocumentSemanticColor.sheet),
-    ];
+      for (final action in recent)
+        ...available.where((tool) => tool.action == action),
+    ].take(4).toList();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -28,46 +28,54 @@ class _RecentToolsCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    l10n.recentTools,
+                    l.recentTools,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
                 Flexible(
                   child: TextButton(
                     onPressed: onViewAll,
-                    child: Text(l10n.viewAll),
+                    child: Text(l.viewAll),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                for (final tool in tools)
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      child: Column(
-                        children: [
-                          _ColoredIcon(
-                            icon: tool.$1,
-                            color: tool.$3.resolve(
-                              Theme.of(context).colorScheme,
-                            ),
+            if (tools.isEmpty)
+              Text(l.noRecentTools)
+            else
+              Row(
+                children: [
+                  for (final tool in tools)
+                    Expanded(
+                      child: InkWell(
+                        onTap: onOpen == null ? null : () => onOpen!(tool),
+                        borderRadius: AppRadius.button,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: AppSpacing.sm,
                           ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            tool.$2,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
+                          child: Column(
+                            children: [
+                              _ColoredIcon(
+                                icon: tool.icon,
+                                color: tool.color.resolve(
+                                  Theme.of(context).colorScheme,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                tool.label,
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),
@@ -393,6 +401,25 @@ class _FileThumbnail extends ConsumerWidget {
           errorBuilder: (context, error, stackTrace) =>
               _DocumentTypeIcon(item.type, size: large ? 42 : 30),
         ),
+      );
+    }
+    if (location is SandboxLocation &&
+        {
+          DocumentFileType.pdf,
+          DocumentFileType.docx,
+          DocumentFileType.xlsx,
+          DocumentFileType.pptx,
+        }.contains(item.type)) {
+      return FutureBuilder<Uint8List?>(
+        future: DocumentThumbnailService.instance.load(item),
+        builder: (context, snapshot) => snapshot.data == null
+            ? _DocumentTypeIcon(item.type, size: large ? 42 : 30)
+            : Image.memory(
+                snapshot.data!,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) =>
+                    _DocumentTypeIcon(item.type, size: large ? 42 : 30),
+              ),
       );
     }
     return Center(child: _DocumentTypeIcon(item.type, size: large ? 42 : 30));

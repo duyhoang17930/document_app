@@ -42,6 +42,9 @@ class OoxmlPackage {
     return OoxmlPackage._(parts);
   }
 
+  int _revision = 0;
+  int get revision => _revision;
+
   Iterable<String> get partNames => _parts.keys;
 
   Iterable<String> get changedPartNames => _changedParts;
@@ -63,6 +66,7 @@ class OoxmlPackage {
       utf8.encode(document.toXmlString(pretty: false)),
     );
     _changedParts.add(name);
+    _revision++;
   }
 
   void addPart(String name, List<int> bytes) {
@@ -72,6 +76,7 @@ class OoxmlPackage {
     }
     _parts[validated] = Uint8List.fromList(bytes);
     _changedParts.add(validated);
+    _revision++;
   }
 
   /// Removes an OOXML part while keeping the rest of the package untouched.
@@ -84,6 +89,7 @@ class OoxmlPackage {
     if (!_parts.containsKey(validated)) return;
     _parts.remove(validated);
     _changedParts.add(validated);
+    _revision++;
   }
 
   /// Replaces a part after an owner has performed a multi-document XML edit.
@@ -92,6 +98,7 @@ class OoxmlPackage {
     if (!_parts.containsKey(validated)) throw NotFoundFailure(validated);
     _parts[validated] = Uint8List.fromList(bytes);
     _changedParts.add(validated);
+    _revision++;
   }
 
   Uint8List encode() {

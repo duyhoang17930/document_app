@@ -13,11 +13,19 @@ import 'document_template_library.dart';
 export 'document_template_library.dart';
 
 final class LocalDocumentLibrary {
-  LocalDocumentLibrary._() {
+  LocalDocumentLibrary._() : _directory = null {
     database = DocumentAppDatabase.defaults();
     repository = DriftFileRepository(database);
   }
 
+  LocalDocumentLibrary.forDirectory({
+    required Directory directory,
+    required this.database,
+  }) : _directory = directory {
+    repository = DriftFileRepository(database);
+  }
+
+  final Directory? _directory;
   static final instance = LocalDocumentLibrary._();
 
   late final DocumentAppDatabase database;
@@ -28,11 +36,18 @@ final class LocalDocumentLibrary {
   File? _recentToolsFile;
   Future<void> _toolWrites = Future.value();
   bool _loaded = false;
+  Future<SandboxFileService?>? _initializing;
 
-  Future<SandboxFileService?> initialize() async {
-    if (_loaded) return _fileService;
+  Future<SandboxFileService?> initialize() {
+    if (_loaded) return Future.value(_fileService);
+    return _initializing ??= _initialize().whenComplete(
+      () => _initializing = null,
+    );
+  }
+
+  Future<SandboxFileService?> _initialize() async {
     try {
-      final directory = await getApplicationDocumentsDirectory();
+      final directory = _directory ?? await getApplicationDocumentsDirectory();
       final root = Directory(
         '${directory.path}${Platform.pathSeparator}documents',
       );
@@ -183,7 +198,20 @@ final class LocalDocumentLibrary {
 
   Future<void> _seedWelcomeFiles() async {
     final service = _fileService;
-    if (service == null || (await repository.list()).isNotEmpty) return;
+    if (service == null) return;
+    final marker = File(
+      '${(_directory ?? await getApplicationDocumentsDirectory()).path}${Platform.pathSeparator}documents${Platform.pathSeparator}.welcome-initialized',
+    );
+    if (await marker.exists()) return;
+    // Include deleted records so upgrading an intentionally empty library does
+    // not restore samples. Serialize initialization to avoid duplicate imports.
+    final existing = await (database.select(
+      database.documentEntries,
+    )..limit(1)).get();
+    if (existing.isNotEmpty) {
+      await const AtomicFileWriter().write(marker, [1]);
+      return;
+    }
     final welcome = <(String, List<int>)>[
       (
         'Welcome Word Document.docx',
@@ -201,6 +229,7 @@ final class LocalDocumentLibrary {
       await repository.save(item);
     }
     await persistMetadata();
+    await const AtomicFileWriter().write(marker, [1]);
   }
 
   Future<Uint8List> _welcomePdf() async {

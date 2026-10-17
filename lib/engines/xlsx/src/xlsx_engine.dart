@@ -1,6 +1,7 @@
 import '../../../src/l10n/app_localizations.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:document_app/core/document_app_core.dart';
@@ -19,11 +20,10 @@ final class XlsxEngine implements DocumentEngine<SpreadsheetDocument> {
     if (source.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file XLSX source');
     }
-    final package = OoxmlPackage.open(
+    return compute(
+      _decodeSpreadsheet,
       await File(source.toFilePath()).readAsBytes(),
     );
-    XlsxPackageValidator.validate(package);
-    return SpreadsheetDocument(package);
   }
 
   @override
@@ -108,6 +108,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   void initState() {
     super.initState();
     _syncFormulaBar();
+    _horizontalController.addListener(_scrollColumns);
     _formulaController.addListener(_formulaChanged);
   }
 
@@ -127,6 +128,10 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  void _scrollColumns() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -193,32 +198,36 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     ],
   );
 
-  Widget _row(BuildContext context, int row) => Row(
-    children: [
-      _headerCell(
-        context,
-        '$row',
-        _rowHeaderWidth,
-        widget.document
-            .rowHeight(row)
-            .clamp(
-              48 * MediaQuery.textScalerOf(context).scale(1),
-              double.infinity,
-            ),
-      ),
-      for (var column = 0; column < _columnCount; column++)
-        _cell(
-          context,
-          '${_columnName(column)}$row',
-          widget.document
-              .rowHeight(row)
-              .clamp(
-                48 * MediaQuery.textScalerOf(context).scale(1),
-                double.infinity,
-              ),
-        ),
-    ],
-  );
+  Widget _row(BuildContext context, int row) {
+    final height = widget.document
+        .rowHeight(row)
+        .clamp(48 * MediaQuery.textScalerOf(context).scale(1), double.infinity);
+    final scroll = _horizontalController.hasClients
+        ? _horizontalController.offset
+        : 0.0;
+    final viewport =
+        _horizontalController.hasClients &&
+            _horizontalController.position.hasViewportDimension
+        ? _horizontalController.position.viewportDimension
+        : MediaQuery.sizeOf(context).width;
+    var left = _rowHeaderWidth;
+    final cells = <Widget>[
+      _headerCell(context, '$row', _rowHeaderWidth, height),
+    ];
+    for (var column = 0; column < _columnCount; column++) {
+      final name = _columnName(column);
+      final width = widget.document.columnWidth(name);
+      final visible =
+          left + width >= scroll - width && left <= scroll + viewport + width;
+      cells.add(
+        visible
+            ? _cell(context, '$name$row', height)
+            : SizedBox(width: width, height: height),
+      );
+      left += width;
+    }
+    return Row(children: cells);
+  }
 
   Widget _headerCell(
     BuildContext context,
@@ -546,4 +555,10 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     final parsed = int.tryParse(hex, radix: 16);
     return parsed == null ? null : Color(parsed);
   }
+}
+
+SpreadsheetDocument _decodeSpreadsheet(Uint8List bytes) {
+  final package = OoxmlPackage.open(bytes);
+  XlsxPackageValidator.validate(package);
+  return SpreadsheetDocument(package);
 }

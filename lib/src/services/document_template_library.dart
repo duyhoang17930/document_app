@@ -554,7 +554,7 @@ final class LocalDocumentFactory {
     return content;
   }
 
-  static Uint8List xlsx() => xlsxTemplate('personal-budget');
+  static Uint8List xlsx() => _xlsx(sheetName: 'Sheet 1', rows: []);
 
   static Uint8List xlsxTemplate(String id) {
     final sheet = switch (id) {
@@ -1007,7 +1007,14 @@ final class LocalDocumentFactory {
       }
       rowXml.write('</row>');
     }
-    final lastAddress = '${_columnName(maxColumns - 1)}${rows.length}';
+    final lastAddress = rows.isEmpty
+        ? 'A1'
+        : '${_columnName(maxColumns - 1)}${rows.length}';
+    final dimension = rows.isEmpty ? 'A1' : 'A1:$lastAddress';
+    final pane = rows.isEmpty
+        ? ''
+        : '<pane ySplit="2" topLeftCell="A3" state="frozen"/>';
+    final filter = rows.length < 2 ? '' : '<autoFilter ref="A2:$lastAddress"/>';
     return _zip({
       '[Content_Types].xml': utf8.encode(_xlsxContentTypes()),
       '_rels/.rels': utf8.encode(
@@ -1024,7 +1031,7 @@ final class LocalDocumentFactory {
       ),
       'xl/styles.xml': utf8.encode(_xlsxStyles()),
       'xl/worksheets/sheet1.xml': utf8.encode(
-        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:$lastAddress"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="$maxColumns" width="18" customWidth="1"/></cols><sheetData>$rowXml</sheetData><autoFilter ref="A2:$lastAddress"/></worksheet>',
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="$dimension"/><sheetViews><sheetView workbookViewId="0">$pane</sheetView></sheetViews><cols><col min="1" max="$maxColumns" width="18" customWidth="1"/></cols><sheetData>$rowXml</sheetData>$filter</worksheet>',
       ),
     });
   }

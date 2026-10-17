@@ -81,6 +81,7 @@ final class OfflineDocumentToolService {
   Future<void> validateInput(
     FileItem item, {
     required Set<DocumentFileType> allowedTypes,
+    String password = '',
   }) async {
     if (!allowedTypes.contains(item.type)) {
       throw UnsupportedFileFailure(item.type.name);
@@ -90,7 +91,7 @@ final class OfflineDocumentToolService {
     try {
       switch (item.type) {
         case DocumentFileType.pdf:
-          final document = _openPdf(bytes);
+          final document = _openPdf(bytes, password: password);
           if (document.pageCount < 1) throw const CorruptFileFailure();
         case DocumentFileType.docx:
           await const DocxEngine().open(Uri.file(_path(item)));
@@ -145,7 +146,9 @@ final class OfflineDocumentToolService {
     void Function(int completed, int total)? onProgress,
     bool Function()? isCancelled,
   }) async {
-    if (items.isEmpty) throw const FormatException('Select at least one image.');
+    if (items.isEmpty) {
+      throw const FormatException('Select at least one image.');
+    }
     final images = <Uint8List>[];
     for (var index = 0; index < items.length; index++) {
       _throwIfCancelled(isCancelled);
@@ -179,9 +182,7 @@ final class OfflineDocumentToolService {
       onProgress?.call(index + 1, items.length);
     }
     final output = Uint8List.fromList(ZipEncoder().encode(archive));
-    if (output.length < 4 ||
-        output[0] != 80 ||
-        output[1] != 75) {
+    if (output.length < 4 || output[0] != 80 || output[1] != 75) {
       throw const PdfToolFailure('The compressed file could not be created.');
     }
     return output;
@@ -278,7 +279,11 @@ final class OfflineDocumentToolService {
       throw const FormatException('Select at least two PDF files to merge.');
     }
     for (final item in items) {
-      await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
+      await validateInput(
+        item,
+        allowedTypes: const {DocumentFileType.pdf},
+        password: passwords[item.id] ?? '',
+      );
     }
     final sources = <document_pdf.PdfDocument>[];
     var expectedPages = 0;
@@ -312,7 +317,11 @@ final class OfflineDocumentToolService {
     void Function(int completed, int total)? onProgress,
     bool Function()? isCancelled,
   }) async {
-    await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
+    await validateInput(
+      item,
+      allowedTypes: const {DocumentFileType.pdf},
+      password: password,
+    );
     final bytes = Uint8List.fromList(await File(_path(item)).readAsBytes());
     return splitPdfBytes(
       bytes,
@@ -488,7 +497,11 @@ final class OfflineDocumentToolService {
 
   /// Authenticates [password], removes PDF encryption, and exports a new file.
   Future<Uint8List> unlockPdf(FileItem item, {required String password}) async {
-    await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
+    await validateInput(
+      item,
+      allowedTypes: const {DocumentFileType.pdf},
+      password: password,
+    );
     final input = Uint8List.fromList(await File(_path(item)).readAsBytes());
     return unlockPdfBytes(input, password: password);
   }

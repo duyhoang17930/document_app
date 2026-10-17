@@ -1759,6 +1759,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved as a new local file.'**
   String get uiSavedCopy;
+
+  /// No description provided for @noRecentTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools you use will appear here.'**
+  String get noRecentTools;
+
+  /// No description provided for @pdfSelectionHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Select, then drag an area on the page to enable these tools.'**
+  String get pdfSelectionHelp;
 }
 
 class _AppLocalizationsDelegate

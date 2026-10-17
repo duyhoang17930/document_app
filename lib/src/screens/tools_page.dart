@@ -22,205 +22,21 @@ class _ToolsPageState extends State<ToolsPage> {
     if (mounted) setState(() => _recent = recent);
   }
 
-  Future<void> _run(String action) async {
+  Future<void> _openTool(_ToolSpec tool) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      final library = LocalDocumentLibrary.instance;
-      final service = await library.initialize();
-      if (service == null) throw StateError('Local storage is unavailable.');
-      final now = DateTime.now();
-      final String name;
-      final List<int> bytes;
-      switch (action) {
-        case 'scan':
-          final pages = await const CunningScannerService().scan();
-          if (pages.isEmpty) return;
-          if (mounted) context.push('/scan-review', extra: pages);
-          return;
-        case 'createPdf':
-          bytes = await const DefaultPdfExportService().createBlankDocument(
-            title: 'DocumentApp PDF',
-          );
-          name = 'Document-${now.millisecondsSinceEpoch}.pdf';
-        default:
-          _showUnsupported(action);
-          return;
-      }
-      if (action == 'createPdf') {
-        if (mounted) {
-          await context.push(
-            '/tool-preview',
-            extra: ToolOutputDraft(
-              primary: ToolOutputPart(
-                bytes: Uint8List.fromList(bytes),
-                type: DocumentFileType.pdf,
-                name: name,
-              ),
-            ),
-          );
-        }
-        return;
-      }
-      final item = await service.importBytes(bytes: bytes, name: name);
-      await library.repository.save(item);
-      if (mounted) context.push('/result', extra: item);
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).actionFailed)),
-        );
-      }
+      await _launchTool(context, tool);
+      await _loadRecent();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  void _showUnsupported(String action) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$action is not available offline yet.')),
-    );
-  }
-
-  void _openTool(_ToolSpec tool) {
-    LocalDocumentLibrary.instance
-        .recordToolUse(tool.action)
-        .then((_) => _loadRecent());
-    if (tool.action == 'scan' || tool.action == 'createPdf') {
-      _run(tool.action);
-      return;
-    }
-    context.push(
-      '/tool-input',
-      extra: ToolInputArgs(action: tool.action, label: tool.label),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tools = [
-      _ToolSpec(
-        Icons.description_outlined,
-        l10n.wordToPdf,
-        'wordToPdf',
-        DocumentSemanticColor.word,
-        'Conversion',
-      ),
-      _ToolSpec(
-        Icons.table_chart_outlined,
-        l10n.excelToPdf,
-        'excelToPdf',
-        DocumentSemanticColor.sheet,
-        'Conversion',
-      ),
-      _ToolSpec(
-        Icons.slideshow_outlined,
-        l10n.pptToPdf,
-        'pptToPdf',
-        DocumentSemanticColor.slide,
-        'Conversion',
-      ),
-      _ToolSpec(
-        Icons.picture_as_pdf_outlined,
-        l10n.pdfToWord,
-        'pdfToWord',
-        DocumentSemanticColor.pdf,
-        'Conversion',
-      ),
-      _ToolSpec(
-        Icons.image_outlined,
-        l10n.pdfToImage,
-        'pdfToImage',
-        DocumentSemanticColor.image,
-        'Conversion',
-      ),
-      _ToolSpec(
-        Icons.photo_library_outlined,
-        l10n.imageToPdf,
-        'imageToPdf',
-        DocumentSemanticColor.image,
-        'Conversion',
-      ),
-      _ToolSpec(
-        Icons.document_scanner_outlined,
-        l10n.scanDocument,
-        'scan',
-        DocumentSemanticColor.image,
-        'PDF Tools',
-      ),
-      _ToolSpec(
-        Icons.edit_note_outlined,
-        l10n.annotate,
-        'annotate',
-        DocumentSemanticColor.pdf,
-        'PDF Tools',
-      ),
-      _ToolSpec(
-        Icons.draw_outlined,
-        l10n.sign,
-        'sign',
-        DocumentSemanticColor.slide,
-        'PDF Tools',
-      ),
-      _ToolSpec(
-        Icons.merge_type_outlined,
-        l10n.mergePdf,
-        'merge',
-        DocumentSemanticColor.pdf,
-        'PDF Tools',
-      ),
-      _ToolSpec(
-        Icons.call_split_outlined,
-        l10n.splitPdf,
-        'split',
-        DocumentSemanticColor.pdf,
-        'PDF Tools',
-      ),
-      _ToolSpec(
-        Icons.lock_outline,
-        l10n.lockPdf,
-        'lock',
-        DocumentSemanticColor.sheet,
-        'PDF Tools',
-      ),
-      _ToolSpec(
-        Icons.lock_open_outlined,
-        l10n.unlockPdf,
-        'unlock',
-        DocumentSemanticColor.slide,
-        'PDF Tools',
-      ),
-      _ToolSpec(
-        Icons.print_outlined,
-        l10n.printTool,
-        'print',
-        DocumentSemanticColor.sheet,
-        'Other Tools',
-      ),
-      _ToolSpec(
-        Icons.ios_share_outlined,
-        l10n.shareTool,
-        'share',
-        DocumentSemanticColor.slide,
-        'Other Tools',
-      ),
-      _ToolSpec(
-        Icons.archive_outlined,
-        l10n.compressFiles,
-        'compress',
-        DocumentSemanticColor.sheet,
-        'Other Tools',
-      ),
-      _ToolSpec(
-        Icons.text_snippet_outlined,
-        l10n.ocrTool,
-        'ocr',
-        DocumentSemanticColor.image,
-        'Other Tools',
-      ),
-    ];
+    final tools = _toolSpecs(l10n);
     final groupLabels = {
       'All Tools': l10n.allTools,
       'Conversion': l10n.conversion,
@@ -341,4 +157,150 @@ final class ToolInputArgs {
   final String action;
   final String label;
   final FileItem? initialFile;
+}
+
+List<_ToolSpec> _toolSpecs(AppLocalizations l10n) => [
+  _ToolSpec(
+    Icons.description_outlined,
+    l10n.wordToPdf,
+    'wordToPdf',
+    DocumentSemanticColor.word,
+    'Conversion',
+  ),
+  _ToolSpec(
+    Icons.table_chart_outlined,
+    l10n.excelToPdf,
+    'excelToPdf',
+    DocumentSemanticColor.sheet,
+    'Conversion',
+  ),
+  _ToolSpec(
+    Icons.slideshow_outlined,
+    l10n.pptToPdf,
+    'pptToPdf',
+    DocumentSemanticColor.slide,
+    'Conversion',
+  ),
+  _ToolSpec(
+    Icons.picture_as_pdf_outlined,
+    l10n.pdfToWord,
+    'pdfToWord',
+    DocumentSemanticColor.pdf,
+    'Conversion',
+  ),
+  _ToolSpec(
+    Icons.image_outlined,
+    l10n.pdfToImage,
+    'pdfToImage',
+    DocumentSemanticColor.image,
+    'Conversion',
+  ),
+  _ToolSpec(
+    Icons.photo_library_outlined,
+    l10n.imageToPdf,
+    'imageToPdf',
+    DocumentSemanticColor.image,
+    'Conversion',
+  ),
+  _ToolSpec(
+    Icons.document_scanner_outlined,
+    l10n.scanDocument,
+    'scan',
+    DocumentSemanticColor.image,
+    'PDF Tools',
+  ),
+  _ToolSpec(
+    Icons.edit_note_outlined,
+    l10n.annotate,
+    'annotate',
+    DocumentSemanticColor.pdf,
+    'PDF Tools',
+  ),
+  _ToolSpec(
+    Icons.draw_outlined,
+    l10n.sign,
+    'sign',
+    DocumentSemanticColor.slide,
+    'PDF Tools',
+  ),
+  _ToolSpec(
+    Icons.merge_type_outlined,
+    l10n.mergePdf,
+    'merge',
+    DocumentSemanticColor.pdf,
+    'PDF Tools',
+  ),
+  _ToolSpec(
+    Icons.call_split_outlined,
+    l10n.splitPdf,
+    'split',
+    DocumentSemanticColor.pdf,
+    'PDF Tools',
+  ),
+  _ToolSpec(
+    Icons.lock_outline,
+    l10n.lockPdf,
+    'lock',
+    DocumentSemanticColor.sheet,
+    'PDF Tools',
+  ),
+  _ToolSpec(
+    Icons.lock_open_outlined,
+    l10n.unlockPdf,
+    'unlock',
+    DocumentSemanticColor.slide,
+    'PDF Tools',
+  ),
+  _ToolSpec(
+    Icons.print_outlined,
+    l10n.printTool,
+    'print',
+    DocumentSemanticColor.sheet,
+    'Other Tools',
+  ),
+  _ToolSpec(
+    Icons.ios_share_outlined,
+    l10n.shareTool,
+    'share',
+    DocumentSemanticColor.slide,
+    'Other Tools',
+  ),
+  _ToolSpec(
+    Icons.archive_outlined,
+    l10n.compressFiles,
+    'compress',
+    DocumentSemanticColor.sheet,
+    'Other Tools',
+  ),
+  _ToolSpec(
+    Icons.text_snippet_outlined,
+    l10n.ocrTool,
+    'ocr',
+    DocumentSemanticColor.image,
+    'Other Tools',
+  ),
+];
+
+Future<void> _launchTool(BuildContext context, _ToolSpec tool) async {
+  try {
+    await LocalDocumentLibrary.instance.recordToolUse(tool.action);
+    if (!context.mounted) return;
+    if (tool.action == 'scan') {
+      final pages = await const CunningScannerService().scan();
+      if (pages.isNotEmpty && context.mounted) {
+        await context.push('/scan-review', extra: pages);
+      }
+    } else {
+      await context.push(
+        '/tool-input',
+        extra: ToolInputArgs(action: tool.action, label: tool.label),
+      );
+    }
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).actionFailed)),
+      );
+    }
+  }
 }

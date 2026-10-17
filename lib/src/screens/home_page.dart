@@ -10,6 +10,8 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   List<FileItem> _recent = const [];
   String _query = '';
+  List<String> _recentTools = [];
+  bool _openingTool = false;
   bool _favoritesOnly = false;
   bool _grid = false;
   DocumentFileType? _type;
@@ -31,11 +33,24 @@ class _HomePageState extends State<HomePage> {
       favoritesOnly: _favoritesOnly,
       type: _type,
     );
+    final tools = await LocalDocumentLibrary.instance.recentTools();
     if (mounted && version == _loadVersion) {
       setState(() {
         _recent = recent;
+        _recentTools = tools;
         _selected.retainAll(recent.map((f) => f.id));
       });
+    }
+  }
+
+  Future<void> _openTool(_ToolSpec tool) async {
+    if (_openingTool) return;
+    setState(() => _openingTool = true);
+    try {
+      await _launchTool(context, tool);
+      await _loadRecent();
+    } finally {
+      if (mounted) setState(() => _openingTool = false);
     }
   }
 
@@ -221,7 +236,11 @@ class _HomePageState extends State<HomePage> {
           },
         ),
         const SizedBox(height: AppSpacing.lg),
-        _RecentToolsCard(onViewAll: () => context.go('/tools')),
+        _RecentToolsCard(
+          onViewAll: () => context.go('/tools'),
+          recent: _recentTools,
+          onOpen: _openingTool ? null : _openTool,
+        ),
         const SizedBox(height: AppSpacing.lg),
         Wrap(
           spacing: AppSpacing.sm,

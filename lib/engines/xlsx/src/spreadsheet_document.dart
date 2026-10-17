@@ -122,6 +122,34 @@ final class SpreadsheetDocument {
   OoxmlPackage _package;
   String _sheetPart;
   final _formulaEngine = const SpreadsheetFormulaEngine();
+  OoxmlPackage? _cachedPackage;
+  int _cachedRevision = -1;
+  final Map<String, XmlDocument> _readCache = {};
+  final Map<String, Map<String, XmlElement>> _cellIndex = {};
+
+  // Private read-only views; mutations always go through OoxmlPackage.
+  XmlDocument _readXml(String part) {
+    if (!identical(_cachedPackage, _package) ||
+        _cachedRevision != _package.revision) {
+      _readCache.clear();
+      _cellIndex.clear();
+      _cachedPackage = _package;
+      _cachedRevision = _package.revision;
+    }
+    return _readCache.putIfAbsent(part, () => _package.readXml(part));
+  }
+
+  XmlElement? _cachedCell(String part, String address) {
+    final document = _readXml(part);
+    return _cellIndex.putIfAbsent(
+      part,
+      () => {
+        for (final element in document.descendants.whereType<XmlElement>())
+          if (element.name.local == 'c' && _attribute(element, 'r') != null)
+            _attribute(element, 'r')!: element,
+      },
+    )[address];
+  }
 
   OoxmlPackage get package => _package;
   String get sheetPart => _sheetPart;
@@ -231,7 +259,7 @@ final class SpreadsheetDocument {
 
   SpreadsheetCell _readCellInPart(String part, String address) {
     final normalized = _normalizeAddress(address);
-    final cell = _findCell(_package.readXml(part), normalized);
+    final cell = _cachedCell(part, normalized);
     if (cell == null) return SpreadsheetCell(address: normalized);
     final type = _attribute(cell, 't');
     final raw = _child(cell, 'v')?.innerText;
@@ -280,7 +308,7 @@ final class SpreadsheetDocument {
     if (cell.styleIndex == 0 || !_package.partNames.contains('xl/styles.xml')) {
       return defaultStyle;
     }
-    final styles = _package.readXml('xl/styles.xml');
+    final styles = _readXml('xl/styles.xml');
     final root = styles.rootElement;
     final xfs = _child(root, 'cellXfs');
     final xf = xfs?.children
@@ -343,7 +371,7 @@ final class SpreadsheetDocument {
 
   double columnWidth(String column) {
     final index = _columnNumber(column) + 1;
-    final document = _package.readXml(_sheetPart);
+    final document = _readXml(_sheetPart);
     final col = _child(document.rootElement, 'cols')?.children
         .whereType<XmlElement>()
         .where(
@@ -358,7 +386,7 @@ final class SpreadsheetDocument {
   }
 
   double rowHeight(int row) {
-    final document = _package.readXml(_sheetPart);
+    final document = _readXml(_sheetPart);
     final rowElement = _findRow(document, row);
     return double.tryParse(_attribute(rowElement, 'ht') ?? '') ?? 38;
   }
@@ -996,7 +1024,7 @@ final class SpreadsheetDocument {
     if (index == null || !_package.partNames.contains('xl/sharedStrings.xml')) {
       return raw;
     }
-    final document = _package.readXml('xl/sharedStrings.xml');
+    final document = _readXml('xl/sharedStrings.xml');
     final strings = document.descendants
         .whereType<XmlElement>()
         .where((element) => element.name.local == 'si')
@@ -1269,7 +1297,7 @@ final class SpreadsheetDocument {
           SpreadsheetSheet(part: part, name: _fallbackName(part)),
       ];
     }
-    final workbook = _package.readXml(workbookPart);
+    final workbook = _readXml(workbookPart);
     final relationships = _readRelationships();
     final sheets = _child(workbook.rootElement, 'sheets');
     if (sheets == null) return const [];
@@ -1289,7 +1317,7 @@ final class SpreadsheetDocument {
   Map<String, String> _readRelationships() {
     const relPart = 'xl/_rels/workbook.xml.rels';
     if (!_package.partNames.contains(relPart)) return const {};
-    final document = _package.readXml(relPart);
+    final document = _readXml(relPart);
     return {
       for (final relation
           in document.rootElement.children.whereType<XmlElement>())

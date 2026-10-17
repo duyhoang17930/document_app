@@ -29,6 +29,21 @@ class SettingsPage extends ConsumerWidget {
     });
   }
 
+  Future<void> _openPolicy(BuildContext context, String url) async {
+    try {
+      if (!await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      )) {
+        throw StateError('Could not open link');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        _info(context, AppLocalizations.of(context).actionFailed, url);
+      }
+    }
+  }
+
   void _info(BuildContext context, String title, String message) {
     showDialog<void>(
       context: context,
@@ -166,11 +181,17 @@ class SettingsPage extends ConsumerWidget {
                 children: [
                   ListTile(
                     title: Text(l.security),
-                    onTap: () => _info(context, l.security, l.aboutPrivacy),
+                    onTap: () => _openPolicy(
+                      context,
+                      'https://mxtapp.website/privacy-policy.html',
+                    ),
                   ),
                   ListTile(
                     title: Text(l.terms),
-                    onTap: () => _info(context, l.terms, l.termsMessage),
+                    onTap: () => _openPolicy(
+                      context,
+                      'https://mxtapp.website/terms-of-use.html',
+                    ),
                   ),
                   ListTile(
                     title: Text(l.licenses),
