@@ -353,7 +353,18 @@ window.wordEditor = {
       const exportedRevision = revision;
       const exportStarted = performance.now();
       send({ type: 'exportPhase', id, phase: 'serialize' });
-      const blob = await editor.export({ exportType: ['docx'], triggerDownload: false });
+      let exportException = null;
+      const onException = payload => {
+        exportException = payload?.error || new Error(payload?.message || 'DOCX export failed.');
+      };
+      editor.on?.('exception', onException);
+      let blob;
+      try {
+        blob = await editor.export({ exportType: ['docx'], triggerDownload: false });
+      } finally {
+        editor.off?.('exception', onException);
+      }
+      if (exportException) throw exportException;
       const jsExportMs = performance.now() - exportStarted;
       if (!(blob instanceof Blob)) throw new Error('Editor did not return a DOCX file.');
       const bytes = new Uint8Array(await blob.arrayBuffer());

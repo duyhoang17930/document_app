@@ -85,17 +85,22 @@ Map<String, int> _protected(
     }
     for (final attribute in node.attributes) {
       if (_recordIgnorableNamespaces(node, attribute, record)) continue;
-      // Paragraph identity is supported by the ink anchor layer. Deleting a
-      // paragraph must be allowed to remove its identity and attached ink.
-      final paragraphIdentity =
+      // Paragraph identity is supported by the ink anchor layer, and SuperDoc
+      // manages w14:textId on paragraphs/rows and strips w14:paraId/textId
+      // from tables/cells during export. Row w14:paraId remains guarded and is
+      // restored only when paragraph identities prove a surviving row.
+      final editableIdentity =
           wordNamespaces.contains(node.namespaceUri) &&
-          node.name.local == 'p' &&
-          attribute.name.local == 'paraId' &&
           attribute.namespaceUri ==
-              'http://schemas.microsoft.com/office/word/2010/wordml';
+              'http://schemas.microsoft.com/office/word/2010/wordml' &&
+          ((node.name.local == 'p' &&
+                  const {'paraId', 'textId'}.contains(attribute.name.local)) ||
+              (node.name.local == 'tr' && attribute.name.local == 'textId') ||
+              (const {'tbl', 'tc'}.contains(node.name.local) &&
+                  const {'paraId', 'textId'}.contains(attribute.name.local)));
       if (_attributeNamespace(attribute) != null &&
           attribute.name.prefix != 'xmlns' &&
-          !paragraphIdentity &&
+          !editableIdentity &&
           !_knownNamespaces.contains(attribute.namespaceUri)) {
         record(
           'attribute:${attribute.namespaceUri}|${attribute.name.local}=${attribute.value}',

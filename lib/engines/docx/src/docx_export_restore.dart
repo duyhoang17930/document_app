@@ -66,8 +66,9 @@ XmlElement copyDocxElement(XmlElement element) {
 /// Retain that original metadata alongside the newly exported list definitions.
 void restoreNumberingMetadata(XmlDocument source, XmlDocument exported) {
   if (!_word(source.rootElement, 'numbering') ||
-      !_word(exported.rootElement, 'numbering'))
+      !_word(exported.rootElement, 'numbering')) {
     return;
+  }
   for (final marker in source.rootElement.childElements.where(
     (e) => _word(e, 'numIdMacAtCleanup'),
   )) {
@@ -83,6 +84,13 @@ void restoreNumberingMetadata(XmlDocument source, XmlDocument exported) {
 /// that opaque history back only when stable paragraph identities identify
 /// the same table unambiguously. Never match tables by their changing index.
 void restoreTableGridHistory(XmlDocument source, XmlDocument exported) {
+  final sourceParagraphs = <String, List<XmlElement>>{};
+  for (final p in source.descendants.whereType<XmlElement>().where(
+    (e) => _word(e, 'p'),
+  )) {
+    final id = p.getAttribute('paraId', namespace: _paragraphNamespace);
+    if (id != null) (sourceParagraphs[id] ??= []).add(p);
+  }
   final paragraphs = <String, List<XmlElement>>{};
   for (final p in exported.descendants.whereType<XmlElement>().where(
     (e) => _word(e, 'p'),
@@ -102,6 +110,7 @@ void restoreTableGridHistory(XmlDocument source, XmlDocument exported) {
         .toList();
     if (history.isEmpty) continue;
     final matches = <XmlElement>{};
+    var ambiguous = false;
     for (final p in table.descendants.whereType<XmlElement>().where(
       (e) =>
           _word(e, 'p') &&
@@ -114,15 +123,27 @@ void restoreTableGridHistory(XmlDocument source, XmlDocument exported) {
           ),
     )) {
       final id = p.getAttribute('paraId', namespace: _paragraphNamespace);
+      if (id == null) continue;
+      if (sourceParagraphs[id]?.length != 1) {
+        ambiguous = true;
+        break;
+      }
       final candidates = paragraphs[id];
-      if (candidates == null || candidates.length != 1) continue;
-      final owner = candidates.single.ancestors
-          .whereType<XmlElement>()
-          .where((e) => _word(e, 'tbl'))
-          .firstOrNull;
-      if (owner != null) matches.add(owner);
+      if (candidates == null || candidates.isEmpty) continue;
+      for (final candidate in candidates) {
+        final owner = candidate.ancestors
+            .whereType<XmlElement>()
+            .where((e) => _word(e, 'tbl'))
+            .firstOrNull;
+        if (owner == null) {
+          ambiguous = true;
+          break;
+        }
+        matches.add(owner);
+      }
+      if (ambiguous) break;
     }
-    if (matches.length != 1) continue;
+    if (ambiguous || matches.length != 1) continue;
     final targetGrid = matches.single.childElements
         .where((e) => _word(e, 'tblGrid'))
         .firstOrNull;

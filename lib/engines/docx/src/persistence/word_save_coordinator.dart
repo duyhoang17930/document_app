@@ -87,7 +87,13 @@ class WordSaveCoordinator<S extends WordSaveSnapshot> extends ChangeNotifier {
       sourceRevision = snapshot.revision;
       status = WordDraftStatus.idle;
       if (!_closed) notifyListeners();
-    }).then(done.complete, onError: done.completeError);
+    }).then(
+      done.complete,
+      onError: (Object error, StackTrace stack) {
+        _queuedSource = null;
+        done.completeError(error, stack);
+      },
+    );
     return done.future;
   }
 

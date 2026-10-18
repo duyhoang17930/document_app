@@ -38,17 +38,25 @@ void restoreTableRowIdentities(XmlDocument source, XmlDocument exported) {
       final id = p.getAttribute('paraId', namespace: _w14);
       if (id == null) continue;
       final targets = after[id];
-      if (before[id]?.length != 1 || (targets?.length ?? 0) > 1) {
+      if (before[id]?.length != 1) {
         ambiguous = true;
         break;
       }
-      if (targets == null) continue;
-      final target = _row(targets.single);
-      if (target == null) {
+      if (targets == null || targets.isEmpty) continue;
+      final targetRows = <XmlElement>{};
+      for (final t in targets) {
+        final targetRow = _row(t);
+        if (targetRow == null) {
+          ambiguous = true;
+          break;
+        }
+        targetRows.add(targetRow);
+      }
+      if (ambiguous || targetRows.length != 1) {
         ambiguous = true;
         break;
       }
-      matches.add(target);
+      matches.add(targetRows.single);
     }
     if (!ambiguous && matches.length == 1) candidates[row] = matches.single;
   }
@@ -69,15 +77,26 @@ void restoreTableRowIdentities(XmlDocument source, XmlDocument exported) {
   for (final entry in candidates.entries) {
     final target = entry.value;
     final identity = entry.key.getAttribute('paraId', namespace: _w14)!;
-    if (target.getAttribute('paraId', namespace: _w14) == identity) continue;
+    final textId = entry.key.getAttribute('textId', namespace: _w14);
+    if (target.getAttribute('paraId', namespace: _w14) == identity &&
+        (textId == null ||
+            target.getAttribute('textId', namespace: _w14) == textId)) {
+      continue;
+    }
     if (candidates.values.where((r) => identical(r, target)).length != 1) {
       continue;
     }
     target.attributes.removeWhere(
-      (a) => a.name.local == 'paraId' && a.namespaceUri == _w14,
+      (a) =>
+          (a.name.local == 'paraId' ||
+              (textId != null && a.name.local == 'textId')) &&
+          a.namespaceUri == _w14,
     );
     // Use a local binding rather than assuming an exporter's prefix mapping.
     target.attributes.add(XmlAttribute(XmlName(prefix, 'xmlns'), _w14));
     target.attributes.add(XmlAttribute(XmlName('paraId', prefix), identity));
+    if (textId != null) {
+      target.attributes.add(XmlAttribute(XmlName('textId', prefix), textId));
+    }
   }
 }

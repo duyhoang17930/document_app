@@ -97,6 +97,85 @@ void main() {
       final exported = table(row('B1', 'P1', 'New'));
       expect(() => preserveDocxExport((source, exported)), throwsStateError);
     });
+
+    test(
+      'splitting a paragraph with Enter inside a cell restores row identity, cell margins, and grid history',
+      () {
+        final source = table(
+          '<w:tblGrid><w:gridCol w:w="2000"/><w:tblGridChange w:id="9"><w:tblGrid><w:gridCol w:w="1800"/></w:tblGrid></w:tblGridChange></w:tblGrid>'
+          '<w:tr w14:paraId="A1" w14:textId="T1"><w:tc>'
+          '<w:tcPr><w:tcMar><w:top w:w="120" w:type="dxa"/></w:tcMar></w:tcPr>'
+          '<w:p w14:paraId="P1" w14:textId="PT1"><w:r><w:t>Line 1 Line 2</w:t></w:r></w:p>'
+          '</w:tc></w:tr>',
+        );
+        final exported = table(
+          '<w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid>'
+          '<w:tr w14:paraId="B1" w14:textId="NEW_ROW_TEXT"><w:tc>'
+          '<w:tcPr><w:tcW w:w="2000" w:type="dxa"/></w:tcPr>'
+          '<w:p w14:paraId="P1" w14:textId="NEW_PT1"><w:r><w:t>Line 1</w:t></w:r></w:p>'
+          '<w:p w14:paraId="P1" w14:textId="NEW_PT2"><w:r><w:t>Line 2</w:t></w:r></w:p>'
+          '</w:tc></w:tr>',
+        );
+        final result = OoxmlPackage.open(
+          preserveDocxExport((source, exported)),
+        ).readXml('word/document.xml');
+        final tr = result.findAllElements('w:tr').single;
+        expect(tr.getAttribute('paraId', namespace: w14), 'A1');
+        expect(tr.getAttribute('textId', namespace: w14), 'T1');
+        expect(result.findAllElements('w:tcMar'), hasLength(1));
+        expect(result.findAllElements('w:tblGridChange'), hasLength(1));
+        expect(tr.innerText, 'Line 1Line 2');
+      },
+    );
+
+    test(
+      'table and cell w14 identity stripping and standard multi-page Word elements are allowed on export',
+      () {
+        final source = OoxmlPackage.open(package('Before', opaque: false));
+        source.patchXml('word/document.xml', (xml) {
+          xml
+              .findAllElements('w:body')
+              .single
+              .children
+              .add(
+                XmlDocument.parse(
+                  '<w:tbl xmlns:w="$ns" xmlns:w14="$w14" w14:paraId="TBL1" w14:textId="TBLT1">'
+                  '<w:tr w14:paraId="R1" w14:textId="RT1">'
+                  '<w:trPr><w:trHeight w:val="300"/><w:cnfStyle w:val="100000000000"/></w:trPr>'
+                  '<w:tc w14:paraId="TC1" w14:textId="TCT1">'
+                  '<w:tcPr><w:tcBorders><w:top w:val="single" w:sz="4"/></w:tcBorders><w:noWrap/></w:tcPr>'
+                  '<w:p w14:paraId="P1" w14:textId="PT1">'
+                  '<w:pPr><w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs><w:pBdr><w:bottom w:val="single"/></w:pBdr></w:pPr>'
+                  '<w:r><w:t>Cell text</w:t></w:r>'
+                  '</w:p>'
+                  '</w:tc></w:tr></w:tbl>',
+                ).rootElement.copy(),
+              );
+        });
+        final exported = OoxmlPackage.open(package('After', opaque: false));
+        exported.patchXml('word/document.xml', (xml) {
+          xml
+              .findAllElements('w:body')
+              .single
+              .children
+              .add(
+                XmlDocument.parse(
+                  '<w:tbl xmlns:w="$ns" xmlns:w14="$w14">'
+                  '<w:tr w14:paraId="R1_NEW" w14:textId="RT1_NEW">'
+                  '<w:tc>'
+                  '<w:p w14:paraId="P1" w14:textId="PT1_NEW">'
+                  '<w:r><w:t>Edited cell text</w:t></w:r>'
+                  '</w:p>'
+                  '</w:tc></w:tr></w:tbl>',
+                ).rootElement.copy(),
+              );
+        });
+        final saved = OoxmlPackage.open(
+          preserveDocxExport((source.encode(), exported.encode())),
+        ).readXml('word/document.xml');
+        expect(saved.rootElement.innerText, contains('Edited cell text'));
+      },
+    );
   });
 
   test(

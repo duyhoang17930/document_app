@@ -29,12 +29,26 @@ void restoreCellMargins(XmlDocument source, XmlDocument exported) {
   final reverse = <XmlElement, Set<XmlElement>>{};
   for (final entry in before.entries) {
     final matches = after[entry.key];
-    if (entry.value.length != 1 || matches == null || matches.length != 1)
+    if (entry.value.length != 1 || matches == null || matches.isEmpty) {
       continue;
-    final a = _cell(entry.value.single), b = _cell(matches.single);
-    if (a == null || b == null) continue;
-    (forward[a] ??= {}).add(b);
-    (reverse[b] ??= {}).add(a);
+    }
+    final a = _cell(entry.value.single);
+    if (a == null) continue;
+    final targetCells = <XmlElement>{};
+    var outsideCell = false;
+    for (final match in matches) {
+      final cell = _cell(match);
+      if (cell == null) {
+        outsideCell = true;
+        break;
+      }
+      targetCells.add(cell);
+    }
+    if (outsideCell) continue;
+    for (final b in targetCells) {
+      (forward[a] ??= {}).add(b);
+      (reverse[b] ??= {}).add(a);
+    }
   }
   for (final entry in forward.entries) {
     if (entry.value.length != 1) continue;
