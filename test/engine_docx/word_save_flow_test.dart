@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
@@ -7,8 +8,10 @@ import 'package:document_app/src/services/local_document_library.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import '../support/word_test_helpers.dart';
 
 void main() {
+  configureWordTestStorage();
   for (final action in ['Discard and exit', 'Save and exit', 'Keep editing']) {
     testWidgets('Word back: $action', (tester) async {
       late Directory directory;
@@ -39,7 +42,12 @@ void main() {
           ),
           GoRoute(
             path: '/editor',
-            builder: (_, _) => DocumentEditorPage(item: item),
+            builder: (_, _) => DocumentEditorPage(
+              item: item,
+              wordDraftStore: WordDraftStore(
+                root: Directory('${directory.path}/private-drafts'),
+              ),
+            ),
           ),
         ],
       );
@@ -49,11 +57,7 @@ void main() {
       });
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.tap(find.text('Open'));
-      await tester.runAsync(() async {
-        await tester.pump();
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      });
-      await tester.pumpAndSettle();
+      await waitForWordEditor(tester);
       await tester.enterText(find.byType(TextField).first, 'Changed');
       await tester.pump();
       expect(find.text('test.docx *'), findsOneWidget);
@@ -65,11 +69,7 @@ void main() {
         await tester.pump();
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-      }
-      await tester.pumpAndSettle();
+      await waitForWordSave(tester);
       if (action == 'Keep editing') {
         expect(find.byType(DocumentEditorPage), findsOneWidget);
       } else {

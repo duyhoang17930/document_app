@@ -1,11 +1,14 @@
 import 'dart:io';
+import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// Serves bundled editor assets only on loopback. No document leaves the device.
 class OfflineWordServer {
-  OfflineWordServer(this.document);
+  OfflineWordServer(this.document, {this.ink});
+  final String? ink;
   final Uint8List document;
   HttpServer? _server;
   late final String _token;
@@ -42,6 +45,11 @@ class OfflineWordServer {
         return;
       }
       final file = segments.last;
+      if (file == 'ink.json') {
+        response.headers.contentType = ContentType.json;
+        response.add(utf8.encode(ink ?? '{"version":1,"strokes":[]}'));
+        return;
+      }
       if (file == 'document.docx') {
         response.headers.contentType = ContentType(
           'application',
@@ -65,7 +73,8 @@ class OfflineWordServer {
       response.add(
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
       );
-    } catch (_) {
+    } catch (error) {
+      debugPrint('[OfflineWordServer] Failed to serve ${request.uri}: $error');
       response.statusCode = HttpStatus.notFound;
     } finally {
       await response.close();

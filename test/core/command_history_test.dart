@@ -2,6 +2,35 @@ import 'package:document_app/core/document_app_core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('saving an earlier checkpoint does not mark a later edit saved', () {
+    final history = CommandHistory();
+    final command = CallbackEditCommand(onApply: () {}, onUndo: () {});
+    history.execute(command);
+    final checkpoint = history.stateId;
+    history.execute(command);
+    history.markSaved(checkpoint);
+    expect(history.isModified, isTrue);
+    history.undo();
+    expect(history.isModified, isFalse);
+  });
+  test('saved checkpoint follows undo redo and divergent edits', () {
+    final history = CommandHistory();
+    final command = CallbackEditCommand(onApply: () {}, onUndo: () {});
+    expect(history.isModified, isFalse);
+    history.execute(command);
+    history.markSaved();
+    history.execute(command);
+    expect(history.isModified, isTrue);
+    history.undo();
+    expect(history.isModified, isFalse);
+    history.undo();
+    expect(history.isModified, isTrue);
+    history.redo();
+    expect(history.isModified, isFalse);
+    history.undo();
+    history.execute(command);
+    expect(history.isModified, isTrue);
+  });
   test('executes, undoes, and redoes commands in order', () {
     final values = <int>[];
     final history = CommandHistory();

@@ -1,0 +1,269 @@
+part of 'non_word_document_editor_page.dart';
+
+extension _EditorMenu on _NonWordDocumentEditorPageState {
+  Future<void> _showEditorMenu() async {
+    if (_saving) return;
+    final l = AppLocalizations.of(context);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.8,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              _menuItem(l.save, Icons.save_outlined, 'save'),
+              _menuItem(l.saveAs, Icons.save_alt_outlined, 'saveAs'),
+              _menuItem(
+                'Convert to PDF',
+                Icons.picture_as_pdf_outlined,
+                'convert',
+              ),
+              if (widget.item.type == DocumentFileType.xlsx)
+                _menuItem('Save to App', Icons.file_download_outlined, 'save'),
+              _menuItem(l.goToPage, Icons.find_in_page_outlined, 'page'),
+              _menuItem(l.printTool, Icons.print_outlined, 'print'),
+              _menuItem(l.shareTool, Icons.ios_share_outlined, 'share'),
+              _menuItem(l.fileInfo, Icons.info_outline, 'info'),
+              _menuItem(
+                l.delete,
+                Icons.delete_outline,
+                'delete',
+                destructive: true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'save':
+        await _saveDocument();
+      case 'saveAs':
+        await _saveAs();
+      case 'convert':
+        await _convertToPdf();
+      case 'page':
+        await _goToPage();
+      case 'print':
+        await _printDocument();
+      case 'share':
+        if (widget.item.type == DocumentFileType.pdf) {
+          await _sharePdf();
+        } else if (await _saveDocument() && mounted) {
+          final bytes = await File(_path!).readAsBytes();
+          if (mounted) {
+            await DocumentHandoff.share(context, bytes, widget.item.name);
+          }
+        }
+      case 'info':
+        _showDocumentDetails();
+      case 'delete':
+        await _deleteDocument();
+    }
+  }
+
+  ListTile _menuItem(
+    String label,
+    IconData icon,
+    String value, {
+    bool destructive = false,
+  }) {
+    final enabled =
+        !_saving &&
+        switch (value) {
+          'save' || 'saveAs' => _save != null,
+          'page' || 'print' => _pdfSource != null,
+          'share' =>
+            _pdfSource != null ||
+                _spreadsheetDocument != null ||
+                _presentationDocument != null,
+          'convert' =>
+            _spreadsheetDocument != null ||
+                _presentationDocument != null ||
+                _wordDocument != null,
+          _ => true,
+        };
+    return ListTile(
+      enabled: enabled,
+      subtitle: enabled
+          ? null
+          : Text(AppLocalizations.of(context).unsupportedMessage),
+      leading: Icon(icon, color: destructive ? Colors.red : null),
+      title: Text(
+        label,
+        style: destructive ? const TextStyle(color: Colors.red) : null,
+      ),
+      onTap: enabled ? () => Navigator.pop(context, value) : null,
+    );
+  }
+
+  Future<void> _saveAs() async {
+    _spreadsheetSession?.commit();
+    final controller = TextEditingController(
+      text: 'Copy of ${widget.item.name}',
+    );
+    final route = DialogRoute<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context).saveAs),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(AppLocalizations.of(context).save),
+          ),
+        ],
+      ),
+    );
+    final name = await Navigator.of(context).push(route);
+    await route.completed;
+    controller.dispose();
+    final path = _path;
+    final service = LocalDocumentLibrary.instance.fileService;
+    if (!mounted ||
+        name == null ||
+        name.isEmpty ||
+        path == null ||
+        service == null) {
+      return;
+    }
+    try {
+      _spreadsheetSession?.commit();
+      final bytes =
+          _pdfSource?.bytes ??
+          _spreadsheetDocument?.snapshot() ??
+          _presentationDocument?.snapshot().packageBytes ??
+          _wordDocument?.package.encode();
+      if (bytes == null) return;
+      final extension = widget.item.type.extension;
+      final outputName = name.toLowerCase().endsWith('.$extension')
+          ? name
+          : '$name.$extension';
+      final item = await service.importBytes(bytes: bytes, name: outputName);
+      await LocalDocumentLibrary.instance.repository.save(item);
+      await LocalDocumentLibrary.instance.persistMetadata();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).uiSavedCopy)),
+        );
+      }
+    } catch (_) {
+      if (mounted) _showCapability(AppLocalizations.of(context).actionFailed);
+    }
+  }
+
+  Future<void> _printDocument() async {
+    final path = _path;
+    if (path == null || widget.item.type != DocumentFileType.pdf) {
+      _showCapability('Printing is currently available for PDF documents.');
+      return;
+    }
+    var bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+    final password = _pdfSource?.password ?? '';
+    if (password.isNotEmpty) {
+      bytes = await const OfflineDocumentToolService().unlockPdfBytes(
+        bytes,
+        password: password,
+      );
+    }
+    await Printing.layoutPdf(onLayout: (_) async => bytes);
+  }
+
+  Future<void> _convertToPdf() async {
+    if (widget.item.type == DocumentFileType.pdf) {
+      _showCapability('This document is already a PDF.');
+      return;
+    }
+    if (widget.item.type != DocumentFileType.docx &&
+        widget.item.type != DocumentFileType.xlsx &&
+        widget.item.type != DocumentFileType.pptx) {
+      _showCapability('This file type cannot be converted offline.');
+      return;
+    }
+    final service = LocalDocumentLibrary.instance.fileService;
+    if (service == null) {
+      _showCapability('Local storage is unavailable.');
+      return;
+    }
+    try {
+      if (!await _saveDocument()) return;
+      if (!mounted) return;
+      final layout = widget.item.type == DocumentFileType.xlsx
+          ? await chooseSpreadsheetPdfLayout(context)
+          : true;
+      if (layout == null) return;
+      final bytes = await const OfflineDocumentToolService().officeToPdf(
+        widget.item,
+        preserveSpreadsheetLayout: layout,
+      );
+      final result = await service.importBytes(
+        bytes: bytes,
+        name: '${widget.item.name.replaceFirst(RegExp(r'\.[^.]+$'), '')}.pdf',
+      );
+      await LocalDocumentLibrary.instance.repository.save(result);
+      await LocalDocumentLibrary.instance.persistMetadata();
+      if (mounted) context.push('/result', extra: result);
+    } catch (error) {
+      if (mounted) _showCapability('Could not convert this file: $error');
+    }
+  }
+
+  Future<void> _deleteDocument() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context).uiDeleteDocument),
+        content: Text(AppLocalizations.of(context).deleteConfirmation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(AppLocalizations.of(context).editorDelete),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _saving) return;
+    final service = LocalDocumentLibrary.instance.fileService;
+    if (service == null) {
+      _showCapability(AppLocalizations.of(context).actionFailed);
+      return;
+    }
+    _draftTimer?.cancel();
+    _updateState(() => _saving = true);
+    try {
+      await _clearDraft();
+      await service.delete(widget.item);
+      await LocalDocumentLibrary.instance.repository.delete(widget.item.id);
+      await LocalDocumentLibrary.instance.persistMetadata();
+      if (mounted) {
+        _updateState(() => _allowLeave = true);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _popOrHome();
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        _updateState(() => _saving = false);
+        _showCapability(AppLocalizations.of(context).actionFailed);
+        _draftTimer = Timer.periodic(
+          const Duration(seconds: 10),
+          (_) => _persistDraft(),
+        );
+      }
+    }
+  }
+}

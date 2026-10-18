@@ -1,0 +1,128 @@
+import 'package:drift/drift.dart';
+
+import '../errors/core_failure.dart';
+import '../files/document_location.dart';
+import '../models/document_file_type.dart';
+import '../models/file_item.dart';
+import 'document_database.dart';
+import 'file_repository.dart';
+
+final class DriftFileRepository implements FileRepository {
+  const DriftFileRepository(this.database);
+
+  final DocumentAppDatabase database;
+
+  @override
+  Future<List<FileItem>> list({
+    String? query,
+    DocumentFileType? type,
+    String? folderId,
+    bool favoritesOnly = false,
+  }) async {
+    final rows =
+        await (database.select(database.documentEntries)..where((row) {
+              var predicate = row.deletedAt.isNull();
+              if (type != null) predicate &= row.type.equals(type.name);
+              if (folderId != null) predicate &= row.folderId.equals(folderId);
+              if (favoritesOnly) predicate &= row.isFavorite.equals(true);
+              final normalizedQuery = query?.trim().toLowerCase();
+              if (normalizedQuery != null && normalizedQuery.isNotEmpty) {
+                predicate &= row.name.lower().contains(normalizedQuery);
+              }
+              return predicate;
+            }))
+            .get();
+
+    final items = rows.map(_toFileItem).toList();
+    items.sort((left, right) {
+      final leftOpened =
+          left.lastOpenedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final rightOpened =
+          right.lastOpenedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return rightOpened.compareTo(leftOpened);
+    });
+    return items;
+  }
+
+  @override
+  Future<FileItem?> findById(String id) async {
+    final row =
+        await (database.select(
+              database.documentEntries,
+            )..where((entry) => entry.id.equals(id) & entry.deletedAt.isNull()))
+            .getSingleOrNull();
+    return row == null ? null : _toFileItem(row);
+  }
+
+  @override
+  Future<void> save(FileItem item) async {
+    if (item.id.trim().isEmpty) throw const CorruptFileFailure();
+    await database
+        .into(database.documentEntries)
+        .insertOnConflictUpdate(_toCompanion(item));
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    final changed =
+        await (database.update(
+              database.documentEntries,
+            )..where((entry) => entry.id.equals(id) & entry.deletedAt.isNull()))
+            .write(DocumentEntriesCompanion(deletedAt: Value(DateTime.now())));
+    if (changed == 0) throw NotFoundFailure(id);
+  }
+
+  DocumentEntriesCompanion _toCompanion(FileItem item) {
+    final location = item.location;
+    final locationKind = switch (location) {
+      SandboxLocation() => 'sandbox',
+      ExternalLocation() => 'external',
+      MissingLocation() => 'missing',
+    };
+    final locationValue = switch (location) {
+      SandboxLocation(:final path) => path,
+      ExternalLocation(:final uri) => uri.toString(),
+      MissingLocation(:final previousDescription) => previousDescription,
+    };
+    final grant = location is ExternalLocation ? location.persistedGrant : null;
+    return DocumentEntriesCompanion(
+      id: Value(item.id),
+      name: Value(item.name),
+      type: Value(item.type.name),
+      locationKind: Value(locationKind),
+      locationValue: Value(locationValue),
+      persistedGrant: Value(grant),
+      sizeBytes: Value(item.sizeBytes),
+      modifiedAt: Value(item.modifiedAt),
+      lastOpenedAt: Value(item.lastOpenedAt),
+      isFavorite: Value(item.isFavorite),
+      folderId: Value(item.folderId),
+      deletedAt: const Value(null),
+    );
+  }
+
+  FileItem _toFileItem(DocumentEntry row) {
+    final location = switch (row.locationKind) {
+      'external' => ExternalLocation(
+        uri: Uri.parse(row.locationValue),
+        persistedGrant: row.persistedGrant,
+      ),
+      'missing' => MissingLocation(row.locationValue),
+      _ => SandboxLocation(row.locationValue),
+    };
+    return FileItem(
+      id: row.id,
+      name: row.name,
+      type: DocumentFileType.values.firstWhere(
+        (value) => value.name == row.type,
+        orElse: () => DocumentFileType.unknown,
+      ),
+      location: location,
+      sizeBytes: row.sizeBytes,
+      modifiedAt: row.modifiedAt,
+      lastOpenedAt: row.lastOpenedAt,
+      isFavorite: row.isFavorite,
+      folderId: row.folderId,
+    );
+  }
+}

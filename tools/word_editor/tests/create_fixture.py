@@ -19,5 +19,20 @@ parts = {
 <w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720"/></w:sectPr></w:body></w:document>''',
  'word/media/image1.png': base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='),
 }
+# Real Word/LibreOffice files declare extension compatibility. The exporter
+# expands/reorders this prefix list; native preservation must compare URIs.
+parts['word/document.xml'] = parts['word/document.xml'].replace(
+ '<w:document ',
+ '<w:document xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" '
+ 'xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" '
+ 'xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" '
+ 'mc:Ignorable="wp14 w14" ', 1)
+
+# Opaque entries and their declarations must survive edits to the main story.
+parts['customXml/item1.xml'] = '<custom xmlns="urn:document-app:test">Giữ nguyên &amp; nội dung</custom>'
+parts['word/embeddings/opaque.bin'] = bytes(range(256)) * 4
+parts['[Content_Types].xml'] = parts['[Content_Types].xml'].replace('</Types>', '<Default Extension="bin" ContentType="application/octet-stream"/></Types>')
+parts['word/_rels/document.xml.rels'] = parts['word/_rels/document.xml.rels'].replace('</Relationships>', '<Relationship Id="rIdOpaque" Type="urn:document-app:opaque" Target="embeddings/opaque.bin"/><Relationship Id="rIdCustom" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml" Target="../customXml/item1.xml"/></Relationships>')
+
 with ZipFile(root / 'fixture.docx', 'w') as archive:
  for name, data in parts.items(): archive.writestr(name, data)

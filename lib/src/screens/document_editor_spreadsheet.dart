@@ -1,0 +1,358 @@
+part of 'non_word_document_editor_page.dart';
+
+extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
+  Future<void> _handleSpreadsheetAction(
+    SpreadsheetDocument spreadsheet,
+    String action,
+  ) async {
+    _spreadsheetSession?.commit();
+    final range = _selectedSpreadsheetCell;
+    final address = _spreadsheetActiveAddress(range);
+    final column = RegExp(r'^[A-Z]+').firstMatch(address)?.group(0) ?? 'A';
+    final row =
+        int.tryParse(RegExp(r'[0-9]+$').firstMatch(address)?.group(0) ?? '1') ??
+        1;
+    if (_mode == 'Formula' && _spreadsheetFormulaGroups.containsKey(action)) {
+      await _showFormulaGroup(spreadsheet, address, action);
+      return;
+    }
+    if ((_mode == 'Format' && {'Width', 'Height'}.contains(action)) ||
+        (_mode == 'Edit' &&
+            {'Font size', 'Text color', 'Fill color'}.contains(action))) {
+      final typed = EditorAction.values.firstWhere(
+        (value) => value.command == action,
+      );
+      final input = await _promptPdfText(
+        typed.label(AppLocalizations.of(context)),
+        confirmLabel: AppLocalizations.of(context).done,
+      );
+      if (input == null || !mounted) return;
+      if (action.endsWith('color')) {
+        if (!RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(input)) {
+          _showCapability(AppLocalizations.of(context).actionFailed);
+          return;
+        }
+        final color = input.startsWith('#') ? input : '#$input';
+        _applySpreadsheetMutation(
+          () => spreadsheet.setCellStyleRange(
+            range,
+            action == 'Text color'
+                ? SpreadsheetCellStyle(fontColor: color)
+                : SpreadsheetCellStyle(fillColor: color),
+          ),
+        );
+      } else {
+        final number = double.tryParse(input);
+        if (number == null || !number.isFinite || number <= 0 || number > 409) {
+          _showCapability(AppLocalizations.of(context).actionFailed);
+          return;
+        }
+        _applySpreadsheetMutation(() {
+          if (action == 'Width') {
+            spreadsheet.setColumnWidth(column, number);
+          } else if (action == 'Height') {
+            spreadsheet.setRowHeight(row, number);
+          } else {
+            spreadsheet.setCellStyleRange(
+              range,
+              SpreadsheetCellStyle(fontSize: number),
+            );
+          }
+        });
+      }
+      return;
+    }
+    if (_mode == 'Formula' &&
+        _spreadsheetFormulaGroups.values.any(
+          (functions) => functions.contains(action),
+        )) {
+      final formula = await promptSpreadsheetFormula(context, action);
+      if (formula != null && mounted) {
+        _applySpreadsheetMutation(
+          () => spreadsheet.setFormula(address, formula),
+        );
+      }
+      return;
+    }
+    if (_mode == 'Edit') {
+      switch (action) {
+        case 'Find/Replace':
+          await _showSpreadsheetFindReplace(spreadsheet);
+          return;
+        case 'Fill down':
+          _applySpreadsheetMutation(() => spreadsheet.fillDown(range));
+          return;
+        case 'Fill right':
+          _applySpreadsheetMutation(() => spreadsheet.fillRight(range));
+          return;
+        case 'Sort ascending':
+          _applySpreadsheetMutation(() => spreadsheet.sortRange(range));
+          return;
+        case 'Sort descending':
+          _applySpreadsheetMutation(
+            () => spreadsheet.sortRange(range, ascending: false),
+          );
+          return;
+        case 'Filter':
+          _applySpreadsheetMutation(() => spreadsheet.setAutoFilter(range));
+        case 'Copy':
+          await Clipboard.setData(
+            ClipboardData(text: spreadsheet.copyRangeAsTsv(range)),
+          );
+        case 'Cut':
+          await Clipboard.setData(
+            ClipboardData(text: spreadsheet.copyRangeAsTsv(range)),
+          );
+          _applySpreadsheetMutation(() => spreadsheet.clearRange(range));
+        case 'Paste':
+          final data = await Clipboard.getData(Clipboard.kTextPlain);
+          if (data?.text != null) {
+            _applySpreadsheetMutation(
+              () => spreadsheet.pasteTsv(address, data!.text!),
+            );
+          }
+        case 'Bold':
+          _applySpreadsheetMutation(
+            () => spreadsheet.toggleRangeStyle(range, 'Bold'),
+          );
+        case 'Italic':
+          _applySpreadsheetMutation(
+            () => spreadsheet.toggleRangeStyle(range, 'Italic'),
+          );
+        case 'Underline':
+          _applySpreadsheetMutation(
+            () => spreadsheet.toggleRangeStyle(range, 'Underline'),
+          );
+        case 'Strike':
+          _applySpreadsheetMutation(
+            () => spreadsheet.toggleRangeStyle(range, 'Strike'),
+          );
+        case 'Font size':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(fontSize: 14),
+            ),
+          );
+        case 'Text color':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(fontColor: '#1D4ED8'),
+            ),
+          );
+        case 'Fill color':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(fillColor: '#DBEAFE'),
+            ),
+          );
+        case 'Align left':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(horizontalAlignment: 'left'),
+            ),
+          );
+        case 'Align center':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(horizontalAlignment: 'center'),
+            ),
+          );
+        case 'Align right':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(horizontalAlignment: 'right'),
+            ),
+          );
+        case 'Align middle':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(verticalAlignment: 'center'),
+            ),
+          );
+      }
+      return;
+    }
+    if (_mode == 'Format') {
+      FocusScope.of(context).unfocus();
+      _applySpreadsheetMutation(() {
+        switch (action) {
+          case 'Width':
+            spreadsheet.setColumnWidth(column, 18);
+          case 'Height':
+            spreadsheet.setRowHeight(row, 24);
+          case 'Merge':
+            spreadsheet.mergeCells(range);
+          case 'Unmerge':
+            spreadsheet.unmergeCells(range);
+          case 'Number':
+            spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(numberFormat: 'number'),
+            );
+          case 'Currency':
+            spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(numberFormat: 'currency'),
+            );
+          case 'Percent':
+            spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(numberFormat: 'percent'),
+            );
+          case 'Wrap':
+            spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(wrapText: true),
+            );
+          case 'Border':
+            spreadsheet.setCellStyleRange(
+              range,
+              const SpreadsheetCellStyle(
+                borderStyle: 'thin',
+                borderColor: '#94A3B8',
+              ),
+            );
+        }
+      });
+      return;
+    }
+    if (_mode == 'Insert') {
+      switch (action) {
+        case 'Insert row':
+          _applySpreadsheetMutation(() => spreadsheet.insertRows(row));
+        case 'Delete row':
+          _applySpreadsheetMutation(() => spreadsheet.deleteRows(row));
+        case 'Insert column':
+          _applySpreadsheetMutation(() => spreadsheet.insertColumns(column));
+        case 'Delete column':
+          _applySpreadsheetMutation(() => spreadsheet.deleteColumns(column));
+        case 'Freeze row':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setFreezePanes(rows: row),
+          );
+        case 'Freeze column':
+          _applySpreadsheetMutation(
+            () => spreadsheet.setFreezePanes(
+              columns: spreadsheetColumnNumber(column) + 1,
+            ),
+          );
+      }
+      return;
+    }
+    _showCapability('$action is not available for this spreadsheet yet.');
+  }
+
+  Future<void> _showFormulaGroup(
+    SpreadsheetDocument spreadsheet,
+    String address,
+    String group,
+  ) async {
+    final function = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          children: [
+            Text(group, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.sm),
+            for (final item in _spreadsheetFormulaGroups[group]!)
+              ListTile(
+                leading: const Icon(Icons.functions),
+                title: Text(item),
+                onTap: () => Navigator.pop(context, item),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (function == null || !mounted) return;
+    final formula = await promptSpreadsheetFormula(context, function);
+    if (formula == null || !mounted) return;
+    _applySpreadsheetMutation(() => spreadsheet.setFormula(address, formula));
+  }
+
+  Future<void> _showSpreadsheetFindReplace(
+    SpreadsheetDocument spreadsheet,
+  ) async {
+    final find = TextEditingController();
+    final replace = TextEditingController();
+    final route = DialogRoute<List<String>>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context).uiFindAndReplace),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: find,
+              autofocus: true,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).uiFind,
+              ),
+            ),
+            TextField(
+              controller: replace,
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).uiReplaceWith,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, [find.text, replace.text]),
+            child: Text(AppLocalizations.of(context).uiReplaceAll),
+          ),
+        ],
+      ),
+    );
+    final values = await Navigator.of(context).push(route);
+    await route.completed;
+    find.dispose();
+    replace.dispose();
+    if (!mounted || values == null || values.isEmpty || values.first.isEmpty) {
+      return;
+    }
+    var changed = 0;
+    _applySpreadsheetMutation(
+      () => changed = spreadsheet.findAndReplace(values.first, values[1]),
+    );
+    if (mounted) {
+      _showCapability('$changed cell(s) replaced.');
+    }
+  }
+
+  void _applySpreadsheetMutation(void Function() mutation) {
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet == null) return;
+    _spreadsheetSession?.commit();
+    final edit = spreadsheet.edit(mutation);
+    if (edit != null) _history.recordApplied(edit);
+    _spreadsheetSession?.refresh();
+    _refreshViewer();
+  }
+
+  int spreadsheetColumnNumber(String column) {
+    var result = 0;
+    for (final code in column.codeUnits) {
+      result = result * 26 + code - 64;
+    }
+    return result - 1;
+  }
+
+  String _spreadsheetActiveAddress(String selection) =>
+      selection.split(':').first;
+}

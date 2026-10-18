@@ -1,6 +1,42 @@
-html, body { margin: 0; min-height: 100%; background: #e9edf2; }
-body { font-family: system-ui, sans-serif; }
-#status { padding: 16px; background: #fff; color: #333; }
-#toolbar { position: sticky; top: 0; z-index: 100; background: #fff; overflow-x: auto; }
-#editor { min-height: calc(100vh - 48px); padding: 12px 0; }
-.exporting #toolbar, .exporting #editor { pointer-events: none; }
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #f3f2f1;
+}
+body {
+  font-family: system-ui, sans-serif;
+  border: none !important;
+  outline: none !important;
+}
+#status {
+  padding: 16px;
+  background: #fff;
+  color: #333;
+}
+#toolbar {
+  display: none !important;
+}
+#editor {
+  min-height: 100vh;
+  padding: 0;
+  margin: 0;
+  border: none !important;
+  outline: none !important;
+}
+/* Ensure no black borders on pages, canvas, or editor containers */
+#editor *,
+.superdoc,
+.superdoc *,
+.superdoc__layers,
+.superdoc__document,
+.superdoc-page,
+.ProseMirror,
+.ProseMirror:focus,
+.ProseMirror-focused,
+*:focus,
+*:focus-visible {
+  outline: none !important;
+}
+.superdoc-page {
+  border: none !important;
+}

@@ -12,4 +12,4 @@ createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': type });
     res.end(data);
   } catch { res.writeHead(404); res.end(); }
-}).listen(18765, '127.0.0.1');
+}).listen(Number(process.env.WORD_EDITOR_TEST_PORT || 18765), '127.0.0.1');

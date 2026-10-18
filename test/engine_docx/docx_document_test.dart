@@ -12,7 +12,7 @@ void main() {
         ArchiveFile.bytes(
           'word/document.xml',
           utf8.encode(
-            '<w:document xmlns:w="urn:test"><w:body><w:p><w:r><w:t>before</w:t></w:r></w:p></w:body></w:document>',
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>before</w:t></w:r></w:p></w:body></w:document>',
           ),
         ),
       )

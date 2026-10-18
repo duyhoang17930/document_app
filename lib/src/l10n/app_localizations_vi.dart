@@ -1,0 +1,1106 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppLocalizationsVi extends AppLocalizations {
+  AppLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get appName => 'DocumentApp';
+
+  @override
+  String get workspaceTitle => 'DocumentApp';
+
+  @override
+  String get search => 'Tìm kiếm';
+
+  @override
+  String get recent => 'Gần đây';
+
+  @override
+  String get recentTools => 'Công cụ gần đây';
+
+  @override
+  String get viewAll => 'Xem tất cả';
+
+  @override
+  String get filter => 'Lọc';
+
+  @override
+  String get toggleView => 'Đổi kiểu xem';
+
+  @override
+  String get select => 'Chọn';
+
+  @override
+  String get selected => 'Đã chọn';
+
+  @override
+  String get selectAll => 'Chọn tất cả';
+
+  @override
+  String get done => 'Xong';
+
+  @override
+  String get reset => 'Đặt lại';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String get open => 'Mở';
+
+  @override
+  String get rename => 'Đổi tên';
+
+  @override
+  String get duplicate => 'Sao chép';
+
+  @override
+  String get fileInfo => 'Thông tin tệp';
+
+  @override
+  String get delete => 'Xóa';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String get deleteConfirmation => 'Tệp này sẽ được xóa khỏi ứng dụng.';
+
+  @override
+  String get more => 'Thêm';
+
+  @override
+  String get doc => 'Tài liệu';
+
+  @override
+  String get sheet => 'Bảng tính';
+
+  @override
+  String get slide => 'Trang chiếu';
+
+  @override
+  String get mergePdf => 'Gộp PDF';
+
+  @override
+  String get lockPdf => 'Khóa PDF';
+
+  @override
+  String get fileExtensions => 'Định dạng tệp';
+
+  @override
+  String get fileExtensionsDescription => 'Ẩn/hiện phần mở rộng tệp.';
+
+  @override
+  String get support => 'Trợ giúp & Hỗ trợ';
+
+  @override
+  String get security => 'Chính sách bảo mật';
+
+  @override
+  String get terms => 'Điều khoản sử dụng';
+
+  @override
+  String get licenses => 'Giấy phép mã nguồn mở';
+
+  @override
+  String get rateApp => 'Đánh giá chúng tôi';
+
+  @override
+  String get shareApp => 'Chia sẻ ứng dụng';
+
+  @override
+  String get version => 'Phiên bản';
+
+  @override
+  String get appFolder => 'Thư mục trong ứng dụng';
+
+  @override
+  String get home => 'Trang chủ';
+
+  @override
+  String get files => 'Tệp';
+
+  @override
+  String get favorites => 'Yêu thích';
+
+  @override
+  String get favorite => 'Yêu thích';
+
+  @override
+  String get loading => 'Đang tải…';
+
+  @override
+  String get noFiles => 'Nhập tài liệu để xem tài liệu ở đây.';
+
+  @override
+  String get tools => 'Công cụ';
+
+  @override
+  String get templates => 'Mẫu';
+
+  @override
+  String get settings => 'Cài đặt';
+
+  @override
+  String get create => 'Tạo hoặc nhập';
+
+  @override
+  String get importFile => 'Nhập tệp';
+
+  @override
+  String get recentDocuments => 'Tài liệu gần đây';
+
+  @override
+  String get noRecentDocuments => 'Tài liệu gần đây sẽ xuất hiện ở đây.';
+
+  @override
+  String get welcome => 'Không gian tài liệu của bạn.';
+
+  @override
+  String get welcomeMessage =>
+      'Chỉnh sửa, sắp xếp, quét và xuất trong một không gian riêng tư.';
+
+  @override
+  String get openFiles => 'Duyệt tệp';
+
+  @override
+  String get toolsMessage =>
+      'Các thao tác tài liệu hữu ích, sẵn sàng khi bạn cần.';
+
+  @override
+  String get templatesMessage =>
+      'Bắt đầu nhanh với mẫu sạch và có thể chỉnh sửa.';
+
+  @override
+  String get blankDocument => 'Tài liệu trống';
+
+  @override
+  String get meetingNotes => 'Biên bản cuộc họp';
+
+  @override
+  String get budgetSheet => 'Bảng ngân sách';
+
+  @override
+  String get projectSlides => 'Trang trình bày dự án';
+
+  @override
+  String get settingsMessage =>
+      'Cá nhân hóa không gian làm việc và quyền riêng tư.';
+
+  @override
+  String get language => 'Ngôn ngữ';
+
+  @override
+  String get theme => 'Giao diện';
+
+  @override
+  String get systemTheme => 'Theo hệ thống';
+
+  @override
+  String get lightTheme => 'Sáng';
+
+  @override
+  String get darkTheme => 'Tối';
+
+  @override
+  String get privacy => 'Quyền riêng tư';
+
+  @override
+  String get showThumbnails => 'Hình thu nhỏ tệp';
+
+  @override
+  String get showThumbnailsDescription =>
+      'Hiện hình thu nhỏ tệp trong thư viện.';
+
+  @override
+  String get appLock => 'Khóa ứng dụng';
+
+  @override
+  String get appLockDescription =>
+      'Tính năng sinh trắc học đang được lên kế hoạch.';
+
+  @override
+  String get aboutPrivacy =>
+      'Không quảng cáo, không theo dõi, không thanh toán.';
+
+  @override
+  String get close => 'Đóng';
+
+  @override
+  String get comingSoon => 'Không gian này sẵn sàng cho tính năng tiếp theo.';
+
+  @override
+  String get createDocument => 'Tạo tài liệu';
+
+  @override
+  String get scanDocument => 'Quét tài liệu';
+
+  @override
+  String get pdfTool => 'PDF';
+
+  @override
+  String get printTool => 'In';
+
+  @override
+  String get shareTool => 'Chia sẻ';
+
+  @override
+  String get cancel => 'Hủy';
+
+  @override
+  String get retry => 'Thử lại';
+
+  @override
+  String get offlineTitle => 'Bạn đang ngoại tuyến';
+
+  @override
+  String get offlineMessage =>
+      'Bạn vẫn có thể dùng tài liệu trên thiết bị. Kết nối mạng để dùng dịch vụ trực tuyến.';
+
+  @override
+  String get permissionTitle => 'Cần quyền truy cập tệp';
+
+  @override
+  String get permissionMessage => 'Chọn lại tệp để cấp quyền truy cập.';
+
+  @override
+  String get unsupportedTitle => 'Không khả dụng';
+
+  @override
+  String get unsupportedMessage =>
+      'Thao tác này không được hỗ trợ cho tài liệu hoặc thiết bị này.';
+
+  @override
+  String get errorTitle => 'Đã xảy ra lỗi';
+
+  @override
+  String get actionFailed => 'Không thể hoàn tất thao tác. Vui lòng thử lại.';
+
+  @override
+  String get actionBusy => 'Đang xử lý…';
+
+  @override
+  String get actionSucceeded => 'Đã hoàn tất';
+
+  @override
+  String get importFailed =>
+      'Không thể nhập tệp. Kiểm tra quyền truy cập và thử lại.';
+
+  @override
+  String get scanFailed =>
+      'Không thể quét. Kiểm tra quyền truy cập máy ảnh và thử lại.';
+
+  @override
+  String get documentRequired => 'Chọn tài liệu để tiếp tục.';
+
+  @override
+  String get resultRequired => 'Cần có kết quả chuyển đổi.';
+
+  @override
+  String get toolInputRequired =>
+      'Chọn công cụ và các tệp đầu vào để tiếp tục.';
+
+  @override
+  String get scanPagesRequired => 'Cần có trang đã quét.';
+
+  @override
+  String get ocrPagesRequired => 'Cần có trang để nhận dạng văn bản.';
+
+  @override
+  String get toolOutputRequired => 'Cần có kết quả từ công cụ.';
+
+  @override
+  String get pageNotFound => 'Trang này không khả dụng.';
+
+  @override
+  String get deviceFiles => 'Tệp trên thiết bị';
+
+  @override
+  String get localCopyNotice =>
+      'Tệp được sao chép vào ứng dụng. Tệp gốc không thay đổi.';
+
+  @override
+  String get cloudUnavailable =>
+      'Chưa hỗ trợ kết nối đám mây. Dùng Tệp trên thiết bị để nhập từ nhà cung cấp đã cài đặt.';
+
+  @override
+  String get moveFile => 'Chuyển vào thư mục';
+
+  @override
+  String get folderName => 'Tên thư mục';
+
+  @override
+  String get allFiles => 'Tất cả tệp';
+
+  @override
+  String get nameLabel => 'Tên';
+
+  @override
+  String get sizeLabel => 'Kích thước';
+
+  @override
+  String get chooseFile => 'Chọn tệp';
+
+  @override
+  String get renameFailed =>
+      'Không thể đổi tên. Hãy dùng tên chưa tồn tại và giữ phần mở rộng.';
+
+  @override
+  String get singlePdfRequired => 'Chọn một tệp PDF để in hoặc chia sẻ.';
+
+  @override
+  String get today => 'Hôm nay';
+
+  @override
+  String get lastWeek => '7 ngày qua';
+
+  @override
+  String get olderFiles => 'Trước đó';
+
+  @override
+  String get conversionComplete => 'Đã chuyển đổi';
+
+  @override
+  String get annotate => 'Chú thích';
+
+  @override
+  String get sign => 'Ký tên';
+
+  @override
+  String get pdfTools => 'Công cụ PDF';
+
+  @override
+  String get allTools => 'Tất cả công cụ';
+
+  @override
+  String get conversion => 'Chuyển đổi';
+
+  @override
+  String get otherTools => 'Công cụ khác';
+
+  @override
+  String get wordToPdf => 'Word sang PDF';
+
+  @override
+  String get excelToPdf => 'Excel sang PDF';
+
+  @override
+  String get pptToPdf => 'Trang chiếu sang PDF';
+
+  @override
+  String get pdfToWord => 'PDF sang Word';
+
+  @override
+  String get pdfToImage => 'PDF sang ảnh';
+
+  @override
+  String get imageToPdf => 'Ảnh sang PDF';
+
+  @override
+  String get splitPdf => 'Tách PDF';
+
+  @override
+  String get unlockPdf => 'Mở khóa PDF';
+
+  @override
+  String get compressFiles => 'Nén tệp';
+
+  @override
+  String get ocrTool => 'Nhận dạng văn bản';
+
+  @override
+  String get conversionLimit =>
+      'Chuyển đổi Office giữ văn bản, không giữ bố cục gốc. Kiểm tra kết quả trước khi chia sẻ.';
+
+  @override
+  String get storeUnavailable =>
+      'Bản này chưa có trang trên cửa hàng ứng dụng.';
+
+  @override
+  String get shareAppUnavailable =>
+      'Bản này chưa có liên kết ứng dụng công khai.';
+
+  @override
+  String get supportMessage =>
+      'Nhập tệp từ mục Tệp hoặc tạo tài liệu từ mục Mẫu. Thay đổi được lưu trên thiết bị. Dùng trình đơn tài liệu để lưu, in hoặc chia sẻ.';
+
+  @override
+  String get termsMessage =>
+      'Sao lưu tài liệu quan trọng. Kiểm tra tệp đã chuyển đổi trước khi chia sẻ. Bạn giữ quyền sở hữu tài liệu của mình.';
+
+  @override
+  String get englishLanguage => 'English';
+
+  @override
+  String get vietnameseLanguage => 'Tiếng Việt';
+
+  @override
+  String get editorCut => 'Cắt';
+
+  @override
+  String get editorCopy => 'Sao chép';
+
+  @override
+  String get editorPaste => 'Dán';
+
+  @override
+  String get editorBold => 'Đậm';
+
+  @override
+  String get editorItalic => 'Nghiêng';
+
+  @override
+  String get editorUnderline => 'Gạch chân';
+
+  @override
+  String get editorStrike => 'Gạch ngang';
+
+  @override
+  String get editorFontSize => 'Cỡ chữ';
+
+  @override
+  String get editorTextColor => 'Màu chữ';
+
+  @override
+  String get editorFillColor => 'Màu nền';
+
+  @override
+  String get editorAlignLeft => 'Căn trái';
+
+  @override
+  String get editorAlignCenter => 'Căn giữa';
+
+  @override
+  String get editorAlignRight => 'Căn phải';
+
+  @override
+  String get editorAlignMiddle => 'Căn giữa dọc';
+
+  @override
+  String get editorWidth => 'Chiều rộng';
+
+  @override
+  String get editorHeight => 'Chiều cao';
+
+  @override
+  String get editorMerge => 'Gộp ô';
+
+  @override
+  String get editorUnmerge => 'Bỏ gộp ô';
+
+  @override
+  String get editorNumber => 'Số';
+
+  @override
+  String get editorCurrency => 'Tiền tệ';
+
+  @override
+  String get editorPercent => 'Phần trăm';
+
+  @override
+  String get editorWrap => 'Xuống dòng';
+
+  @override
+  String get editorBorder => 'Viền';
+
+  @override
+  String get editorInsertRow => 'Chèn hàng';
+
+  @override
+  String get editorDeleteRow => 'Xóa hàng';
+
+  @override
+  String get editorInsertColumn => 'Chèn cột';
+
+  @override
+  String get editorDeleteColumn => 'Xóa cột';
+
+  @override
+  String get editorFreezeRow => 'Cố định hàng';
+
+  @override
+  String get editorFreezeColumn => 'Cố định cột';
+
+  @override
+  String get editorInformation => 'Thông tin';
+
+  @override
+  String get editorLogical => 'Logic';
+
+  @override
+  String get editorLookup => 'Tra cứu';
+
+  @override
+  String get editorMath => 'Toán học';
+
+  @override
+  String get editorCriteria => 'Điều kiện';
+
+  @override
+  String get editorText => 'Văn bản';
+
+  @override
+  String get editorStatistics => 'Thống kê';
+
+  @override
+  String get editorDateTime => 'Ngày giờ';
+
+  @override
+  String get editorFindReplace => 'Tìm và thay';
+
+  @override
+  String get editorFillDown => 'Điền xuống';
+
+  @override
+  String get editorFillRight => 'Điền sang phải';
+
+  @override
+  String get editorSortAscending => 'Sắp xếp tăng';
+
+  @override
+  String get editorSortDescending => 'Sắp xếp giảm';
+
+  @override
+  String get editorFilter => 'Lọc';
+
+  @override
+  String get editorDuplicate => 'Nhân đôi';
+
+  @override
+  String get editorImage => 'Ảnh';
+
+  @override
+  String get editorCamera => 'Máy ảnh';
+
+  @override
+  String get editorShape => 'Hình dạng';
+
+  @override
+  String get editorBackground => 'Nền';
+
+  @override
+  String get editorBringForward => 'Đưa lên trước';
+
+  @override
+  String get editorSendBackward => 'Đưa ra sau';
+
+  @override
+  String get editorTop => 'Trên cùng';
+
+  @override
+  String get editorBottom => 'Dưới cùng';
+
+  @override
+  String get editorLink => 'Liên kết';
+
+  @override
+  String get editorStamp => 'Dấu';
+
+  @override
+  String get editorAttachment => 'Tệp đính kèm';
+
+  @override
+  String get editorNote => 'Ghi chú';
+
+  @override
+  String get editorPen => 'Bút';
+
+  @override
+  String get editorColor => 'Màu';
+
+  @override
+  String get editorThickness => 'Độ dày';
+
+  @override
+  String get editorErase => 'Tẩy';
+
+  @override
+  String get editorHighlight => 'Tô sáng';
+
+  @override
+  String get editorStrikeout => 'Gạch bỏ';
+
+  @override
+  String get editorRedact => 'Che xóa nội dung';
+
+  @override
+  String get editorApply => 'Áp dụng';
+
+  @override
+  String get editorDelete => 'Xóa';
+
+  @override
+  String get editorNewSignature => 'Chữ ký mới';
+
+  @override
+  String get editorHistory => 'Lịch sử';
+
+  @override
+  String get editorMoveSignature => 'Di chuyển chữ ký';
+
+  @override
+  String get editorResizeSignature => 'Đổi cỡ chữ ký';
+
+  @override
+  String get editorSearch => 'Tìm kiếm';
+
+  @override
+  String get editorZoomIn => 'Phóng to';
+
+  @override
+  String get editorZoomOut => 'Thu nhỏ';
+
+  @override
+  String get editorPrevious => 'Trước';
+
+  @override
+  String get editorNext => 'Tiếp';
+
+  @override
+  String get editorFlatten => 'Gộp chú thích';
+
+  @override
+  String get editorRotatePage => 'Xoay trang';
+
+  @override
+  String get editorInsertPage => 'Chèn trang';
+
+  @override
+  String get editorDeletePage => 'Xóa trang';
+
+  @override
+  String get modeEdit => 'Chỉnh sửa';
+
+  @override
+  String get modeInsert => 'Chèn';
+
+  @override
+  String get modeFormat => 'Định dạng';
+
+  @override
+  String get modeFormula => 'Công thức';
+
+  @override
+  String get modeSign => 'Ký tên';
+
+  @override
+  String get modeDraw => 'Vẽ';
+
+  @override
+  String get modeAnnotate => 'Chú thích';
+
+  @override
+  String get modeCompose => 'Quản lý trang';
+
+  @override
+  String get unsavedChanges => 'Thay đổi chưa lưu';
+
+  @override
+  String get discard => 'Bỏ thay đổi';
+
+  @override
+  String get saveAs => 'Lưu thành';
+
+  @override
+  String get goToPage => 'Đến trang';
+
+  @override
+  String get savedLocally => 'Đã lưu trên thiết bị';
+
+  @override
+  String get editorPreviewNotice => 'Bản xem trước có thể khác tài liệu gốc.';
+
+  @override
+  String get editorUndo => 'Hoàn tác';
+
+  @override
+  String get editorRedo => 'Làm lại';
+
+  @override
+  String get recoverDraft =>
+      'Có bản nháp khôi phục trên thiết bị. Mở hoặc bỏ bản nháp?';
+
+  @override
+  String get pdfPassword => 'Mật khẩu PDF';
+
+  @override
+  String get pdfPasswordIncorrect => 'Mật khẩu không đúng. Hãy thử lại.';
+
+  @override
+  String get uiFormulaOrValue => 'Công thức hoặc giá trị';
+
+  @override
+  String get uiAddSheet => 'Thêm trang tính';
+
+  @override
+  String get uiRenameSheet => 'Đổi tên trang tính';
+
+  @override
+  String get uiMoveLeft => 'Chuyển sang trái';
+
+  @override
+  String get uiMoveRight => 'Chuyển sang phải';
+
+  @override
+  String get uiDeleteSheet => 'Xóa trang tính';
+
+  @override
+  String get uiSlides => 'Trang chiếu';
+
+  @override
+  String get uiInsertShape => 'Chèn hình dạng';
+
+  @override
+  String get uiDeleteDocument => 'Xóa tài liệu?';
+
+  @override
+  String get uiPageNumber => 'Số trang';
+
+  @override
+  String get uiGo => 'Đi đến';
+
+  @override
+  String get uiFindAndReplace => 'Tìm và thay thế';
+
+  @override
+  String get uiFind => 'Tìm';
+
+  @override
+  String get uiReplaceWith => 'Thay thế bằng';
+
+  @override
+  String get uiReplaceAll => 'Thay thế tất cả';
+
+  @override
+  String get uiEnterText => 'Nhập văn bản';
+
+  @override
+  String get uiArrangeMergeOrder => 'Sắp xếp thứ tự ghép';
+
+  @override
+  String get uiCreateOnePDFPerPage => 'Tạo một PDF cho mỗi trang';
+
+  @override
+  String get uiStartPage => 'Trang bắt đầu';
+
+  @override
+  String get uiEndPage => 'Trang kết thúc';
+
+  @override
+  String get uiPDFPasswordOptional => 'Mật khẩu PDF (không bắt buộc)';
+
+  @override
+  String get uiSplit => 'Tách';
+
+  @override
+  String get uiUserPassword => 'Mật khẩu người dùng *';
+
+  @override
+  String get uiOwnerPasswordOptional => 'Mật khẩu chủ sở hữu (không bắt buộc)';
+
+  @override
+  String get uiAllowPrinting => 'Cho phép in';
+
+  @override
+  String get uiAllowCopying => 'Cho phép sao chép';
+
+  @override
+  String get uiAllowContentEditing => 'Cho phép chỉnh sửa nội dung';
+
+  @override
+  String get uiAllowAnnotations => 'Cho phép chú thích';
+
+  @override
+  String get uiLock => 'Khóa';
+
+  @override
+  String get uiPassword => 'Mật khẩu';
+
+  @override
+  String get uiAddFromDeviceOrICloud => 'Thêm từ thiết bị hoặc iCloud';
+
+  @override
+  String get uiPreviewOutput => 'Xem trước kết quả';
+
+  @override
+  String get uiOfflineOCR => 'Nhận dạng văn bản ngoại tuyến';
+
+  @override
+  String get uiCopyAllText => 'Sao chép toàn bộ văn bản';
+
+  @override
+  String get uiNoTextRecognizedOnThisPage =>
+      'Không nhận dạng được văn bản trên trang này.';
+
+  @override
+  String get uiCrop => 'Cắt';
+
+  @override
+  String get uiColorFilter => 'Bộ lọc màu';
+
+  @override
+  String get uiRotate => 'Xoay';
+
+  @override
+  String get uiDragToReorder => 'Kéo để sắp xếp';
+
+  @override
+  String get uiRunOCR => 'Nhận dạng văn bản';
+
+  @override
+  String get uiExportPDF => 'Xuất PDF';
+
+  @override
+  String get uiSelectPdfArea => 'Hãy chọn một vùng trên trang trước.';
+
+  @override
+  String get uiSavedCopy => 'Đã lưu thành tệp cục bộ mới.';
+
+  @override
+  String get noRecentTools => 'Các công cụ bạn sử dụng sẽ xuất hiện ở đây.';
+
+  @override
+  String get pdfSelectionHelp =>
+      'Nhấn Chọn, sau đó kéo một vùng trên trang để bật các công cụ này.';
+
+  @override
+  String get editorSaveAs => 'Lưu thành bản mới';
+
+  @override
+  String editorCopyName(String name) {
+    return 'Bản sao của $name';
+  }
+
+  @override
+  String get editorSaved => 'Đã lưu tài liệu trên thiết bị.';
+
+  @override
+  String get editorSnapshotSaved =>
+      'Đã lưu bản chụp tài liệu. Vẫn còn thay đổi mới chưa lưu.';
+
+  @override
+  String get editorSavedCopy =>
+      'Đã lưu thành tệp mới. Tài liệu gốc vẫn đang mở.';
+
+  @override
+  String get editorSaveFailed =>
+      'Không thể lưu tài liệu. Các thay đổi vẫn chưa được lưu; hãy thử lại.';
+
+  @override
+  String wordSaveFailureCode(String phase) {
+    return 'Bước gặp lỗi: $phase.';
+  }
+
+  @override
+  String get editorLibraryUpdateFailed =>
+      'Đã lưu tệp nhưng chưa cập nhật được thư viện tài liệu.';
+
+  @override
+  String get editorStorageUnavailable =>
+      'Bộ nhớ tài liệu chưa sẵn sàng. Hãy thử lại.';
+
+  @override
+  String get wordMediaInsertImage => 'Hình ảnh';
+
+  @override
+  String get wordMediaCamera => 'Máy ảnh';
+
+  @override
+  String get wordMediaReplaceImage => 'Thay ảnh';
+
+  @override
+  String get wordMediaResizeImage => 'Kích thước ảnh';
+
+  @override
+  String get wordMediaInsertTable => 'Chèn bảng';
+
+  @override
+  String get wordMediaTableActions => 'Sửa bảng';
+
+  @override
+  String get wordMediaAddRowBefore => 'Thêm hàng phía trên';
+
+  @override
+  String get wordMediaAddRowAfter => 'Thêm hàng phía dưới';
+
+  @override
+  String get wordMediaDeleteRow => 'Xóa hàng';
+
+  @override
+  String get wordMediaAddColumnBefore => 'Thêm cột bên trái';
+
+  @override
+  String get wordMediaAddColumnAfter => 'Thêm cột bên phải';
+
+  @override
+  String get wordMediaDeleteColumn => 'Xóa cột';
+
+  @override
+  String get wordMediaMergeRight => 'Gộp với ô bên phải';
+
+  @override
+  String get wordMediaSplitCell => 'Tách ô đã gộp';
+
+  @override
+  String get wordMediaDeleteTable => 'Xóa bảng';
+
+  @override
+  String get wordMediaRows => 'Số hàng (1–20)';
+
+  @override
+  String get wordMediaColumns => 'Số cột (1–10)';
+
+  @override
+  String get wordMediaWidth => 'Chiều rộng (px)';
+
+  @override
+  String get wordMediaHeight => 'Chiều cao (px)';
+
+  @override
+  String get wordMediaKeepRatio => 'Giữ tỷ lệ ảnh';
+
+  @override
+  String get wordMediaApply => 'Áp dụng';
+
+  @override
+  String get wordMediaCancel => 'Hủy';
+
+  @override
+  String get wordMediaInvalidDimensions =>
+      'Nhập kích thước hợp lệ trong giới hạn hiển thị.';
+
+  @override
+  String get wordMediaMediaFailed =>
+      'Không thể thực hiện. Hãy chọn ảnh hoặc ô bảng phù hợp; ảnh phải là PNG/JPEG/WebP/BMP, tối đa 20 MB và 16 triệu điểm ảnh.';
+
+  @override
+  String get wordMediaComplexTable =>
+      'Bảng này có ô gộp dọc hoặc lưới phức tạp. Hiện chỉ hỗ trợ sửa nội dung và xóa bảng này.';
+
+  @override
+  String get wordMediaInsertDrawing => 'Chèn vào Word';
+
+  @override
+  String get wordMediaDrawing => 'Nét vẽ';
+
+  @override
+  String get wordMediaDrawingFailed =>
+      'Không thể chèn nét vẽ. Bản vẽ vẫn được giữ để thử lại.';
+
+  @override
+  String get wordDraftSaving => 'Đang lưu bản nháp…';
+
+  @override
+  String get wordDraftSaved =>
+      'Đã lưu bản nháp. File nguồn chưa được cập nhật.';
+
+  @override
+  String get wordDraftPending => 'Có thay đổi đang chờ lưu bản nháp.';
+
+  @override
+  String get wordDraftFailed =>
+      'Chưa lưu được bản nháp. Sẽ thử lại; bạn vẫn có thể lưu thủ công.';
+
+  @override
+  String get wordDraftRecovery => 'Phục hồi bản nháp Word';
+
+  @override
+  String get wordDraftRecoverPrompt =>
+      'Có bản nháp chứa thay đổi chưa lưu vào file nguồn. Phục hồi vào phiên chỉnh sửa?';
+
+  @override
+  String get wordDraftDiscard => 'Bỏ bản nháp';
+
+  @override
+  String get wordDraftRestore => 'Phục hồi';
+
+  @override
+  String get wordDraftConflict =>
+      'File nguồn đã thay đổi bên ngoài ứng dụng. Bản nháp được giữ riêng; autosave tạm dừng để tránh ghi nhầm phiên bản.';
+
+  @override
+  String get wordDraftOpenSource => 'Mở file nguồn';
+
+  @override
+  String get wordDraftCorrupt =>
+      'Bản nháp không đọc được. Đã mở file nguồn; bản nháp lỗi không được áp dụng.';
+
+  @override
+  String get wordDeleteDrawing => 'Xóa nét được chọn';
+
+  @override
+  String get wordClearDrawings => 'Xóa tất cả nét';
+
+  @override
+  String get wordDownloadDocx => 'Tải xuống DOCX';
+
+  @override
+  String get wordOutputFailed =>
+      'Không thể xuất hoặc chia sẻ DOCX. Nội dung đang sửa vẫn được giữ.';
+
+  @override
+  String get wordPdfConverting => 'Đang chuyển tài liệu sang PDF…';
+
+  @override
+  String get wordPdfFailed =>
+      'Không thể tạo PDF đầy đủ. Nội dung Word vẫn được giữ; hãy thử lại.';
+
+  @override
+  String get wordPdfUnavailable =>
+      'Chưa có bộ chuyển đổi PDF offline trên thiết bị này.';
+
+  @override
+  String get wordPdfDownload => 'Lưu PDF ra thiết bị';
+
+  @override
+  String get wordPdfTitle => 'Đang chuyển sang PDF';
+
+  @override
+  String get wordPdfPreparing => 'Đang chuẩn bị tài liệu';
+
+  @override
+  String get wordPdfRendering => 'Đang dựng trang';
+
+  @override
+  String get wordPdfValidating => 'Đang kiểm tra PDF';
+
+  @override
+  String get wordPdfSaving => 'Đang lưu PDF';
+
+  @override
+  String get wordPdfCompleted => 'Đã chuyển sang PDF';
+
+  @override
+  String get wordPdfCancelling => 'Đang hủy chuyển đổi';
+
+  @override
+  String get wordPdfCancelled => 'Đã hủy chuyển đổi';
+
+  @override
+  String get wordPdfFailedTitle => 'Không thể chuyển sang PDF';
+
+  @override
+  String get wordPdfCancelAction => 'Hủy chuyển đổi';
+
+  @override
+  String get wordPdfCancelPending =>
+      'Đang chờ tác vụ kết thúc và dọn dẹp tài nguyên.';
+
+  @override
+  String get wordPdfProgressLabel => 'Tiến trình chuyển đổi PDF';
+
+  @override
+  String wordPdfPagesProcessed(int completed, int total) {
+    return 'Đã xử lý $completed / $total trang';
+  }
+
+  @override
+  String wordPdfPercent(int percent) {
+    return '$percent%';
+  }
+}

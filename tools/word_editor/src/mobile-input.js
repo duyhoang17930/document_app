@@ -1,49 +1,10 @@
+import { installMobileViewport } from './mobile-viewport.js';
+import { installTouchScroll } from './touch-scroll.js';
+
 /** Bridge mobile IME actions to the same Word keymap used by physical keys. */
 export function installMobileInput({ root, getEditor, isReady }) {
-  let tap = null;
-  let sequence = 0;
-  const cancelTap = () => { tap = null; sequence++; };
-  const captureTap = (event) => {
-    if (!root.contains(event.target)) return;
-    const elements = [];
-    for (let node = event.target; node instanceof HTMLElement; node = node.parentElement) {
-      if (node.scrollHeight > node.clientHeight || node.scrollWidth > node.clientWidth) {
-        elements.push({ node, top: node.scrollTop, left: node.scrollLeft });
-      }
-    }
-    tap = { sequence: ++sequence, x: event.clientX, y: event.clientY,
-      time: performance.now(), top: window.scrollY, left: window.scrollX, elements };
-  };
-  const restoreTapViewport = () => {
-    const snapshot = tap;
-    if (!snapshot || performance.now() - snapshot.time > 500) return;
-    const restore = () => {
-      if (snapshot.sequence !== sequence) return;
-      for (const { node, top, left } of snapshot.elements) {
-        node.scrollTop = top;
-        node.scrollLeft = left;
-      }
-      window.scrollTo({ top: snapshot.top, left: snapshot.left, behavior: 'instant' });
-    };
-    // The paginated painter focuses an offscreen ProseMirror input. Browsers can
-    // scroll that input into view after focus, even with preventScroll enabled.
-    queueMicrotask(restore);
-    requestAnimationFrame(() => {
-      restore();
-      requestAnimationFrame(restore);
-    });
-  };
-  root.addEventListener('pointerdown', captureTap, true);
-  root.addEventListener('pointermove', event => {
-    if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 8) cancelTap();
-  }, true);
-  root.addEventListener('pointercancel', cancelTap, true);
-  root.addEventListener('wheel', cancelTap, { passive: true, capture: true });
-  root.addEventListener('touchmove', cancelTap, { passive: true, capture: true });
-  document.addEventListener('focusin', event => {
-    if (event.target.closest('.ProseMirror')) restoreTapViewport();
-  }, true);
-  root.addEventListener('pointerup', restoreTapViewport, true);
+  const viewport = installMobileViewport({ root, getEditor, isReady });
+  const touchScroll = installTouchScroll({ root, getEditor });
 
   const handleEnter = (event, inputType) => {
     if (!isReady() || event.defaultPrevented || event.isComposing || !event.cancelable) return;
@@ -53,6 +14,7 @@ export function installMobileInput({ root, getEditor, isReady }) {
     const view = active?.view;
     if (!view || active?.options?.documentMode === 'viewing') return;
     if (!root.contains(event.target) && !view.dom.contains(event.target)) return;
+    viewport.inputStarted();
     // Touch keyboards can leave a nonempty native selection. Replace it before
     // splitting; the engine's run-based Enter command only accepts a caret.
     if (!view.state.selection.empty && !view.composing) {
@@ -79,17 +41,30 @@ export function installMobileInput({ root, getEditor, isReady }) {
     if (handled) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      cancelTap();
     }
   };
-  window.addEventListener('beforeinput', event => {
+  const beforeInput = event => {
     if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
       handleEnter(event, event.inputType);
     }
-  }, true);
-  window.addEventListener('keydown', event => {
+  };
+  const keyDown = event => {
     if (event.key === 'Enter' && event.keyCode !== 229 && !event.ctrlKey && !event.metaKey && !event.altKey) {
       handleEnter(event, event.shiftKey ? 'insertLineBreak' : 'insertParagraph');
     }
-  }, true);
+  };
+  window.addEventListener('beforeinput', beforeInput, true);
+  window.addEventListener('keydown', keyDown, true);
+  return {
+    ready: viewport.ready,
+    diagnostics: viewport.diagnostics,
+    viewportChanged: viewport.viewportChanged,
+    inputStarted: viewport.inputStarted,
+    dispose() {
+      touchScroll.dispose();
+      viewport.dispose();
+      window.removeEventListener('beforeinput', beforeInput, true);
+      window.removeEventListener('keydown', keyDown, true);
+    },
+  };
 }

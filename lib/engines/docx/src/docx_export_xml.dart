@@ -1,0 +1,256 @@
+import 'dart:convert';
+
+import 'package:xml/xml.dart';
+
+part 'docx_export_policy.dart';
+part 'docx_export_compatibility.dart';
+
+// Default namespaces apply to elements, never to unprefixed attributes.
+String? _attributeNamespace(XmlAttribute attribute) =>
+    attribute.name.prefix == null ? null : attribute.namespaceUri;
+
+/// Namespace-aware identity for matching retained opaque run contents.
+String docxElementSignature(XmlElement element) => _signature(element);
+
+String _signature(XmlElement node) {
+  final implicitTrue =
+      wordNamespaces.contains(node.namespaceUri) &&
+      node.name.local == 'docPartUnique';
+  final attrs =
+      node.attributes
+          .where(
+            (a) =>
+                a.name.prefix != 'xmlns' &&
+                a.name.qualified != 'xmlns' &&
+                !(implicitTrue &&
+                    wordNamespaces.contains(_attributeNamespace(a)) &&
+                    a.name.local == 'val' &&
+                    const {'1', 'true', 'on'}.contains(a.value)),
+          )
+          .map(
+            (a) =>
+                '${_attributeNamespace(a)}|${a.name.local}=${jsonEncode(a.value)}',
+          )
+          .toList()
+        ..sort();
+  return jsonEncode([
+    node.namespaceUri,
+    node.name.local,
+    attrs,
+    node.children
+        .map(
+          (child) => child is XmlElement
+              ? _signature(child)
+              : child is XmlText || child is XmlCDATA
+              ? child.value
+              : child.toXmlString(),
+        )
+        .toList(),
+  ]);
+}
+
+Map<String, int> _protected(
+  XmlDocument document, {
+  required bool normalizeFalseRtl,
+}) {
+  final result = <String, int>{};
+  void record(String value) =>
+      result.update(value, (n) => n + 1, ifAbsent: () => 1);
+  void visit(XmlElement node) {
+    // Omission is equivalent only if neither package has an RTL inheritance
+    // source (including styles). Otherwise explicit false must be retained.
+    if (normalizeFalseRtl &&
+        wordNamespaces.contains(node.namespaceUri) &&
+        node.name.local == 'rtl' &&
+        const {
+          '0',
+          'false',
+          'off',
+        }.contains(node.getAttribute('val', namespace: node.namespaceUri)) &&
+        node.childElements.isEmpty &&
+        node.attributes.every(
+          (a) =>
+              a.name.prefix == 'xmlns' ||
+              a.name.qualified == 'xmlns' ||
+              (a.namespaceUri == node.namespaceUri && a.name.local == 'val'),
+        )) {
+      return;
+    }
+    // These structures have semantics outside the plain-text projection.
+    if (!_knownNamespaces.contains(node.namespaceUri) ||
+        (wordNamespaces.contains(node.namespaceUri) &&
+            !_editableWord.contains(node.name.local))) {
+      record(_signature(node));
+      return;
+    }
+    for (final attribute in node.attributes) {
+      if (_recordIgnorableNamespaces(node, attribute, record)) continue;
+      // Paragraph identity is supported by the ink anchor layer. Deleting a
+      // paragraph must be allowed to remove its identity and attached ink.
+      final paragraphIdentity =
+          wordNamespaces.contains(node.namespaceUri) &&
+          node.name.local == 'p' &&
+          attribute.name.local == 'paraId' &&
+          attribute.namespaceUri ==
+              'http://schemas.microsoft.com/office/word/2010/wordml';
+      if (_attributeNamespace(attribute) != null &&
+          attribute.name.prefix != 'xmlns' &&
+          !paragraphIdentity &&
+          !_knownNamespaces.contains(attribute.namespaceUri)) {
+        record(
+          'attribute:${attribute.namespaceUri}|${attribute.name.local}=${attribute.value}',
+        );
+      }
+    }
+    for (final child in node.childElements) {
+      visit(child);
+    }
+  }
+
+  visit(document.rootElement);
+  return result;
+}
+
+void guardProtectedXml(
+  XmlDocument source,
+  XmlDocument exported, {
+  bool normalizeFalseRtl = false,
+}) {
+  final before = _protected(source, normalizeFalseRtl: normalizeFalseRtl);
+  final after = _protected(exported, normalizeFalseRtl: normalizeFalseRtl);
+  final missing = before.entries.where((e) => (after[e.key] ?? 0) < e.value);
+  if (missing.isNotEmpty) {
+    // Report element names only: XML text and attribute values can contain
+    // private document content and must never appear in diagnostics.
+    final names = missing
+        .map(
+          (e) => e.key.startsWith('attribute:')
+              ? e.key.split('=').first
+              : (jsonDecode(e.key) as List)[1] as String,
+        )
+        .toSet()
+        .join(', ');
+    throw StateError(
+      'The Word export changed unsupported XML ($names). The original file was not replaced.',
+    );
+  }
+}
+
+String relationshipTarget(String part, String target) {
+  final slash = part.lastIndexOf('/_rels/');
+  final base = slash < 0 ? '' : '${part.substring(0, slash)}/';
+  return Uri.parse(base).resolve(target).path.replaceFirst(RegExp(r'^/'), '');
+}
+
+XmlElement _recordCopy(XmlElement entry) {
+  final copy = entry.copy();
+  // Entries can use prefixes declared on the old manifest's root, including
+  // prefixes on extension attributes. Keep their bindings when moving them.
+  for (final ancestor in entry.ancestors.whereType<XmlElement>()) {
+    for (final attribute in ancestor.attributes) {
+      if ((attribute.name.prefix == 'xmlns' ||
+              attribute.name.qualified == 'xmlns') &&
+          copy.getAttribute(attribute.name.qualified) == null) {
+        copy.attributes.add(attribute.copy());
+      }
+    }
+  }
+  return copy;
+}
+
+void mergePackageRecords(
+  String name,
+  XmlDocument source,
+  XmlDocument updated,
+  Set<String> opaque,
+) {
+  final types = name == '[Content_Types].xml';
+  for (final entry in source.rootElement.childElements) {
+    final key = types
+        ? entry.getAttribute('PartName') ?? entry.getAttribute('Extension')
+        : entry.getAttribute('Id');
+    final target = entry.getAttribute('Target');
+    final retain =
+        types ||
+        (target != null && opaque.contains(relationshipTarget(name, target))) ||
+        !(entry.getAttribute('Type') ?? '').startsWith(
+              'http://schemas.openxmlformats.org/officeDocument/2006/relationships/',
+            ) &&
+            !(entry.getAttribute('Type') ?? '').startsWith(
+              'http://purl.oclc.org/ooxml/officeDocument/relationships/',
+            );
+    if (!retain || key == null) continue;
+    final existing = updated.rootElement.childElements
+        .where(
+          (e) =>
+              e.name.local == entry.name.local &&
+              (types
+                      ? e.getAttribute('PartName') ??
+                            e.getAttribute('Extension')
+                      : e.getAttribute('Id')) ==
+                  key,
+        )
+        .firstOrNull;
+    if (existing == null) {
+      updated.rootElement.children.add(_recordCopy(entry));
+    } else {
+      final attributes = types
+          ? ['ContentType']
+          : ['Type', 'Target', 'TargetMode'];
+      if (attributes.any(
+        (attr) => existing.getAttribute(attr) != entry.getAttribute(attr),
+      )) {
+        throw StateError('Conflicting DOCX package record: $name ($key)');
+      }
+      final parent = existing.parent!;
+      final index = parent.children.indexOf(existing);
+      parent.children[index] = _recordCopy(entry);
+    }
+  }
+}
+
+void validateRelationships(
+  String name,
+  XmlDocument document,
+  Set<String> parts,
+) {
+  if (document.rootElement.name.local != 'Relationships' ||
+      document.rootElement.namespaceUri !=
+          'http://schemas.openxmlformats.org/package/2006/relationships') {
+    throw StateError('Invalid DOCX relationship XML: $name');
+  }
+  final ids = <String>{};
+  for (final rel in document.rootElement.childElements) {
+    final id = rel.getAttribute('Id');
+    final target = rel.getAttribute('Target');
+    if (id == null || !ids.add(id) || target == null) {
+      throw StateError('Invalid DOCX relationships: $name');
+    }
+    if (rel.getAttribute('TargetMode') == 'External') continue;
+    if (!parts.contains(relationshipTarget(name, target))) {
+      throw StateError('Missing DOCX relationship target in $name');
+    }
+  }
+}
+
+void validateStoryReferences(XmlDocument story, XmlDocument? relationships) {
+  final ids =
+      relationships?.rootElement.childElements
+          .map((e) => e.getAttribute('Id'))
+          .toSet() ??
+      <String?>{};
+  for (final element in story.descendants.whereType<XmlElement>()) {
+    for (final attribute in element.attributes) {
+      if (const {
+            'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+            'http://purl.oclc.org/ooxml/officeDocument/relationships',
+          }.contains(attribute.namespaceUri) &&
+          const {'id', 'embed', 'link'}.contains(attribute.name.local) &&
+          !ids.contains(attribute.value)) {
+        throw StateError(
+          'The Word export contains an undeclared relationship.',
+        );
+      }
+    }
+  }
+}

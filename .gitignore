@@ -19,6 +19,7 @@ migrate_working_dir/
 .idea/
 .agents/
 requirement/
+plans/
 
 # The .vscode folder contains launch configuration and tasks you configure in
 # VS Code which you may wish to be included in version control, so this line
@@ -35,6 +36,7 @@ requirement/
 /build/
 **/build/
 /coverage/
+/test/goldens/failures/
 
 # Symbolication related
 app.*.symbols
@@ -52,3 +54,4 @@ app.*.map.json
 /tools/word_editor/test-results/
 /tools/word_editor/playwright-report/
 /tools/word_editor/tests/fixture.docx
+.claude-local/

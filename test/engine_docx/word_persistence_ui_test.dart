@@ -1,0 +1,211 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
+import 'dart:typed_data';
+
+import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/engines/docx/engine_docx.dart';
+import 'package:document_app/src/screens/document_editor_page.dart';
+import 'package:document_app/src/screens/word_editor_ui.dart';
+import 'package:document_app/src/services/local_document_library.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+
+import '../support/word_test_helpers.dart';
+
+class ControlledStore extends DocxFileStore {
+  final entered = Completer<void>();
+  final release = Completer<void>();
+  bool fail = false;
+  @override
+  Future<void> write(Uri target, Uint8List bytes) async {
+    entered.complete();
+    await release.future;
+    if (fail) throw const FileSystemException('Simulated disk failure');
+    await super.write(target, bytes);
+  }
+}
+
+void main() {
+  configureWordTestStorage();
+  late Directory root;
+  late File source;
+  late GoRouter router;
+  late FileService files;
+
+  Future<void> open(
+    WidgetTester tester, {
+    DocxFileStore store = const DocxFileStore(),
+  }) async {
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('word-ui-persistence-');
+      source = File('${root.path}/test.docx');
+      await source.writeAsBytes(LocalDocumentFactory.docx(text: 'Original'));
+    });
+    files = SandboxFileService(root: Directory('${root.path}/copies'));
+    final item = FileItem(
+      id: source.path,
+      name: 'test.docx',
+      type: DocumentFileType.docx,
+      location: SandboxLocation(source.path),
+      sizeBytes: 0,
+      modifiedAt: DateTime.now(),
+    );
+    router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, _) => Scaffold(
+            body: TextButton(
+              onPressed: () => context.push('/editor'),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: '/editor',
+          builder: (_, _) => DocumentEditorPage(
+            item: item,
+            wordDraftStore: WordDraftStore(
+              root: Directory('${root.path}/private-drafts'),
+            ),
+            wordFileStore: store,
+            saveAsFiles: files,
+          ),
+        ),
+      ],
+    );
+    addTearDown(() async {
+      router.dispose();
+      for (final item
+          in await LocalDocumentLibrary.instance.repository.list()) {
+        if (item.id.startsWith(root.path)) {
+          await LocalDocumentLibrary.instance.repository.delete(item.id);
+        }
+      }
+      await root.delete(recursive: true);
+    });
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.tap(find.text('Open'));
+    await waitForWordEditor(tester);
+  }
+
+  Future<void> saveAsDialog(WidgetTester tester) async {
+    tester.widget<WordAppBar>(find.byType(WordAppBar)).onMore();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lưu thành'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.text('Save as'), findsOneWidget);
+  }
+
+  testWidgets('failed Save and exit keeps editor open and original intact', (
+    tester,
+  ) async {
+    final store = ControlledStore()..fail = true;
+    await open(tester, store: store);
+    await tester.enterText(find.byType(TextField).first, 'Changed');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save and exit'));
+    await tester.pump();
+    store.release.complete();
+    await waitForWordSave(tester);
+    expect(find.byType(DocumentEditorPage), findsOneWidget);
+    expect(
+      tester.widget<WordAppBar>(find.byType(WordAppBar)).hasUnsavedChanges,
+      isTrue,
+    );
+    await tester.runAsync(() async {
+      expect((await const DocxEngine().open(source.uri)).plainText, 'Original');
+    });
+  });
+
+  testWidgets(
+    'changes arriving during save remain dirty and do not enter its snapshot',
+    (tester) async {
+      final store = ControlledStore();
+      await open(tester, store: store);
+      await tester.enterText(find.byType(TextField).first, 'Snapshot');
+      await tester.pump();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save and exit'));
+      await tester.pump();
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(seconds: 10));
+        while (!store.entered.isCompleted &&
+            DateTime.now().isBefore(deadline)) {
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      expect(store.entered.isCompleted, isTrue);
+      // Simulate an already queued edit/IME event after the save snapshot.
+      await tester.enterText(find.byType(TextField).first, 'Later edit');
+      await tester.pump();
+      store.release.complete();
+      await waitForWordSave(tester);
+      expect(find.byType(DocumentEditorPage), findsOneWidget);
+      expect(
+        tester.widget<WordAppBar>(find.byType(WordAppBar)).hasUnsavedChanges,
+        isTrue,
+      );
+      await tester.runAsync(() async {
+        expect(
+          (await const DocxEngine().open(source.uri)).plainText,
+          'Snapshot',
+        );
+      });
+    },
+  );
+
+  testWidgets('Save as creates an edited copy while original stays dirty', (
+    tester,
+  ) async {
+    await open(tester);
+    await tester.enterText(find.byType(TextField).first, 'Edited copy');
+    await tester.pump();
+    await saveAsDialog(tester);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Report',
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await waitForWordSave(tester);
+    expect(
+      tester.widget<WordAppBar>(find.byType(WordAppBar)).hasUnsavedChanges,
+      isTrue,
+    );
+    await tester.runAsync(() async {
+      expect((await const DocxEngine().open(source.uri)).plainText, 'Original');
+      expect(
+        (await const DocxEngine().open(
+          Uri.file('${root.path}/copies/Report.docx'),
+        )).plainText,
+        'Edited copy',
+      );
+    });
+  });
+
+  testWidgets(
+    'cancelling Save as releases the save lock without creating a file',
+    (tester) async {
+      await open(tester);
+      await saveAsDialog(tester);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<WordAppBar>(find.byType(WordAppBar)).isSaving,
+        isFalse,
+      );
+      await tester.runAsync(() async {
+        expect(await Directory('${root.path}/copies').exists(), isFalse);
+      });
+    },
+  );
+}

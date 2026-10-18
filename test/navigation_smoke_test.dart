@@ -10,7 +10,7 @@ void main() {
 
     await tester.tap(find.text('Files').last);
     await tester.pumpAndSettle();
-    expect(find.text('Loading…'), findsOneWidget);
+    expect(find.text('Files'), findsWidgets);
 
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();

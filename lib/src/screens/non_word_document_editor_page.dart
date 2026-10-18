@@ -1,0 +1,709 @@
+import 'dart:io';
+import 'dart:async';
+import '../editing/editor_action.dart';
+import '../editing/editor_command_dispatcher.dart';
+import '../editing/editor_shell.dart';
+import '../l10n/app_localizations.dart';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:go_router/go_router.dart';
+import 'package:printing/printing.dart';
+import 'package:flutter/services.dart';
+import 'package:cunning_document_scanner/cunning_document_scanner.dart';
+import 'package:pdf_document/pdf_document.dart';
+import 'package:pdf_cos/pdf_cos.dart' show CosPasswordException;
+
+import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
+import 'package:document_app/engines/docx/engine_docx.dart';
+import 'package:document_app/engines/pdf/engine_pdf.dart';
+import 'package:document_app/engines/pptx/engine_pptx.dart';
+import 'package:document_app/engines/xlsx/engine_xlsx.dart';
+
+import '../services/local_document_library.dart';
+import '../services/document_handoff.dart';
+import 'spreadsheet_formula_dialog.dart';
+import 'spreadsheet_pdf_options.dart';
+import '../services/offline_document_tool_service.dart';
+import '../services/signature_repository.dart';
+import '../widgets/ink_capture_dialog.dart';
+import '../widgets/signature_capture_dialog.dart';
+import '../widgets/document_color_picker.dart';
+
+part 'document_editor_loading.dart';
+part 'document_editor_menu.dart';
+part 'document_editor_presentation.dart';
+part 'document_editor_spreadsheet.dart';
+part 'document_editor_pdf.dart';
+
+part 'document_editor_widgets.dart';
+
+const _spreadsheetFormulaGroups = <String, List<String>>{
+  'Information': ['COUNT', 'COUNTA', 'ISBLANK'],
+  'Logical': ['IF', 'AND', 'OR'],
+  'Lookup': ['VLOOKUP', 'HLOOKUP', 'XLOOKUP', 'INDEX', 'MATCH'],
+  'Math': ['SUM', 'ROUND', 'MIN', 'MAX', 'ABS', 'MOD', 'POWER'],
+  'Criteria': ['SUMIF', 'SUMIFS', 'COUNTIF', 'COUNTIFS', 'IFERROR'],
+  'Text': ['LEFT', 'RIGHT', 'MID', 'LEN', 'TRIM'],
+  'Statistics': ['AVERAGE', 'COUNT', 'MIN', 'MAX'],
+  'Date/Time': ['TODAY', 'NOW', 'DATE'],
+};
+
+class NonWordDocumentEditorPage extends StatefulWidget {
+  const NonWordDocumentEditorPage({
+    required this.item,
+    this.initialMode,
+    super.key,
+  });
+
+  final FileItem item;
+  final String? initialMode;
+
+  @override
+  State<NonWordDocumentEditorPage> createState() =>
+      _NonWordDocumentEditorPageState();
+}
+
+class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
+  void _updateState(VoidCallback update) => setState(update);
+
+  Widget? _viewer;
+  Future<void> Function()? _save;
+  String? _error;
+  bool _loading = true;
+  bool _saving = false;
+  String _mode = 'Edit';
+  PdfSource? _pdfSource;
+  final CommandHistory _history = CommandHistory();
+  VoidCallback? _undo;
+  VoidCallback? _redo;
+  DocxDocument? _wordDocument;
+  SpreadsheetDocument? _spreadsheetDocument;
+  SpreadsheetEditingSession? _spreadsheetSession;
+  PresentationDocument? _presentationDocument;
+  Widget Function()? _rebuildViewer;
+  String _selectedSpreadsheetCell = 'A1';
+  String? _selectedPresentationSlide;
+  final LocalSignatureRepository _signatureRepository =
+      LocalSignatureRepository();
+  List<SavedSignature> _savedPdfSignatures = const [];
+
+  bool get _canUndo =>
+      (_spreadsheetSession?.hasDraftChanges ?? false) ||
+      _history.canUndo ||
+      (_pdfSource?.adapter.canUndo ?? false);
+
+  bool get _canRedo =>
+      !(_spreadsheetSession?.hasDraftChanges ?? false) &&
+      (_history.canRedo || (_pdfSource?.adapter.canRedo ?? false));
+
+  bool _allowLeave = false;
+  bool _leaving = false;
+  bool _recovered = false;
+  Timer? _draftTimer;
+  Future<void> _draftWrite = Future.value();
+  bool _draftBusy = false;
+  bool _draftFailed = false;
+  bool _cleaningDraft = false;
+
+  Future<void> _persistDraft() async {
+    if (!_dirty ||
+        _saving ||
+        _draftBusy ||
+        _cleaningDraft ||
+        _allowLeave ||
+        _path == null) {
+      return;
+    }
+    _draftBusy = true;
+    try {
+      // Track the complete async operation so Save/Discard can wait for it
+      // before deleting recovery data, including the background encoding step.
+      _draftWrite = () async {
+        final bytes =
+            (await _spreadsheetSession?.recoveryBytes()) ??
+            _presentationDocument?.snapshot().packageBytes ??
+            _pdfSource?.bytes;
+        if (bytes == null) return;
+        await const AtomicFileWriter().write(File('${_path!}.recovery'), bytes);
+      }();
+      await _draftWrite;
+      _draftFailed = false;
+    } catch (_) {
+      if (mounted && !_draftFailed) {
+        _showCapability(AppLocalizations.of(context).actionFailed);
+      }
+      _draftFailed = true;
+    } finally {
+      _draftBusy = false;
+    }
+  }
+
+  Future<void> _clearDraft() async {
+    _cleaningDraft = true;
+    try {
+      try {
+        await _draftWrite;
+      } catch (_) {
+        /* Keep the original save independent. */
+      }
+      final draft = File('${_path!}.recovery');
+      if (await draft.exists()) await draft.delete();
+      final backup = File('${draft.path}.bak');
+      if (await backup.exists()) await backup.delete();
+    } finally {
+      _cleaningDraft = false;
+    }
+  }
+
+  bool get _dirty =>
+      _recovered ||
+      _history.isModified ||
+      (_spreadsheetSession?.hasDraftChanges ?? false) ||
+      (_pdfSource?.adapter.isModified ?? false);
+  EditorKind get _kind => switch (widget.item.type) {
+    DocumentFileType.xlsx => EditorKind.sheet,
+    DocumentFileType.pptx => EditorKind.slide,
+    _ => EditorKind.pdf,
+  };
+  EditorMode get _typedMode => EditorMode.values.firstWhere(
+    (m) => m.command == _mode,
+    orElse: () => EditorMode.edit,
+  );
+  bool _needsPdfPlacement(EditorAction action) => {
+    EditorAction.text,
+    EditorAction.image,
+    EditorAction.link,
+    EditorAction.stamp,
+    EditorAction.attachment,
+    EditorAction.note,
+    EditorAction.pen,
+    EditorAction.highlight,
+    EditorAction.underline,
+    EditorAction.strikeout,
+    EditorAction.redact,
+    EditorAction.newSignature,
+    EditorAction.history,
+  }.contains(action);
+
+  bool _supports(EditorAction action) {
+    if (_loading || _saving || _save == null) return false;
+    if (_kind == EditorKind.sheet) return true;
+    if (_kind == EditorKind.slide) {
+      if ({
+        EditorAction.bringForward,
+        EditorAction.sendBackward,
+        EditorAction.top,
+        EditorAction.bottom,
+      }.contains(action)) {
+        return _presentationDocument?.selectedObjectId != null;
+      }
+      return true;
+    }
+    final adapter = _pdfSource?.adapter;
+    if (adapter == null) return false;
+    if (_needsPdfPlacement(action) && adapter.placement == null) return false;
+    if (_mode == 'Compose' && action == EditorAction.previous) {
+      return adapter.activePageIndex > 0;
+    }
+    if (_mode == 'Compose' && action == EditorAction.next) {
+      return adapter.activePageIndex + 1 < adapter.pageCount;
+    }
+    if (action == EditorAction.deletePage) return adapter.pageCount > 1;
+    if (action == EditorAction.apply) return adapter.hasRedactions;
+    if ({
+      EditorAction.delete,
+      EditorAction.erase,
+      EditorAction.moveSignature,
+      EditorAction.resizeSignature,
+    }.contains(action)) {
+      return adapter.selectedAnnotation != null;
+    }
+    return true;
+  }
+
+  Future<void> _dispatch(EditorAction action) async {
+    final result = await EditorCommandDispatcher({
+      if (_supports(action))
+        action: () async {
+          await _handleContextAction(action.command);
+          return EditorCommandResult.applied;
+        },
+    }).dispatch(action);
+    if (!mounted) return;
+    if (result == EditorCommandResult.failed ||
+        result == EditorCommandResult.unsupported) {
+      _showCapability(
+        result == EditorCommandResult.failed
+            ? AppLocalizations.of(context).actionFailed
+            : AppLocalizations.of(context).unsupportedMessage,
+      );
+    }
+    setState(() {});
+  }
+
+  void _popOrHome() {
+    if (!mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/home');
+    }
+  }
+
+  Future<void> _leave() async {
+    if (_saving || _leaving) return;
+    _leaving = true;
+    try {
+      if (_dirty) {
+        final l = AppLocalizations.of(context);
+        final choice = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(l.unsavedChanges),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l.cancel),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(l.discard),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l.save),
+              ),
+            ],
+          ),
+        );
+        if (choice == null || !mounted) return;
+        if (choice && !await _saveDocument()) return;
+        if (choice && _dirty) return;
+        if (!choice) {
+          _spreadsheetSession?.cancel();
+          _draftTimer?.cancel();
+          await _clearDraft();
+        }
+      }
+      if (!_dirty && _path != null) await _clearDraft();
+      if (!mounted) return;
+      setState(() => _allowLeave = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _popOrHome();
+      });
+    } finally {
+      if (!_allowLeave) _leaving = false;
+    }
+  }
+
+  String? get _path {
+    final location = widget.item.location;
+    return location is SandboxLocation ? location.path : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _mode = _modes.contains(widget.initialMode)
+        ? widget.initialMode!
+        : _modes.first;
+    _open();
+  }
+
+  @override
+  void dispose() {
+    _draftTimer?.cancel();
+    _pdfSource?.dispose();
+    _spreadsheetSession?.dispose();
+    super.dispose();
+  }
+
+  Future<bool> _saveDocument() async {
+    final save = _save;
+    if (save == null || _saving) return false;
+    _spreadsheetSession?.commit();
+    setState(() => _saving = true);
+    final savedState = _history.stateId;
+    try {
+      await save();
+      _history.markSaved(savedState);
+      _recovered = false;
+      if (!_dirty) await _clearDraft();
+      await _refreshRepositoryMetadata();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).savedLocally)),
+        );
+      }
+      return true;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save document: $error')),
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _refreshRepositoryMetadata() async {
+    final path = _path;
+    if (path == null) return;
+    final file = File(path);
+    if (!await file.exists()) return;
+    final stat = await file.stat();
+    await LocalDocumentLibrary.instance.repository.save(
+      widget.item.copyWith(sizeBytes: stat.size, modifiedAt: stat.modified),
+    );
+    await LocalDocumentLibrary.instance.persistMetadata();
+  }
+
+  Future<void> _sharePdf() async {
+    final path = _path;
+    if (path == null || widget.item.type != DocumentFileType.pdf) return;
+    try {
+      final bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+      await Printing.sharePdf(bytes: bytes, filename: widget.item.name);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not share document: $error')),
+        );
+      }
+    }
+  }
+
+  List<String> get _modes => switch (widget.item.type) {
+    DocumentFileType.pdf => const [
+      'Edit',
+      'Annotate',
+      'Sign',
+      'Insert',
+      'Draw',
+      'Compose',
+    ],
+    DocumentFileType.docx => const ['Edit', 'Insert', 'Draw', 'Review'],
+    DocumentFileType.xlsx => const ['Formula', 'Format', 'Insert', 'Edit'],
+    DocumentFileType.pptx => const ['Edit', 'Insert', 'Format'],
+    _ => const ['Preview'],
+  };
+
+  void _showCapability(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _goToPage() async {
+    final source = _pdfSource;
+    if (source == null) {
+      _showCapability('Page navigation is available for PDF documents.');
+      return;
+    }
+    final controller = TextEditingController();
+    final route = DialogRoute<int>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(AppLocalizations.of(context).goToPage),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            hintText: AppLocalizations.of(context).uiPageNumber,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(AppLocalizations.of(context).cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, int.tryParse(controller.text)),
+            child: Text(AppLocalizations.of(context).uiGo),
+          ),
+        ],
+      ),
+    );
+    final page = await Navigator.of(context).push(route);
+    await route.completed;
+    controller.dispose();
+    if (!mounted ||
+        page == null ||
+        page < 1 ||
+        page > source.adapter.pageCount) {
+      return;
+    }
+    await source.viewer.goToPage(pageNumber: page);
+  }
+
+  Future<void> _handleContextAction(String action) async {
+    if (widget.item.type == DocumentFileType.pdf) {
+      await _handlePdfAction(action);
+      return;
+    }
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet != null) {
+      await _handleSpreadsheetAction(spreadsheet, action);
+      return;
+    }
+    final presentation = _presentationDocument;
+    if (presentation != null) {
+      await _handlePresentationAction(presentation, action);
+      return;
+    }
+    final document = _wordDocument;
+    if (document != null && _mode == 'Edit') {
+      switch (action) {
+        case 'Bold':
+          document.toggleBold();
+          _refreshViewer();
+          return;
+        case 'Italic':
+          document.toggleItalic();
+          _refreshViewer();
+          return;
+        case 'Underline':
+          document.toggleUnderline();
+          _refreshViewer();
+          return;
+      }
+    }
+    if (document != null && _mode == 'Insert' && action == 'Text') {
+      document.appendPlainText('[Inserted text]');
+      _refreshViewer();
+      return;
+    }
+    _showCapability('$action is not available for this document yet.');
+  }
+
+  void _handleTopAction(String action) {
+    if (action == 'Export is available from More.') {
+      _saveDocument();
+      return;
+    }
+    _showCapability(action);
+  }
+
+  void _refreshViewer() {
+    final rebuild = _rebuildViewer;
+    if (!mounted) return;
+    if (rebuild != null) {
+      setState(() => _viewer = rebuild());
+      return;
+    }
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet != null) {
+      setState(() => _viewer = SpreadsheetGrid(document: spreadsheet));
+      return;
+    }
+    final presentation = _presentationDocument;
+    if (presentation != null) {
+      setState(() => _viewer = SlideCanvas(document: presentation));
+    }
+  }
+
+  void _showDocumentDetails() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                widget.item.name,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text('${widget.item.sizeBytes} bytes'),
+              Text(widget.item.type.name.toUpperCase()),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(AppLocalizations.of(context).close),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Color _accent(BuildContext context) => switch (widget.item.type) {
+    DocumentFileType.docx => DocumentSemanticColor.word.resolve(
+      Theme.of(context).colorScheme,
+    ),
+    DocumentFileType.xlsx => DocumentSemanticColor.sheet.resolve(
+      Theme.of(context).colorScheme,
+    ),
+    DocumentFileType.pptx => DocumentSemanticColor.slide.resolve(
+      Theme.of(context).colorScheme,
+    ),
+    DocumentFileType.pdf => DocumentSemanticColor.pdf.resolve(
+      Theme.of(context).colorScheme,
+    ),
+    _ => Theme.of(context).colorScheme.primary,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = _accent(context);
+    final isWord = widget.item.type == DocumentFileType.docx;
+    return PopScope(
+      canPop: isWord || _allowLeave,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
+        appBar: isWord
+            ? AppBar(
+                backgroundColor: accent,
+                foregroundColor: Colors.white,
+                title: Text(widget.item.name),
+                leading: IconButton(
+                  tooltip: 'Back',
+                  onPressed: _popOrHome,
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                actions: [
+                  IconButton(
+                    tooltip: 'Save',
+                    onPressed: _save == null || _saving
+                        ? null
+                        : () {
+                            _saveDocument();
+                          },
+                    icon: _saving
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_outlined),
+                  ),
+                  IconButton(
+                    tooltip: 'More',
+                    onPressed: _showEditorMenu,
+                    icon: const Icon(Icons.more_horiz),
+                  ),
+                ],
+              )
+            : widget.item.type == DocumentFileType.image ||
+                  widget.item.type == DocumentFileType.unknown
+            ? AppBar(title: Text(widget.item.name))
+            : EditorHeader(
+                kind: _kind,
+                mode: _typedMode,
+                modes: [
+                  for (final m in _modes)
+                    for (final typed in EditorMode.values)
+                      if (typed.command == m) typed,
+                ],
+                compact: MediaQuery.sizeOf(context).width < 600,
+                dirty: _dirty,
+                busy: _saving,
+                onBack: _leave,
+                onSave: _save == null
+                    ? null
+                    : () {
+                        _saveDocument();
+                      },
+                onUndo: _canUndo ? _undo : null,
+                onRedo: _canRedo ? _redo : null,
+                onShare: widget.item.type == DocumentFileType.pdf
+                    ? _sharePdf
+                    : null,
+                onMenu: _showEditorMenu,
+                onMode: (mode) => setState(() => _mode = mode.command),
+              ),
+        body: Column(
+          children: [
+            if (isWord)
+              _EditorToolbar(
+                accent: accent,
+                canSave: _save != null,
+                canUndo: _canUndo,
+                canRedo: _canRedo,
+                onUndo: _undo,
+                onRedo: _redo,
+                mode: _mode,
+                modes: _modes,
+                onModeChanged: (value) {
+                  if (value != null) setState(() => _mode = value);
+                },
+                onAction: _handleTopAction,
+              ),
+            if (!isWord)
+              EditorRibbon(
+                kind: _kind,
+                mode: _typedMode,
+                isEnabled: _supports,
+                disabledReason: (action) =>
+                    _kind == EditorKind.pdf &&
+                        _needsPdfPlacement(action) &&
+                        _pdfSource?.adapter.placement == null
+                    ? AppLocalizations.of(context).uiSelectPdfArea
+                    : null,
+                onAction: _dispatch,
+              )
+            else
+              _ContextToolbar(
+                mode: _mode,
+                accent: accent,
+                spreadsheet: widget.item.type == DocumentFileType.xlsx,
+                presentation: widget.item.type == DocumentFileType.pptx,
+                pdf: widget.item.type == DocumentFileType.pdf,
+                onAction: _handleContextAction,
+              ),
+            if (!_loading &&
+                _pdfSource != null &&
+                {'Insert', 'Sign', 'Draw', 'Annotate'}.contains(_mode) &&
+                _pdfSource!.adapter.placement == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Text(AppLocalizations.of(context).pdfSelectionHelp),
+              ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Text(_error!, textAlign: TextAlign.center),
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.md),
+                            child: _viewer,
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

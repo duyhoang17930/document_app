@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+
+class WordLocalizations {
+  const WordLocalizations(this.locale);
+
+  final Locale locale;
+
+  static const delegate = _WordLocalizationsDelegate();
+  static const supportedLocales = [Locale('en'), Locale('vi')];
+
+  static WordLocalizations of(BuildContext context) {
+    return Localizations.of<WordLocalizations>(context, WordLocalizations) ??
+        WordLocalizations(
+          Localizations.maybeLocaleOf(context) ?? const Locale('en'),
+        );
+  }
+
+  bool get _isVietnamese => locale.languageCode == 'vi';
+
+  String get wordPdfConverting => _isVietnamese
+      ? "Đang chuyển tài liệu sang PDF…"
+      : "Converting document to PDF\u2026";
+  String get wordPdfFailed => _isVietnamese
+      ? "Không thể tạo PDF đầy đủ. Nội dung Word vẫn được giữ; hãy thử lại."
+      : "Could not create a complete PDF. Word changes are retained; please retry.";
+  String get wordPdfUnavailable => _isVietnamese
+      ? "Chưa có bộ chuyển đổi PDF offline trên thiết bị này."
+      : "An offline PDF renderer is unavailable on this device.";
+  String get wordPdfDownload =>
+      _isVietnamese ? "Lưu PDF ra thiết bị" : "Save PDF to device";
+
+  String wordMedia(String key) =>
+      (_isVietnamese
+          ? {
+              "insertImage": "Hình ảnh",
+              "insertDrawing": "Chèn vào Word",
+              "downloadDocx": "Tải xuống DOCX",
+              "outputFailed":
+                  "Không thể xuất hoặc chia sẻ DOCX. Nội dung đang sửa vẫn được giữ.",
+              "deleteDrawing": "Xóa nét được chọn",
+              "clearDrawings": "Xóa tất cả nét",
+              "drawing": "Nét vẽ",
+              "drawingFailed":
+                  "Không thể chèn nét vẽ. Bản vẽ vẫn được giữ để thử lại.",
+              "camera": "Máy ảnh",
+              "replaceImage": "Thay ảnh",
+              "resizeImage": "Kích thước ảnh",
+              "insertTable": "Chèn bảng",
+              "tableActions": "Sửa bảng",
+              "addRowBefore": "Thêm hàng phía trên",
+              "addRowAfter": "Thêm hàng phía dưới",
+              "deleteRow": "Xóa hàng",
+              "addColumnBefore": "Thêm cột bên trái",
+              "addColumnAfter": "Thêm cột bên phải",
+              "deleteColumn": "Xóa cột",
+              "mergeRight": "Gộp với ô bên phải",
+              "splitCell": "Tách ô đã gộp",
+              "deleteTable": "Xóa bảng",
+              "rows": "Số hàng (1–20)",
+              "columns": "Số cột (1–10)",
+              "width": "Chiều rộng (px)",
+              "height": "Chiều cao (px)",
+              "keepRatio": "Giữ tỷ lệ ảnh",
+              "apply": "Áp dụng",
+              "cancel": "Hủy",
+              "invalidDimensions":
+                  "Nhập kích thước hợp lệ trong giới hạn hiển thị.",
+              "mediaFailed":
+                  "Không thể thực hiện. Hãy chọn ảnh hoặc ô bảng phù hợp; ảnh phải là PNG/JPEG/WebP/BMP, tối đa 20 MB và 16 triệu điểm ảnh.",
+              "complexTable":
+                  "Bảng này có ô gộp dọc hoặc lưới phức tạp. Hiện chỉ hỗ trợ sửa nội dung và xóa bảng này.",
+            }
+          : {
+              "insertImage": "Image",
+              "insertDrawing": "Insert into Word",
+              "downloadDocx": "Download DOCX",
+              "outputFailed":
+                  "Could not export or share DOCX. Your edits are retained.",
+              "deleteDrawing": "Delete selected drawing",
+              "clearDrawings": "Clear all drawings",
+              "drawing": "Drawing",
+              "drawingFailed":
+                  "Could not insert the drawing. Your sketch is kept so you can retry.",
+              "camera": "Camera",
+              "replaceImage": "Replace image",
+              "resizeImage": "Image size",
+              "insertTable": "Insert table",
+              "tableActions": "Edit table",
+              "addRowBefore": "Add row above",
+              "addRowAfter": "Add row below",
+              "deleteRow": "Delete row",
+              "addColumnBefore": "Add column left",
+              "addColumnAfter": "Add column right",
+              "deleteColumn": "Delete column",
+              "mergeRight": "Merge with right cell",
+              "splitCell": "Split merged cell",
+              "deleteTable": "Delete table",
+              "rows": "Rows (1–20)",
+              "columns": "Columns (1–10)",
+              "width": "Width (px)",
+              "height": "Height (px)",
+              "keepRatio": "Keep aspect ratio",
+              "apply": "Apply",
+              "cancel": "Cancel",
+              "invalidDimensions":
+                  "Enter valid dimensions within the displayed limits.",
+              "mediaFailed":
+                  "Could not complete the action. Select a suitable image or table cell; images must be PNG/JPEG/WebP/BMP, up to 20 MB and 16 megapixels.",
+              "complexTable":
+                  "This table has vertical merges or an irregular grid. Only content editing and table deletion are currently supported.",
+            })[key] ??
+      key;
+
+  String get appName => 'DocumentApp';
+  String get search => _isVietnamese ? 'TÃ¬m kiáº¿m' : 'Search';
+  String get recent => _isVietnamese ? 'Gáº§n Ä‘Ã¢y' : 'Recent';
+  String get recentTools =>
+      _isVietnamese ? 'CÃ´ng cá»¥ gáº§n Ä‘Ã¢y' : 'Recent tools';
+  String get viewAll => _isVietnamese ? 'Xem táº¥t cáº£' : 'View all';
+  String get filter => _isVietnamese ? 'Lá»c' : 'Filter';
+  String get toggleView => _isVietnamese ? 'Äá»•i kiá»ƒu xem' : 'Toggle view';
+  String get select => _isVietnamese ? 'Chá»n' : 'Select';
+  String get selected => _isVietnamese ? 'ÄÃ£ chá»n' : 'Selected';
+  String get reset => _isVietnamese ? 'Äáº·t láº¡i' : 'Reset';
+  String get ok => 'OK';
+  String get open => _isVietnamese ? 'Má»Ÿ' : 'Open';
+  String get rename => _isVietnamese ? 'Äá»•i tÃªn' : 'Rename';
+  String get duplicate => _isVietnamese ? 'Sao chÃ©p' : 'Duplicate';
+  String get fileInfo => _isVietnamese ? 'ThÃ´ng tin tá»‡p' : 'File info';
+  String get delete => _isVietnamese ? 'XÃ³a' : 'Delete';
+  String get save => _isVietnamese ? 'LÆ°u' : 'Save';
+  String get deleteConfirmation => _isVietnamese
+      ? 'Tá»‡p sáº½ Ä‘Æ°á»£c xÃ³a khá»i thiáº¿t bá»‹.'
+      : 'This file will be removed from the app.';
+  String get more => _isVietnamese ? 'ThÃªm' : 'More';
+  String get doc => 'Doc';
+  String get sheet => 'Sheet';
+  String get slide => 'Slide';
+  String get mergePdf => _isVietnamese ? 'Gá»™p PDF' : 'Merge PDF';
+  String get lockPdf => _isVietnamese ? 'KhÃ³a PDF' : 'Lock PDF';
+  String get fileExtensions =>
+      _isVietnamese ? 'Äá»‹nh dáº¡ng tá»‡p' : 'File extensions';
+  String get fileExtensionsDescription => _isVietnamese
+      ? 'Hiá»‡n hoáº·c áº©n pháº§n má»Ÿ rá»™ng tá»‡p.'
+      : 'Show or hide file extensions.';
+  String get support =>
+      _isVietnamese ? 'Trá»£ giÃºp & Há»— trá»£' : 'Help & Support';
+  String get security =>
+      _isVietnamese ? 'ChÃ­nh sÃ¡ch báº£o máº­t' : 'Privacy policy';
+  String get terms =>
+      _isVietnamese ? 'Äiá»u khoáº£n sá»­ dá»¥ng' : 'Terms of use';
+  String get licenses =>
+      _isVietnamese ? 'Giáº¥y phÃ©p mÃ£ nguá»“n má»Ÿ' : 'Open-source licenses';
+  String get rateApp =>
+      _isVietnamese ? 'ÄÃ¡nh giÃ¡ á»©ng dá»¥ng' : 'Rate this app';
+  String get shareApp => _isVietnamese ? 'Chia sáº» á»©ng dá»¥ng' : 'Share app';
+  String get version => _isVietnamese ? 'PhiÃªn báº£n' : 'Version';
+  String get appFolder =>
+      _isVietnamese ? 'ThÆ° má»¥c trong á»©ng dá»¥ng' : 'In-app folder';
+  String get home => _isVietnamese ? 'Trang chủ' : 'Home';
+  String get files => _isVietnamese ? 'Tệp' : 'Files';
+  String get favorites => _isVietnamese ? 'Yêu thích' : 'Favorites';
+  String get favorite => _isVietnamese ? 'Yêu thích' : 'Favorite';
+  String get loading => _isVietnamese ? 'Đang tải…' : 'Loading…';
+  String get noFiles => _isVietnamese
+      ? 'Nhập tài liệu để xem tài liệu ở đây.'
+      : 'Import a document to see it here.';
+  String get tools => _isVietnamese ? 'Công cụ' : 'Tools';
+  String get templates => _isVietnamese ? 'Mẫu' : 'Templates';
+  String get settings => _isVietnamese ? 'Cài đặt' : 'Settings';
+  String get create => _isVietnamese ? 'Tạo hoặc nhập' : 'Create or import';
+  String get importFile => _isVietnamese ? 'Nhập tệp' : 'Import file';
+  String get recentDocuments =>
+      _isVietnamese ? 'Tài liệu gần đây' : 'Recent documents';
+  String get noRecentDocuments => _isVietnamese
+      ? 'Tài liệu gần đây sẽ xuất hiện ở đây.'
+      : 'Your recent documents will appear here.';
+  String get welcome => _isVietnamese
+      ? 'Biến mọi tài liệu thành công việc của bạn.'
+      : 'Make every document work for you.';
+  String get welcomeMessage => _isVietnamese
+      ? 'Chỉnh sửa, sắp xếp, quét và xuất trong một không gian riêng tư.'
+      : 'Edit, organize, scan, and export from one private workspace.';
+  String get openFiles => _isVietnamese ? 'Duyệt tệp' : 'Browse files';
+  String get toolsMessage => _isVietnamese
+      ? 'Các thao tác tài liệu hữu ích, sẵn sàng khi bạn cần.'
+      : 'Useful document actions, ready when you need them.';
+  String get templatesMessage => _isVietnamese
+      ? 'Bắt đầu nhanh với mẫu sạch và có thể chỉnh sửa.'
+      : 'Start quickly with a clean, editable template.';
+  String get blankDocument =>
+      _isVietnamese ? 'Tài liệu trống' : 'Blank document';
+  String get meetingNotes =>
+      _isVietnamese ? 'Biên bản cuộc họp' : 'Meeting notes';
+  String get budgetSheet => _isVietnamese ? 'Bảng ngân sách' : 'Budget sheet';
+  String get projectSlides =>
+      _isVietnamese ? 'Trang trình bày dự án' : 'Project slides';
+  String get settingsMessage => _isVietnamese
+      ? 'Cá nhân hóa không gian làm việc và quyền riêng tư.'
+      : 'Personalize the workspace and privacy choices.';
+  String get language => _isVietnamese ? 'Ngôn ngữ' : 'Language';
+  String get theme => _isVietnamese ? 'Giao diện' : 'Theme';
+  String get systemTheme => _isVietnamese ? 'Theo hệ thống' : 'System';
+  String get lightTheme => _isVietnamese ? 'Sáng' : 'Light';
+  String get darkTheme => _isVietnamese ? 'Tối' : 'Dark';
+  String get privacy => _isVietnamese ? 'Quyền riêng tư' : 'Privacy';
+  String get showThumbnails =>
+      _isVietnamese ? 'Hiển thị ảnh xem trước' : 'Show thumbnails';
+  String get showThumbnailsDescription => _isVietnamese
+      ? 'Hiển thị ảnh xem trước trong thư viện tệp.'
+      : 'Show document previews in the file library.';
+  String get appLock => _isVietnamese ? 'Khóa ứng dụng' : 'App lock';
+  String get appLockDescription => _isVietnamese
+      ? 'Bộ chuyển đổi sinh trắc học đang được lên kế hoạch.'
+      : 'Biometric adapter is planned and remains disabled for now.';
+  String get aboutPrivacy => _isVietnamese
+      ? 'Không quảng cáo, không theo dõi, không thanh toán.'
+      : 'No ads, tracking, payments, or paywalls.';
+  String get close => _isVietnamese ? 'Đóng' : 'Close';
+  String get comingSoon => _isVietnamese
+      ? 'Không gian này sẵn sàng cho giai đoạn tính năng tiếp theo.'
+      : 'This workspace is ready for the next feature phase.';
+  String get createDocument =>
+      _isVietnamese ? 'Tạo tài liệu' : 'Create document';
+  String get scanDocument => _isVietnamese ? 'Quét tài liệu' : 'Scan document';
+  String get pdfTool => 'PDF';
+  String get printTool => _isVietnamese ? 'In' : 'Print';
+  String get shareTool => _isVietnamese ? 'Chia sẻ' : 'Share';
+  String get cancel => _isVietnamese ? 'Hủy' : 'Cancel';
+  String get editorSaveAs => _isVietnamese ? 'Lưu thành bản mới' : 'Save as';
+  String editorCopyName(String name) =>
+      _isVietnamese ? 'Bản sao của $name' : 'Copy of $name';
+  String get editorSaved => _isVietnamese
+      ? 'Đã lưu tài liệu trên thiết bị.'
+      : 'Document saved locally.';
+  String get editorSnapshotSaved => _isVietnamese
+      ? 'Đã lưu bản chụp tài liệu. Vẫn còn thay đổi mới chưa lưu.'
+      : 'Document snapshot saved. Newer changes are still unsaved.';
+  String get editorSavedCopy => _isVietnamese
+      ? 'Đã lưu thành tệp mới. Tài liệu gốc vẫn đang mở.'
+      : 'Saved as a new local file. The original document remains open.';
+  String get editorSaveFailed => _isVietnamese
+      ? 'Không thể lưu tài liệu. Các thay đổi vẫn chưa được lưu; hãy thử lại.'
+      : 'Could not save document. Changes remain unsaved; please try again.';
+  String wordSaveFailureCode(String phase) =>
+      _isVietnamese ? 'Bước gặp lỗi: $phase.' : 'Failed step: $phase.';
+  String get editorLibraryUpdateFailed => _isVietnamese
+      ? 'Đã lưu tệp nhưng chưa cập nhật được thư viện tài liệu.'
+      : 'The file was saved, but the document library could not be updated.';
+  String get editorStorageUnavailable => _isVietnamese
+      ? 'Bộ nhớ tài liệu chưa sẵn sàng. Hãy thử lại.'
+      : 'Document storage is unavailable. Please try again.';
+  String get wordDraftSaving =>
+      _isVietnamese ? "Đang lưu bản nháp…" : "Saving draft\u2026";
+  String get wordDraftSaved => _isVietnamese
+      ? "Đã lưu bản nháp. File nguồn chưa được cập nhật."
+      : "Draft saved. The source file has not been updated.";
+  String get wordDraftPending => _isVietnamese
+      ? "Có thay đổi đang chờ lưu bản nháp."
+      : "Changes are waiting to be saved as a draft.";
+  String get wordDraftFailed => _isVietnamese
+      ? "Chưa lưu được bản nháp. Sẽ thử lại; bạn vẫn có thể lưu thủ công."
+      : "Could not save draft. Retrying; you can still save manually.";
+  String get wordDraftRecovery =>
+      _isVietnamese ? "Phục hồi bản nháp Word" : "Recover Word draft";
+  String get wordDraftRecoverPrompt => _isVietnamese
+      ? "Có bản nháp chứa thay đổi chưa lưu vào file nguồn. Phục hồi vào phiên chỉnh sửa?"
+      : "A draft contains changes not saved to the source. Restore it into this editing session?";
+  String get wordDraftDiscard =>
+      _isVietnamese ? "Bỏ bản nháp" : "Discard draft";
+  String get wordDraftRestore => _isVietnamese ? "Phục hồi" : "Restore";
+  String get wordDraftConflict => _isVietnamese
+      ? "File nguồn đã thay đổi bên ngoài ứng dụng. Bản nháp được giữ riêng; autosave tạm dừng để tránh ghi nhầm phiên bản."
+      : "The source changed outside the app. The draft is retained separately; autosave is paused to avoid replacing the wrong version.";
+  String get wordDraftOpenSource =>
+      _isVietnamese ? "Mở file nguồn" : "Open source";
+  String get wordDraftCorrupt => _isVietnamese
+      ? "Bản nháp không đọc được. Đã mở file nguồn; bản nháp lỗi không được áp dụng."
+      : "The draft could not be read. The source was opened without applying the damaged draft.";
+}
+
+class _WordLocalizationsDelegate
+    extends LocalizationsDelegate<WordLocalizations> {
+  const _WordLocalizationsDelegate();
+
+  @override
+  bool isSupported(Locale locale) => WordLocalizations.supportedLocales.any(
+    (item) => item.languageCode == locale.languageCode,
+  );
+
+  @override
+  Future<WordLocalizations> load(Locale locale) async =>
+      WordLocalizations(locale);
+
+  @override
+  bool shouldReload(_WordLocalizationsDelegate old) => false;
+}

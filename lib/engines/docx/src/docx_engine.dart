@@ -1,16 +1,24 @@
-import 'dart:io';
-
 import 'package:xml/xml.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:document_app/core/document_app_core.dart';
-import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 import 'docx_document.dart';
+import 'docx_file_store.dart';
+import 'docx_validation.dart';
+import 'word_colors.dart';
+import 'word_document_image.dart';
+import 'drawing/docx_drawing_codec.dart';
+import 'drawing/word_drawing_model.dart';
+import 'drawing/word_drawing_layer.dart';
 
 final class DocxEngine implements DocumentEngine<DocxDocument> {
-  const DocxEngine();
+  const DocxEngine({this.store = const DocxFileStore()});
+
+  final DocxFileStore store;
 
   @override
   DocumentFileType get fileType => DocumentFileType.docx;
@@ -20,8 +28,8 @@ final class DocxEngine implements DocumentEngine<DocxDocument> {
     if (source.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file DOCX source');
     }
-    final bytes = await File(source.toFilePath()).readAsBytes();
-    return DocxDocument(OoxmlPackage.open(bytes));
+    final bytes = await store.read(source);
+    return DocxDocument(await compute(validatedDocxPackage, bytes));
   }
 
   @override
@@ -35,26 +43,36 @@ final class DocxEngine implements DocumentEngine<DocxDocument> {
     if (target.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file DOCX target');
     }
-    await const AtomicFileWriter().write(
-      File(target.toFilePath()),
-      model.package.encode(),
-    );
+    final bytes = await store.snapshot(model.package);
+    await store.write(target, bytes);
   }
 
   @override
-  Future<Uri> export(DocxDocument model, String format) {
+  Future<Uri> export(DocxDocument model, String format) async {
     if (format.toLowerCase() != 'docx') {
       throw UnsupportedFileFailure(format);
     }
-    throw const UnsupportedFileFailure('DOCX export requires a target URI');
+    return store.export(await store.snapshot(model.package));
   }
 }
 
 class WordEditorSurface extends StatefulWidget {
-  const WordEditorSurface({required this.document, this.onEdit, super.key});
+  const WordEditorSurface({
+    required this.document,
+    this.onEdit,
+    this.onSelectionChanged,
+    this.onDrawingLayout,
+    this.drawingModel,
+    this.onDrawingObjectMove,
+    super.key,
+  });
 
   final DocxDocument document;
   final void Function(String before, String after)? onEdit;
+  final VoidCallback? onSelectionChanged;
+  final ValueChanged<List<WordDrawingAnchor>>? onDrawingLayout;
+  final WordDrawingModel? drawingModel;
+  final void Function(String id, Offset delta)? onDrawingObjectMove;
 
   @override
   State<WordEditorSurface> createState() => _WordEditorSurfaceState();
@@ -62,6 +80,159 @@ class WordEditorSurface extends StatefulWidget {
 
 class _WordEditorSurfaceState extends State<WordEditorSurface> {
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _surfaceKey = GlobalKey();
+  final GlobalKey _contentKey = GlobalKey();
+  final Map<String, GlobalKey> _paragraphKeys = {};
+  bool _layoutQueued = false;
+  List<WordDrawingAnchor> _documentDrawingAnchors = [];
+
+  void _queueDrawingLayout() {
+    if (_layoutQueued) return;
+    _layoutQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _layoutQueued = false;
+      if (!mounted) return;
+      final surface =
+          _surfaceKey.currentContext?.findRenderObject() as RenderBox?;
+      final content =
+          _contentKey.currentContext?.findRenderObject() as RenderBox?;
+      if (surface == null || content == null || !content.hasSize) return;
+      final section = widget.document.xml.descendants
+          .whereType<XmlElement>()
+          .where((e) => DocxDocument.isWordElement(e, 'sectPr'))
+          .lastOrNull;
+      XmlElement? property(String name) => section?.childElements
+          .where((e) => DocxDocument.isWordElement(e, name))
+          .firstOrNull;
+      double value(XmlElement? e, String name, double fallback) =>
+          double.tryParse(
+            e?.attributes
+                    .where((a) => a.name.local == name)
+                    .firstOrNull
+                    ?.value ??
+                '',
+          ) ??
+          fallback;
+      final width =
+          (value(property('pgSz'), 'w', 12240) -
+              value(property('pgMar'), 'left', 1440) -
+              value(property('pgMar'), 'right', 1440)) /
+          15;
+      final scale = content.size.width / (width > 0 ? width : 624);
+      final anchors = <WordDrawingAnchor>[];
+      final documentAnchors = <WordDrawingAnchor>[];
+      for (final entry in _paragraphKeys.entries) {
+        final box =
+            entry.value.currentContext?.findRenderObject() as RenderBox?;
+        if (box == null || !box.hasSize) continue;
+        RenderEditable? editable;
+        void findEditable(RenderObject node) {
+          if (node is RenderEditable) {
+            editable ??= node;
+          }
+          if (editable == null) node.visitChildren(findEditable);
+        }
+
+        findEditable(box);
+        final caret = editable?.getLocalRectForCaret(
+          const TextPosition(offset: 0),
+        );
+        final origin = surface.globalToLocal(
+          editable != null && caret != null
+              ? editable!.localToGlobal(caret.topLeft)
+              : box.localToGlobal(Offset.zero),
+        );
+        // Saved fragment anchors resolve to a caret in the real continuous
+        // native layout. This fallback deliberately does not invent pages.
+        final positions =
+            widget.drawingModel?.strokes
+                .where((s) => s.paragraph == entry.key && s.position > 0)
+                .map((s) => s.position)
+                .toSet() ??
+            <int>{};
+        for (final position in positions) {
+          if (editable == null ||
+              position > (editable!.text?.toPlainText().length ?? 0)) {
+            continue;
+          }
+          final caretRect = editable!.getLocalRectForCaret(
+            TextPosition(offset: position),
+          );
+          final global = editable!.localToGlobal(caretRect.topLeft);
+          anchors.add(
+            WordDrawingAnchor(
+              entry.key,
+              surface.globalToLocal(global) & box.size,
+              scale,
+              position: position,
+              endPosition: position + 1,
+            ),
+          );
+          documentAnchors.add(
+            WordDrawingAnchor(
+              entry.key,
+              content.globalToLocal(global) & box.size,
+              scale,
+              position: position,
+              endPosition: position + 1,
+            ),
+          );
+        }
+        anchors.add(WordDrawingAnchor(entry.key, origin & box.size, scale));
+        final localOrigin = content.globalToLocal(
+          surface.localToGlobal(origin),
+        );
+        documentAnchors.add(
+          WordDrawingAnchor(entry.key, localOrigin & box.size, scale),
+        );
+      }
+      final previous = _documentDrawingAnchors;
+      if (documentAnchors.length != previous.length ||
+          documentAnchors.indexed.any(
+            (e) =>
+                e.$2.id != previous[e.$1].id ||
+                e.$2.bounds != previous[e.$1].bounds ||
+                e.$2.scale != previous[e.$1].scale,
+          )) {
+        setState(() => _documentDrawingAnchors = documentAnchors);
+      }
+      widget.onDrawingLayout?.call(anchors);
+    });
+  }
+
+  Widget _drawingObject(DocxImage image) {
+    final anchor = _documentDrawingAnchors.firstWhere(
+      (a) => a.id == image.paragraph,
+    );
+    return Positioned(
+      key: ValueKey('drawing-object-${image.id}'),
+      left: anchor.bounds.left + image.left * anchor.scale,
+      top: anchor.bounds.top + image.top * anchor.scale,
+      child: WordDocumentImage(
+        image: image,
+        scale: anchor.scale,
+        selected: widget.document.selectedImageId == image.id,
+        onSelected: () {
+          widget.document.selectedImageId = image.id;
+          setState(() {});
+          widget.onSelectionChanged?.call();
+        },
+        onMove: widget.onDrawingObjectMove == null
+            ? null
+            : (delta) =>
+                  widget.onDrawingObjectMove!(image.id, delta / anchor.scale),
+      ),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_queueDrawingLayout);
+    if (!widget.document.hasTextSelection) {
+      widget.document.selectText(widget.document.selectedParagraphIndex, 0, 0);
+    }
+  }
 
   @override
   void dispose() {
@@ -71,26 +242,77 @@ class _WordEditorSurfaceState extends State<WordEditorSurface> {
 
   @override
   Widget build(BuildContext context) {
+    _queueDrawingLayout();
     final xml = widget.document.xml;
     final paragraphs = xml.descendants
         .whereType<XmlElement>()
-        .where((node) => node.name.local == 'p')
+        .where(DocxDocument.isWordParagraph)
         .toList();
     final body = xml.descendants.whereType<XmlElement>().firstWhere(
-      (node) => node.name.local == 'body',
+      (node) => DocxDocument.isWordElement(node, 'body'),
     );
 
     Widget block(XmlElement element) {
-      if (element.name.local == 'p') {
+      if (!DocxDocument.isWordElement(element)) return const SizedBox.shrink();
+      if (DocxDocument.isWordElement(element, 'p')) {
         final index = paragraphs.indexOf(element);
-        return _ParagraphEditor(
-          key: ValueKey(index),
-          paragraph: element,
-          onChanged: (value) {
-            final before = widget.document.documentXml;
-            widget.document.replaceParagraphText(index, value);
-            widget.onEdit?.call(before, widget.document.documentXml);
-          },
+        return Column(
+          key: _paragraphKeys.putIfAbsent(
+            drawingParagraphId(element, index),
+            GlobalKey.new,
+          ),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _ParagraphEditor(
+              key: ValueKey(index),
+              paragraph: element,
+              listLabel: widget.document.listLabel(index),
+              initialSelection:
+                  widget.document.hasTextSelection &&
+                      widget.document.selectedParagraphIndex == index
+                  ? TextSelection(
+                      baseOffset: widget.document.selectionRange.$1,
+                      extentOffset: widget.document.selectionRange.$2,
+                    )
+                  : null,
+              onSelection: (selection, keepTyping) {
+                if (!selection.isValid) return;
+                widget.document.selectText(
+                  index,
+                  selection.baseOffset,
+                  selection.extentOffset,
+                  keepTyping: keepTyping,
+                );
+                widget.onSelectionChanged?.call();
+              },
+              onFocused: () {
+                widget.document.selectedImageId = null;
+                widget.document.selectedParagraphIndex = index;
+                widget.onSelectionChanged?.call();
+              },
+              onChanged: (value) {
+                widget.document.selectedParagraphIndex = index;
+                final before = widget.document.documentXml;
+                widget.document.replaceParagraphText(index, value);
+                widget.onEdit?.call(before, widget.document.documentXml);
+                widget.onSelectionChanged?.call();
+              },
+            ),
+            for (final image
+                in widget.document
+                    .imagesIn(element)
+                    .where((image) => !image.isDrawingObject))
+              WordDocumentImage(
+                image: image,
+                selected: widget.document.selectedImageId == image.id,
+                onSelected: () {
+                  widget.document.selectedParagraphIndex = index;
+                  widget.document.selectedImageId = image.id;
+                  setState(() {});
+                  widget.onSelectionChanged?.call();
+                },
+              ),
+          ],
         );
       }
       if (element.name.local == 'tbl') {
@@ -165,24 +387,58 @@ class _WordEditorSurfaceState extends State<WordEditorSurface> {
       );
     }
 
-    return SingleChildScrollView(
-      controller: _scrollController,
-      padding: const EdgeInsets.all(16),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 800),
-          child: Material(
-            color: Theme.of(context).colorScheme.surface,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: body.childElements.map(block).toList(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _queueDrawingLayout();
+        return SingleChildScrollView(
+          key: _surfaceKey,
+          controller: _scrollController,
+          padding: const EdgeInsets.all(16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 800),
+              child: Material(
+                color: Theme.of(context).colorScheme.surface,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Stack(
+                    key: _contentKey,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight > 64
+                              ? constraints.maxHeight - 64
+                              : 0,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: body.childElements.map(block).toList(),
+                        ),
+                      ),
+                      for (final image in widget.document.images.where(
+                        (image) => image.isDrawingObject,
+                      ))
+                        if (_documentDrawingAnchors.any(
+                          (a) => a.id == image.paragraph,
+                        ))
+                          _drawingObject(image),
+                      if (widget.drawingModel != null)
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: WordDrawingLayer(
+                              model: widget.drawingModel!,
+                              anchors: _documentDrawingAnchors,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -208,9 +464,17 @@ class _ParagraphEditor extends StatefulWidget {
     super.key,
     required this.paragraph,
     required this.onChanged,
+    this.onFocused,
+    this.initialSelection,
+    this.listLabel,
+    required this.onSelection,
   });
   final XmlElement paragraph;
   final ValueChanged<String> onChanged;
+  final VoidCallback? onFocused;
+  final TextSelection? initialSelection;
+  final String? listLabel;
+  final void Function(TextSelection selection, bool keepTyping) onSelection;
 
   @override
   State<_ParagraphEditor> createState() => _ParagraphEditorState();
@@ -218,16 +482,36 @@ class _ParagraphEditor extends StatefulWidget {
 
 class _ParagraphEditorState extends State<_ParagraphEditor> {
   late final _StyledParagraphController controller;
+  late final FocusNode _focusNode;
+  bool _updating = false;
 
   @override
   void initState() {
     super.initState();
+    _focusNode = FocusNode();
+    _focusNode.addListener(() {
+      if (_focusNode.hasFocus) {
+        widget.onFocused?.call();
+        widget.onSelection(controller.selection, false);
+      }
+    });
     controller = _StyledParagraphController(widget.paragraph);
+    if (widget.initialSelection != null) {
+      controller.selection = widget.initialSelection!;
+    }
+    controller.addListener(() {
+      if (!_updating &&
+          _focusNode.hasFocus &&
+          controller.text == DocxDocument.paragraphText(widget.paragraph)) {
+        widget.onSelection(controller.selection, false);
+      }
+    });
   }
 
   @override
   void didUpdateWidget(covariant _ParagraphEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _updating = true;
     controller.paragraph = widget.paragraph;
     final text = DocxDocument.paragraphText(widget.paragraph);
     if (controller.text != text) {
@@ -237,18 +521,30 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
         // the paragraph's end, which can also trigger a scroll reveal.
         selection: controller.selection.isValid
             ? TextSelection(
-                baseOffset: controller.selection.baseOffset.clamp(0, text.length),
-                extentOffset: controller.selection.extentOffset.clamp(0, text.length),
+                baseOffset: controller.selection.baseOffset.clamp(
+                  0,
+                  text.length,
+                ),
+                extentOffset: controller.selection.extentOffset.clamp(
+                  0,
+                  text.length,
+                ),
                 affinity: controller.selection.affinity,
                 isDirectional: controller.selection.isDirectional,
               )
             : TextSelection.collapsed(offset: text.length),
       );
     }
+    if (widget.initialSelection != null &&
+        widget.initialSelection != controller.selection) {
+      controller.selection = widget.initialSelection!;
+    }
+    _updating = false;
   }
 
   @override
   void dispose() {
+    _focusNode.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -262,7 +558,14 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
         .where((node) => node.name.local == 'jc')
         .firstOrNull;
     return TextField(
+      focusNode: _focusNode,
+      onTap: () {
+        widget.onFocused?.call();
+        widget.onSelection(controller.selection, false);
+      },
       controller: controller,
+      contextMenuBuilder: (context, state) =>
+          _buildWordContextMenu(context, state),
       minLines: 1,
       maxLines: null,
       keyboardType: TextInputType.multiline,
@@ -276,14 +579,93 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
         _ => TextAlign.left,
       },
       style: const TextStyle(fontSize: 16, color: Colors.black),
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
+        prefixText: widget.listLabel,
         isDense: true,
         border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
+        filled: false,
         contentPadding: EdgeInsets.symmetric(vertical: 4),
       ),
-      onChanged: widget.onChanged,
+      onChanged: (value) {
+        widget.onChanged(value);
+        widget.onSelection(controller.selection, true);
+      },
     );
   }
+}
+
+Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
+  final anchors = state.contextMenuAnchors;
+  return TextSelectionToolbar(
+    anchorAbove: anchors.primaryAnchor,
+    anchorBelow: anchors.secondaryAnchor ?? anchors.primaryAnchor,
+    children: [
+      TextButton(
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          foregroundColor: Colors.black87,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        ),
+        onPressed: () => state.cutSelection(SelectionChangedCause.toolbar),
+        child: const Text('Cắt', style: TextStyle(fontSize: 14)),
+      ),
+      Container(width: 1, height: 16, color: Colors.grey.shade300),
+      TextButton(
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          foregroundColor: Colors.black87,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        ),
+        onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
+        child: const Text('Sao chép', style: TextStyle(fontSize: 14)),
+      ),
+      Container(width: 1, height: 16, color: Colors.grey.shade300),
+      TextButton(
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          foregroundColor: Colors.red,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        ),
+        onPressed: () {
+          final text = state.textEditingValue.text;
+          final selection = state.textEditingValue.selection;
+          if (selection.isValid && !selection.isCollapsed) {
+            final newText = text.replaceRange(
+              selection.start,
+              selection.end,
+              '',
+            );
+            state.userUpdateTextEditingValue(
+              TextEditingValue(
+                text: newText,
+                selection: TextSelection.collapsed(offset: selection.start),
+              ),
+              SelectionChangedCause.toolbar,
+            );
+          }
+        },
+        child: const Text(
+          'Xóa',
+          style: TextStyle(fontSize: 14, color: Colors.red),
+        ),
+      ),
+      Container(width: 1, height: 16, color: Colors.grey.shade300),
+      TextButton(
+        style: TextButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          foregroundColor: Colors.black87,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        ),
+        onPressed: () => state.hideToolbar(),
+        child: const Text('Định dạng', style: TextStyle(fontSize: 14)),
+      ),
+    ],
+  );
 }
 
 class _StyledParagraphController extends TextEditingController {
@@ -310,7 +692,7 @@ class _StyledParagraphController extends TextEditingController {
       );
     }
     final spans = <InlineSpan>[];
-    for (final node in paragraph.descendants.whereType<XmlElement>()) {
+    for (final node in DocxDocument.paragraphContent(paragraph)) {
       final content = switch (node.name.local) {
         't' => node.innerText,
         'tab' => '\t',
@@ -348,10 +730,18 @@ class _StyledParagraphController extends TextEditingController {
       final rgb = colorValue == null || colorValue.length != 6
           ? null
           : int.tryParse(colorValue, radix: 16);
+      final fontFamily = property('rFonts') == null
+          ? null
+          : _attribute(property('rFonts')!, 'ascii');
+      final highlight = _attribute(
+        property('highlight') ?? XmlElement(XmlName('unused')),
+        'val',
+      );
       spans.add(
         TextSpan(
           text: content,
           style: TextStyle(
+            fontFamily: fontFamily,
             fontWeight: enabled('b') ? FontWeight.bold : FontWeight.normal,
             fontStyle: enabled('i') ? FontStyle.italic : FontStyle.normal,
             decoration: TextDecoration.combine([
@@ -360,6 +750,7 @@ class _StyledParagraphController extends TextEditingController {
             ]),
             fontSize: size == null ? null : size / 2,
             color: rgb == null ? null : Color(0xff000000 | rgb),
+            backgroundColor: wordHighlightColor(highlight),
           ),
         ),
       );

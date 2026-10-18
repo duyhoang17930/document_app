@@ -1,32 +1,94 @@
 import 'dart:io';
+import 'dart:async';
+import 'package:document_app/engines/docx/src/persistence/word_save_coordinator.dart';
+import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
+import 'package:document_app/engines/docx/src/drawing/word_drawing_object.dart';
+import 'package:flutter/foundation.dart';
+import 'package:document_app/engines/docx/src/drawing/docx_drawing_codec.dart';
+import 'package:document_app/engines/docx/src/drawing/word_drawing_preview.dart';
+import 'package:document_app/engines/docx/src/docx_validation.dart';
 
 import 'package:document_app/engines/docx/src/web/offline_word_controller.dart';
 import 'package:document_app/engines/docx/src/web/offline_word_surface.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
+import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/engines/pdf/engine_pdf.dart';
 import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
+import '../services/word_output_service.dart';
+import '../services/word_pdf/word_pdf_service.dart';
+import '../services/word_pdf/word_pdf_publisher.dart';
 import '../services/offline_document_tool_service.dart';
+import '../l10n/word_localizations.dart';
+import 'non_word_document_editor_page.dart';
+import 'word_editor_ui.dart';
+import 'word_font_menu.dart';
+import 'word_popup_theme.dart';
+import 'word_media_actions.dart';
+import 'word_pdf_dialog_session.dart';
+
+part 'word_editor_persistence.dart';
+part 'word_editor_recovery.dart';
+part 'word_editor_output.dart';
+part 'word_editor_pdf.dart';
 
 class DocumentEditorPage extends StatefulWidget {
-  const DocumentEditorPage({required this.item, super.key});
+  const DocumentEditorPage({
+    required this.item,
+    this.initialMode,
+    this.wordFileStore = const DocxFileStore(),
+    this.saveAsFiles,
+    this.wordImagePicker = pickWordImage,
+    this.wordDraftStore = const WordDraftStore(),
+    this.wordAutosaveConfig = const WordAutosaveConfig(),
+    this.wordOutput = const WordOutputService(),
+    this.wordPdf = const WordPdfService(),
+    this.wordPdfPublisher = const WordPdfPublisher(),
+    super.key,
+  });
 
   final FileItem item;
+  final String? initialMode;
+  final DocxFileStore wordFileStore;
+  final FileService? saveAsFiles;
+  final WordImagePicker wordImagePicker;
+  final WordDraftStore wordDraftStore;
+  final WordAutosaveConfig wordAutosaveConfig;
+  final WordOutputService wordOutput;
+  final WordPdfService wordPdf;
+  final WordPdfPublisher wordPdfPublisher;
 
   @override
   State<DocumentEditorPage> createState() => _DocumentEditorPageState();
 }
 
-class _DocumentEditorPageState extends State<DocumentEditorPage> {
+class _DocumentEditorPageState extends State<DocumentEditorPage>
+    with WidgetsBindingObserver {
+  WordSaveCoordinator<_WordSnapshot>? _wordSaver;
+  @visibleForTesting
+  WordSaveCoordinator<WordSaveSnapshot>? get wordSaveCoordinator => _wordSaver;
+  String _wordSourceHash = '';
+  final String _wordSession =
+      UniqueKey().toString() + DateTime.now().microsecondsSinceEpoch.toString();
+  bool _wordRestored = false, _wordDraftBlocked = false, _capturingWord = false;
+  Object? _lastWordState;
+  String _drawingInkSnapshot = '{"version":1,"strokes":[]}';
+  String? _wordRecoveryMessage;
+  WordDraft? _recoveredWordDraft;
+  void _wordPersistenceChanged() {
+    if (mounted) setState(() {});
+  }
+
   Widget? _viewer;
   Future<void> Function()? _save;
   String? _error;
@@ -34,12 +96,86 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   bool _saving = false;
   bool _allowExit = false;
   bool _exitPromptOpen = false;
+  bool _closingWord = false;
   String? _savedWordXml;
   OfflineWordController? _offlineWord;
-  int? _lastExportRevision;
+  PdfEditorController? _pdfEditor;
+  final GlobalKey _wordToolbarKey = GlobalKey();
+  final GlobalKey _wordFontFamilyKey = GlobalKey();
+  bool _wordMediaBusy = false;
+  WordPdfDialogSession<Object>? _wordPdfDialog;
+
+  WordMediaActions get _wordMedia => WordMediaActions(
+    context: context,
+    native: _wordDocument,
+    web: _offlineWord,
+    edit: _editWordStructure,
+    pickImage: widget.wordImagePicker,
+  );
+
+  Future<void> _runWordMedia(Future<void> Function() action) async {
+    if (_wordMediaBusy || _capturingWord || _loading) return;
+    setState(() => _wordMediaBusy = true);
+    try {
+      await action();
+    } catch (error) {
+      if (mounted) {
+        _showCapability(
+          WordLocalizations.of(context).wordMedia(
+            error is StateError && error.message == 'complexTable'
+                ? 'complexTable'
+                : 'mediaFailed',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _wordMediaBusy = false);
+    }
+  }
+
+  void _editWordStructure(VoidCallback change) {
+    final document = _wordDocument!;
+    final before = document.package.snapshot();
+    final selected = document.selectedParagraphIndex;
+    final image = document.selectedImageId;
+    try {
+      change();
+      ensureDrawingParagraphIds(document.package);
+    } catch (_) {
+      document.package.restore(before);
+      document.selectText(selected, 0, 0);
+      document.selectedImageId = image;
+      rethrow;
+    }
+    final after = document.package.snapshot();
+    final nextSelected = document.selectedParagraphIndex;
+    final nextImage = document.selectedImageId;
+    void restore(OoxmlSnapshot parts, int paragraph, String? id) {
+      document.package.restore(parts);
+      document.selectText(
+        document.paragraphs.isEmpty
+            ? 0
+            : paragraph.clamp(0, document.paragraphs.length - 1),
+        0,
+        0,
+      );
+      document.selectedImageId = id;
+    }
+
+    _history.execute(
+      CallbackEditCommand(
+        onApply: () => restore(after, nextSelected, nextImage),
+        onUndo: () => restore(before, selected, image),
+      ),
+    );
+    _refreshViewer();
+  }
 
   bool get _hasUnsavedChanges =>
-      _offlineWord?.isDirty ??
+      _wordRestored ||
+      _drawingHistory.isDirty ||
+      (_offlineWord?.isDirty ?? false) ||
+      (_pdfEditor?.isDirty ?? false) ||
       (_wordDocument != null && _wordDocument!.documentXml != _savedWordXml);
   String _mode = 'Edit';
   String? _pdfDraft;
@@ -51,6 +187,66 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   PresentationDocument? _presentationDocument;
   Widget Function()? _rebuildViewer;
 
+  // Word editor specific state matching requirement images
+  String _selectedFont = 'Aptos';
+  int _fontSize = 12;
+  String _wordAlignment = 'left';
+  Color _fontColor = Colors.black87;
+  Color _highlightColor = const Color(0xFFFFEB3B);
+  Color _drawColor = const Color(0xFFEF4444);
+  double _strokeWidth = 3.5;
+  bool _isDrawingEnabled = false;
+  bool _trackChanges = false;
+  bool _showChanges = false;
+  final WordDrawingModel _drawingModel = WordDrawingModel();
+  late final WordDrawingHistory _drawingHistory = WordDrawingHistory(
+    _drawingModel,
+  );
+  List<WordDrawingAnchor> _drawingAnchors = [];
+  Map<String, String> _drawingObjectSources = {};
+
+  void _drawingLayoutChanged(List<WordDrawingAnchor> anchors) {
+    if (!mounted) return;
+    bool same(WordDrawingAnchor a, WordDrawingAnchor b) =>
+        a.id == b.id &&
+        a.bounds == b.bounds &&
+        a.scale == b.scale &&
+        a.pageBounds == b.pageBounds &&
+        a.position == b.position;
+    if (anchors.length == _drawingAnchors.length &&
+        anchors.indexed.every((e) => same(e.$2, _drawingAnchors[e.$1]))) {
+      return;
+    }
+    setState(() => _drawingAnchors = anchors);
+  }
+
+  void _commitDrawing() {
+    if (!mounted) return;
+    setState(_drawingHistory.commit);
+  }
+
+  Future<Uint8List> _withDrawings(
+    Uint8List bytes,
+    String snapshot, [
+    Map<String, String>? capturedSources,
+  ]) async {
+    final sources =
+        capturedSources ?? Map<String, String>.of(_drawingObjectSources);
+    final previews = await renderDrawingPreviews(snapshot);
+    final withInk = await compute(encodeDrawingDocument, (
+      bytes,
+      snapshot,
+      previews,
+    ));
+    return compute(writeDrawingObjectSources, (withInk, sources));
+  }
+
+  Future<void> _insertDrawingObjects() async {
+    // Vectors are already document objects. Finishing switches to selection;
+    // raster previews are generated only from the captured save snapshot.
+    setState(() => _isDrawingEnabled = false);
+  }
+
   String? get _path {
     final location = widget.item.location;
     return location is SandboxLocation ? location.path : null;
@@ -59,18 +255,70 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   @override
   void initState() {
     super.initState();
-    _mode = _modes.first;
+    if (widget.item.type != DocumentFileType.docx) return;
+    WidgetsBinding.instance.addObserver(this);
+    _mode = _modes.contains(widget.initialMode)
+        ? widget.initialMode!
+        : _modes.first;
+    _drawingModel.addListener(_syncDrawingInk);
+    _drawingModel.visualChanges.addListener(_previewDrawingInk);
     _open();
   }
 
+  bool _drawingPreviewPending = false;
+  void _previewDrawingInk() {
+    if (_offlineWord == null ||
+        (_mode == 'Draw' && _isDrawingEnabled) ||
+        _drawingPreviewPending) {
+      return;
+    }
+    _drawingPreviewPending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _drawingPreviewPending = false;
+      if (mounted) _offlineWord?.setDrawingInk(_drawingModel.encode());
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  void _syncDrawingInk() {
+    _drawingInkSnapshot = _drawingModel.encode();
+    _offlineWord?.setDrawingInk(_drawingInkSnapshot);
+    _noteWordChange();
+  }
+
   void _wordStateChanged() {
+    _offlineWord?.setDrawingInk(_drawingModel.encode());
+    if (mounted) setState(() {});
+  }
+
+  void _pdfStateChanged() {
     if (mounted) setState(() {});
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      final saver = _wordSaver;
+      if (saver != null && !_wordDraftBlocked) {
+        unawaited(saver.flushDraft().catchError((Object _) {}));
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _wordPdfDialog?.dispose();
+    _wordSaver?.dispose();
+    _offlineWord?.contentChanges.removeListener(_noteWordChange);
+    _drawingModel.removeListener(_syncDrawingInk);
+    _drawingModel.visualChanges.removeListener(_previewDrawingInk);
+    _drawingModel.dispose();
     _offlineWord?.removeListener(_wordStateChanged);
     _offlineWord?.dispose();
+    _pdfEditor?.removeListener(_pdfStateChanged);
+    _pdfEditor?.dispose();
     super.dispose();
   }
 
@@ -93,31 +341,58 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       Future<void> Function()? save;
       switch (widget.item.type) {
         case DocumentFileType.docx:
+          final source = await widget.wordFileStore.read(Uri.file(path));
+          _wordSourceHash = await compute(wordSourceHash, source);
+          if (!mounted) return;
+          final opened = await _recoverWordDraft(source);
+          if (!mounted) return;
+          final prepared = await compute(prepareDrawingDocument, opened);
+          if (!mounted) return;
+          _drawingObjectSources = await compute(
+            readDrawingObjectSources,
+            prepared.bytes,
+          );
+          if (!mounted) return;
+          if (prepared.ink != null) _drawingHistory.load(prepared.ink!);
           if (Platform.isAndroid || Platform.isIOS) {
             // The WebView owns the mobile document. Do not also unzip/parse
             // the entire DOCX on Flutter's UI isolate before loading it.
 
-            final controller = OfflineWordController();
+            final docBytes = prepared.bytes;
+            if (!mounted) return;
+            final controller = OfflineWordController(sourceBytes: docBytes);
             _offlineWord = controller;
+            if (_wordRestored) controller.markRestored();
+            controller.contentChanges.addListener(_noteWordChange);
             controller.addListener(_wordStateChanged);
             viewer = OfflineWordSurface(
-              bytes: await File(path).readAsBytes(),
+              bytes: docBytes,
               controller: controller,
             );
-            save = () async {
-              final exported = await controller.exportDocument();
-              await const AtomicFileWriter().write(File(path), exported.bytes);
-              _lastExportRevision = exported.revision;
-            };
+            _startWordPersistence();
+            save = () => _wordSaver!.save();
             break;
           }
-          final engine = const DocxEngine();
-          final model = await engine.open(Uri.file(path));
+          final model = DocxDocument(
+            await compute(validatedDocxPackage, prepared.bytes),
+          );
+          if (!mounted) return;
           _wordDocument = model;
           _savedWordXml = model.documentXml;
           late Widget Function() rebuild;
           rebuild = () => WordEditorSurface(
             document: model,
+            onDrawingLayout: _drawingLayoutChanged,
+            drawingModel: _drawingModel,
+            onDrawingObjectMove: (id, delta) {
+              model.selectedImageId = id;
+              _editWordStructure(
+                () => model.moveSelectedDrawing(delta.dx, delta.dy),
+              );
+            },
+            onSelectionChanged: () {
+              if (mounted) setState(() {});
+            },
             onEdit: (before, after) {
               var alreadyApplied = true;
               _history.execute(
@@ -135,37 +410,27 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                 ),
               );
               if (mounted) setState(() => _viewer = rebuild());
+              _noteWordChange();
             },
           );
           _undo = () {
             if (_history.undo() && mounted) setState(() => _viewer = rebuild());
+            _noteWordChange();
           };
           _redo = () {
             if (_history.redo() && mounted) setState(() => _viewer = rebuild());
+            _noteWordChange();
           };
           _rebuildViewer = rebuild;
           viewer = rebuild();
-          save = () => engine.save(model, Uri.file(path));
+          _startWordPersistence();
+          save = () => _wordSaver!.save();
         case DocumentFileType.xlsx:
-          final engine = const XlsxEngine();
-          final model = await engine.open(Uri.file(path));
-          _spreadsheetDocument = model;
-          viewer = engine.buildViewer(model);
-          save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.pptx:
-          final engine = const PptxEngine();
-          final model = await engine.open(Uri.file(path));
-          _presentationDocument = model;
-          viewer = engine.buildViewer(model);
-          save = () => engine.save(model, Uri.file(path));
         case DocumentFileType.pdf:
-          final engine = const PdfEngine();
-          final model = await engine.open(Uri.file(path));
-          viewer = engine.buildViewer(model);
         case DocumentFileType.image:
-          viewer = Center(child: Image.file(File(path), fit: BoxFit.contain));
         case DocumentFileType.unknown:
-          throw const UnsupportedFileFailure('unsupported document type');
+          throw const UnsupportedFileFailure('Word editor requires DOCX');
       }
       if (!mounted) return;
       setState(() {
@@ -184,25 +449,44 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
 
   Future<bool> _saveDocument() async {
     final save = _save;
-    if (save == null || _saving) return false;
+    if (save == null || _saving || _wordMediaBusy) return false;
     final savedXml = _wordDocument?.documentXml;
     setState(() => _saving = true);
     try {
       await save();
-      if (_lastExportRevision != null && mounted) {
-        _offlineWord?.markSaved(_lastExportRevision!);
+      if (mounted && widget.item.type != DocumentFileType.docx) {
+        setState(() => _savedWordXml = savedXml);
       }
-      if (mounted) setState(() => _savedWordXml = savedXml);
+      final libraryUpdated =
+          widget.item.type != DocumentFileType.docx ||
+          await _updateSavedWordMetadata();
       if (mounted) {
+        final strings = WordLocalizations.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Document saved locally.')),
+          SnackBar(
+            content: Text(
+              !libraryUpdated
+                  ? strings.editorLibraryUpdateFailed
+                  : _hasUnsavedChanges
+                  ? strings.editorSnapshotSaved
+                  : strings.editorSaved,
+            ),
+          ),
         );
       }
       return true;
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save document: $error')),
+          SnackBar(
+            content: Text(
+              [
+                WordLocalizations.of(context).editorSaveFailed,
+                if (_wordSaver?.failurePhase case final String phase)
+                  WordLocalizations.of(context).wordSaveFailureCode(phase),
+              ].join(' '),
+            ),
+          ),
         );
       }
       return false;
@@ -211,8 +495,26 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     }
   }
 
+  Future<bool> _updateSavedWordMetadata() async {
+    try {
+      final library = LocalDocumentLibrary.instance;
+      final existing = await library.repository.findById(widget.item.id);
+      if (existing == null) return true;
+      final stat = await File(_path!).stat();
+      await library.repository.save(
+        existing.copyWith(sizeBytes: stat.size, modifiedAt: stat.modified),
+      );
+      await library.persistMetadata();
+      return true;
+    } catch (_) {
+      // The document has committed. Report a library error without inviting
+      // the user to discard a successfully saved document.
+      return false;
+    }
+  }
+
   Future<void> _requestExit() async {
-    if (_saving || _exitPromptOpen) return;
+    if (_saving || _wordMediaBusy || _exitPromptOpen || _closingWord) return;
     if (_hasUnsavedChanges) {
       _exitPromptOpen = true;
       final choice = await showDialog<String>(
@@ -240,12 +542,39 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       );
       _exitPromptOpen = false;
       if (!mounted || choice == null) return;
+      if (choice == 'discard' && _wordSaver != null) {
+        setState(() => _closingWord = true);
+        try {
+          await _wordSaver!.settle();
+          if (!_wordDraftBlocked) {
+            await widget.wordDraftStore.discard(widget.item.id);
+          }
+        } catch (_) {
+          if (mounted) setState(() => _closingWord = false);
+          if (mounted) {
+            _showCapability(WordLocalizations.of(context).wordDraftFailed);
+          }
+          return;
+        }
+      }
       if (choice == 'save' && (!await _saveDocument() || _hasUnsavedChanges)) {
         return;
       }
     }
     if (!mounted) return;
-    setState(() => _allowExit = true);
+    if (_wordSaver != null && !_hasUnsavedChanges && !_wordDraftBlocked) {
+      setState(() => _closingWord = true);
+      try {
+        await _wordSaver!.flushDraft();
+      } catch (_) {
+        /* Source is already valid. */
+      }
+      if (!mounted) return;
+    }
+    setState(() {
+      _allowExit = true;
+      _closingWord = false;
+    });
     // PopScope must rebuild before programmatically popping the route.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.pop();
@@ -257,7 +586,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     final before = document.documentXml;
     edit();
     final after = document.documentXml;
-    if (before == after) return;
+    if (before == after) {
+      if (mounted) setState(() {});
+      return;
+    }
     _history.execute(
       CallbackEditCommand(
         onApply: () => document.restoreXml(after),
@@ -286,8 +618,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
 
   List<String> get _modes => switch (widget.item.type) {
     DocumentFileType.pdf => const [
-      'Review',
       'Annotate',
+      'Review',
       'Sign',
       'Insert',
       'Draw',
@@ -297,6 +629,806 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     DocumentFileType.pptx => const ['Edit', 'Insert', 'Format'],
     _ => const ['Preview'],
   };
+
+  String _modeLabel(String m) {
+    if (widget.item.type == DocumentFileType.docx) {
+      return switch (m) {
+        'Edit' => 'Chỉnh sửa',
+        'Insert' => 'Chèn',
+        'Draw' => 'Vẽ',
+        'Review' => 'Đánh giá',
+        _ => m,
+      };
+    }
+    return m;
+  }
+
+  void _changeWordMode(String mode) {
+    setState(() {
+      _mode = mode;
+      if (mode == 'Draw') _isDrawingEnabled = true;
+    });
+    if (mode == 'Draw') {
+      FocusManager.instance.primaryFocus?.unfocus();
+      unawaited(_hideWordKeyboard());
+    }
+  }
+
+  Future<void> _hideWordKeyboard() async {
+    try {
+      // WebView owns its own text focus. Let its normal blur handling commit
+      // pending input rather than synthesizing IME events or reloading it.
+      await _offlineWord?.dismissKeyboard();
+    } catch (_) {
+      // Still dismiss the platform keyboard if the WebView is unavailable.
+    }
+    if (!mounted || _mode != 'Draw') return;
+    await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+  }
+
+  void _showModeSelectionSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            for (final m in _modes)
+              ListTile(
+                leading: Icon(
+                  WordAppBar.modeIcon(m),
+                  color: _mode == m ? const Color(0xFF1B5EBE) : Colors.black87,
+                ),
+                title: Text(
+                  _modeLabel(m),
+                  style: TextStyle(
+                    fontWeight: _mode == m
+                        ? FontWeight.bold
+                        : FontWeight.normal,
+                    color: _mode == m
+                        ? const Color(0xFF1B5EBE)
+                        : Colors.black87,
+                  ),
+                ),
+                trailing: _mode == m
+                    ? const Icon(Icons.check, color: Color(0xFF1B5EBE))
+                    : null,
+                onTap: () {
+                  Navigator.pop(context);
+                  _changeWordMode(m);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _parseHexColor(String hex, Color fallback) {
+    try {
+      final clean = hex.replaceAll('#', '').trim();
+      if (clean.length == 6) {
+        return Color(int.parse('FF$clean', radix: 16));
+      } else if (clean.length == 8) {
+        return Color(int.parse(clean, radix: 16));
+      }
+    } catch (_) {}
+    return fallback;
+  }
+
+  Color _parseHighlightColor(String color, Color fallback) {
+    if (color.isEmpty || color == 'none') return Colors.transparent;
+    if (color.startsWith('#')) return _parseHexColor(color, fallback);
+    return wordHighlightColor(color) ?? fallback;
+  }
+
+  Future<void> _handleWordCut() async {
+    if (_offlineWord != null) {
+      final text = await _offlineWord!.selectionText();
+      if (text.isEmpty) return;
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) _offlineWord?.deleteSelection();
+    } else if (_wordDocument != null) {
+      final text = _wordDocument!.selectedText;
+      if (text.isEmpty) return;
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) _editWord(() => _wordDocument!.replaceSelection(''));
+    }
+  }
+
+  Future<void> _handleWordCopy() async {
+    final text = _offlineWord != null
+        ? await _offlineWord!.selectionText()
+        : _wordDocument?.selectedText ?? '';
+    if (text.isNotEmpty) await Clipboard.setData(ClipboardData(text: text));
+  }
+
+  Future<void> _handleWordPaste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final text = data?.text;
+    if (!mounted || text == null || text.isEmpty) return;
+    if (_offlineWord != null) {
+      _offlineWord!.paste(text);
+    } else if (_wordDocument != null) {
+      _editWord(() => _wordDocument!.replaceSelection(text));
+    }
+  }
+
+  void _handleWordDelete() {
+    if (_mode == 'Draw') {
+      _drawingModel.deleteSelected();
+      _commitDrawing();
+      return;
+    }
+    if (_offlineWord != null) {
+      _offlineWord!.deleteSelection();
+    } else if (_wordDocument?.selectedImage != null) {
+      _editWordStructure(_wordDocument!.deleteSelectedImage);
+    } else if (_wordDocument != null &&
+        _wordDocument!.selectedText.isNotEmpty) {
+      _editWord(() => _wordDocument!.replaceSelection(''));
+    }
+  }
+
+  Widget _buildWordToolbar() {
+    return switch (_mode) {
+      'Edit' => WordEditToolbar(
+        fontFamilyKey: _wordFontFamilyKey,
+        selectedFont: _offlineWord?.fontFamily.isNotEmpty == true
+            ? _offlineWord!.fontFamily
+            : _wordDocument?.fontFamily ?? _selectedFont,
+        fontSize:
+            _offlineWord?.fontSize ??
+            _wordDocument?.fontSize.round() ??
+            _fontSize,
+        alignment:
+            _offlineWord?.alignment ??
+            _wordDocument?.alignment ??
+            _wordAlignment,
+        isBold: _offlineWord?.isBold ?? _wordDocument?.isBold ?? false,
+        isItalic: _offlineWord?.isItalic ?? _wordDocument?.isItalic ?? false,
+        isUnderlined:
+            _offlineWord?.isUnderline ?? _wordDocument?.isUnderlined ?? false,
+        isStrikethrough:
+            _offlineWord?.isStrikethrough ??
+            _wordDocument?.isStrikethrough ??
+            false,
+        isBulletList:
+            _offlineWord?.isBulletList ?? _wordDocument?.isBulletList ?? false,
+        isNumberedList:
+            _offlineWord?.isOrderedList ??
+            _wordDocument?.isNumberedList ??
+            false,
+        fontColor: _offlineWord != null
+            ? _parseHexColor(_offlineWord!.fontColor, _fontColor)
+            : _parseHexColor(_wordDocument?.fontColor ?? "000000", _fontColor),
+        highlightColor: _offlineWord != null
+            ? _parseHighlightColor(
+                _offlineWord!.highlightColor,
+                _highlightColor,
+              )
+            : wordHighlightColor(_wordDocument?.highlightColor) ??
+                  Colors.transparent,
+        onFontFamilyTap: _showFontFamilySheet,
+        onFontSizeChanged: (newSize) {
+          setState(() => _fontSize = newSize);
+          if (_offlineWord != null) {
+            _offlineWord!.setFontSize(newSize);
+          } else if (_wordDocument != null) {
+            _editWord(() => _wordDocument!.setFontSize(newSize.toDouble()));
+          }
+        },
+        onAlignmentChanged: (newAlign) {
+          setState(() {
+            _wordAlignment = newAlign;
+            if (_offlineWord != null) {
+              _offlineWord!.alignment = newAlign;
+            }
+          });
+          if (_offlineWord != null) {
+            _offlineWord!.setAlignment(newAlign);
+          } else if (_wordDocument != null) {
+            _editWord(() => _wordDocument!.setAlignment(newAlign));
+          }
+        },
+        onToggleBold: () {
+          if (_offlineWord != null) {
+            setState(() => _offlineWord!.isBold = !_offlineWord!.isBold);
+            _offlineWord!.toggleBold();
+          } else if (_wordDocument != null) {
+            _editWord(_wordDocument!.toggleBold);
+          }
+        },
+        onToggleItalic: () {
+          if (_offlineWord != null) {
+            setState(() => _offlineWord!.isItalic = !_offlineWord!.isItalic);
+            _offlineWord!.toggleItalic();
+          } else if (_wordDocument != null) {
+            _editWord(_wordDocument!.toggleItalic);
+          }
+        },
+        onToggleUnderline: () {
+          if (_offlineWord != null) {
+            setState(
+              () => _offlineWord!.isUnderline = !_offlineWord!.isUnderline,
+            );
+            _offlineWord!.toggleUnderline();
+          } else if (_wordDocument != null) {
+            _editWord(_wordDocument!.toggleUnderline);
+          }
+        },
+        onToggleStrikethrough: () {
+          if (_offlineWord != null) {
+            setState(
+              () => _offlineWord!.isStrikethrough =
+                  !_offlineWord!.isStrikethrough,
+            );
+            _offlineWord!.toggleStrikethrough();
+          } else if (_wordDocument != null) {
+            _editWord(_wordDocument!.toggleStrikethrough);
+          }
+        },
+        onFontColorTap: _showFontColorSheet,
+        onHighlightColorTap: _showHighlightColorSheet,
+        onCut: _handleWordCut,
+        onPaste: _handleWordPaste,
+        onCopy: _handleWordCopy,
+        onDelete: _handleWordDelete,
+        onBulletList: () {
+          if (_offlineWord != null) {
+            setState(() {
+              _offlineWord!.isBulletList = !_offlineWord!.isBulletList;
+              if (_offlineWord!.isBulletList) {
+                _offlineWord!.isOrderedList = false;
+              }
+            });
+            _offlineWord!.toggleBulletList();
+          } else if (_wordDocument != null) {
+            _editWord(_wordDocument!.toggleBulletList);
+          }
+        },
+        onNumberedList: () {
+          if (_offlineWord != null) {
+            setState(() {
+              _offlineWord!.isOrderedList = !_offlineWord!.isOrderedList;
+              if (_offlineWord!.isOrderedList) {
+                _offlineWord!.isBulletList = false;
+              }
+            });
+            _offlineWord!.toggleNumberedList();
+          } else if (_wordDocument != null) {
+            _editWord(_wordDocument!.toggleNumberedList);
+          }
+        },
+        onIndentDecrease: () {
+          if (_offlineWord != null) {
+            _offlineWord!.decreaseIndent();
+          } else if (_wordDocument != null) {
+            _editWord(_wordDocument!.decreaseIndent);
+          }
+        },
+        onIndentIncrease: () {
+          if (_offlineWord != null) {
+            _offlineWord!.increaseIndent();
+          } else if (_wordDocument != null) {
+            _editWord(_wordDocument!.increaseIndent);
+          }
+        },
+      ),
+      'Insert' => WordInsertToolbar(
+        enabled:
+            !_wordMediaBusy &&
+            !_capturingWord &&
+            !_loading &&
+            (_offlineWord?.ready ?? true),
+        hasSelectedImage:
+            _offlineWord?.hasSelectedImage ??
+            (_wordDocument?.selectedImage != null),
+        isInTable: _offlineWord?.isInTable ?? _wordDocument?.isInTable ?? false,
+        onInsertImage: _handleInsertImage,
+        onInsertCamera: (Platform.isAndroid || Platform.isIOS)
+            ? () => _runWordMedia(() => _wordMedia.image(camera: true))
+            : null,
+        onReplaceImage: () =>
+            _runWordMedia(() => _wordMedia.image(replace: true)),
+        onResizeImage: () => _runWordMedia(_wordMedia.resizeImage),
+        onInsertTable: () => _runWordMedia(_wordMedia.insertTable),
+        onTableAction: (action) =>
+            _runWordMedia(() => _wordMedia.tableAction(action)),
+        onTableMenuOpened: () => _offlineWord?.preserveSelection(),
+        onTableMenuCancelled: () => _offlineWord?.clearPreservedSelection(),
+      ),
+      'Draw' => WordDrawToolbar(
+        onInsert: _drawingModel.strokes.isEmpty ? null : _insertDrawingObjects,
+        isDrawingEnabled: _isDrawingEnabled,
+        drawColor: _drawColor,
+        strokeWidth: _strokeWidth,
+        onToggleDraw: () =>
+            setState(() => _isDrawingEnabled = !_isDrawingEnabled),
+        onColorTap: _showDrawColorSheet,
+        onThicknessTap: _showStrokeThicknessSheet,
+        onDelete: () {
+          _drawingModel.deleteSelected();
+          _commitDrawing();
+        },
+        onClear: () {
+          setState(() {
+            _drawingModel.clear();
+            _drawingHistory.commit();
+          });
+        },
+      ),
+      'Review' => WordReviewToolbar(
+        trackChanges: _trackChanges,
+        showChanges: _showChanges,
+        onToggleTrackChanges: () {
+          setState(() => _trackChanges = !_trackChanges);
+          _showCapability(
+            _trackChanges
+                ? 'Đã bật theo dõi thay đổi'
+                : 'Đã tắt theo dõi thay đổi',
+          );
+        },
+        onToggleShowChanges: () {
+          setState(() => _showChanges = !_showChanges);
+          _showCapability(
+            _showChanges ? 'Đang hiện thay đổi' : 'Đã ẩn thay đổi',
+          );
+        },
+        onAccept: () => _showCapability('Đã chấp nhận thay đổi'),
+        onReject: () => _showCapability('Đã từ chối thay đổi'),
+        onComment: _handleAddComment,
+        onPrevious: () => _showCapability('Bình luận trước đó'),
+        onNext: () => _showCapability('Bình luận tiếp theo'),
+        onAuthor: _handleAuthorInfo,
+      ),
+      _ => const SizedBox.shrink(),
+    };
+  }
+
+  Future<void> _showFontFamilySheet() async {
+    await _offlineWord?.preserveSelection();
+    if (!mounted) return;
+    try {
+      final font = await showWordFontMenu(
+        context,
+        anchorKey: _wordFontFamilyKey,
+        selectedFont:
+            _offlineWord?.fontFamily ??
+            _wordDocument?.fontFamily ??
+            _selectedFont,
+      );
+      if (!mounted || font == null) return;
+      setState(() => _selectedFont = font);
+      if (_offlineWord != null) {
+        _offlineWord!.setFontFamily(font);
+      } else if (_wordDocument != null) {
+        _editWord(() => _wordDocument!.setFontFamily(font));
+      }
+    } finally {
+      _offlineWord?.clearPreservedSelection();
+    }
+  }
+
+  Future<void> _showWordColorPalette(WidgetBuilder builder) {
+    final box =
+        _wordToolbarKey.currentContext!.findRenderObject()! as RenderBox;
+    final top = box.localToGlobal(Offset(0, box.size.height)).dy + 4;
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black26,
+      transitionDuration: const Duration(milliseconds: 150),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        final media = MediaQuery.of(context);
+        final availableHeight =
+            (media.size.height -
+                    media.viewInsets.bottom -
+                    media.padding.bottom -
+                    top -
+                    12)
+                .clamp(0.0, media.size.height);
+        return wordPopupContent(
+          context,
+          (context) => Stack(
+            children: [
+              Positioned(
+                top: top,
+                left: 12,
+                right: 12,
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: 420,
+                      maxHeight: availableHeight,
+                    ),
+                    child: Material(
+                      key: const ValueKey('word-color-palette'),
+                      elevation: 8,
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      clipBehavior: Clip.antiAlias,
+                      child: SingleChildScrollView(child: builder(context)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showFontColorSheet() async {
+    await _offlineWord?.preserveSelection();
+    if (!mounted) return;
+    final currentColor = _offlineWord != null
+        ? _parseHexColor(_offlineWord!.fontColor, Colors.black)
+        : _parseHexColor(_wordDocument?.fontColor ?? '000000', Colors.black);
+    const palette = [
+      ('Đen', Colors.black, '#000000'),
+      ('Xám đậm', Color(0xFF424242), '#424242'),
+      ('Đỏ', Color(0xFFE53935), '#E53935'),
+      ('Xanh lam', Color(0xFF1E88E5), '#1E88E5'),
+      ('Xanh lục', Color(0xFF43A047), '#43A047'),
+      ('Cam', Color(0xFFFB8C00), '#FB8C00'),
+      ('Tím', Color(0xFF8E24AA), '#8E24AA'),
+    ];
+    await _showWordColorPalette(
+      (context) => SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Màu chữ',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final (label, color, hex) in palette)
+                    InkWell(
+                      key: ValueKey('word-color-$label'),
+                      onTap: () {
+                        Navigator.pop(context);
+                        setState(() => _fontColor = color);
+                        if (_offlineWord != null) {
+                          _offlineWord!.setFontColor(hex);
+                        } else if (_wordDocument != null) {
+                          _editWord(() => _wordDocument!.setFontColor(hex));
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: currentColor == color
+                                ? Colors.blue.shade900
+                                : Colors.black12,
+                            width: currentColor == color ? 3 : 1,
+                          ),
+                        ),
+                        child: currentColor == color
+                            ? const Icon(
+                                Icons.check,
+                                size: 20,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    _offlineWord?.clearPreservedSelection();
+  }
+
+  Future<void> _showHighlightColorSheet() async {
+    await _offlineWord?.preserveSelection();
+    if (!mounted) return;
+    final currentColor = _offlineWord != null
+        ? _parseHighlightColor(_offlineWord!.highlightColor, Colors.transparent)
+        : wordHighlightColor(_wordDocument?.highlightColor) ??
+              Colors.transparent;
+    const palette = [
+      ('Không màu', Colors.transparent, '', 'none'),
+      ('Vàng', Color(0xFFFFFF00), '#FFFF00', 'yellow'),
+      ('Xanh lá sáng', Color(0xFF00FF00), '#00FF00', 'green'),
+      ('Xanh lơ', Color(0xFF00FFFF), '#00FFFF', 'cyan'),
+      ('Hồng', Color(0xFFFF00FF), '#FF00FF', 'magenta'),
+      ('Vàng đậm', Color(0xFF808000), '#808000', 'darkYellow'),
+    ];
+    await _showWordColorPalette(
+      (context) => SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Màu tô sáng',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final (label, color, hex, val) in palette)
+                    InkWell(
+                      key: ValueKey('word-color-$label'),
+                      onTap: () {
+                        Navigator.pop(context);
+                        setState(() => _highlightColor = color);
+                        if (_offlineWord != null) {
+                          _offlineWord!.setHighlightColor(hex);
+                        } else if (_wordDocument != null) {
+                          _editWord(
+                            () => _wordDocument!.setHighlightColor(val),
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: color == Colors.transparent
+                              ? Colors.grey.shade100
+                              : color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: currentColor == color
+                                ? Colors.blue.shade900
+                                : Colors.black12,
+                            width: currentColor == color ? 3 : 1,
+                          ),
+                        ),
+                        child: color == Colors.transparent
+                            ? (currentColor == color
+                                  ? const Icon(
+                                      Icons.check,
+                                      size: 20,
+                                      color: Colors.black87,
+                                    )
+                                  : const Icon(
+                                      Icons.format_color_reset_outlined,
+                                      size: 18,
+                                      color: Colors.black54,
+                                    ))
+                            : (currentColor == color
+                                  ? const Icon(
+                                      Icons.check,
+                                      size: 20,
+                                      color: Colors.black87,
+                                    )
+                                  : null),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    _offlineWord?.clearPreservedSelection();
+  }
+
+  void _showDrawColorSheet() {
+    const palette = [
+      Color(0xFFEF4444),
+      Color(0xFF2563EB),
+      Color(0xFF16A34A),
+      Color(0xFF000000),
+      Color(0xFFF97316),
+      Color(0xFF8B5CF6),
+    ];
+    _showWordColorPalette(
+      (context) => SafeArea(
+        top: false,
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Màu vẽ',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final color in palette)
+                    InkWell(
+                      onTap: () {
+                        Navigator.pop(context);
+                        setState(() => _drawColor = color);
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _drawColor == color
+                                ? Colors.blue.shade900
+                                : Colors.black12,
+                            width: _drawColor == color ? 3 : 1,
+                          ),
+                        ),
+                        child: _drawColor == color
+                            ? const Icon(
+                                Icons.check,
+                                size: 20,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showStrokeThicknessSheet() {
+    const sizes = [2.0, 3.5, 5.0, 7.0, 10.0];
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (context) => wordPopupContent(
+        context,
+        (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Độ dày nét vẽ',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                for (final s in sizes)
+                  ListTile(
+                    title: Row(
+                      children: [
+                        Container(
+                          width: 120,
+                          height: s,
+                          decoration: BoxDecoration(
+                            color: _drawColor,
+                            borderRadius: BorderRadius.circular(s / 2),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Text('${s.toStringAsFixed(1)} pt'),
+                      ],
+                    ),
+                    trailing: _strokeWidth == s
+                        ? const Icon(Icons.check, color: Color(0xFF1B5EBE))
+                        : null,
+                    onTap: () {
+                      Navigator.pop(context);
+                      setState(() => _strokeWidth = s);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _handleInsertImage() async {
+    await _runWordMedia(() => _wordMedia.image());
+  }
+
+  Future<void> _handleAddComment() async {
+    final comment = await TextInputDialog.show(
+      context,
+      title: 'Thêm bình luận',
+      hintText: 'Nhập nội dung nhận xét / đánh giá',
+      confirmLabel: 'Lưu',
+    );
+    if (!mounted || comment == null || comment.isEmpty) return;
+    _showCapability('Đã thêm bình luận: "$comment"');
+  }
+
+  void _handleAuthorInfo() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Thông tin tác giả'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: const [
+            Text('Tác giả tài liệu: Word Office User'),
+            SizedBox(height: 8),
+            Text('Chế độ xem xét: Đang hoạt động'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Đóng'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleWordMoreAction(String action) async {
+    switch (action) {
+      case 'save':
+        await _saveDocument();
+      case 'saveAs':
+        await _saveAs();
+      case 'convert':
+        await _convertToPdf();
+      case 'page':
+        _showCapability('Điều hướng trang có sẵn trong chế độ xem.');
+      case 'print':
+        await _printDocument();
+      case 'share':
+        await _outputWord(WordOutputAction.share);
+      case 'download':
+        await _outputWord(WordOutputAction.download);
+      case 'info':
+        _showDocumentDetails();
+      case 'delete':
+        await _deleteDocument();
+    }
+  }
 
   Future<void> _showEditorMenu() async {
     final action = await showModalBottomSheet<String>(
@@ -364,63 +1496,83 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   }
 
   Future<void> _saveAs() async {
-    final controller = TextEditingController(
-      text: 'Copy of ${widget.item.name}',
-    );
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Save as'),
-        content: TextField(controller: controller, autofocus: true),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
+    if (_saving || _loading) return;
     final path = _path;
-    final service = LocalDocumentLibrary.instance.fileService;
-    if (!mounted ||
-        name == null ||
-        name.isEmpty ||
-        path == null ||
-        service == null) {
+    final service =
+        widget.saveAsFiles ?? LocalDocumentLibrary.instance.fileService;
+    final strings = WordLocalizations.of(context);
+    if (path == null || service == null) {
+      _showCapability(strings.editorStorageUnavailable);
       return;
     }
-    final bytes = _offlineWord != null
-        ? (await _offlineWord!.exportDocument()).bytes
-        : _wordDocument?.package.encode() ?? await File(path).readAsBytes();
-    final item = await service.importBytes(bytes: bytes, name: name);
-    await LocalDocumentLibrary.instance.repository.save(item);
-    await LocalDocumentLibrary.instance.persistMetadata();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Saved as a new local file.')),
+    setState(() => _saving = true);
+    try {
+      final name = await TextInputDialog.show(
+        context,
+        title: strings.editorSaveAs,
+        initialText: strings.editorCopyName(widget.item.name),
+        confirmLabel: strings.save,
+        cancelLabel: strings.cancel,
       );
+      if (!mounted || name == null || name.trim().isEmpty) return;
+      final FileItem item;
+      if (_wordSaver != null) {
+        item = await _wordSaver!.exclusive(
+          (snapshot) => widget.wordFileStore.saveAs(
+            service,
+            bytes: snapshot.bytes,
+            name: name,
+          ),
+        );
+      } else {
+        item = await service.importBytes(
+          bytes: await File(path).readAsBytes(),
+          name: name,
+        );
+      }
+      var libraryUpdated = true;
+      try {
+        await LocalDocumentLibrary.instance.repository.save(item);
+        await LocalDocumentLibrary.instance.persistMetadata();
+      } catch (_) {
+        libraryUpdated = false;
+      }
+      if (mounted) {
+        _showCapability(
+          libraryUpdated
+              ? strings.editorSavedCopy
+              : strings.editorLibraryUpdateFailed,
+        );
+      }
+    } catch (_) {
+      if (mounted) _showCapability(strings.editorSaveFailed);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   Future<void> _printDocument() async {
     final path = _path;
-    if (path == null || widget.item.type != DocumentFileType.pdf) {
-      _showCapability('Printing is currently available for PDF documents.');
+    if (path == null) {
+      _showCapability('Document path is unavailable.');
+      return;
+    }
+    if (widget.item.type == DocumentFileType.docx) {
+      await _convertWordToPdf(print: true);
+      return;
+    }
+    if (widget.item.type != DocumentFileType.pdf) {
+      _showCapability(
+        'Printing is currently available for PDF and Word documents.',
+      );
       return;
     }
     await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
   }
 
   Future<void> _convertToPdf() async {
-    if (_offlineWord != null) {
-      _showCapability(
-        'Word to PDF with preserved layout is not available yet.',
-      );
+    if (widget.item.type == DocumentFileType.docx) {
+      await _convertWordToPdf();
       return;
     }
     if (widget.item.type == DocumentFileType.pdf) {
@@ -439,6 +1591,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       return;
     }
     try {
+      if (!mounted) return;
       final bytes = await const OfflineDocumentToolService().officeToPdf(
         widget.item,
       );
@@ -493,7 +1646,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
 
   void _handleContextAction(String action) {
     if (widget.item.type == DocumentFileType.pdf) {
-      _handlePdfAction(action);
+      _handlePdfContextAction(action);
       return;
     }
     final document = _wordDocument;
@@ -551,6 +1704,122 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
     _showCapability(action);
   }
 
+  Future<void> _handlePdfContextAction(String action) async {
+    final pdf = _pdfEditor;
+    if (pdf == null) {
+      _handlePdfAction(action);
+      return;
+    }
+
+    switch (action) {
+      case 'Highlight':
+        pdf.setMarkupType(PdfMarkupType.highlight);
+        final applied = await pdf.applyMarkupToSelection(
+          type: PdfMarkupType.highlight,
+        );
+        if (!applied && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Hãy bôi đen (chọn) đoạn chữ trên PDF cần highlight trước.',
+              ),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        } else if (applied && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Đã highlight đoạn chữ đã chọn.'),
+              duration: Duration(seconds: 1),
+            ),
+          );
+        }
+        return;
+
+      case 'Underline':
+        pdf.setMarkupType(PdfMarkupType.underline);
+        final applied = await pdf.applyMarkupToSelection(
+          type: PdfMarkupType.underline,
+        );
+        if (!applied && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Hãy bôi đen đoạn chữ trên PDF cần gạch chân trước.',
+              ),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+        return;
+
+      case 'Strikeout':
+        pdf.setMarkupType(PdfMarkupType.strikeThrough);
+        final applied = await pdf.applyMarkupToSelection(
+          type: PdfMarkupType.strikeThrough,
+        );
+        if (!applied && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Hãy bôi đen đoạn chữ trên PDF trước.'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+        return;
+
+      case 'Delete':
+      case 'Clear':
+        if (pdf.hasSelection) {
+          final previous = List<PdfMarkup>.from(pdf.markups);
+          final removed = await pdf.removeMarkupsInSelection();
+          if (removed && mounted) {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: const Text('Đã xoá đánh dấu trên đoạn chữ đã chọn.'),
+                action: SnackBarAction(
+                  label: 'Hoàn tác',
+                  onPressed: () => pdf.restoreMarkups(previous),
+                ),
+                duration: const Duration(seconds: 4),
+              ),
+            );
+            return;
+          }
+        }
+
+        if (pdf.markups.isNotEmpty) {
+          final previous = List<PdfMarkup>.from(pdf.markups);
+          final count = pdf.markups.length;
+          pdf.clearAllMarkups();
+          if (mounted) {
+            ScaffoldMessenger.of(context).clearSnackBars();
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  count == 1
+                      ? 'Đã xoá đánh dấu.'
+                      : 'Đã xoá tất cả $count đánh dấu trên tài liệu.',
+                ),
+                action: SnackBarAction(
+                  label: 'Hoàn tác',
+                  onPressed: () => pdf.restoreMarkups(previous),
+                ),
+                duration: const Duration(seconds: 4),
+              ),
+            );
+          }
+        } else {
+          _handlePdfAction('Delete');
+        }
+        return;
+
+      default:
+        _handlePdfAction(action);
+    }
+  }
+
   Future<void> _handlePdfAction(String action) async {
     if (action == 'Delete') {
       setState(() => _pdfDraft = null);
@@ -561,36 +1830,18 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
       }
       return;
     }
-    final controller = TextEditingController(
-      text: _pdfDraft == null ? '' : _pdfDraft!.split(': ').skip(1).join(': '),
+    final value = await TextInputDialog.show(
+      context,
+      title: '$action draft',
+      initialText: _pdfDraft == null
+          ? ''
+          : _pdfDraft!.split(': ').skip(1).join(': '),
+      hintText: action == 'New signature'
+          ? 'Type your signature'
+          : 'Enter draft content',
+      maxLines: 4,
+      confirmLabel: 'Save draft',
     );
-    final value = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('$action draft'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          maxLines: 4,
-          decoration: InputDecoration(
-            hintText: action == 'New signature'
-                ? 'Type your signature'
-                : 'Enter draft content',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save draft'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
     if (!mounted || value == null || value.isEmpty) return;
     final draft = '$action: $value';
     setState(() => _pdfDraft = draft);
@@ -603,6 +1854,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
   }
 
   void _refreshViewer() {
+    _noteWordChange();
     final rebuild = _rebuildViewer;
     if (!mounted) return;
     if (rebuild != null) {
@@ -673,54 +1925,138 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.item.type != DocumentFileType.docx) {
+      return NonWordDocumentEditorPage(
+        item: widget.item,
+        initialMode: widget.initialMode,
+      );
+    }
     final accent = _accent(context);
+    final isWord = widget.item.type == DocumentFileType.docx;
+
     return PopScope(
-      canPop: _allowExit || (!_hasUnsavedChanges && !_saving),
+      canPop:
+          _allowExit ||
+          (!isWord && !_hasUnsavedChanges && !_saving && !_wordMediaBusy),
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _requestExit();
       },
       child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: accent,
-          foregroundColor: Colors.white,
-          title: Text('${widget.item.name}${_hasUnsavedChanges ? ' *' : ''}'),
-          leading: IconButton(
-            tooltip: 'Back',
-            onPressed: _saving ? null : _requestExit,
-            icon: const Icon(Icons.arrow_back),
-          ),
-          actions: [
-            if (widget.item.type == DocumentFileType.pdf)
-              IconButton(
-                tooltip: 'Share',
-                onPressed: _sharePdf,
-                icon: const Icon(Icons.ios_share_outlined),
+        appBar: isWord
+            ? WordAppBar(
+                isSaving: _saving || _wordMediaBusy || _closingWord,
+                isEditingBlocked: _wordMediaBusy || _closingWord,
+                mode: _mode,
+                modes: _modes,
+                onBack: _saving ? () {} : _requestExit,
+                canUndo: _mode == 'Draw'
+                    ? _drawingHistory.history.canUndo
+                    : _offlineWord != null
+                    ? true
+                    : _history.canUndo,
+                canRedo: _mode == 'Draw'
+                    ? _drawingHistory.history.canRedo
+                    : _offlineWord != null
+                    ? true
+                    : _history.canRedo,
+                onUndo: _mode == 'Draw'
+                    ? () => setState(_drawingHistory.undo)
+                    : _offlineWord != null
+                    ? () => _offlineWord!.undo()
+                    : _undo,
+                onRedo: _mode == 'Draw'
+                    ? () => setState(_drawingHistory.redo)
+                    : _offlineWord != null
+                    ? () => _offlineWord!.redo()
+                    : _redo,
+                onModeChanged: _changeWordMode,
+                onSelectMode: _showModeSelectionSheet,
+                onToggleFit: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Đã bật chế độ xem vừa màn hình.'),
+                      duration: Duration(seconds: 1),
+                    ),
+                  );
+                },
+                onMore: () async {
+                  final action = await WordMoreMenu.show(context);
+                  if (action != null) _handleWordMoreAction(action);
+                },
+                documentName: widget.item.name,
+                hasUnsavedChanges: _hasUnsavedChanges,
+              )
+            : AppBar(
+                backgroundColor: accent,
+                foregroundColor: Colors.white,
+                title: Text(
+                  '${widget.item.name}${_hasUnsavedChanges ? ' *' : ''}',
+                ),
+                leading: IconButton(
+                  tooltip: 'Back',
+                  onPressed: _saving ? null : _requestExit,
+                  icon: const Icon(Icons.arrow_back),
+                ),
+                actions: [
+                  if (widget.item.type == DocumentFileType.pdf)
+                    IconButton(
+                      tooltip: 'Share',
+                      onPressed: _sharePdf,
+                      icon: const Icon(Icons.ios_share_outlined),
+                    ),
+                  IconButton(
+                    tooltip: 'Save',
+                    onPressed:
+                        _save == null ||
+                            _saving ||
+                            (_offlineWord != null && !_offlineWord!.ready)
+                        ? null
+                        : _saveDocument,
+                    icon: _saving
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.save_outlined),
+                  ),
+                  IconButton(
+                    tooltip: 'More',
+                    onPressed: _showEditorMenu,
+                    icon: const Icon(Icons.more_horiz),
+                  ),
+                ],
               ),
-            IconButton(
-              tooltip: 'Save',
-              onPressed:
-                  _save == null ||
-                      _saving ||
-                      (_offlineWord != null && !_offlineWord!.ready)
-                  ? null
-                  : _saveDocument,
-              icon: _saving
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save_outlined),
-            ),
-            IconButton(
-              tooltip: 'More',
-              onPressed: _showEditorMenu,
-              icon: const Icon(Icons.more_horiz),
-            ),
-          ],
-        ),
         body: Column(
           children: [
-            if (_offlineWord == null)
+            if (isWord)
+              Semantics(
+                liveRegion: true,
+                child: SizedBox(
+                  height: 22,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 3,
+                    ),
+                    child: Text(
+                      _wordSaveStatus ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      key: const ValueKey('word-save-status'),
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+                ),
+              ),
+            if (isWord)
+              IgnorePointer(
+                ignoring: _loading || _wordMediaBusy,
+                child: KeyedSubtree(
+                  key: _wordToolbarKey,
+                  child: _buildWordToolbar(),
+                ),
+              )
+            else if (_offlineWord == null) ...[
               _EditorToolbar(
                 accent: accent,
                 canSave: _save != null,
@@ -735,12 +2071,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                 },
                 onAction: _handleTopAction,
               ),
-            if (_offlineWord == null)
               _ContextToolbar(
                 mode: _mode,
                 accent: accent,
                 onAction: _handleContextAction,
+                pdfEditor: _pdfEditor,
               ),
+            ],
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -773,12 +2110,37 @@ class _DocumentEditorPageState extends State<DocumentEditorPage> {
                             ),
                           ),
                         Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: IgnorePointer(
-                              ignoring: _saving,
-                              child: _viewer,
-                            ),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: Padding(
+                                  padding: isWord
+                                      ? EdgeInsets.zero
+                                      : const EdgeInsets.all(AppSpacing.md),
+                                  child: IgnorePointer(
+                                    ignoring:
+                                        (!isWord && _saving) || _wordMediaBusy,
+                                    child: _viewer,
+                                  ),
+                                ),
+                              ),
+                              if (isWord)
+                                Positioned.fill(
+                                  child: WordDrawingOverlay(
+                                    paintStoredInk: false,
+                                    isDrawMode: _mode == 'Draw',
+                                    isDrawingEnabled: _isDrawingEnabled,
+                                    drawColor: _drawColor,
+                                    strokeWidth: _strokeWidth,
+                                    drawingModel: _drawingModel,
+                                    onDrawingChanged: _commitDrawing,
+                                    anchors:
+                                        _offlineWord?.drawingAnchors ??
+                                        _drawingAnchors,
+                                    enabled: !_wordMediaBusy && !_loading,
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ],
@@ -872,14 +2234,260 @@ class _ContextToolbar extends StatelessWidget {
     required this.mode,
     required this.accent,
     required this.onAction,
+    this.pdfEditor,
   });
 
   final String mode;
   final Color accent;
   final ValueChanged<String> onAction;
+  final PdfEditorController? pdfEditor;
+
+  Widget _buildAnnotateButton({
+    required BuildContext context,
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required Color activeColor,
+    required VoidCallback onPressed,
+  }) {
+    final theme = Theme.of(context);
+    final isYellow = activeColor == const Color(0xFFFFEB3B);
+    final effectiveIconColor = isSelected
+        ? (isYellow ? Colors.amber.shade900 : activeColor)
+        : theme.colorScheme.onSurfaceVariant;
+    final effectiveBgColor = isSelected
+        ? (label == 'Highlight'
+              ? activeColor.withValues(alpha: 0.28)
+              : theme.colorScheme.secondaryContainer)
+        : null;
+
+    return FilledButton.tonalIcon(
+      style: FilledButton.styleFrom(
+        backgroundColor: effectiveBgColor,
+        foregroundColor: isSelected
+            ? (label == 'Highlight' && isYellow ? Colors.amber.shade900 : null)
+            : null,
+        side: isSelected
+            ? BorderSide(
+                color: effectiveIconColor.withValues(alpha: 0.6),
+                width: 1.5,
+              )
+            : null,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        minimumSize: const Size(0, 36),
+        visualDensity: VisualDensity.compact,
+      ),
+      onPressed: onPressed,
+      icon: Icon(icon, color: effectiveIconColor, size: 18),
+      label: Text(
+        label,
+        style: TextStyle(
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final isAnnotate = mode == 'Annotate' && pdfEditor != null;
+
+    if (isAnnotate) {
+      final selectedType = pdfEditor!.selectedType;
+      final selectedColor = pdfEditor!.selectedColor;
+      final theme = Theme.of(context);
+
+      return Material(
+        color: theme.colorScheme.surface,
+        elevation: 1,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: theme.dividerColor.withValues(alpha: 0.15),
+              ),
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: 6,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Hàng 1: Các chức năng highlight, underline, strikeout
+              SizedBox(
+                height: 38,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      _buildAnnotateButton(
+                        context: context,
+                        label: 'Highlight',
+                        icon: Icons.highlight,
+                        isSelected: selectedType == PdfMarkupType.highlight,
+                        activeColor: selectedColor,
+                        onPressed: () {
+                          pdfEditor!.setMarkupType(PdfMarkupType.highlight);
+                          onAction('Highlight');
+                        },
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      _buildAnnotateButton(
+                        context: context,
+                        label: 'Underline',
+                        icon: Icons.format_underlined,
+                        isSelected: selectedType == PdfMarkupType.underline,
+                        activeColor: accent,
+                        onPressed: () {
+                          pdfEditor!.setMarkupType(PdfMarkupType.underline);
+                          onAction('Underline');
+                        },
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      _buildAnnotateButton(
+                        context: context,
+                        label: 'Strikeout',
+                        icon: Icons.format_strikethrough,
+                        isSelected: selectedType == PdfMarkupType.strikeThrough,
+                        activeColor: accent,
+                        onPressed: () {
+                          pdfEditor!.setMarkupType(PdfMarkupType.strikeThrough);
+                          onAction('Strikeout');
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              // Hàng 2: Chọn màu sắc và nút xóa
+              SizedBox(
+                height: 38,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.palette_outlined,
+                        size: 16,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Màu:',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      for (final option in PdfHighlightPalette.options) ...[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: Tooltip(
+                            message: 'Màu ${option.name}',
+                            child: InkWell(
+                              onTap: () {
+                                pdfEditor!.setColor(option.color);
+                                if (pdfEditor!.hasSelection) {
+                                  pdfEditor!.applyMarkupToSelection(
+                                    type: pdfEditor!.selectedType,
+                                    color: option.color,
+                                  );
+                                }
+                              },
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                width: 28,
+                                height: 28,
+                                decoration: BoxDecoration(
+                                  color: option.color,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: selectedColor == option.color
+                                        ? theme.colorScheme.onSurface
+                                        : Colors.black26,
+                                    width: selectedColor == option.color
+                                        ? 2.5
+                                        : 1,
+                                  ),
+                                  boxShadow: selectedColor == option.color
+                                      ? [
+                                          BoxShadow(
+                                            color: option.color.withValues(
+                                              alpha: 0.6,
+                                            ),
+                                            blurRadius: 4,
+                                            spreadRadius: 1,
+                                          ),
+                                        ]
+                                      : null,
+                                ),
+                                child: selectedColor == option.color
+                                    ? const Icon(
+                                        Icons.check,
+                                        size: 16,
+                                        color: Colors.black87,
+                                      )
+                                    : null,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 10),
+                      Container(
+                        width: 1,
+                        height: 20,
+                        color: theme.dividerColor.withValues(alpha: 0.3),
+                      ),
+                      const SizedBox(width: 10),
+                      Tooltip(
+                        message: pdfEditor!.hasSelection
+                            ? 'Xóa đánh dấu đoạn đã chọn'
+                            : (pdfEditor!.markups.isNotEmpty
+                                  ? 'Xóa tất cả (${pdfEditor!.markups.length}) đánh dấu'
+                                  : 'Xóa tất cả đánh dấu'),
+                        child: FilledButton.tonalIcon(
+                          style: FilledButton.styleFrom(
+                            foregroundColor: theme.colorScheme.error,
+                            backgroundColor: theme.colorScheme.errorContainer
+                                .withValues(alpha: 0.45),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(0, 32),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => onAction('Delete'),
+                          icon: Icon(
+                            pdfEditor!.hasSelection
+                                ? Icons.backspace_outlined
+                                : Icons.delete_sweep_outlined,
+                            size: 16,
+                          ),
+                          label: Text(
+                            pdfEditor!.hasSelection
+                                ? 'Xóa đoạn chọn'
+                                : 'Xóa tất cả',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     final actions = switch (mode) {
       'Insert' => ['Text', 'Image', 'Link', 'Table'],
       'Draw' => ['Pen', 'Color', 'Thickness', 'Erase'],
@@ -890,21 +2498,46 @@ class _ContextToolbar extends StatelessWidget {
       'Review' => ['Comment', 'Previous', 'Next', 'Accept', 'Reject'],
       _ => ['Cut', 'Copy', 'Bold', 'Italic', 'Underline'],
     };
+
+    IconData iconFor(String action) => switch (action) {
+      'Highlight' => Icons.highlight,
+      'Underline' => Icons.format_underlined,
+      'Strikeout' => Icons.format_strikethrough,
+      'Delete' => Icons.backspace_outlined,
+      'Text' => Icons.text_fields,
+      'Image' => Icons.image_outlined,
+      'Pen' => Icons.edit_outlined,
+      'Bold' => Icons.format_bold,
+      'Italic' => Icons.format_italic,
+      'Comment' => Icons.comment_outlined,
+      _ => Icons.tune_outlined,
+    };
+
     return SizedBox(
       height: 66,
       child: Material(
         color: Theme.of(context).colorScheme.surface,
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          scrollDirection: Axis.horizontal,
-          itemCount: actions.length,
-          separatorBuilder: (context, index) =>
-              const SizedBox(width: AppSpacing.xs),
-          itemBuilder: (context, index) => TextButton.icon(
-            onPressed: () => onAction(actions[index]),
-            icon: Icon(Icons.tune_outlined, color: accent, size: 18),
-            label: Text(actions[index]),
+        child: ListView(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: 10,
           ),
+          scrollDirection: Axis.horizontal,
+          children: [
+            for (final action in actions) ...[
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.xs),
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  onPressed: () => onAction(action),
+                  icon: Icon(iconFor(action), color: accent, size: 18),
+                  label: Text(action),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

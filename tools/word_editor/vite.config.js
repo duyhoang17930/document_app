@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { resolve } from 'node:path';
 export default defineConfig({
   base: './',
   build: {
@@ -6,5 +7,13 @@ export default defineConfig({
     emptyOutDir: true,
     assetsDir: '.',
     target: 'es2022',
+    rollupOptions: {
+      input: { index: resolve('index.html'), pdf: resolve('pdf.html') },
+      output: {
+        entryFileNames: '[name].js',
+        chunkFileNames: '[name].js',
+        assetFileNames: '[name].[ext]',
+      },
+    },
   },
 });

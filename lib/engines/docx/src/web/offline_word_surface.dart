@@ -1,6 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -20,16 +21,26 @@ class OfflineWordSurface extends StatefulWidget {
   State<OfflineWordSurface> createState() => _OfflineWordSurfaceState();
 }
 
-class _OfflineWordSurfaceState extends State<OfflineWordSurface> {
+class _OfflineWordSurfaceState extends State<OfflineWordSurface>
+    with WidgetsBindingObserver {
   late final OfflineWordServer _server;
   WebViewController? _webView;
   String? _error;
+  bool _metricsPending = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _server = OfflineWordServer(widget.bytes);
+    widget.controller.addListener(_onControllerChanged);
     _open();
+  }
+
+  void _onControllerChanged() {
+    if (widget.controller.error != null && mounted) {
+      setState(() => _error = widget.controller.error);
+    }
   }
 
   Future<void> _open() async {
@@ -40,7 +51,15 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface> {
         return;
       }
       final controller = WebViewController();
+      await controller.setBackgroundColor(const Color(0xFFF3F2F1));
       await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await controller.setOnConsoleMessage((message) {
+        // Engine console messages can contain document text or package URLs.
+        // Export diagnostics record only fixed phases/IDs and exception types.
+        if (message.level == JavaScriptLogLevel.error) {
+          debugPrint('[WordWebView] JavaScript console error.');
+        }
+      });
       await controller.addJavaScriptChannel(
         'WordBridge',
         onMessageReceived: (message) =>
@@ -48,6 +67,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface> {
       );
       await controller.setNavigationDelegate(
         NavigationDelegate(
+          onPageFinished: (_) => didChangeMetrics(),
           onNavigationRequest: (request) {
             final url = Uri.tryParse(request.url);
             return url?.origin == _server.uri.origin &&
@@ -56,7 +76,10 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface> {
                 : NavigationDecision.prevent;
           },
           onWebResourceError: (error) {
-            if (mounted && error.isForMainFrame == true) {
+            debugPrint(
+              '[WordWebView] Resource error code=${error.errorCode}, mainFrame=${error.isForMainFrame}.',
+            );
+            if (mounted && (error.isForMainFrame == true || _webView == null)) {
               setState(() => _error = error.description);
             }
           },
@@ -71,7 +94,51 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface> {
   }
 
   @override
+  void didChangeMetrics() {
+    if (_metricsPending) return;
+    _metricsPending = true;
+    // Android adjustResize and Flutter insets settle before the WebView's final
+    // dimensions are available. JS coalesces this with visualViewport events.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _metricsPending = false;
+      final controller = _webView;
+      if (!mounted || controller == null) return;
+      final keyboardVisible = View.of(context).viewInsets.bottom > 0;
+      final box = context.findRenderObject();
+      final origin = box is RenderBox ? box.localToGlobal(Offset.zero) : null;
+      final view = View.of(context);
+      final payload = jsonEncode({
+        'keyboardVisible': keyboardVisible,
+        'diagnosticsEnabled': kDebugMode,
+        // Flutter logical pixels are diagnostic only. JS uses CSS viewport
+        // geometry for scrolling, so keyboard insets are never deducted twice.
+        'nativeViewport': {
+          'left': origin?.dx,
+          'top': origin?.dy,
+          'width': box is RenderBox ? box.size.width : null,
+          'height': box is RenderBox ? box.size.height : null,
+          'keyboardInset': view.viewInsets.bottom / view.devicePixelRatio,
+          'devicePixelRatio': view.devicePixelRatio,
+        },
+      });
+      unawaited(
+        controller
+            .runJavaScript('window.wordEditor?.viewportChanged?.($payload);')
+            .catchError((Object error) {
+              if (mounted) {
+                debugPrint(
+                  '[WordWebView] Viewport synchronization unavailable.',
+                );
+              }
+            }),
+      );
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_onControllerChanged);
     unawaited(_server.close());
     super.dispose();
   }
@@ -82,8 +149,14 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface> {
       return Center(child: Text('Could not open Word document: $_error'));
     }
     if (_webView == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const ColoredBox(
+        color: Color(0xFFF3F2F1),
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
-    return WebViewWidget(controller: _webView!);
+    return ColoredBox(
+      color: const Color(0xFFF3F2F1),
+      child: WebViewWidget(controller: _webView!),
+    );
   }
 }

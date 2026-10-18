@@ -1,10 +1,34 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:xml/xml.dart';
+
+part 'docx_formatting.dart';
+part 'docx_run_utils.dart';
+part 'docx_numbering.dart';
+part 'docx_text_patch.dart';
+part 'docx_images.dart';
+part 'docx_tables.dart';
 
 class DocxDocument {
   DocxDocument(this.package);
 
   final OoxmlPackage package;
+  String? selectedImageId;
+
+  static bool isWordElement(XmlElement node, [String? local]) =>
+      (local == null || node.name.local == local) &&
+      const {
+        'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+        'http://purl.oclc.org/ooxml/wordprocessingml/main',
+      }.contains(node.namespaceUri);
+
+  static bool isWordParagraph(XmlElement node) =>
+      isWordElement(node, 'p') &&
+      node.ancestors.whereType<XmlElement>().every(
+        (parent) => isWordElement(parent),
+      );
 
   XmlDocument get xml => package.readXml('word/document.xml');
 
@@ -18,22 +42,23 @@ class DocxDocument {
     });
   }
 
-  List<XmlElement> get paragraphs => xml.descendants
-      .whereType<XmlElement>()
-      .where((element) => element.name.local == 'p')
-      .toList();
+  List<XmlElement> get paragraphs =>
+      xml.descendants.whereType<XmlElement>().where(isWordParagraph).toList();
 
-  static String paragraphText(XmlElement paragraph) => paragraph.descendants
-      .whereType<XmlElement>()
-      .map(
-        (element) => switch (element.name.local) {
-          't' => element.innerText,
-          'tab' => '\t',
-          'br' || 'cr' => '\n',
-          _ => '',
-        },
-      )
-      .join();
+  static Iterable<XmlElement> paragraphContent(XmlElement paragraph) =>
+      _textContent(paragraph);
+
+  static String paragraphText(XmlElement paragraph) =>
+      paragraphContent(paragraph)
+          .map(
+            (element) => switch (element.name.local) {
+              't' => element.innerText,
+              'tab' => '\t',
+              'br' || 'cr' => '\n',
+              _ => '',
+            },
+          )
+          .join();
 
   String get plainText => paragraphs.map(paragraphText).join('\n');
 
@@ -41,7 +66,7 @@ class DocxDocument {
   void replacePlainText(String value) {
     if (paragraphs.length != 1 ||
         xml.descendants.whereType<XmlElement>().any(
-          (node) => node.name.local == 'tbl',
+          (node) => isWordElement(node, 'tbl'),
         )) {
       throw StateError('Use paragraph editing for structured documents.');
     }
@@ -49,18 +74,14 @@ class DocxDocument {
   }
 
   void replaceParagraphText(int index, String value) {
+    selectedParagraphIndex = index;
+    final previousText = paragraphText(paragraphs[index]);
     package.patchXml('word/document.xml', (document) {
       final paragraph = document.descendants
           .whereType<XmlElement>()
-          .where((element) => element.name.local == 'p')
+          .where(isWordParagraph)
           .elementAt(index);
-      final nodes = paragraph.descendants
-          .whereType<XmlElement>()
-          .where(
-            (element) =>
-                const ['t', 'tab', 'br', 'cr'].contains(element.name.local),
-          )
-          .toList();
+      final nodes = _textContent(paragraph).toList();
       final before = paragraphText(paragraph);
       if (before == value) return;
       if (nodes.isEmpty) {
@@ -99,51 +120,61 @@ class DocxDocument {
         if (nodeEnd >= start && offset <= end) {
           final left = (start - offset).clamp(0, original.length);
           final right = (end - offset).clamp(0, original.length);
+          final addition = insertedOnce ? '' : inserted;
           final replacement =
               original.substring(0, left) +
-              (insertedOnce ? '' : inserted) +
+              addition +
               original.substring(right);
           insertedOnce = true;
-          if (replacement != original) _writeText(node, replacement);
+          if (replacement != original) {
+            _replaceTextNode(node, left, right, addition);
+          }
         }
         offset = nodeEnd;
       }
     });
+    if (_typingProperties.isNotEmpty) {
+      var start = 0;
+      while (start < previousText.length &&
+          start < value.length &&
+          previousText[start] == value[start]) {
+        start++;
+      }
+      var oldEnd = previousText.length;
+      var newEnd = value.length;
+      while (oldEnd > start &&
+          newEnd > start &&
+          previousText[oldEnd - 1] == value[newEnd - 1]) {
+        oldEnd--;
+        newEnd--;
+      }
+      if (newEnd > start) {
+        package.patchXml('word/document.xml', (document) {
+          final paragraph = _paragraphAt(document, selectedParagraphIndex);
+          for (final run in _runsInRange(paragraph, start, newEnd)) {
+            for (final entry in _typingProperties.entries) {
+              _setProperty(run, 'rPr', entry.key, entry.value);
+            }
+          }
+        });
+      }
+    }
   }
 
   // Word stores line breaks and tabs as elements rather than literal text.
   static void _writeText(XmlElement node, String value) {
-    final parent = node.parent!;
-    final index = parent.children.indexOf(node);
-    final parts = value.split(RegExp(r'([\n\t])'));
-    final separators = RegExp(r'[\n\t]').allMatches(value).toList();
-    final replacements = <XmlNode>[];
-    for (var i = 0; i < parts.length; i++) {
-      replacements.add(
-        XmlElement(
-          XmlName('t', node.name.prefix),
-          [XmlAttribute(XmlName('space', 'xml'), 'preserve')],
-          [XmlText(parts[i])],
-        ),
-      );
-      if (i < separators.length) {
-        replacements.add(
-          XmlElement(
-            XmlName(
-              separators[i].group(0) == '\t' ? 'tab' : 'br',
-              node.name.prefix,
-            ),
-          ),
-        );
-      }
-    }
-    parent.children.replaceRange(index, index + 1, replacements);
+    _replaceTextNode(
+      node,
+      0,
+      node.name.local == 't' ? node.innerText.length : 1,
+      value,
+    );
   }
 
   void appendPlainText(String value) {
     package.patchXml('word/document.xml', (document) {
       final body = document.descendants.whereType<XmlElement>().firstWhere(
-        (element) => element.name.local == 'body',
+        (element) => isWordElement(element, 'body'),
       );
       final prefix = body.name.prefix;
       final paragraph = XmlElement(XmlName('p', prefix), [], [
@@ -156,68 +187,44 @@ class DocxDocument {
         ]),
       ]);
       final section = body.children.indexWhere(
-        (node) => node is XmlElement && node.name.local == 'sectPr',
+        (node) => node is XmlElement && isWordElement(node, 'sectPr'),
       );
       body.children.insert(
         section < 0 ? body.children.length : section,
         paragraph,
       );
+      _writeText(paragraph.childElements.single.childElements.single, value);
     });
   }
 
-  bool get isBold => _hasRunProperty('b');
+  int _selectedParagraphIndex = 0;
+  int? _selectionStart;
+  int? _selectionEnd;
+  final Map<String, Map<String, String>?> _typingProperties = {};
 
-  bool get isItalic => _hasRunProperty('i');
+  bool get hasTextSelection => _selectionStart != null && _selectionEnd != null;
 
-  bool get isUnderlined => _hasRunProperty('u');
-
-  void toggleBold() => _toggleRunProperty('b', !isBold);
-
-  void toggleItalic() => _toggleRunProperty('i', !isItalic);
-
-  void toggleUnderline() => _toggleRunProperty('u', !isUnderlined);
-
-  bool _hasRunProperty(String localName) {
-    final document = package.readXml('word/document.xml');
-    final run = document.descendants
-        .whereType<XmlElement>()
-        .where((element) => element.name.local == 'r')
-        .firstOrNull;
-    return run?.descendants.whereType<XmlElement>().any(
-          (element) => element.name.local == localName,
-        ) ??
-        false;
+  int get selectedParagraphIndex => _selectedParagraphIndex;
+  set selectedParagraphIndex(int value) {
+    if (value == _selectedParagraphIndex) return;
+    _selectedParagraphIndex = value;
+    _selectionStart = _selectionEnd = null;
+    _typingProperties.clear();
   }
 
-  void _toggleRunProperty(String localName, bool enabled) {
-    package.patchXml('word/document.xml', (document) {
-      final run = document.descendants
-          .whereType<XmlElement>()
-          .where((element) => element.name.local == 'r')
-          .firstOrNull;
-      if (run == null) return;
-      var properties = run.children
-          .whereType<XmlElement>()
-          .where((element) => element.name.local == 'rPr')
-          .firstOrNull;
-      if (properties == null && enabled) {
-        properties = XmlElement.tag('w:rPr');
-        run.children.insert(0, properties);
-      }
-      if (properties == null) return;
-      final existing = properties.children
-          .whereType<XmlElement>()
-          .where((element) => element.name.local == localName)
-          .toList();
-      if (enabled) {
-        if (existing.isEmpty) {
-          properties.children.add(XmlElement.tag('w:$localName'));
-        }
-      } else {
-        for (final element in existing) {
-          properties.children.remove(element);
-        }
-      }
-    });
+  void selectText(
+    int paragraph,
+    int start,
+    int end, {
+    bool keepTyping = false,
+  }) {
+    final changed =
+        paragraph != _selectedParagraphIndex ||
+        start != _selectionStart ||
+        end != _selectionEnd;
+    selectedParagraphIndex = paragraph;
+    _selectionStart = start;
+    _selectionEnd = end;
+    if (changed && !keepTyping) _typingProperties.clear();
   }
 }

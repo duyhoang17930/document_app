@@ -1,9 +1,14 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:document_app/design_system/design_system.dart';
+import 'package:document_app/engines/scan/engine_scan.dart';
 
 import '../l10n/app_localizations.dart';
+import '../services/local_document_library.dart';
 
 class AppShell extends StatelessWidget {
   const AppShell({required this.location, required this.child, super.key});
@@ -11,12 +16,14 @@ class AppShell extends StatelessWidget {
   final String location;
   final Widget child;
 
-  int get _selectedIndex => switch (location) {
-    '/files' => 1,
-    '/tools' => 2,
-    '/templates' => 3,
-    _ => 0,
-  };
+  int get _selectedIndex => location.startsWith('/templates')
+      ? 3
+      : switch (location) {
+          '/files' => 1,
+          '/tools' => 2,
+          '/templates' => 3,
+          _ => 0,
+        };
 
   void _goToIndex(BuildContext context, int index) {
     const paths = ['/home', '/files', '/tools', '/templates'];
@@ -28,78 +35,105 @@ class AppShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 600;
+        final wide = constraints.maxWidth >= AppLayout.tabletBreakpoint;
         final content = SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1200),
+              constraints: const BoxConstraints(
+                maxWidth: AppLayout.maxContentWidth,
+              ),
               child: child,
             ),
           ),
         );
         if (wide) {
-          return Scaffold(
-            body: Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: _selectedIndex,
-                  onDestinationSelected: (index) => _goToIndex(context, index),
-                  labelType: NavigationRailLabelType.all,
-                  leading: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: AppSpacing.md,
+          return AppGradientBackground(
+            child: Scaffold(
+              backgroundColor: Colors.transparent,
+              body: Row(
+                children: [
+                  NavigationRail(
+                    scrollable: true,
+                    selectedIndex: _selectedIndex,
+                    onDestinationSelected: (index) =>
+                        _goToIndex(context, index),
+                    labelType: NavigationRailLabelType.all,
+                    leading: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.md,
+                      ),
+                      child: IconButton(
+                        tooltip: l10n.create,
+                        onPressed: () => _showCreateSheet(context),
+                        icon: const Icon(Icons.add_circle_outline),
+                      ),
                     ),
-                    child: IconButton(
-                      tooltip: l10n.create,
-                      onPressed: () => _showCreateSheet(context),
-                      icon: const Icon(Icons.add_circle_outline),
+                    destinations: _destinations(l10n)
+                        .map(
+                          (item) => NavigationRailDestination(
+                            icon: Icon(item.icon),
+                            selectedIcon: Icon(item.selectedIcon),
+                            label: Text(item.label),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _AppHeader(title: _title(l10n), l10n: l10n),
+                        Expanded(child: content),
+                      ],
                     ),
                   ),
-                  destinations: _destinations(l10n)
-                      .map(
-                        (item) => NavigationRailDestination(
-                          icon: Icon(item.icon),
-                          selectedIcon: Icon(item.selectedIcon),
-                          label: Text(item.label),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _AppHeader(title: _title(l10n), l10n: l10n),
-                      Expanded(child: content),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
         }
         return Scaffold(
+          backgroundColor: Colors.transparent,
+          extendBodyBehindAppBar: true,
           appBar: _AppHeader(title: _title(l10n), l10n: l10n),
-          body: content,
-          floatingActionButton: FloatingActionButton(
-            tooltip: l10n.create,
-            onPressed: () => _showCreateSheet(context),
-            child: const Icon(Icons.add),
-          ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerDocked,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: (index) => _goToIndex(context, index),
-            destinations: _destinations(l10n)
-                .map(
-                  (item) => NavigationDestination(
-                    icon: Icon(item.icon),
-                    selectedIcon: Icon(item.selectedIcon),
-                    label: item.label,
-                  ),
-                )
-                .toList(),
+          body: AppGradientBackground(child: content),
+          bottomNavigationBar: Material(
+            color: OfficeAppColors.of(context).card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    for (var slot = 0; slot < 5; slot++)
+                      if (slot == 2)
+                        Expanded(
+                          child: Center(
+                            heightFactor: 1,
+                            child: IconButton.filled(
+                              tooltip: l10n.create,
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(56, 56),
+                              ),
+                              onPressed: () => _showCreateSheet(context),
+                              icon: const Icon(Icons.add, size: 30),
+                            ),
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: _navigationItem(
+                            context,
+                            slot < 2 ? slot : slot - 1,
+                            l10n,
+                          ),
+                        ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
       },
@@ -107,11 +141,50 @@ class AppShell extends StatelessWidget {
   }
 
   String _title(AppLocalizations l10n) => switch (_selectedIndex) {
-    1 => l10n.files,
     2 => l10n.tools,
-    3 => l10n.templates,
-    _ => l10n.home,
+    _ => '',
   };
+
+  Widget _navigationItem(
+    BuildContext context,
+    int index,
+    AppLocalizations l10n,
+  ) {
+    final item = _destinations(l10n)[index];
+    final active = index == _selectedIndex;
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: active,
+      button: true,
+      label: item.label,
+      child: InkWell(
+        onTap: () => _goToIndex(context, index),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  active ? item.selectedIcon : item.icon,
+                  color: active ? scheme.primary : scheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  item.label,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: active ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   List<_NavItem> _destinations(AppLocalizations l10n) => [
     _NavItem(l10n.home, Icons.home_outlined, Icons.home),
@@ -129,7 +202,7 @@ class AppShell extends StatelessWidget {
     return showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
+      builder: (sheetContext) => SafeArea(
         child: Wrap(
           children: [
             ListTile(
@@ -141,25 +214,87 @@ class AppShell extends StatelessWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.folder_open_outlined),
+              title: Text(l10n.openFiles),
+              onTap: () async {
+                Navigator.pop(context);
+                final item = await context.push<Object>('/pick-file');
+                if (context.mounted && item != null) {
+                  context.push('/editor', extra: item);
+                }
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.document_scanner_outlined),
               title: Text(l10n.scanDocument),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                context.go('/tools');
+                try {
+                  final pages = await const CunningScannerService().scan();
+                  if (context.mounted && pages.isNotEmpty) {
+                    context.push('/scan-review', extra: pages);
+                  }
+                } catch (error) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(AppLocalizations.of(context).scanFailed),
+                      ),
+                    );
+                  }
+                }
               },
             ),
             ListTile(
               leading: const Icon(Icons.file_upload_outlined),
               title: Text(l10n.importFile),
-              onTap: () {
+              onTap: () async {
                 Navigator.pop(context);
-                context.go('/files');
+                await _importFile(context);
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _importFile(BuildContext context) async {
+    try {
+      final result = await FilePicker.pickFiles(
+        allowMultiple: false,
+        withData: true,
+        type: FileType.custom,
+        allowedExtensions: const [
+          'docx',
+          'xlsx',
+          'pptx',
+          'pdf',
+          'jpg',
+          'jpeg',
+          'png',
+        ],
+      );
+      if (result == null || result.files.isEmpty) return;
+      final picked = result.files.single;
+      final bytes =
+          picked.bytes ??
+          (picked.path == null ? null : await File(picked.path!).readAsBytes());
+      if (bytes == null) return;
+      final library = LocalDocumentLibrary.instance;
+      final service = await library.initialize();
+      if (service == null) throw StateError('Local storage is unavailable.');
+      final item = await service.importBytes(bytes: bytes, name: picked.name);
+      await library.repository.save(item);
+      await library.persistMetadata();
+      if (context.mounted) context.go('/files');
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).importFailed)),
+        );
+      }
+    }
   }
 }
 
@@ -172,12 +307,13 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       title: Text(title),
       actions: [
-        IconButton(
-          tooltip: l10n.settings,
+        AppSettingsButton(
+          label: l10n.settings,
           onPressed: () => context.go('/settings'),
-          icon: const Icon(Icons.settings_outlined),
         ),
       ],
     );

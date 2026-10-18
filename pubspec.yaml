@@ -9,6 +9,10 @@ environment:
 dependencies:
   archive: ^4.0.9
   cunning_document_scanner: ^3.0.3
+  drift: ^2.31.0
+  drift_flutter: ^0.2.8
+  pdf_document: ^3.8.0
+  pdf_cos: ^3.8.0
   flutter_localizations:
     sdk: flutter
   flutter:
@@ -20,18 +24,38 @@ dependencies:
   pdfrx: ^2.4.5
   pdf: ^3.11.3
   printing: ^5.14.2
+  syncfusion_flutter_pdf: ^33.2.13
+  flutter_tesseract_ocr: ^0.4.31
   path_provider: ^2.1.5
   xml: ^6.6.1
   webview_flutter: ^4.14.1
+  url_launcher: ^6.3.2
+  share_plus: 11.1.0
+  google_sign_in: 6.3.0
+  flutter_web_auth_2: 4.1.0
+  flutter_secure_storage: 9.2.4
+  crypto: ^3.0.7
 
 dev_dependencies:
+  integration_test:
+    sdk: flutter
+  build_runner: ^2.4.15
+  drift_dev: ^2.31.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  sqlite3: ^2.9.4
 
 flutter:
+  generate: true
   uses-material-design: true
   assets:
     - assets/word_editor/
+    - assets/tessdata/
+    - assets/tessdata_config.json
+    - assets/fonts/NotoSans-Regular.ttf
+    - assets/fonts/NotoSans-Bold.ttf
+    - assets/fonts/NotoSans-Italic.ttf
+    - assets/fonts/NotoSans-BoldItalic.ttf
 
   # Feature assets and localization delegates will be added in later phases.

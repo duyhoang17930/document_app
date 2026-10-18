@@ -1,116 +1,156 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
+import 'package:printing/printing.dart';
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
+import '../l10n/app_localizations.dart';
+import '../services/offline_document_tool_service.dart';
+import '../services/document_handoff.dart';
+import 'app_pages.dart';
 
-class ConversionResultPage extends StatelessWidget {
+class ConversionResultPage extends StatefulWidget {
   const ConversionResultPage({required this.item, super.key});
-
   final FileItem item;
+  @override
+  State<ConversionResultPage> createState() => _ConversionResultPageState();
+}
 
+class _ConversionResultPageState extends State<ConversionResultPage> {
+  bool _busy = false;
+  Future<void> _output(bool share, {bool download = false}) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final bytes = await const OfflineDocumentToolService().printablePdf(
+        widget.item,
+      );
+      if (!mounted) return;
+      if (download) {
+        await DocumentHandoff.export(bytes, widget.item.name);
+      } else if (share) {
+        await Printing.sharePdf(
+          bytes: bytes,
+          filename:
+              '${widget.item.name.replaceFirst(RegExp(r'\.[^.]+$'), '')}.pdf',
+        );
+      } else {
+        await Printing.layoutPdf(onLayout: (_) async => bytes);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).actionFailed)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _edit(String action, String label) => context.push(
+    '/tool-input',
+    extra: ToolInputArgs(
+      action: action,
+      label: label,
+      initialFile: widget.item,
+    ),
+  );
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final item = widget.item;
+    final isPdf = item.type == DocumentFileType.pdf;
+    final supported = item.type != DocumentFileType.unknown;
+    final type = switch (item.type) {
+      DocumentFileType.docx => DocumentSemanticColor.word,
+      DocumentFileType.xlsx => DocumentSemanticColor.sheet,
+      DocumentFileType.pptx => DocumentSemanticColor.slide,
+      DocumentFileType.pdf => DocumentSemanticColor.pdf,
+      DocumentFileType.image => DocumentSemanticColor.image,
+      _ => DocumentSemanticColor.unknown,
+    };
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Conversion complete'),
+        title: Text(l.conversionComplete),
         leading: IconButton(
-          tooltip: 'Close',
+          tooltip: l.close,
           onPressed: () => context.go('/tools'),
           icon: const Icon(Icons.close),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.green.shade600, size: 30),
-              const SizedBox(width: AppSpacing.sm),
-              const Text(
-                'Conversion complete!',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+      body: AppGradientBackground(
+        child: ListView(
+          padding: AppLayout.pagePadding,
+          children: [
+            AppStatusView(
+              status: UiLoadStatus.empty,
+              title: l.actionSucceeded,
+              message: l.conversionComplete,
+            ),
+            AppSurface(
               child: Column(
                 children: [
-                  _ResultThumbnail(item: item),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(item.name, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
-                  Text('${item.sizeBytes} bytes'),
-                  const SizedBox(height: AppSpacing.lg),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => context.push('/editor', extra: item),
-                      child: const Text('Open'),
-                    ),
+                  DocumentTypeBadge(
+                    type: type,
+                    size: 64,
+                    label: item.type.name.toUpperCase(),
                   ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    item.name,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  FilledButton(
+                    onPressed: supported
+                        ? () => context.push('/editor', extra: item)
+                        : null,
+                    child: Text(l.open),
+                  ),
+                  if (!supported) Text(l.unsupportedMessage),
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Text('PDF tools', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.sm),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 3,
-            mainAxisSpacing: AppSpacing.sm,
-            crossAxisSpacing: AppSpacing.sm,
-            childAspectRatio: 1.1,
-            children: [
-              _SuggestedTool(icon: Icons.edit_note_outlined, label: 'Annotate', onTap: () => context.push('/editor', extra: item)),
-              _SuggestedTool(icon: Icons.draw_outlined, label: 'Sign', onTap: () => context.push('/editor', extra: item)),
-              _SuggestedTool(icon: Icons.print_outlined, label: 'Print', onTap: () => context.go('/tools')),
-              _SuggestedTool(icon: Icons.ios_share_outlined, label: 'Share', onTap: () => context.go('/tools')),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ResultThumbnail extends StatelessWidget {
-  const _ResultThumbnail({required this.item});
-
-  final FileItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final location = item.location;
-    if (item.type == DocumentFileType.image && location is SandboxLocation) {
-      return SizedBox(height: 180, child: Image.file(File(location.path), fit: BoxFit.contain));
-    }
-    return const Icon(Icons.picture_as_pdf_outlined, size: 96, color: Colors.red);
-  }
-}
-
-class _SuggestedTool extends StatelessWidget {
-  const _SuggestedTool({required this.icon, required this.label, required this.onTap});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: InkWell(
-        borderRadius: AppRadius.card,
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [Icon(icon), const SizedBox(height: AppSpacing.xs), Text(label)],
+            const SizedBox(height: AppSpacing.lg),
+            if (_busy) const LinearProgressIndicator(),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                if (isPdf) ...[
+                  OutlinedButton.icon(
+                    onPressed: () => _edit('annotate', l.annotate),
+                    icon: const Icon(Icons.edit_note),
+                    label: Text(l.annotate),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _edit('sign', l.sign),
+                    icon: const Icon(Icons.draw),
+                    label: Text(l.sign),
+                  ),
+                ],
+                if (isPdf)
+                  OutlinedButton.icon(
+                    onPressed: !_busy
+                        ? () => _output(false, download: true)
+                        : null,
+                    icon: const Icon(Icons.download_outlined),
+                    label: Text(l.wordPdfDownload),
+                  ),
+                OutlinedButton.icon(
+                  onPressed: !_busy && supported ? () => _output(false) : null,
+                  icon: const Icon(Icons.print),
+                  label: Text(l.printTool),
+                ),
+                OutlinedButton.icon(
+                  onPressed: !_busy && supported ? () => _output(true) : null,
+                  icon: const Icon(Icons.ios_share),
+                  label: Text(l.shareTool),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
