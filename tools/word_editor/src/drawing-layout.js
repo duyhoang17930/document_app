@@ -41,7 +41,9 @@ export function installDrawingLayout({ getEditor, send }) {
     paintDrawingInk(ink, anchors);
     if (layout !== lastLayout) {
       lastLayout = layout;
-      send({ type: 'drawingLayout', anchors });
+      const pageCount = engineLayout?.pages?.length ||
+        document.querySelectorAll('[data-page-number]').length || 1;
+      send({ type: 'drawingLayout', anchors, pageCount });
     }
   };
   const schedule = (invalidate = false) => {

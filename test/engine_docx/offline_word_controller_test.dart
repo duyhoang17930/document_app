@@ -92,4 +92,55 @@ void main() {
       expect(controller.isDirty, isFalse);
     },
   );
+
+  test(
+    'pageInfo and goToPage update currentPage/pageCount without marking document dirty',
+    () async {
+      final controller = OfflineWordController();
+      addTearDown(controller.dispose);
+      controller.receive('{"type":"ready"}');
+      controller.attach((script) async {
+        if (script.contains('window.wordEditor.pageInfo(')) {
+          final id = int.parse(
+            RegExp(r'pageInfo\((\d+)\)').firstMatch(script)!.group(1)!,
+          );
+          controller.receive(
+            jsonEncode({
+              'type': 'pageInfo',
+              'id': id,
+              'currentPage': 2,
+              'pageCount': 17,
+            }),
+          );
+        } else if (script.contains('window.wordEditor.goToPage(')) {
+          final match = RegExp(
+            r'goToPage\((\d+),(\d+)\)',
+          ).firstMatch(script)!;
+          final id = int.parse(match.group(1)!);
+          final target = int.parse(match.group(2)!);
+          controller.receive(
+            jsonEncode({
+              'type': 'pageNavResult',
+              'id': id,
+              'success': target >= 1 && target <= 17,
+              'currentPage': target.clamp(1, 17),
+              'pageCount': 17,
+            }),
+          );
+        }
+      });
+
+      final info = await controller.getPageInfo();
+      expect(info.currentPage, 2);
+      expect(info.pageCount, 17);
+      expect(controller.currentPage, 2);
+      expect(controller.pageCount, 17);
+
+      expect(await controller.goToPage(9), isTrue);
+      expect(controller.currentPage, 9);
+      expect(controller.pageCount, 17);
+      expect(await controller.goToPage(0), isFalse);
+      expect(controller.isDirty, isFalse);
+    },
+  );
 }

@@ -39,6 +39,12 @@ class OfflineWordController extends ChangeNotifier {
   final Map<int, Completer<String>> _selectionRequests = {};
   final Map<int, Completer<bool>> _mediaRequests = {};
   int _mediaRequestId = 0;
+  int _pageRequestId = 0;
+  final Map<int, Completer<({int currentPage, int pageCount})>>
+  _pageInfoRequests = {};
+  final Map<int, Completer<bool>> _pageNavRequests = {};
+  int pageCount = 1;
+  int currentPage = 1;
   int _revision = 0;
   int _savedRevision = 0;
   final ChangeNotifier contentChanges = ChangeNotifier();
@@ -125,6 +131,8 @@ class OfflineWordController extends ChangeNotifier {
         case 'error':
           error = data['message'] as String? ?? 'Could not open Word document.';
         case 'drawingLayout':
+          final count = (data['pageCount'] as num?)?.toInt();
+          if (count != null && count > 0) pageCount = count;
           drawingAnchors = (data['anchors'] as List).map((value) {
             final a = value as Map<String, dynamic>;
             final scale = (a['scale'] as num).toDouble();
@@ -161,6 +169,46 @@ class OfflineWordController extends ChangeNotifier {
                     ),
             );
           }).toList();
+          final maxAnchorPage = drawingAnchors
+              .map((a) => (a.page ?? 0) + 1)
+              .fold<int>(1, (prev, p) => p > prev ? p : prev);
+          if (maxAnchorPage > pageCount) pageCount = maxAnchorPage;
+          final visibleAnchor = drawingAnchors
+              .where(
+                (a) =>
+                    a.page != null &&
+                    a.pageBounds != null &&
+                    a.pageBounds!.bottom > 40 &&
+                    a.pageBounds!.top < 360,
+              )
+              .firstOrNull;
+          if (visibleAnchor?.page != null) {
+            currentPage = (visibleAnchor!.page! + 1).clamp(1, pageCount);
+          }
+          notifyListeners();
+          return;
+        case 'pageInfo':
+          final count = (data['pageCount'] as num?)?.toInt();
+          final current = (data['currentPage'] as num?)?.toInt();
+          if (count != null && count > 0) pageCount = count;
+          if (current != null && current > 0) {
+            currentPage = current.clamp(1, pageCount);
+          }
+          _pageInfoRequests.remove(data['id'])?.complete((
+            currentPage: currentPage,
+            pageCount: pageCount,
+          ));
+          return;
+        case 'pageNavResult':
+          final count = (data['pageCount'] as num?)?.toInt();
+          final current = (data['currentPage'] as num?)?.toInt();
+          if (count != null && count > 0) pageCount = count;
+          if (current != null && current > 0) {
+            currentPage = current.clamp(1, pageCount);
+          }
+          _pageNavRequests
+              .remove(data['id'])
+              ?.complete(data['success'] == true);
           notifyListeners();
           return;
         case 'selectionState':
@@ -290,6 +338,49 @@ class OfflineWordController extends ChangeNotifier {
     await _execute!('window.wordEditor.dismissKeyboard()');
   }
 
+  Future<({int currentPage, int pageCount})> getPageInfo() async {
+    if (_disposed || !ready || _execute == null) {
+      return (currentPage: currentPage, pageCount: pageCount);
+    }
+    final id = ++_pageRequestId;
+    final pending = Completer<({int currentPage, int pageCount})>();
+    _pageInfoRequests[id] = pending;
+    try {
+      final responses = await Future.wait<dynamic>([
+        pending.future.timeout(const Duration(seconds: 3)),
+        Future<void>.microtask(
+          () => _execute!('window.wordEditor.pageInfo($id)'),
+        ),
+      ], eagerError: true);
+      return responses.first as ({int currentPage, int pageCount});
+    } catch (_) {
+      return (currentPage: currentPage, pageCount: pageCount);
+    } finally {
+      _pageInfoRequests.remove(id);
+    }
+  }
+
+  Future<bool> goToPage(int pageNumber) async {
+    if (_disposed || !ready || _execute == null) {
+      throw StateError('Word editor is not ready.');
+    }
+    final id = ++_pageRequestId;
+    final pending = Completer<bool>();
+    _pageNavRequests[id] = pending;
+    final result = pending.future.timeout(const Duration(seconds: 10));
+    try {
+      final responses = await Future.wait<dynamic>([
+        result,
+        Future<void>.microtask(
+          () => _execute!('window.wordEditor.goToPage($id,$pageNumber)'),
+        ),
+      ], eagerError: true);
+      return responses.first as bool;
+    } finally {
+      _pageNavRequests.remove(id);
+    }
+  }
+
   // Formatting and editing commands
   void toggleBold() => _execute?.call('window.wordEditor.toggleBold()');
   void toggleItalic() => _execute?.call('window.wordEditor.toggleItalic()');
@@ -394,6 +485,14 @@ class OfflineWordController extends ChangeNotifier {
       request.completeError(StateError('Word editor was closed.'));
     }
     _mediaRequests.clear();
+    for (final request in _pageInfoRequests.values) {
+      request.completeError(StateError('Word editor was closed.'));
+    }
+    _pageInfoRequests.clear();
+    for (final request in _pageNavRequests.values) {
+      request.completeError(StateError('Word editor was closed.'));
+    }
+    _pageNavRequests.clear();
     if (_export != null) {
       _export!.completeError(StateError('Word editor was closed.'));
       _export = null;

@@ -75,16 +75,143 @@ class WordEditorSurface extends StatefulWidget {
   final void Function(String id, Offset delta)? onDrawingObjectMove;
 
   @override
-  State<WordEditorSurface> createState() => _WordEditorSurfaceState();
+  State<WordEditorSurface> createState() => WordEditorSurfaceState();
 }
 
-class _WordEditorSurfaceState extends State<WordEditorSurface> {
+class WordEditorSurfaceState extends State<WordEditorSurface> {
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _surfaceKey = GlobalKey();
   final GlobalKey _contentKey = GlobalKey();
   final Map<String, GlobalKey> _paragraphKeys = {};
   bool _layoutQueued = false;
   List<WordDrawingAnchor> _documentDrawingAnchors = [];
+
+  List<XmlElement> get _paragraphs => widget.document.xml.descendants
+      .whereType<XmlElement>()
+      .where(DocxDocument.isWordParagraph)
+      .toList();
+
+  List<int> _pageStartParagraphIndices(List<XmlElement> paragraphs) {
+    if (paragraphs.isEmpty) return const [0];
+    final starts = <int>[0];
+    for (var i = 0; i < paragraphs.length; i++) {
+      final p = paragraphs[i];
+      final pPr = p.childElements
+          .where((e) => DocxDocument.isWordElement(e, 'pPr'))
+          .firstOrNull;
+      final hasPageBreakBefore =
+          pPr?.childElements.any(
+            (e) =>
+                DocxDocument.isWordElement(e, 'pageBreakBefore') &&
+                !const ['0', 'false', 'off'].contains(_attribute(e, 'val')),
+          ) ??
+          false;
+      if (hasPageBreakBefore && i > 0 && starts.last != i) {
+        starts.add(i);
+      }
+      final hasInlinePageBreak = p.descendants.whereType<XmlElement>().any(
+        (e) =>
+            (DocxDocument.isWordElement(e, 'br') &&
+                _attribute(e, 'type') == 'page') ||
+            DocxDocument.isWordElement(e, 'lastRenderedPageBreak'),
+      );
+      final sectPr = pPr?.childElements
+          .where((e) => DocxDocument.isWordElement(e, 'sectPr'))
+          .firstOrNull;
+      final sectType = sectPr?.childElements
+          .where((e) => DocxDocument.isWordElement(e, 'type'))
+          .firstOrNull;
+      final hasSectionPageBreak =
+          sectPr != null &&
+          (sectType == null || _attribute(sectType, 'val') != 'continuous');
+      if ((hasInlinePageBreak || hasSectionPageBreak) &&
+          i + 1 < paragraphs.length &&
+          starts.last != i + 1) {
+        starts.add(i + 1);
+      }
+    }
+    return starts;
+  }
+
+  ({int currentPage, int pageCount}) getPageInfo() {
+    final paragraphs = _paragraphs;
+    final starts = _pageStartParagraphIndices(paragraphs);
+    if (starts.length > 1) {
+      final selected = widget.document.selectedParagraphIndex.clamp(
+        0,
+        paragraphs.isEmpty ? 0 : paragraphs.length - 1,
+      );
+      var current = 1;
+      for (var i = 0; i < starts.length; i++) {
+        if (starts[i] <= selected) {
+          current = i + 1;
+        } else {
+          break;
+        }
+      }
+      return (currentPage: current, pageCount: starts.length);
+    }
+    if (_scrollController.hasClients) {
+      final pos = _scrollController.position;
+      if (pos.hasViewportDimension &&
+          pos.viewportDimension > 0 &&
+          pos.hasContentDimensions) {
+        final total =
+            ((pos.maxScrollExtent + pos.viewportDimension) /
+                    pos.viewportDimension)
+                .ceil()
+                .clamp(1, 10000);
+        final current =
+            ((pos.pixels / pos.viewportDimension).floor() + 1).clamp(1, total);
+        return (currentPage: current, pageCount: total);
+      }
+    }
+    return const (currentPage: 1, pageCount: 1);
+  }
+
+  Future<bool> goToPage(int pageNumber) async {
+    final paragraphs = _paragraphs;
+    final starts = _pageStartParagraphIndices(paragraphs);
+    final info = getPageInfo();
+    if (pageNumber < 1 || pageNumber > info.pageCount) return false;
+    if (starts.length > 1 && pageNumber <= starts.length) {
+      final targetIndex = starts[pageNumber - 1];
+      widget.document.selectedImageId = null;
+      widget.document.selectText(targetIndex, 0, 0);
+      if (mounted) setState(() {});
+      widget.onSelectionChanged?.call();
+      final element = paragraphs[targetIndex];
+      final key = _paragraphKeys[drawingParagraphId(element, targetIndex)];
+      final ctx = key?.currentContext;
+      if (ctx != null && ctx.mounted) {
+        await Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: 0.0,
+        );
+      }
+      _queueDrawingLayout();
+      return true;
+    }
+    if (_scrollController.hasClients) {
+      final pos = _scrollController.position;
+      final targetOffset = info.pageCount <= 1
+          ? 0.0
+          : ((pageNumber - 1) * pos.viewportDimension).clamp(
+              0.0,
+              pos.maxScrollExtent,
+            );
+      await _scrollController.animateTo(
+        targetOffset,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+      _queueDrawingLayout();
+      return true;
+    }
+    return pageNumber == 1;
+  }
 
   void _queueDrawingLayout() {
     if (_layoutQueued) return;

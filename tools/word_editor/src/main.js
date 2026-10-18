@@ -3,6 +3,7 @@ import { SuperDoc } from 'superdoc';
 import { createHeadlessToolbar } from 'superdoc/headless-toolbar';
 import { installMobileInput } from './mobile-input.js';
 import { mediaSelection, runMediaAction } from './media-actions.js';
+import { scrollParents } from './viewport-geometry.js';
 import 'superdoc/style.css';
 import './style.css';
 import './fonts.css';
@@ -105,8 +106,219 @@ document.addEventListener('keyup', () => {
   setTimeout(sendSelectionState, 30);
 });
 
+function findPageElement(pageNumber) {
+  const pageIndex = pageNumber - 1;
+  const byIndex = document.querySelector(
+    `.superdoc-page[data-page-index="${pageIndex}"], [data-page-index="${pageIndex}"]`,
+  );
+  if (byIndex instanceof HTMLElement) return byIndex;
+  const byNumber = document.querySelector(
+    `.superdoc-page[data-page-number="${pageNumber}"], [data-page-number="${pageNumber}"]`,
+  );
+  if (byNumber instanceof HTMLElement) return byNumber;
+  const hasIndexedPages =
+    document.querySelector('[data-page-index], [data-page-number]') != null;
+  if (hasIndexedPages) return null;
+  const fallback = document.querySelectorAll('.superdoc-page')[pageIndex];
+  return fallback instanceof HTMLElement ? fallback : null;
+}
+
+function readPageMetrics() {
+  const presentation = editor?.activeEditor?.presentationEditor;
+  const layout = presentation?.getLayoutSnapshot?.()?.layout;
+  const domPages = [...document.querySelectorAll('[data-page-index], [data-page-number], .superdoc-page')];
+  const pageCount = Math.max(
+    1,
+    Number.isInteger(layout?.pages?.length) && layout.pages.length > 0
+      ? layout.pages.length
+      : domPages.length,
+  );
+  const probeY = Math.min(window.innerHeight * 0.35, 240);
+  let currentPage = 1;
+  let bestDistance = Infinity;
+  for (let i = 0; i < domPages.length; i++) {
+    const el = domPages[i];
+    const rect = el.getBoundingClientRect();
+    if (rect.height <= 0) continue;
+    const idxAttr = parseInt(el.getAttribute('data-page-index') || '', 10);
+    const numAttr = parseInt(el.getAttribute('data-page-number') || '', 10);
+    const num = Number.isInteger(idxAttr) && idxAttr >= 0
+      ? idxAttr + 1
+      : Number.isInteger(numAttr) && numAttr > 0
+        ? numAttr
+        : i + 1;
+    if (rect.top <= probeY && rect.bottom >= probeY) {
+      currentPage = num;
+      bestDistance = 0;
+      break;
+    }
+    const dist = Math.min(Math.abs(rect.top - probeY), Math.abs(rect.bottom - probeY));
+    if (dist < bestDistance) {
+      bestDistance = dist;
+      currentPage = num;
+    }
+  }
+  currentPage = Math.max(1, Math.min(pageCount, currentPage));
+  return { currentPage, pageCount };
+}
+
+function findFirstPagePmPos(layout, pageIndex, docSize) {
+  const page = layout?.pages?.[pageIndex];
+  if (!page) return null;
+  const fragments = Array.isArray(page.fragments) ? page.fragments : [];
+  for (const frag of fragments) {
+    if (Number.isFinite(frag?.pmStart)) {
+      const raw = Math.max(0, frag.pmStart);
+      return Number.isFinite(docSize) ? Math.min(raw, docSize) : raw;
+    }
+  }
+  return null;
+}
+
+function currentZoomFactor(presentation) {
+  if (Number.isFinite(presentation?.zoom) && presentation.zoom > 0) {
+    return presentation.zoom;
+  }
+  const samplePage = document.querySelector('.superdoc-page');
+  if (samplePage instanceof HTMLElement && samplePage.offsetWidth > 0) {
+    const rect = samplePage.getBoundingClientRect();
+    if (rect.width > 0) return rect.width / samplePage.offsetWidth;
+  }
+  return 1;
+}
+
+function scrollContainersTo(targetY, anchorNode) {
+  const anchor = anchorNode ?? document.getElementById('editor');
+  // Only move the actual pan scroller. Scrolling overflow:hidden ancestors
+  // clips preceding pages permanently: native touch cannot scroll them back.
+  const parent = scrollParents(anchor)[0];
+  const viewportY = (anchor?.getBoundingClientRect().top ?? 0) + Math.max(0, targetY);
+  if (parent) {
+    const top = parent.scrollTop + viewportY - parent.getBoundingClientRect().top - parent.clientTop;
+    parent.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+  } else {
+    window.scrollTo({ top: Math.max(0, window.scrollY + viewportY), behavior: 'instant' });
+  }
+}
+
+function alignPageElementToTop(pageEl, topMargin = 8) {
+  if (!(pageEl instanceof HTMLElement)) return false;
+  const rect = pageEl.getBoundingClientRect();
+  if (rect.height <= 0) return false;
+  const delta = rect.top - topMargin;
+  if (Math.abs(delta) <= 1.5) return true;
+  let moved = false;
+  for (const parent of scrollParents(pageEl, false)) {
+    const before = parent.scrollTop;
+    parent.scrollBy({ top: delta, behavior: 'instant' });
+    if (Math.abs(parent.scrollTop - before) <= 0.5) {
+      parent.scrollTop = Math.max(0, before + delta);
+    }
+    parent.dispatchEvent(new Event('scroll'));
+    if (Math.abs(parent.scrollTop - before) > 0.5) {
+      moved = true;
+      break;
+    }
+  }
+  if (!moved) {
+    const beforeY =
+      window.scrollY ||
+      document.scrollingElement?.scrollTop ||
+      document.documentElement.scrollTop ||
+      document.body?.scrollTop ||
+      0;
+    const nextY = Math.max(0, beforeY + delta);
+    window.scrollTo({ top: nextY, behavior: 'instant' });
+    if (document.scrollingElement) document.scrollingElement.scrollTop = nextY;
+    document.documentElement.scrollTop = nextY;
+    if (document.body) document.body.scrollTop = nextY;
+    window.dispatchEvent(new Event('scroll'));
+  }
+  return true;
+}
+
 window.wordEditor = {
   setDrawingInk(ink) { scheduleDrawingLayout.setInk(ink); },
+  pageInfo(id) {
+    const { currentPage, pageCount } = readPageMetrics();
+    send({ type: 'pageInfo', id, currentPage, pageCount });
+  },
+  async goToPage(id, pageNumber) {
+    try {
+      const { pageCount, currentPage } = readPageMetrics();
+      const target = Number(pageNumber);
+      if (!ready || !Number.isInteger(target) || target < 1 || target > pageCount) {
+        send({ type: 'pageNavResult', id, success: false, currentPage, pageCount });
+        return;
+      }
+      preservedSelection = null;
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement) focused.blur();
+      const active = getActive();
+      const presentation = editor?.activeEditor?.presentationEditor;
+      const layout = presentation?.getLayoutSnapshot?.()?.layout;
+      const pageIndex = target - 1;
+      const painterHost = document.querySelector('.presentation-editor__pages, .superdoc-layout');
+
+      const docSize = active?.state?.doc?.content?.size;
+      const targetPos = findFirstPagePmPos(layout, pageIndex, docSize);
+      if (targetPos != null) {
+        try {
+          active?.commands?.setTextSelection?.({ from: targetPos, to: targetPos });
+        } catch (_) {}
+      }
+
+      if (layout?.pages?.[pageIndex]) {
+        const defaultHeight = layout.pageSize?.h ?? layout.pageSize?.height ?? 792;
+        const pageGap = layout.pageGap ?? 24;
+        let unscaledY = 0;
+        for (let i = 0; i < pageIndex; i++) {
+          const p = layout.pages[i];
+          const h = p?.height ?? p?.size?.h ?? defaultHeight;
+          unscaledY += h + pageGap;
+        }
+        const zoom = currentZoomFactor(presentation);
+        scrollContainersTo(unscaledY * zoom, painterHost);
+      } else {
+        await presentation?.scrollToPage?.(target, 'instant');
+      }
+
+      let pageEl = findPageElement(target);
+      const deadline = performance.now() + 2000;
+      while (!pageEl && performance.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 32));
+        window.dispatchEvent(new Event('scroll'));
+        pageEl = findPageElement(target);
+      }
+
+      if (pageEl) {
+        alignPageElementToTop(pageEl);
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        pageEl = findPageElement(target) ?? pageEl;
+        alignPageElementToTop(pageEl);
+        await new Promise(resolve => setTimeout(resolve, 80));
+        pageEl = findPageElement(target) ?? pageEl;
+        alignPageElementToTop(pageEl);
+      } else {
+        const ok = await presentation?.scrollToPage?.(target, 'instant');
+        if (!ok) {
+          send({ type: 'pageNavResult', id, success: false, ...readPageMetrics() });
+          return;
+        }
+      }
+      scheduleDrawingLayout();
+      sendSelectionState();
+      send({
+        type: 'pageNavResult',
+        id,
+        success: true,
+        currentPage: target,
+        pageCount: readPageMetrics().pageCount,
+      });
+    } catch (_) {
+      send({ type: 'pageNavResult', id, success: false, ...readPageMetrics() });
+    }
+  },
   mediaAction(id, action, payload) {
     try {
       if (!ready || exporting) throw new Error('editorNotReady');

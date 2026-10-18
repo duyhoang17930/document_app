@@ -29,6 +29,26 @@ class WordLocalizations {
   String get wordPdfDownload =>
       _isVietnamese ? "Lưu PDF ra thiết bị" : "Save PDF to device";
 
+  String get wordGoToPageTitle =>
+      _isVietnamese ? "Đi đến trang" : "Go to page";
+  String wordGoToPageSubtitle(int current, int total) => _isVietnamese
+      ? "Trang hiện tại: $current / $total"
+      : "Current page: $current of $total";
+  String wordGoToPageHint(int total) => _isVietnamese
+      ? "Nhập số trang (1–$total)"
+      : "Enter page number (1–$total)";
+  String get wordGoToPageAction =>
+      _isVietnamese ? "Đi đến" : "Go";
+  String wordGoToPageInvalid(int total) => _isVietnamese
+      ? "Vui lòng nhập số trang hợp lệ từ 1 đến $total."
+      : "Please enter a valid page number between 1 and $total.";
+  String wordGoToPageMoved(int page, int total) => _isVietnamese
+      ? "Đã chuyển đến trang $page / $total."
+      : "Moved to page $page of $total.";
+  String get wordGoToPageFailed => _isVietnamese
+      ? "Không thể di chuyển đến trang đã chọn."
+      : "Could not navigate to the requested page.";
+
   String wordMedia(String key) =>
       (_isVietnamese
           ? {

@@ -102,6 +102,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   PdfEditorController? _pdfEditor;
   final GlobalKey _wordToolbarKey = GlobalKey();
   final GlobalKey _wordFontFamilyKey = GlobalKey();
+  final GlobalKey<WordEditorSurfaceState> _wordSurfaceKey =
+      GlobalKey<WordEditorSurfaceState>();
   bool _wordMediaBusy = false;
   WordPdfDialogSession<Object>? _wordPdfDialog;
 
@@ -381,6 +383,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
           _savedWordXml = model.documentXml;
           late Widget Function() rebuild;
           rebuild = () => WordEditorSurface(
+            key: _wordSurfaceKey,
             document: model,
             onDrawingLayout: _drawingLayoutChanged,
             drawingModel: _drawingModel,
@@ -1416,7 +1419,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       case 'convert':
         await _convertToPdf();
       case 'page':
-        _showCapability('Điều hướng trang có sẵn trong chế độ xem.');
+        await _goToWordPage();
       case 'print':
         await _printDocument();
       case 'share':
@@ -1428,6 +1431,43 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       case 'delete':
         await _deleteDocument();
     }
+  }
+
+  Future<void> _goToWordPage() async {
+    if (_loading || _saving || _wordMediaBusy || _capturingWord) return;
+    final info = _offlineWord != null
+        ? await _offlineWord!.getPageInfo()
+        : (_wordSurfaceKey.currentState?.getPageInfo() ??
+              const (currentPage: 1, pageCount: 1));
+    if (!mounted) return;
+    final strings = WordLocalizations.of(context);
+    final total = info.pageCount.clamp(1, 100000);
+    final current = info.currentPage.clamp(1, total);
+
+    final targetPage = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => wordPopupContent(
+        dialogContext,
+        (_) => _WordGoToPageDialog(
+          currentPage: current,
+          totalPages: total,
+          strings: strings,
+        ),
+      ),
+    );
+    if (!mounted || targetPage == null) return;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+
+    final ok = _offlineWord != null
+        ? await _offlineWord!.goToPage(targetPage)
+        : (await _wordSurfaceKey.currentState?.goToPage(targetPage) ?? false);
+    if (!mounted) return;
+    _showCapability(
+      ok
+          ? strings.wordGoToPageMoved(targetPage, total)
+          : strings.wordGoToPageFailed,
+    );
   }
 
   Future<void> _showEditorMenu() async {
@@ -1467,7 +1507,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       case 'convert':
         await _convertToPdf();
       case 'page':
-        _showCapability('Page navigation is provided by the document viewer.');
+        if (widget.item.type == DocumentFileType.docx) {
+          await _goToWordPage();
+        } else {
+          _showCapability(
+            'Page navigation is provided by the document viewer.',
+          );
+        }
       case 'print':
         await _printDocument();
       case 'share':
@@ -2540,6 +2586,113 @@ class _ContextToolbar extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _WordGoToPageDialog extends StatefulWidget {
+  const _WordGoToPageDialog({
+    required this.currentPage,
+    required this.totalPages,
+    required this.strings,
+  });
+
+  final int currentPage;
+  final int totalPages;
+  final WordLocalizations strings;
+
+  @override
+  State<_WordGoToPageDialog> createState() => _WordGoToPageDialogState();
+}
+
+class _WordGoToPageDialogState extends State<_WordGoToPageDialog> {
+  late final TextEditingController _controller;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = '${widget.currentPage}';
+    _controller = TextEditingController(text: initial)
+      ..selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: initial.length,
+      );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final parsed = int.tryParse(_controller.text.trim());
+    if (parsed == null || parsed < 1 || parsed > widget.totalPages) {
+      setState(() {
+        _errorText = widget.strings.wordGoToPageInvalid(widget.totalPages);
+      });
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    Navigator.of(context).pop(parsed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = widget.strings;
+    return AlertDialog(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      title: Text(strings.wordGoToPageTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            strings.wordGoToPageSubtitle(widget.currentPage, widget.totalPages),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('word-go-to-page-input'),
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            textInputAction: TextInputAction.go,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              labelText: strings.wordGoToPageHint(widget.totalPages),
+              errorText: _errorText,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+            onChanged: (_) {
+              if (_errorText != null) {
+                setState(() => _errorText = null);
+              }
+            },
+            onSubmitted: (_) => _submit(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () {
+            FocusScope.of(context).unfocus();
+            Navigator.of(context).pop();
+          },
+          child: Text(strings.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('word-go-to-page-confirm'),
+          onPressed: _submit,
+          child: Text(strings.wordGoToPageAction),
+        ),
+      ],
     );
   }
 }
