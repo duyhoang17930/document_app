@@ -25,7 +25,11 @@ bool _recordIgnorableNamespaces(
       if (namespace != null) break;
     }
     if (namespace == null || namespace.isEmpty) {
-      throw StateError('Unbound DOCX compatibility prefix.');
+      throw PreservationFailure(
+        code: 'compatibility-prefix-unbound',
+        operation: 'protected-xml',
+        originalStack: StackTrace.current,
+      );
     }
     namespaces.add(namespace);
   }

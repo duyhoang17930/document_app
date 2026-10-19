@@ -22,6 +22,23 @@ final class OoxmlSnapshot {
   final Map<String, Uint8List> _parts;
 }
 
+/// Optional local failure details; validation still throws the original type.
+class OoxmlOpenDiagnostics {
+  String? code, part;
+  int? limit, measured;
+  void _failure(String value, {String? name, int? maximum, int? actual}) {
+    code = value;
+    part = name;
+    limit = maximum;
+    measured = actual;
+  }
+
+  void _clear() {
+    code = part = null;
+    limit = measured = null;
+  }
+}
+
 class OoxmlPackage {
   OoxmlPackage._(this._parts);
 
@@ -34,32 +51,60 @@ class OoxmlPackage {
     int maxPartBytes = 50 * 1024 * 1024,
     int maxTotalBytes = 250 * 1024 * 1024,
     bool verify = false,
+    OoxmlOpenDiagnostics? diagnostics,
   }) {
+    diagnostics?._failure('zip-decode');
     final archive = ZipDecoder().decodeBytes(bytes);
+    diagnostics?._clear();
     if (archive.length > maxEntries) {
+      diagnostics?._failure(
+        'resource-limit',
+        maximum: maxEntries,
+        actual: archive.length,
+      );
       throw const FileTooLargeFailure(0);
     }
     final parts = <String, Uint8List>{};
     var totalBytes = 0;
     for (final file in archive) {
+      diagnostics?._failure('unsafe-entry');
       final name = _validateEntryName(file.name);
+      diagnostics?._clear();
       if (file.isSymbolicLink) {
+        diagnostics?._failure('unsafe-entry');
         throw const CorruptFileFailure();
       }
       if (file.size > maxPartBytes || totalBytes + file.size > maxTotalBytes) {
+        diagnostics?._failure(
+          'resource-limit',
+          name: name,
+          maximum: file.size > maxPartBytes ? maxPartBytes : maxTotalBytes,
+          actual: file.size > maxPartBytes ? file.size : totalBytes + file.size,
+        );
         throw FileTooLargeFailure(totalBytes + file.size);
       }
+      diagnostics?._failure('zip-decode', name: name);
       final content = file.isFile
           ? file.readBytes() ?? Uint8List(0)
           : Uint8List(0);
+      diagnostics?._clear();
       if (content.length > maxPartBytes ||
           totalBytes + content.length > maxTotalBytes) {
+        diagnostics?._failure(
+          'resource-limit',
+          name: name,
+          maximum: content.length > maxPartBytes ? maxPartBytes : maxTotalBytes,
+          actual: content.length > maxPartBytes
+              ? content.length
+              : totalBytes + content.length,
+        );
         throw FileTooLargeFailure(totalBytes + content.length);
       }
       totalBytes += content.length;
       // archive 4.x does not currently enforce CRC through decodeBytes' verify
       // argument. Validate actual payloads explicitly before committing saves.
       if (verify && file.isFile && getCrc32(content) != file.crc32) {
+        diagnostics?._failure('crc-mismatch', name: name);
         throw const CorruptFileFailure();
       }
       parts[name] = Uint8List.fromList(content);
@@ -110,6 +155,8 @@ class OoxmlPackage {
   int get revision => _revision;
 
   Iterable<String> get partNames => _parts.keys;
+
+  int get uncompressedBytes => _parts.values.fold(0, (n, b) => n + b.length);
 
   Iterable<String> get changedPartNames => _changedParts;
 

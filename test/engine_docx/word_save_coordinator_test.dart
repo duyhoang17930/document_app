@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
 import 'package:document_app/engines/docx/src/persistence/word_save_coordinator.dart';
 import 'package:document_app/engines/docx/src/web/offline_word_controller.dart';
 
@@ -117,7 +118,8 @@ void main() {
     expect(saver.draftRevision, 0);
     expect(saver.failurePhase, 'draft');
     failWrite = false;
-    await tester.pump(const Duration(seconds: 3));
+    // Second transient failure backs off from three to six seconds.
+    await tester.pump(const Duration(seconds: 6));
     expect(saver.draftRevision, 1);
     expect(saver.failurePhase, isNull);
     expect(saver.sourceRevision, 0);
@@ -162,6 +164,100 @@ void main() {
       expect(b.sourceRevision, 0);
       a.dispose();
       b.dispose();
+    },
+  );
+  testWidgets(
+    'deterministic snapshot failure waits for an edit or manual retry',
+    (tester) async {
+      var captures = 0, fail = true;
+      final saver = WordSaveCoordinator<Snapshot>(
+        capture: (revision) async {
+          captures++;
+          if (fail) {
+            throw WordSnapshotFailure(
+              'preservation',
+              StateError('PRIVATE'),
+              'frame',
+            );
+          }
+          return Snapshot(revision);
+        },
+        writeDraft: (_) async {},
+        writeSource: (_) async {},
+      );
+      saver.changed();
+      await tester.pump(const Duration(seconds: 2));
+      expect(captures, 1);
+      expect(saver.draftRetryPaused, isTrue);
+      await tester.pump(const Duration(minutes: 2));
+      expect(captures, 1);
+      await expectLater(saver.flushDraft(), throwsStateError);
+      saver.changed();
+      expect(saver.draftRetryPaused, isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      expect(captures, 2);
+      fail = false;
+      await saver.save();
+      expect(captures, 3);
+      expect(saver.sourceRevision, 2);
+      expect(saver.trace.toString(), isNot(contains('PRIVATE')));
+      saver.dispose();
+    },
+  );
+
+  testWidgets('pending typing after a long draft gets a quiet interval', (
+    tester,
+  ) async {
+    var captures = 0;
+    final release = Completer<void>();
+    final saver = WordSaveCoordinator<Snapshot>(
+      capture: (revision) async {
+        captures++;
+        if (captures == 1) await release.future;
+        return Snapshot(revision);
+      },
+      writeDraft: (_) async {},
+      writeSource: (_) async {},
+    );
+    saver.changed();
+    await tester.pump(const Duration(seconds: 2));
+    saver.changed();
+    await tester.pump(const Duration(seconds: 15));
+    release.complete();
+    await tester.pump();
+    expect(captures, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(captures, 1);
+    await tester.pump(const Duration(seconds: 1));
+    expect(captures, 2);
+    saver.dispose();
+  });
+  testWidgets(
+    'a newer flush survives deterministic failure of the older capture',
+    (tester) async {
+      final first = Completer<Snapshot>();
+      var captures = 0;
+      final saver = WordSaveCoordinator<Snapshot>(
+        capture: (revision) async {
+          captures++;
+          if (captures == 1) return first.future;
+          return Snapshot(revision);
+        },
+        writeSource: (_) async {},
+        writeDraft: (_) async {},
+      );
+      saver.changed();
+      await tester.pump(const Duration(seconds: 2));
+      saver.changed();
+      final flushed = saver.flushDraft();
+      first.completeError(
+        WordSnapshotFailure('preservation', StateError('unsupported'), 'frame'),
+      );
+      await tester.pump();
+      await flushed;
+      expect(captures, 2);
+      expect(saver.draftRevision, 2);
+      saver.dispose();
     },
   );
 }

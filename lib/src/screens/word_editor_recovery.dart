@@ -58,8 +58,12 @@ extension _WordRecovery on _DocumentEditorPageState {
       WordDraftStatus.saving => strings.wordDraftSaving,
       WordDraftStatus.saved => strings.wordDraftSaved,
       WordDraftStatus.failed => [
-        strings.wordDraftFailed,
-        if (_wordSaver?.failurePhase case final String phase)
+        _wordSaver!.draftRetryPaused
+            ? strings.wordDraftBlocked
+            : _wordSaver!.failurePhase == 'draft'
+            ? strings.wordDraftWriteFailed
+            : strings.wordDraftRetrying,
+        if (_wordSaver?.failureDetail case final String phase)
           strings.wordSaveFailureCode(phase),
       ].join(' '),
       _ =>

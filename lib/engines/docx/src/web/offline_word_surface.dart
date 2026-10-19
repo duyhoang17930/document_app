@@ -35,6 +35,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
     _server = OfflineWordServer(
       widget.bytes,
       author: widget.controller.initialAuthor,
+      exports: widget.controller.exportInbox,
     );
     widget.controller.addListener(_onControllerChanged);
     _open();
@@ -88,7 +89,10 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
           },
         ),
       );
-      widget.controller.attach(controller.runJavaScript);
+      widget.controller.attach(
+        controller.runJavaScript,
+        exportBase: _server.uri,
+      );
       await controller.loadRequest(_server.uri);
       if (mounted) setState(() => _webView = controller);
     } catch (error) {

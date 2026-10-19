@@ -1,13 +1,18 @@
 import 'dart:convert';
 
 import 'package:xml/xml.dart';
+import 'docx_preservation_failure.dart';
 
 part 'docx_export_policy.dart';
 part 'docx_export_compatibility.dart';
 
 // Default namespaces apply to elements, never to unprefixed attributes.
 String? _attributeNamespace(XmlAttribute attribute) =>
-    attribute.name.prefix == null ? null : attribute.namespaceUri;
+    attribute.name.prefix == null
+    ? null
+    : attribute.name.prefix == 'xml'
+    ? 'http://www.w3.org/XML/1998/namespace'
+    : attribute.namespaceUri;
 
 /// Namespace-aware identity for matching retained opaque run contents.
 String docxElementSignature(XmlElement element) => _signature(element);
@@ -16,6 +21,25 @@ String _signature(XmlElement node) {
   final implicitTrue =
       wordNamespaces.contains(node.namespaceUri) &&
       node.name.local == 'docPartUnique';
+  // These schema-defined property containers have element-only content.
+  // SuperDoc's XML parser drops formatting indentation between their children.
+  // Never apply this to text/field nodes, unknown XML, or xml:space=preserve.
+  final ignoreIndentation =
+      wordNamespaces.contains(node.namespaceUri) &&
+      const {'sdtPr', 'docPartObj', 'docPartList'}.contains(node.name.local) &&
+      node.childElements.isNotEmpty &&
+      [node, ...node.ancestors.whereType<XmlElement>()]
+              .map(
+                (e) =>
+                    e.getAttribute(
+                      'space',
+                      namespace: 'http://www.w3.org/XML/1998/namespace',
+                    ) ??
+                    e.getAttribute('xml:space'),
+              )
+              .whereType<String>()
+              .firstOrNull !=
+          'preserve';
   final attrs =
       node.attributes
           .where(
@@ -33,19 +57,60 @@ String _signature(XmlElement node) {
           )
           .toList()
         ..sort();
+  final children = node.children
+      .where(
+        (child) =>
+            !(ignoreIndentation &&
+                child is XmlText &&
+                RegExp(r'^[ \t\r\n]*$').hasMatch(child.value)),
+      )
+      .toList();
+  // The v1 exporter rebuilds id/alias/tag before the control type. These
+  // independent singleton properties form a choice, not an ordered story.
+  // Unknown/repeated properties and mixed content retain strict ordering.
+  final simpleProperties = <String>{};
+  final unorderedProperties =
+      ignoreIndentation &&
+      node.name.local == 'sdtPr' &&
+      children.every(
+        (child) =>
+            child is XmlElement &&
+            child.namespaceUri == node.namespaceUri &&
+            const {
+              'id',
+              'alias',
+              'tag',
+              'richText',
+              'text',
+              'docPartObj',
+              'docPartList',
+            }.contains(child.name.local) &&
+            simpleProperties.add(child.name.local),
+      ) &&
+      simpleProperties.intersection({
+            'richText',
+            'text',
+            'docPartObj',
+            'docPartList',
+          }).length <=
+          1;
+  final childSignatures = children
+      .map(
+        (child) => child is XmlElement
+            ? _signature(child)
+            : child is XmlText
+            ? child.value
+            : child is XmlCDATA
+            ? child.value
+            : child.toXmlString(),
+      )
+      .toList();
+  if (unorderedProperties) childSignatures.sort((a, b) => a.compareTo(b));
   return jsonEncode([
     node.namespaceUri,
     node.name.local,
     attrs,
-    node.children
-        .map(
-          (child) => child is XmlElement
-              ? _signature(child)
-              : child is XmlText || child is XmlCDATA
-              ? child.value
-              : child.toXmlString(),
-        )
-        .toList(),
+    childSignatures,
   ]);
 }
 
@@ -57,6 +122,50 @@ Map<String, int> _protected(
   void record(String value) =>
       result.update(value, (n) => n + 1, ifAbsent: () => 1);
   void visit(XmlElement node) {
+    // The v1 importer represents this specific simple field as a TOC node;
+    // its exporter emits an equivalent complex field. Compare the complete
+    // instruction, markers and result subtree, without changing either XML.
+    // Flags/extension attributes require separate support and remain opaque.
+    final instruction = node.getAttribute(
+      'instr',
+      namespace: node.namespaceUri,
+    );
+    if (wordNamespaces.contains(node.namespaceUri) &&
+        node.name.local == 'fldSimple' &&
+        node.parent is XmlElement &&
+        wordNamespaces.contains((node.parent as XmlElement).namespaceUri) &&
+        (node.parent as XmlElement).name.local == 'p' &&
+        instruction != null &&
+        RegExp(
+          r'^[ \t\r\n]*TOC(?:[ \t\r\n]|$)',
+          caseSensitive: false,
+        ).hasMatch(instruction) &&
+        node.attributes.every(
+          (a) =>
+              a.name.prefix == 'xmlns' ||
+              a.name.qualified == 'xmlns' ||
+              (a.namespaceUri == node.namespaceUri && a.name.local == 'instr'),
+        )) {
+      void marker(String type) => record(
+        _signature(
+          XmlDocument.parse(
+            '<w:fldChar xmlns:w="${node.namespaceUri}" w:fldCharType="$type"/>',
+          ).rootElement,
+        ),
+      );
+      marker('begin');
+      final text = XmlDocument.parse(
+        '<w:instrText xmlns:w="${node.namespaceUri}" xml:space="preserve"/>',
+      ).rootElement;
+      text.children.add(XmlText(instruction));
+      record(_signature(text));
+      marker('separate');
+      for (final child in node.childElements) {
+        visit(child);
+      }
+      marker('end');
+      return;
+    }
     final reviewAttributes =
         editableReviewRecords[node.namespaceUri]?[node.name.local];
     // Omission is equivalent only if neither package has an RTL inheritance
@@ -107,7 +216,7 @@ Map<String, int> _protected(
           !(reviewAttributes != null &&
               attribute.namespaceUri == node.namespaceUri &&
               reviewAttributes.contains(attribute.name.local)) &&
-          !_knownNamespaces.contains(attribute.namespaceUri)) {
+          !_knownNamespaces.contains(_attributeNamespace(attribute))) {
         record(
           'attribute:${attribute.namespaceUri}|${attribute.name.local}=${attribute.value}',
         );
@@ -126,6 +235,7 @@ void guardProtectedXml(
   XmlDocument source,
   XmlDocument exported, {
   bool normalizeFalseRtl = false,
+  String? part,
 }) {
   final before = _protected(source, normalizeFalseRtl: normalizeFalseRtl);
   final after = _protected(exported, normalizeFalseRtl: normalizeFalseRtl);
@@ -133,16 +243,22 @@ void guardProtectedXml(
   if (missing.isNotEmpty) {
     // Report element names only: XML text and attribute values can contain
     // private document content and must never appear in diagnostics.
-    final names = missing
-        .map(
-          (e) => e.key.startsWith('attribute:')
-              ? e.key.split('=').first
-              : (jsonDecode(e.key) as List)[1] as String,
-        )
-        .toSet()
-        .join(', ');
-    throw StateError(
-      'The Word export changed unsupported XML ($names). The original file was not replaced.',
+    final first = missing.first;
+    final signature = first.key.startsWith('attribute:')
+        ? null
+        : jsonDecode(first.key) as List;
+    throw PreservationFailure(
+      code: 'protected-structure-changed',
+      operation: 'protected-xml',
+      part: part,
+      element: signature == null
+          ? 'extension-attribute'
+          : wordNamespaces.contains(signature[0])
+          ? 'w:${signature[1]}'
+          : 'extension-element',
+      expected: first.value,
+      actual: after[first.key] ?? 0,
+      originalStack: StackTrace.current,
     );
   }
 }
@@ -211,7 +327,12 @@ void mergePackageRecords(
       if (attributes.any(
         (attr) => existing.getAttribute(attr) != entry.getAttribute(attr),
       )) {
-        throw StateError('Conflicting DOCX package record: $name ($key)');
+        throw PreservationFailure(
+          code: 'record-conflict',
+          operation: 'merge-records',
+          part: name,
+          originalStack: StackTrace.current,
+        );
       }
       final parent = existing.parent!;
       final index = parent.children.indexOf(existing);
@@ -228,23 +349,39 @@ void validateRelationships(
   if (document.rootElement.name.local != 'Relationships' ||
       document.rootElement.namespaceUri !=
           'http://schemas.openxmlformats.org/package/2006/relationships') {
-    throw StateError('Invalid DOCX relationship XML: $name');
+    throw PreservationFailure(
+      code: 'relationship-envelope',
+      operation: 'relationships',
+      part: name,
+    );
   }
   final ids = <String>{};
   for (final rel in document.rootElement.childElements) {
     final id = rel.getAttribute('Id');
     final target = rel.getAttribute('Target');
     if (id == null || !ids.add(id) || target == null) {
-      throw StateError('Invalid DOCX relationships: $name');
+      throw PreservationFailure(
+        code: 'relationship-record',
+        operation: 'relationships',
+        part: name,
+      );
     }
     if (rel.getAttribute('TargetMode') == 'External') continue;
     if (!parts.contains(relationshipTarget(name, target))) {
-      throw StateError('Missing DOCX relationship target in $name');
+      throw PreservationFailure(
+        code: 'relationship-target-missing',
+        operation: 'relationships',
+        part: name,
+      );
     }
   }
 }
 
-void validateStoryReferences(XmlDocument story, XmlDocument? relationships) {
+void validateStoryReferences(
+  XmlDocument story,
+  XmlDocument? relationships, {
+  String? part,
+}) {
   final ids =
       relationships?.rootElement.childElements
           .map((e) => e.getAttribute('Id'))
@@ -258,8 +395,10 @@ void validateStoryReferences(XmlDocument story, XmlDocument? relationships) {
           }.contains(attribute.namespaceUri) &&
           const {'id', 'embed', 'link'}.contains(attribute.name.local) &&
           !ids.contains(attribute.value)) {
-        throw StateError(
-          'The Word export contains an undeclared relationship.',
+        throw PreservationFailure(
+          code: 'story-reference-missing',
+          operation: 'story-references',
+          part: part,
         );
       }
     }

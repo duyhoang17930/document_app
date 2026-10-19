@@ -100,6 +100,15 @@ Uint8List writeDrawingObjectSources((Uint8List, Map<String, String>) input) {
   final (bytes, sources) = input;
   if (sources.isEmpty) return bytes;
   final package = OoxmlPackage.open(bytes);
+  writeDrawingObjectSourcesPackage(package, sources);
+  return package.encode();
+}
+
+void writeDrawingObjectSourcesPackage(
+  OoxmlPackage package,
+  Map<String, String> sources,
+) {
+  if (sources.isEmpty) return;
   final root = XmlElement(
     XmlName('drawingSources'),
     [XmlAttribute(XmlName('xmlns'), 'urn:document-app:drawing-sources:1')],
@@ -123,5 +132,4 @@ Uint8List writeDrawingObjectSources((Uint8List, Map<String, String>) input) {
       target: 'document-app-drawing-sources.xml',
     );
   }
-  return package.encode();
 }

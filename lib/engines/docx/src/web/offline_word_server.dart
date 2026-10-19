@@ -5,11 +5,18 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../docx_document.dart';
+import 'word_export_inbox.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 /// Serves bundled editor assets only on loopback. No document leaves the device.
 class OfflineWordServer {
-  OfflineWordServer(this.document, {this.ink, this.author = 'User'});
+  OfflineWordServer(
+    this.document, {
+    this.ink,
+    this.author = 'User',
+    this.exports,
+  });
+  final WordExportInbox? exports;
   final String author;
   final String? ink;
   final Uint8List document;
@@ -27,6 +34,7 @@ class OfflineWordServer {
       (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
     _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    exports?.origin = uri.origin;
     _server!.listen(_serve);
   }
 
@@ -43,6 +51,13 @@ class OfflineWordServer {
             "worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'",
       );
       final segments = request.uri.pathSegments;
+      if (segments.length == 2 &&
+          segments.first == _token &&
+          RegExp(r'^export-[0-9]+$').hasMatch(segments.last) &&
+          exports != null) {
+        await exports!.accept(request, int.parse(segments.last.substring(7)));
+        return;
+      }
       if (request.method != 'GET' ||
           segments.length != 2 ||
           segments.first != _token ||

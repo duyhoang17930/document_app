@@ -14,10 +14,16 @@ let headlessToolbar = null;
 let ready = false;
 let revision = 0;
 let exporting = false;
+let activeExport = null;
 const send = (data) => window.WordBridge?.postMessage(JSON.stringify(data));
 const status = document.getElementById('status');
 const scheduleDrawingLayout = installDrawingLayout({ getEditor: () => editor, send });
 const fail = (error) => {
+  // SuperDoc may emit an exception and return its original-file fallback.
+  // exportDocument observes that exception and rejects the save. It must not
+  // also turn a recoverable export failure into an "open failed" surface that
+  // unmounts the editing WebView and risks its unsaved model.
+  if (exporting) return;
   const message = error?.message || String(error || 'Could not open document');
   status.hidden = false;
   status.textContent = `Could not open Word document: ${message}`;
@@ -561,12 +567,17 @@ window.wordEditor = {
       ]));
     sendSelectionState();
   },
-  async exportDocument(id) {
+  exportStatus(id, session) {
+    if (!exporting) send({type:'exportSettled', id, session});
+  },
+  async exportDocument(id, transport) {
     if (!ready || exporting) {
       send({ type: 'exportError', id, message: 'Word editor is not ready.' });
+      if (!exporting) send({type:'exportSettled', id, session:transport?.session});
       return;
     }
     exporting = true;
+    activeExport = {id, session: transport?.session};
     const started = performance.now();
     try {
       // Do not blur or end a Vietnamese IME composition to take a snapshot.
@@ -579,7 +590,7 @@ window.wordEditor = {
       }
       const exportedRevision = revision;
       const exportStarted = performance.now();
-      send({ type: 'exportPhase', id, phase: 'serialize' });
+      send({ type: 'exportPhase', id, phase: 'serialize', revision: exportedRevision });
       let exportException = null;
       const onException = payload => {
         exportException = payload?.error || new Error(payload?.message || 'DOCX export failed.');
@@ -594,22 +605,42 @@ window.wordEditor = {
       if (exportException) throw exportException;
       const jsExportMs = performance.now() - exportStarted;
       if (!(blob instanceof Blob)) throw new Error('Editor did not return a DOCX file.');
-      const bytes = new Uint8Array(await blob.arrayBuffer());
       send({ type: 'exportPhase', id, phase: 'transport' });
-      const chunkSize = 36 * 1024;
-      for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-        const chunk = bytes.subarray(offset, offset + chunkSize);
-        let binary = '';
-        for (let i = 0; i < chunk.length; i++) binary += String.fromCharCode(chunk[i]);
-        send({ type: 'exportChunk', id, content: btoa(binary) });
+      if (transport) {
+        const url = new URL(transport.url, location.href);
+        if (url.origin !== location.origin) throw new Error('exportOrigin');
+        // WebCrypto requires a full input buffer; it is temporary, not a
+        // bridge payload. fetch sends Blob binary; only the receiver streams.
+        const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+        const sha256 = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+        const response = await fetch(url, {method:'POST', body:blob,
+          headers:{'Content-Type':'application/octet-stream',
+            'X-Word-Session':transport.session, 'X-Word-Bytes':String(blob.size), 'X-Word-Sha256':sha256}});
+        if (!response.ok) throw new Error('exportUploadRejected');
+        const receipt = await response.json();
+        if (receipt.id !== id || receipt.bytes !== blob.size || receipt.sha256 !== sha256) throw new Error('exportUploadReceipt');
+        send({type:'exportDone', id, session:transport.session, revision:exportedRevision, bytes:blob.size, sha256});
+      } else {
+        // Compatibility for standalone hosts predating the binary capability.
+        // Native app always provides transport; no base64 on its bridge.
+        const chunkSize = 36 * 1024;
+        for (let offset = 0; offset < blob.size; offset += chunkSize) {
+          const chunk = new Uint8Array(await blob.slice(offset, offset + chunkSize).arrayBuffer());
+          let binary = '';
+          for (let i = 0; i < chunk.length; i++) binary += String.fromCharCode(chunk[i]);
+          send({type:'exportChunk', id, content:btoa(binary)});
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+        send({type:'exportDone', id, revision:exportedRevision});
       }
-      send({ type: 'exportDone', id, revision: exportedRevision });
-      send({ type: 'exportMetrics', id, revision: exportedRevision,
-        jsExportMs, totalMs: performance.now() - started, bytes: bytes.length });
+      send({type:'exportMetrics', id, revision:exportedRevision,
+        jsExportMs, totalMs:performance.now()-started, bytes:blob.size});
     } catch (error) {
       send({ type: 'exportError', id, message: error?.message || String(error) });
     } finally {
       exporting = false;
+      send({type:'exportSettled', ...activeExport});
+      activeExport = null;
     }
   },
 };

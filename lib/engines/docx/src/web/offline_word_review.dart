@@ -5,7 +5,7 @@ extension OfflineWordReview on OfflineWordController {
     String action, [
     Map<String, Object?> payload = const {},
   ]) async {
-    if (_disposed || !ready || _execute == null || _processingExport) {
+    if (_disposed || !ready || _execute == null || isExporting) {
       throw StateError('reviewNotReady');
     }
     final id = ++_reviewRequestId;
@@ -31,10 +31,4 @@ extension OfflineWordReview on OfflineWordController {
       _reviewRequests.remove(id);
     }
   }
-}
-
-Uint8List _persistReviewTracking((Uint8List, bool) input) {
-  final document = DocxDocument(OoxmlPackage.open(input.$1));
-  document.setTrackChanges(input.$2);
-  return document.package.encode();
 }

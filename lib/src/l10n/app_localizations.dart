@@ -2015,7 +2015,7 @@ abstract class AppLocalizations {
   /// No description provided for @wordDraftFailed.
   ///
   /// In en, this message translates to:
-  /// **'Could not save draft. Retrying; you can still save manually.'**
+  /// **'Could not save draft. Changes remain unsaved.'**
   String get wordDraftFailed;
 
   /// No description provided for @wordDraftRecovery.
@@ -2431,6 +2431,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A page break cannot be inserted here. Use a text position in the document body, outside tables, and finish composing first.'**
   String get wordPageBreakUnavailable;
+
+  /// No description provided for @wordDraftBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create a safe DOCX. Automatic retries paused for this version. Keep the document open; manual save may encounter the same error.'**
+  String get wordDraftBlocked;
+
+  /// No description provided for @wordDraftRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create a draft. Retrying automatically; changes remain unsaved.'**
+  String get wordDraftRetrying;
+
+  /// No description provided for @wordDraftWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not write the draft file. Retrying automatically; changes remain unsaved.'**
+  String get wordDraftWriteFailed;
+
+  /// No description provided for @wordCopySaveDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy diagnostics'**
+  String get wordCopySaveDiagnostics;
 }
 
 class _AppLocalizationsDelegate

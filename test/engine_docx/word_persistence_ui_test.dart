@@ -1,14 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
-import 'dart:typed_data';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
+import 'package:document_app/engines/docx/src/docx_preservation_failure.dart';
+import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
+import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/src/screens/document_editor_page.dart';
 import 'package:document_app/src/screens/word_editor_ui.dart';
 import 'package:document_app/src/services/local_document_library.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,6 +28,27 @@ class ControlledStore extends DocxFileStore {
     await release.future;
     if (fail) throw const FileSystemException('Simulated disk failure');
     await super.write(target, bytes);
+  }
+}
+
+class RejectedSnapshotStore extends DocxFileStore {
+  int captures = 0;
+  @override
+  Future<Uint8List> snapshot(OoxmlPackage package) async {
+    captures++;
+    await super.snapshot(package);
+    throw WordSnapshotFailure(
+      'preservation',
+      PreservationFailure(
+        code: 'protected-structure-changed',
+        operation: 'protected-xml',
+        part: 'word/document.xml',
+        element: 'w:sdtPr',
+        expected: 1,
+        actual: 0,
+      ),
+      '',
+    );
   }
 }
 
@@ -121,6 +146,78 @@ void main() {
       expect((await const DocxEngine().open(source.uri)).plainText, 'Original');
     });
   });
+
+  testWidgets(
+    'preservation failure pauses autosave and failed exit keeps changes',
+    (tester) async {
+      final store = RejectedSnapshotStore();
+      await open(tester, store: store);
+      await tester.enterText(find.byType(TextField).first, 'Still unsaved');
+      await tester.pump(const Duration(seconds: 2));
+      final dynamic state = tester.state(find.byType(DocumentEditorPage));
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(seconds: 30));
+        while (state.wordSaveCoordinator.lastError == null &&
+            DateTime.now().isBefore(deadline)) {
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await tester.pump();
+      expect(state.wordSaveCoordinator.draftRetryPaused, isTrue);
+      expect(find.textContaining('Automatic retries paused'), findsOneWidget);
+      expect(find.textContaining('you can still save manually'), findsNothing);
+      expect(
+        state.wordSaveCoordinator.failureDetail,
+        'preservation/protected-structure-changed',
+      );
+      await tester.pump(const Duration(minutes: 2));
+      expect(store.captures, 1);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save and exit'));
+      await waitForWordSave(tester);
+      expect(find.byType(DocumentEditorPage), findsOneWidget);
+      expect(store.captures, 2);
+      String? clipboard;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            clipboard = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.tap(find.text('Copy diagnostics'));
+      await tester.pump();
+      final diagnostic = jsonDecode(clipboard!) as Map;
+      expect(diagnostic['preservationCode'], 'protected-structure-changed');
+      expect(diagnostic['part'], 'word/document.xml');
+      expect(diagnostic.toString(), isNot(contains('Still unsaved')));
+      expect(diagnostic.toString(), isNot(contains(source.path)));
+      expect(
+        tester.widget<WordAppBar>(find.byType(WordAppBar)).hasUnsavedChanges,
+        isTrue,
+      );
+      expect(
+        tester.widget<TextField>(find.byType(TextField).first).controller!.text,
+        'Still unsaved',
+      );
+      await tester.runAsync(() async {
+        expect(
+          (await const DocxEngine().open(source.uri)).plainText,
+          'Original',
+        );
+      });
+    },
+  );
 
   testWidgets(
     'changes arriving during save remain dirty and do not enter its snapshot',

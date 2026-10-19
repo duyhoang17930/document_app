@@ -3,8 +3,7 @@ part of 'word_draft_store.dart';
 Uint8List _encodeDraft((Uint8List, Map<String, Object>) input) {
   final (bytes, manifest) = input;
   manifest['payloadHash'] = wordSourceHash(bytes);
-  validateDocxBytes(bytes);
-  final package = OoxmlPackage.open(bytes);
+  final package = validatedDocxPackage(bytes);
   package.setPart(
     _part,
     utf8.encode(
@@ -87,7 +86,22 @@ Uint8List removeWordDraftManifest(Uint8List bytes) {
 /// The source commit records covered draft revisions in the same atomic DOCX
 /// as its content, so a crash before sidecar cleanup cannot resurrect a draft.
 Uint8List stampWordSnapshot((Uint8List, Map<String, int>) input) {
-  final package = OoxmlPackage.open(removeWordDraftManifest(input.$1));
+  final package = OoxmlPackage.open(input.$1);
+  stampWordPackage(package, input.$2);
+  return package.encode();
+}
+
+void stampWordPackage(OoxmlPackage package, Map<String, int> revisions) {
+  if (package.partNames.contains(_part)) {
+    package.removePart(_part);
+    package.patchXml(
+      '[Content_Types].xml',
+      (xml) => xml.rootElement.children.removeWhere(
+        (node) =>
+            node is XmlElement && node.getAttribute('PartName') == '/$_part',
+      ),
+    );
+  }
   final stamps = <String, int>{};
   if (package.partNames.contains(_savePart)) {
     final previous = package.readXml(_savePart).rootElement;
@@ -96,7 +110,7 @@ Uint8List stampWordSnapshot((Uint8List, Map<String, int>) input) {
     }
     stamps.addAll(Map<String, int>.from(jsonDecode(previous.innerText) as Map));
   }
-  for (final entry in input.$2.entries) {
+  for (final entry in revisions.entries) {
     stamps.update(
       entry.key,
       (old) => old > entry.value ? old : entry.value,
@@ -117,5 +131,4 @@ Uint8List stampWordSnapshot((Uint8List, Map<String, int>) input) {
     package,
     'word/document.xml',
   ).ensureContentType(_savePart, 'application/xml');
-  return package.encode();
 }

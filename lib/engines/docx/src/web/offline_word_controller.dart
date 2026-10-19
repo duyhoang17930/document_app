@@ -1,21 +1,21 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
+import 'word_export_inbox.dart';
+import '../persistence/word_snapshot_builder.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import '../drawing/word_drawing_model.dart';
 
-import '../docx_export_preserver.dart';
-import '../docx_validation.dart';
 import '../word_review.dart';
-import '../docx_document.dart';
-import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 part 'offline_word_export_diagnostics.dart';
 part 'offline_word_review.dart';
 
 class WordExport {
-  const WordExport(this.bytes, this.revision);
+  const WordExport(this.bytes, this.revision, {this.path});
+  final String? path;
   final Uint8List bytes;
   final int revision;
 }
@@ -28,17 +28,49 @@ class OfflineWordController extends ChangeNotifier {
           : Uint8List.fromList(sourceBytes);
 
   final String initialAuthor;
-  final Uint8List? _sourceBytes;
+  Uint8List? _sourceBytes;
+  String? _sourcePath;
   bool _processingExport = false;
   bool _disposed = false;
   Future<void> Function(String)? _execute;
   Completer<WordExport>? _export;
-  final List<String> _chunks = [];
+  final exportInbox = WordExportInbox();
+  String get diagnosticSession => exportInbox.diagnosticSession;
+  Uri? _exportBase;
+  int? _jsPendingId;
+  void Function(String)? _onExportPhase;
+  Future<WordSnapshotEdits> Function(int)? _captureSnapshotEdits;
+  Future<WordSnapshotEdits>? _snapshotEdits;
+  bool _snapshotBoundarySeen = false;
+  bool? _snapshotTracking;
+  int? _editorSnapshotRevision;
+  Future<BytesBuilder> _legacyBytes = Future.value(BytesBuilder(copy: false));
+  int _chunkCount = 0;
+  int _legacyPendingChunks = 0;
+  int _receivedBytes = 0;
+  Timer? _phaseDeadline, _totalDeadline;
+  Duration _responseTimeout = const Duration(seconds: 60);
+  String? _deadlinePhase;
+
+  void _armExportDeadline(String phase, Completer<WordExport> pending) {
+    if (_deadlinePhase == phase) return;
+    _deadlinePhase = phase;
+    _phaseDeadline?.cancel();
+    final limit = phase == 'transport' && _responseTimeout.inSeconds >= 30
+        ? const Duration(seconds: 30)
+        : _responseTimeout;
+    _phaseDeadline = Timer(limit, () {
+      if (!pending.isCompleted) {
+        pending.completeError(TimeoutException('Word export $phase'));
+      }
+    });
+  }
+
   final List<Map<String, Object>> _exportTrace = [];
   Stopwatch? _exportWatch;
   String _exportPhase = 'idle';
   List<Map<String, Object>> get exportTrace => List.unmodifiable(_exportTrace);
-  bool get isExporting => _processingExport;
+  bool get isExporting => _processingExport || _jsPendingId != null;
   int _requestId = 0;
   int _selectionRequestId = 0;
   final Map<int, Completer<String>> _selectionRequests = {};
@@ -104,7 +136,10 @@ class OfflineWordController extends ChangeNotifier {
   double imageWidth = 100;
   double imageHeight = 100;
 
-  void attach(Future<void> Function(String) execute) => _execute = execute;
+  void attach(Future<void> Function(String) execute, {Uri? exportBase}) {
+    _execute = execute;
+    _exportBase = exportBase;
+  }
 
   void receive(String message) {
     if (_disposed) return;
@@ -132,11 +167,51 @@ class OfflineWordController extends ChangeNotifier {
                 'serialize',
                 'transport',
               }.contains(data['phase'])) {
+            if (data['phase'] == 'serialize' &&
+                data['revision'] is int &&
+                !_snapshotBoundarySeen) {
+              _snapshotBoundarySeen = true;
+              _snapshotTracking = _reviewTrackingOverride;
+              _editorSnapshotRevision = data['revision'] as int;
+            }
+            if (data['phase'] == 'serialize' &&
+                data['revision'] is int &&
+                _captureSnapshotEdits != null &&
+                _snapshotEdits == null) {
+              // WordBridge messages are ordered: earlier changed messages have
+              // already updated Dart's revision before this immutable boundary.
+              _snapshotEdits = Future.sync(
+                () => _captureSnapshotEdits!(data['revision'] as int),
+              );
+              unawaited(
+                _snapshotEdits!.then<void>(
+                  (_) {},
+                  onError: (Object _, StackTrace __) {},
+                ),
+              );
+            }
+            _armExportDeadline(data['phase'] as String, _export!);
             _traceExport(data['phase'] as String);
+            _onExportPhase?.call(data['phase'] as String);
+          }
+          return;
+        case 'exportSettled':
+          if (data['id'] == _jsPendingId &&
+              data['session'] == exportInbox.session) {
+            _jsPendingId = null;
+            if (!_processingExport) notifyListeners();
           }
           return;
         case 'exportMetrics':
-          lastExportMetrics = data;
+          if (data['id'] == _requestId) {
+            lastExportMetrics = {
+              ...?lastExportMetrics,
+              'requestId': _requestId,
+              for (final key in ['jsExportMs', 'bytes'])
+                if (data[key] is num) key: data[key],
+              if (data['totalMs'] is num) 'jsTotalMs': data['totalMs'],
+            };
+          }
           return;
         case 'commandNotice':
           commandNotice = data['code'] as String?;
@@ -265,25 +340,96 @@ class OfflineWordController extends ChangeNotifier {
           _mediaRequests.remove(data['id'])?.complete(data['success'] == true);
           return;
         case 'exportChunk':
-          if (data['id'] == _requestId && _export != null) {
-            _chunks.add(data['content'] as String);
+          // Compatibility for embedded clients/tests predating binary upload.
+          // The production WebView supplies exportBase and never accepts bytes
+          // on its bridge. Decode bounded legacy chunks off the UI isolate.
+          if (data['id'] == _requestId &&
+              _export != null &&
+              _exportBase == null) {
+            final chunk = data['content'] as String;
+            final chunkRequestId = _requestId;
+            final chunkPending = _export!;
+            if (chunk.length > 512 * 1024 || ++_legacyPendingChunks > 8) {
+              throw const FormatException('legacyExportBackpressure');
+            }
+            _chunkCount++;
+            _legacyBytes = _legacyBytes.then((builder) async {
+              if (_disposed || _requestId != chunkRequestId) return builder;
+              final decoded = await compute(base64Decode, chunk);
+              if (_disposed || _requestId != chunkRequestId) return builder;
+              _receivedBytes += decoded.length;
+              if (_receivedBytes > exportInbox.maxBytes) {
+                throw const FormatException('legacyExportTooLarge');
+              }
+              builder.add(decoded);
+              _legacyPendingChunks--;
+              return builder;
+            });
+            // Observe now, even if a malformed client never sends done.
+            unawaited(
+              _legacyBytes.then<void>(
+                (_) {},
+                onError: (Object e, StackTrace st) {
+                  if (_requestId == chunkRequestId &&
+                      !chunkPending.isCompleted) {
+                    chunkPending.completeError(e, st);
+                  }
+                },
+              ),
+            );
           }
           return;
         case 'exportDone':
           if (data['id'] == _requestId && _export != null) {
-            _traceExport('received');
-            _export!.complete(
-              WordExport(base64Decode(_chunks.join()), data['revision'] as int),
-            );
+            if (_exportBase != null) {
+              if (data['session'] != exportInbox.session) return;
+              final file = exportInbox.completed(
+                _requestId,
+                data['bytes'] as int,
+                data['sha256'] as String,
+              );
+              _receivedBytes = data['bytes'] as int;
+              _traceExport('received');
+              _export!.complete(
+                WordExport(
+                  Uint8List(0),
+                  data['revision'] as int,
+                  path: file.path,
+                ),
+              );
+            } else {
+              final pending = _export!;
+              final revision = data['revision'] as int;
+              unawaited(
+                _legacyBytes.then<void>(
+                  (builder) {
+                    if (!pending.isCompleted) {
+                      pending.complete(
+                        WordExport(builder.takeBytes(), revision),
+                      );
+                    }
+                  },
+                  onError: (Object e, StackTrace st) {
+                    if (!pending.isCompleted) pending.completeError(e, st);
+                  },
+                ),
+              );
+            }
             _export = null;
-            _chunks.clear();
           }
           return;
         case 'exportError':
           if (data['id'] == _requestId && _export != null) {
-            _export!.completeError(StateError(data['message'] as String));
+            final failure = exportInbox.failureFor(_requestId);
+            if (failure != null) {
+              _onExportPhase?.call(failure.phase);
+              _traceExport(failure.phase, exception: failure.error);
+            }
+            _export!.completeError(
+              failure?.error ?? StateError(data['message'] as String),
+              failure?.stack,
+            );
             _export = null;
-            _chunks.clear();
           }
           return;
       }
@@ -296,7 +442,7 @@ class OfflineWordController extends ChangeNotifier {
       final pending = _export;
       if (pending != null) {
         _export = null;
-        _chunks.clear();
+
         pending.completeError(exception);
         return;
       }
@@ -440,56 +586,124 @@ class OfflineWordController extends ChangeNotifier {
   void insertText(String text) =>
       _execute?.call('window.wordEditor.insertText(${jsonEncode(text)})');
 
-  Future<WordExport> exportDocument({void Function(String)? onPhase}) async {
+  Future<WordExport> exportDocument({
+    void Function(String)? onPhase,
+    WordSnapshotEdits? edits,
+    Future<WordSnapshotEdits> Function(int)? captureEdits,
+    Duration responseTimeout = const Duration(seconds: 60),
+  }) async {
     onPhase?.call('export');
     if (_disposed || !ready || _execute == null) {
       throw StateError('Word editor is not ready.');
     }
     if (_processingExport) throw StateError('An export is already running.');
+    if (_jsPendingId != null) {
+      onPhase?.call('export-settling');
+      // Request an authoritative idle acknowledgement, never force-unlock JS.
+      unawaited(
+        _execute!(
+          'window.wordEditor.exportStatus($_jsPendingId,${jsonEncode(exportInbox.session)})',
+        ).timeout(const Duration(seconds: 5)).catchError((Object _) {}),
+      );
+      throw StateError('Previous Word export is still settling.');
+    }
+    final id = ++_requestId;
+    final base = _exportBase;
+    if (base != null) exportInbox.begin(id);
     _processingExport = true;
     _exportWatch = Stopwatch()..start();
+    lastExportMetrics = null;
     final pending = Completer<WordExport>();
     _export = pending;
-    _chunks.clear();
-    final id = ++_requestId;
+    _legacyBytes = Future.value(BytesBuilder(copy: false));
+    _chunkCount = _legacyPendingChunks = _receivedBytes = 0;
+    _onExportPhase = onPhase;
+    _captureSnapshotEdits = captureEdits;
+    _snapshotEdits = null;
+    _snapshotTracking = _reviewTrackingOverride;
+    _snapshotBoundarySeen = false;
+    _editorSnapshotRevision = null;
+    if (base != null) {
+      _jsPendingId = id;
+    }
     _traceExport('requested');
     // Attach the timeout/error listener before JavaScript can respond.
-    final result = pending.future.timeout(const Duration(seconds: 60));
+    _responseTimeout = responseTimeout;
+    _deadlinePhase = null;
+    _armExportDeadline('composition', pending);
+    _totalDeadline = Timer(
+      responseTimeout * 2 + const Duration(seconds: 30),
+      () {
+        if (!pending.isCompleted) {
+          pending.completeError(TimeoutException('Word export total'));
+        }
+      },
+    );
+    final result = pending.future;
     try {
-      final execution = Future<void>.microtask(
-        () => _execute!('window.wordEditor.exportDocument($id)'),
+      final options = base == null
+          ? ''
+          : ',${jsonEncode({'url': base.resolve('export-$id').toString(), 'session': exportInbox.session})}';
+      // A WebView platform execution future is not a JS completion signal.
+      // Observe errors, but await the bounded protocol result, not both futures.
+      unawaited(
+        Future<void>.microtask(
+          () => _execute!('window.wordEditor.exportDocument($id$options)'),
+        ).catchError((Object e, StackTrace st) {
+          if (!pending.isCompleted) pending.completeError(e, st);
+        }),
       );
-      final outcomes = await Future.wait<dynamic>([
-        result,
-        execution,
-      ], eagerError: true);
-      final exported = outcomes.first as WordExport;
+      final exported = await result;
+      _phaseDeadline?.cancel();
+      _totalDeadline?.cancel();
+      final resolvedEdits = captureEdits == null
+          ? edits
+          : await (_snapshotEdits ??
+                    (throw StateError('Missing Word snapshot boundary')))
+                .timeout(const Duration(seconds: 30));
       onPhase?.call('preservation');
       _traceExport('preservation');
-      final source = _sourceBytes;
-      var preserved = source == null
-          ? exported.bytes
-          : await compute(preserveDocxExport, (source, exported.bytes));
-      final tracking = _reviewTrackingOverride;
-      if (tracking != null) {
-        preserved = await compute(_persistReviewTracking, (
-          preserved,
-          tracking,
-        ));
+      if (base != null && _sourcePath == null && _sourceBytes != null) {
+        onPhase?.call('baseline-stage');
+        _traceExport('baseline-stage');
+        _sourcePath = await exportInbox.stageSource(_sourceBytes!);
+        _sourceBytes =
+            null; // Immutable baseline now travels to workers by path.
       }
+      final built = await runWordSnapshot(
+        WordSnapshotInput(
+          path: exported.path,
+          bytes: exported.path == null ? exported.bytes : null,
+          source: _sourceBytes,
+          sourcePath: _sourcePath,
+          tracking: _snapshotTracking,
+          edits: resolvedEdits,
+        ),
+        onPhase: (phase) {
+          _traceExport(phase);
+          onPhase?.call(phase);
+        },
+      );
+      lastExportMetrics = {...?lastExportMetrics, ...built.metrics};
       onPhase?.call('validation');
       _traceExport('validation');
-      await compute(validateDocxBytes, preserved);
       if (_disposed) throw StateError('Word editor was closed.');
       _traceExport('completed');
-      return WordExport(preserved, exported.revision);
+      return WordExport(built.bytes, exported.revision);
     } catch (exception, stack) {
+      if (exception is WordSnapshotFailure) onPhase?.call(exception.phase);
       _traceExport('failed', exception: exception);
       if (!pending.isCompleted) pending.completeError(exception, stack);
       rethrow;
     } finally {
       if (identical(_export, pending)) _export = null;
-      _chunks.clear();
+      _legacyBytes = Future.value(BytesBuilder(copy: false));
+      _onExportPhase = null;
+      _captureSnapshotEdits = null;
+      _snapshotEdits = null;
+      _phaseDeadline?.cancel();
+      _totalDeadline?.cancel();
+      await exportInbox.release(id);
       _processingExport = false;
       _traceExport('released');
     }
@@ -505,6 +719,7 @@ class OfflineWordController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    unawaited(exportInbox.close());
     contentChanges.dispose();
     ready = false;
     _execute = null;

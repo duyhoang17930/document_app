@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:convert';
 import 'dart:async';
 import 'package:document_app/engines/docx/src/persistence/word_save_coordinator.dart';
 import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
+import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
 import 'package:document_app/engines/docx/src/drawing/word_drawing_object.dart';
 import 'package:flutter/foundation.dart';
 import 'package:document_app/engines/docx/src/drawing/docx_drawing_codec.dart';
@@ -79,6 +81,8 @@ class DocumentEditorPage extends StatefulWidget {
 
 class _DocumentEditorPageState extends State<DocumentEditorPage>
     with WidgetsBindingObserver {
+  String? _wordPreviewInk;
+  List<DrawingPreview> _wordPreviews = [];
   WordSaveCoordinator<_WordSnapshot>? _wordSaver;
   @visibleForTesting
   WordSaveCoordinator<WordSaveSnapshot>? get wordSaveCoordinator => _wordSaver;
@@ -251,22 +255,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   void _commitDrawing() {
     if (!mounted) return;
     setState(_drawingHistory.commit);
-  }
-
-  Future<Uint8List> _withDrawings(
-    Uint8List bytes,
-    String snapshot, [
-    Map<String, String>? capturedSources,
-  ]) async {
-    final sources =
-        capturedSources ?? Map<String, String>.of(_drawingObjectSources);
-    final previews = await renderDrawingPreviews(snapshot);
-    final withInk = await compute(encodeDrawingDocument, (
-      bytes,
-      snapshot,
-      previews,
-    ));
-    return compute(writeDrawingObjectSources, (withInk, sources));
   }
 
   Future<void> _insertDrawingObjects() async {
@@ -546,12 +534,33 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return true;
     } catch (error) {
       if (mounted) {
+        final saver = _wordSaver;
+        final web = _offlineWord;
+        final diagnostic = saver == null
+            ? null
+            : jsonEncode({
+                'version': 1,
+                ...saver.failureDiagnostic,
+                if (web != null) 'exportSessionId': web.diagnosticSession,
+                if (web != null && web.exportTrace.isNotEmpty)
+                  'requestId': web.exportTrace.last['requestId'],
+              });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
+            action: diagnostic == null
+                ? null
+                : SnackBarAction(
+                    label: WordLocalizations.of(
+                      context,
+                    ).wordCopySaveDiagnostics,
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: diagnostic));
+                    },
+                  ),
             content: Text(
               [
                 WordLocalizations.of(context).editorSaveFailed,
-                if (_wordSaver?.failurePhase case final String phase)
+                if (_wordSaver?.failureDetail case final String phase)
                   WordLocalizations.of(context).wordSaveFailureCode(phase),
               ].join(' '),
             ),
@@ -575,7 +584,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       );
       await library.persistMetadata();
       return true;
-    } catch (_) {
+    } catch (error) {
+      _wordSaver?.record('post-commit-metadata-error', {
+        'errorType': error.runtimeType.toString(),
+      });
       // The document has committed. Report a library error without inviting
       // the user to discard a successfully saved document.
       return false;

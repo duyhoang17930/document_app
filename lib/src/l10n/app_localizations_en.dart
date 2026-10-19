@@ -1002,8 +1002,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wordDraftPending => 'Changes are waiting to be saved as a draft.';
 
   @override
-  String get wordDraftFailed =>
-      'Could not save draft. Retrying; you can still save manually.';
+  String get wordDraftFailed => 'Could not save draft. Changes remain unsaved.';
 
   @override
   String get wordDraftRecovery => 'Recover Word draft';
@@ -1227,4 +1226,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wordPageBreakUnavailable =>
       'A page break cannot be inserted here. Use a text position in the document body, outside tables, and finish composing first.';
+
+  @override
+  String get wordDraftBlocked =>
+      'Could not create a safe DOCX. Automatic retries paused for this version. Keep the document open; manual save may encounter the same error.';
+
+  @override
+  String get wordDraftRetrying =>
+      'Could not create a draft. Retrying automatically; changes remain unsaved.';
+
+  @override
+  String get wordDraftWriteFailed =>
+      'Could not write the draft file. Retrying automatically; changes remain unsaved.';
+
+  @override
+  String get wordCopySaveDiagnostics => 'Copy diagnostics';
 }

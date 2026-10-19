@@ -1004,7 +1004,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get wordDraftFailed =>
-      'Chưa lưu được bản nháp. Sẽ thử lại; bạn vẫn có thể lưu thủ công.';
+      'Chưa lưu được bản nháp. Các thay đổi vẫn chưa được lưu.';
 
   @override
   String get wordDraftRecovery => 'Phục hồi bản nháp Word';
@@ -1229,4 +1229,19 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get wordPageBreakUnavailable =>
       'Không thể ngắt trang tại đây. Hãy chọn vị trí văn bản trong nội dung chính, ngoài bảng, và hoàn tất nhập bằng IME trước.';
+
+  @override
+  String get wordDraftBlocked =>
+      'Chưa tạo được DOCX an toàn. Đã dừng tự thử lại cho bản này. Hãy giữ tài liệu đang mở; lưu thủ công có thể gặp cùng lỗi.';
+
+  @override
+  String get wordDraftRetrying =>
+      'Chưa tạo được bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.';
+
+  @override
+  String get wordDraftWriteFailed =>
+      'Chưa ghi được tệp bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.';
+
+  @override
+  String get wordCopySaveDiagnostics => 'Sao chép chẩn đoán';
 }

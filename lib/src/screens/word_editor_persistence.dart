@@ -98,38 +98,86 @@ extension _WordPersistence on _DocumentEditorPageState {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
     if (!mounted) throw StateError('Closed Word session');
-    final revision = _wordSaver!.revision;
-    _wordSaver!.phase = 'snapshot';
-    final ink = _drawingInkSnapshot;
-    final sources = Map<String, String>.of(_drawingObjectSources);
+    late int revision;
+    late String ink;
+    late bool dirty;
     final xml = _wordDocument?.documentXml;
     final reviewTracking = _wordDocument?.trackChanges;
-    final dirty = _hasUnsavedChanges;
     _capturingWord = true;
     if (mounted) _wordPersistenceChanged();
     try {
-      // snapshot() copies package parts before its first await. The web engine
-      // captures its immutable document JSON before starting async ZIP work.
+      Future<WordSnapshotEdits> captureEdits([int? textRevision]) async {
+        // Capture synchronously at the JS JSON boundary, after IME commits.
+        // Later changes may continue; they belong to a newer dirty revision.
+        revision = _wordSaver!.revision;
+        _wordSaver!.lastSnapshotRevision = revision;
+        ink = _drawingInkSnapshot;
+        dirty = _hasUnsavedChanges;
+        final sources = Map<String, String>.of(_drawingObjectSources);
+        _wordSaver!.record('snapshot-boundary', {
+          'coordinatorRevision': revision,
+          'editorRevision': textRevision ?? -1,
+        });
+        if (_wordPreviewInk != ink) {
+          final previewWatch = Stopwatch()..start();
+          _wordSaver!.record('drawing-preview-start');
+          _wordPreviews = await renderDrawingPreviews(ink);
+          _wordPreviewInk = ink;
+          _wordSaver!.record('drawing-preview-end', {
+            'durationMs': previewWatch.elapsedMilliseconds,
+            'previews': _wordPreviews.length,
+          });
+        }
+        return WordSnapshotEdits(ink, _wordPreviews, sources, <String, int>{
+          _wordSession: revision,
+          if (_recoveredWordDraft?.session != null)
+            _recoveredWordDraft!.session!: _recoveredWordDraft!.revision,
+        });
+      }
+
       final web = _offlineWord;
+      final Future<Uint8List>? nativeSnapshot = web == null
+          ? widget.wordFileStore.snapshot(_wordDocument!.package)
+          : null;
+      final nativeEdits = web == null ? await captureEdits() : null;
       final exported = web == null
           ? null
           : await web.exportDocument(
               onPhase: (phase) => _wordSaver!.phase = phase,
+              captureEdits: captureEdits,
             );
-      final raw =
-          exported?.bytes ??
-          await widget.wordFileStore.snapshot(_wordDocument!.package);
-      _wordSaver!.phase = 'drawing';
-      final withInk = await _withDrawings(raw, ink, sources);
-      _wordSaver!.phase = 'snapshot';
-      final bytes = await compute(stampWordSnapshot, (
-        withInk,
-        <String, int>{
-          _wordSession: revision,
-          if (_recoveredWordDraft?.session != null)
-            _recoveredWordDraft!.session!: _recoveredWordDraft!.revision,
-        },
-      ));
+      final Uint8List bytes;
+      if (exported != null) {
+        bytes = exported.bytes;
+        final metrics = web!.lastExportMetrics ?? {};
+        _wordSaver!.record('snapshot-metrics', {
+          if (web.exportTrace.isNotEmpty)
+            'requestId': web.exportTrace.last['requestId']!,
+          for (final key in [
+            'inputBytes',
+            'outputBytes',
+            'uncompressedBytes',
+            'parts',
+            'zipEncodes',
+            'inputValidationMs',
+            'preservationEndMs',
+            'mutationsEndMs',
+            'encodeEndMs',
+            'totalMs',
+            'jsExportMs',
+            'jsTotalMs',
+          ])
+            if (metrics[key] is num) key: metrics[key] as num,
+        });
+      } else {
+        final raw = await nativeSnapshot!;
+        _wordSaver!.phase = 'snapshot';
+        final built = await runWordSnapshot(
+          WordSnapshotInput(bytes: raw, edits: nativeEdits),
+          onPhase: (phase) => _wordSaver!.phase = phase,
+        );
+        bytes = built.bytes;
+      }
       return _WordSnapshot(
         revision,
         bytes,
@@ -156,6 +204,10 @@ extension _WordPersistence on _DocumentEditorPageState {
     final nextHash = await compute(wordSourceHash, snapshot.bytes);
     _wordSaver!.phase = 'source-write';
     await widget.wordFileStore.write(uri, snapshot.bytes);
+    _wordSaver!.record('file-committed', {
+      'committedRevision': snapshot.revision,
+      'bytes': snapshot.bytes.length,
+    });
     // From this point the file HAS committed, even if draft cleanup fails.
     _savedWordXml = snapshot.xml;
     _savedReviewTracking = snapshot.reviewTracking;
@@ -182,7 +234,10 @@ extension _WordPersistence on _DocumentEditorPageState {
           _wordSourceHash,
         );
       }
-    } catch (_) {
+    } catch (error) {
+      _wordSaver!.record('post-commit-cleanup-error', {
+        'errorType': error.runtimeType.toString(),
+      });
       /* A retained draft is safer than reporting a failed commit. */
     }
   }

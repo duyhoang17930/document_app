@@ -9,24 +9,55 @@ import 'docx_export_restore.dart';
 import 'docx_export_row_identity.dart';
 import 'docx_export_cell_margins.dart';
 import 'docx_export_run_properties.dart';
+import 'docx_preservation_failure.dart';
 
 /// Runs off the UI isolate. Patch the source package; never rebuild opaque
 /// parts from an editor projection. Refuse exports that lose protected XML.
 Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
   final (sourceBytes, exportedBytes) = input;
-  final source = OoxmlPackage.open(sourceBytes);
-  final exported = OoxmlPackage.open(exportedBytes);
+  return preserveDocxExportPackage(
+    OoxmlPackage.open(sourceBytes),
+    OoxmlPackage.open(exportedBytes),
+  ).encode();
+}
+
+/// In-place working package; callers may add drawing/settings/stamps before
+/// the single final ZIP encode. The same protection guards apply.
+OoxmlPackage preserveDocxExportPackage(
+  OoxmlPackage source,
+  OoxmlPackage exported,
+) {
+  final context = PreservationContext();
+  return context.run(() => _preservePackage(source, exported, context));
+}
+
+OoxmlPackage _preservePackage(
+  OoxmlPackage source,
+  OoxmlPackage exported,
+  PreservationContext context,
+) {
   for (final package in [source, exported]) {
+    context.operation = 'document-envelope';
+    context.part = 'word/document.xml';
     final root = package.readXml('word/document.xml').rootElement;
     if (root.name.local != 'document' ||
         !wordNamespaces.contains(root.namespaceUri)) {
-      throw StateError('Invalid Word document XML.');
+      throw PreservationFailure(
+        code: 'document-envelope',
+        operation: context.operation,
+        part: context.part,
+      );
     }
-    final typesRoot = package.readXml('[Content_Types].xml').rootElement;
+    context.part = '[Content_Types].xml';
+    final typesRoot = package.readXml(context.part).rootElement;
     if (typesRoot.name.local != 'Types' ||
         typesRoot.namespaceUri !=
             'http://schemas.openxmlformats.org/package/2006/content-types') {
-      throw StateError('Invalid DOCX content types.');
+      throw PreservationFailure(
+        code: 'content-types-envelope',
+        operation: context.operation,
+        part: context.part,
+      );
     }
   }
   final editable = <String>{'word/document.xml'};
@@ -53,6 +84,8 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
   };
   for (final package in [source, exported]) {
     const rels = 'word/_rels/document.xml.rels';
+    context.operation = 'discover-stories';
+    context.part = rels;
     if (!package.partNames.contains(rels)) continue;
     for (final rel in package.readXml(rels).rootElement.childElements) {
       final type = rel.getAttribute('Type') ?? '';
@@ -82,22 +115,24 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
     }
   }
   final normalizeFalseRtl = [source, exported].every(
-    (package) => editable
-        .where(package.partNames.contains)
-        .every(
-          (name) => package
-              .readXml(name)
-              .descendants
-              .whereType<XmlElement>()
-              .every(
-                (e) =>
-                    !wordNamespaces.contains(e.namespaceUri) ||
-                    e.name.local != 'rtl' ||
-                    const {'0', 'false', 'off'}.contains(
-                      e.getAttribute('val', namespace: e.namespaceUri),
-                    ),
-              ),
-        ),
+    (package) => editable.where(package.partNames.contains).every((name) {
+      context.operation = 'rtl-inheritance';
+      context.part = name;
+      return package
+          .readXml(name)
+          .descendants
+          .whereType<XmlElement>()
+          .every(
+            (e) =>
+                !wordNamespaces.contains(e.namespaceUri) ||
+                e.name.local != 'rtl' ||
+                const {
+                  '0',
+                  'false',
+                  'off',
+                }.contains(e.getAttribute('val', namespace: e.namespaceUri)),
+          );
+    }),
   );
   final opaque = source.partNames
       .where(
@@ -108,6 +143,8 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
       )
       .toSet();
   for (final name in exported.partNames.toList()) {
+    context.operation = 'restore-story';
+    context.part = name;
     if (opaque.contains(name)) {
       // Opaque source bytes win, including embedded objects and custom XML.
       exported.setPart(name, source.partBytes(name));
@@ -124,6 +161,7 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
           original,
           updated,
           normalizeFalseRtl: normalizeFalseRtl,
+          part: name,
         );
       });
     }
@@ -151,6 +189,8 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
             ),
       );
   for (final name in source.partNames.toList()) {
+    context.operation = 'retain-parts';
+    context.part = name;
     if (name == '[Content_Types].xml' || name.endsWith('.rels')) continue;
     if (!exported.partNames.contains(name)) {
       if (commentParts.contains(name) && noExportedComments()) {
@@ -160,14 +200,17 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
           original,
           empty,
           normalizeFalseRtl: normalizeFalseRtl,
+          part: name,
         );
         exported.addPart(name, utf8.encode(empty.toXmlString()));
         emptyReviewParts.add(name);
         continue;
       }
       if (editable.contains(name)) {
-        throw StateError(
-          'The Word export removed an existing document part: $name',
+        throw PreservationFailure(
+          code: 'document-part-missing',
+          operation: 'retain-parts',
+          part: name,
         );
       }
       exported.addPart(name, source.partBytes(name));
@@ -179,6 +222,8 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
             (name) => name == '[Content_Types].xml' || name.endsWith('.rels'),
           )
           .toList()) {
+    context.operation = 'merge-records';
+    context.part = name;
     if (!exported.partNames.contains(name)) {
       exported.addPart(name, source.partBytes(name));
       continue;
@@ -206,6 +251,8 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
   for (final name in exported.partNames.where(
     (name) => name.endsWith('.rels'),
   )) {
+    context.operation = 'relationships';
+    context.part = name;
     validateRelationships(
       name,
       exported.readXml(name),
@@ -213,13 +260,16 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
     );
   }
   for (final name in editable.where(exported.partNames.contains)) {
+    context.operation = 'story-references';
+    context.part = name;
     final slash = name.lastIndexOf('/');
     final rels =
         '${name.substring(0, slash)}/_rels/${name.substring(slash + 1)}.rels';
     validateStoryReferences(
       exported.readXml(name),
       exported.partNames.contains(rels) ? exported.readXml(rels) : null,
+      part: name,
     );
   }
-  return exported.encode();
+  return exported;
 }

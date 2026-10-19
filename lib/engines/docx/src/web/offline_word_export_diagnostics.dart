@@ -11,9 +11,19 @@ extension _ExportDiagnostics on OfflineWordController {
       'state': state,
       'phase': _exportPhase,
       'revision': revision,
-      'chunks': _chunks.length,
+      if (_editorSnapshotRevision != null)
+        'editorSnapshotRevision': _editorSnapshotRevision!,
+      'chunks': _chunkCount,
+      'bytes': _receivedBytes,
+      'sessionId': diagnosticSession,
+      'jsPending': _jsPendingId != null,
       'locked': _processingExport,
       if (exception != null) 'exceptionType': exception.runtimeType.toString(),
+      if (exception is WordSnapshotFailure && exception.failureCode != null)
+        'failureCode': exception.failureCode!,
+      if (exception is WordSnapshotFailure &&
+          exception.preservationFailure != null)
+        ...exception.preservationFailure!.diagnostic,
     };
     _exportTrace.add(Map.unmodifiable(entry));
     if (_exportTrace.length > 64) _exportTrace.removeAt(0);

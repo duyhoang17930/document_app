@@ -1,8 +1,9 @@
 import { preserveBreakRevisions } from './superdoc-break-revisions.js';
+import { preserveTocInstructions } from './superdoc-toc-preservation.js';
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 export default defineConfig({
-  plugins: [preserveBreakRevisions()],
+  plugins: [preserveBreakRevisions(),preserveTocInstructions()],
   base: './',
   build: {
     outDir: '../../assets/word_editor',

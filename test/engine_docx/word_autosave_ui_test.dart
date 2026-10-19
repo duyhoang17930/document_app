@@ -119,6 +119,11 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 2));
       gate.release.complete();
+      // The pending newer revision now waits for a fresh quiet interval instead
+      // of starting another full export immediately after a slow draft commit.
+      final dynamic editorState = tester.state(find.byType(DocumentEditorPage));
+      await waitUntil(tester, () => !editorState.wordSaveCoordinator.busy);
+      await tester.pump(const Duration(seconds: 2));
       await waitUntil(
         tester,
         () =>

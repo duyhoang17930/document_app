@@ -91,8 +91,8 @@ class DocxFileStore {
     return File.fromUri(uri);
   }
 
-  static Future<void> _validateFile(File file) async =>
-      compute(validateDocxBytes, await file.readAsBytes());
+  static Future<void> _validateFile(File file) =>
+      compute(_validateDocxFile, file.path);
 }
 
 Uint8List _encodeSnapshot(Map<String, Uint8List> parts) {
@@ -102,3 +102,6 @@ Uint8List _encodeSnapshot(Map<String, Uint8List> parts) {
   }
   return Uint8List.fromList(ZipEncoder().encode(archive));
 }
+
+Future<void> _validateDocxFile(String path) async =>
+    validateDocxBytes(await File(path).readAsBytes());

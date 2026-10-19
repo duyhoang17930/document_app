@@ -23,6 +23,11 @@ class PreparedDrawingDocument {
 /// assign stable paragraph identities shared by native and web layouts.
 PreparedDrawingDocument prepareDrawingDocument(Uint8List bytes) {
   final package = OoxmlPackage.open(bytes);
+  final ink = prepareDrawingPackage(package);
+  return PreparedDrawingDocument(package.encode(), ink);
+}
+
+String? prepareDrawingPackage(OoxmlPackage package) {
   String? ink;
   if (package.partNames.contains(drawingPart)) {
     final root = package.readXml(drawingPart).rootElement;
@@ -64,7 +69,7 @@ PreparedDrawingDocument prepareDrawingDocument(Uint8List bytes) {
     }
     _normalizeParagraphIds(doc);
   });
-  return PreparedDrawingDocument(package.encode(), ink);
+  return ink;
 }
 
 /// Keep anchors stable when native table operations copy or create paragraphs.
@@ -125,8 +130,17 @@ Uint8List encodeDrawingDocument(
   (Uint8List, String, List<DrawingPreview>) input,
 ) {
   final (bytes, ink, previews) = input;
-  final prepared = prepareDrawingDocument(bytes);
-  final package = OoxmlPackage.open(prepared.bytes);
+  final package = OoxmlPackage.open(bytes);
+  encodeDrawingPackage(package, ink, previews);
+  return package.encode();
+}
+
+void encodeDrawingPackage(
+  OoxmlPackage package,
+  String ink,
+  List<DrawingPreview> previews,
+) {
+  prepareDrawingPackage(package);
   final doc = package.readXml('word/document.xml');
   final paragraphs = doc.descendants
       .whereType<XmlElement>()
@@ -240,5 +254,4 @@ Uint8List encodeDrawingDocument(
       target: 'document-app-ink.xml',
     );
   }
-  return package.encode();
 }

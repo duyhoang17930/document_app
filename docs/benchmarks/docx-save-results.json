@@ -1,0 +1,1070 @@
+{
+  "environment": {
+    "platform": "Linux x86_64 desktop",
+    "flutter": "3.47.7",
+    "dart": "3.13.5",
+    "superdoc": "1.47.2",
+    "playwright": "1.58.2",
+    "androidDeviceConnected": false
+  },
+  "baselineRevision": "f99d32b",
+  "benchmarkScope": "Corrected {from,to} selection at beginning/middle/end; baseline harness emulates tracking+preserve+drawing+stamp+atomic. New worker uses one package. Native timings exclude Flutter process startup/compile. Browser harness uses legacy byte collection, not production HTTP. Two samples per fixture with other build/test load; not Android latency/PSS.",
+  "before": [
+    {
+      "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+      "pagesRequested": 100,
+      "kind": "text",
+      "compressedBytes": 6144,
+      "uncompressedBytes": 122013,
+      "parts": 10,
+      "actualPages": 100,
+      "pass": 1,
+      "browserMs": 437,
+      "nativeProcessMs": 20322,
+      "metrics": {
+        "type": "exportMetrics",
+        "id": 1,
+        "revision": 3,
+        "jsExportMs": 208.5,
+        "totalMs": 216.59999999962747,
+        "bytes": 8629
+      },
+      "nativePipeline": {
+        "pipelineMs": 1105
+      }
+    },
+    {
+      "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+      "pagesRequested": 100,
+      "kind": "text",
+      "compressedBytes": 6144,
+      "uncompressedBytes": 122013,
+      "parts": 10,
+      "actualPages": 100,
+      "pass": 2,
+      "browserMs": 470,
+      "nativeProcessMs": 20027,
+      "metrics": {
+        "type": "exportMetrics",
+        "id": 2,
+        "revision": 3,
+        "jsExportMs": 259,
+        "totalMs": 261.29999999981374,
+        "bytes": 9073
+      },
+      "nativePipeline": {
+        "pipelineMs": 1172
+      }
+    },
+    {
+      "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+      "pagesRequested": 100,
+      "kind": "rich",
+      "compressedBytes": 10866,
+      "uncompressedBytes": 264897,
+      "parts": 10,
+      "actualPages": 100,
+      "pass": 1,
+      "browserMs": 618,
+      "nativeProcessMs": 19422,
+      "metrics": {
+        "type": "exportMetrics",
+        "id": 1,
+        "revision": 3,
+        "jsExportMs": 316.1000000005588,
+        "totalMs": 318.5,
+        "bytes": 14400
+      },
+      "nativePipeline": {
+        "pipelineMs": 2501
+      }
+    },
+    {
+      "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+      "pagesRequested": 100,
+      "kind": "rich",
+      "compressedBytes": 10866,
+      "uncompressedBytes": 264897,
+      "parts": 10,
+      "actualPages": 100,
+      "pass": 2,
+      "browserMs": 836,
+      "nativeProcessMs": 21155,
+      "metrics": {
+        "type": "exportMetrics",
+        "id": 2,
+        "revision": 3,
+        "jsExportMs": 381.5,
+        "totalMs": 384.29999999981374,
+        "bytes": 14845
+      },
+      "nativePipeline": {
+        "pipelineMs": 2468
+      }
+    }
+  ],
+  "after": [
+    {
+      "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+      "pagesRequested": 100,
+      "kind": "text",
+      "compressedBytes": 6144,
+      "uncompressedBytes": 122013,
+      "parts": 10,
+      "actualPages": 100,
+      "pass": 1,
+      "browserMs": 400,
+      "nativeProcessMs": 14329,
+      "metrics": {
+        "type": "exportMetrics",
+        "id": 1,
+        "revision": 3,
+        "jsExportMs": 194.1000000005588,
+        "totalMs": 201.40000000037253,
+        "bytes": 8629
+      },
+      "nativePipeline": {
+        "pipelineMs": 804
+      }
+    },
+    {
+      "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+      "pagesRequested": 100,
+      "kind": "text",
+      "compressedBytes": 6144,
+      "uncompressedBytes": 122013,
+      "parts": 10,
+      "actualPages": 100,
+      "pass": 2,
+      "browserMs": 304,
+      "nativeProcessMs": 13717,
+      "metrics": {
+        "type": "exportMetrics",
+        "id": 2,
+        "revision": 3,
+        "jsExportMs": 149.79999999981374,
+        "totalMs": 151.70000000018626,
+        "bytes": 9073
+      },
+      "nativePipeline": {
+        "pipelineMs": 811
+      }
+    },
+    {
+      "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+      "pagesRequested": 100,
+      "kind": "rich",
+      "compressedBytes": 10866,
+      "uncompressedBytes": 264897,
+      "parts": 10,
+      "actualPages": 100,
+      "pass": 1,
+      "browserMs": 556,
+      "nativeProcessMs": 14500,
+      "metrics": {
+        "type": "exportMetrics",
+        "id": 1,
+        "revision": 3,
+        "jsExportMs": 284.5,
+        "totalMs": 288,
+        "bytes": 14401
+      },
+      "nativePipeline": {
+        "pipelineMs": 1603
+      }
+    },
+    {
+      "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+      "pagesRequested": 100,
+      "kind": "rich",
+      "compressedBytes": 10866,
+      "uncompressedBytes": 264897,
+      "parts": 10,
+      "actualPages": 100,
+      "pass": 2,
+      "browserMs": 612,
+      "nativeProcessMs": 14777,
+      "metrics": {
+        "type": "exportMetrics",
+        "id": 2,
+        "revision": 3,
+        "jsExportMs": 291.29999999981374,
+        "totalMs": 293.40000000037253,
+        "bytes": 14846
+      },
+      "nativePipeline": {
+        "pipelineMs": 1685
+      }
+    }
+  ],
+  "binaryMatrix": {
+    "21-text": [
+      {
+        "sha256": "dfb150178c6a925f8df4c8cd751dd9e9fe327f946d72cf194692839d1051a78b",
+        "pagesRequested": 21,
+        "kind": "text",
+        "compressedBytes": 3978,
+        "uncompressedBytes": 29425,
+        "parts": 10,
+        "pass": 1,
+        "actualPages": 21,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 255,
+        "jsHeapUsed": 27723848,
+        "saveAndChecksMs": 4637,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 124.3999999994412,
+          "bytes": 6394,
+          "jsTotalMs": 139.09999999962747,
+          "inputBytes": 6394,
+          "parts": 19,
+          "uncompressedBytes": 35938,
+          "inputValidationMs": 10,
+          "preservationEndMs": 60,
+          "mutationsEndMs": 71,
+          "encodeEndMs": 74,
+          "totalMs": 78,
+          "outputBytes": 7222,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "dfb150178c6a925f8df4c8cd751dd9e9fe327f946d72cf194692839d1051a78b",
+        "pagesRequested": 21,
+        "kind": "text",
+        "compressedBytes": 3978,
+        "uncompressedBytes": 29425,
+        "parts": 10,
+        "pass": 2,
+        "actualPages": 21,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 275,
+        "jsHeapUsed": 27870224,
+        "saveAndChecksMs": 4693,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 140.40000000037253,
+          "bytes": 6833,
+          "jsTotalMs": 153,
+          "inputBytes": 6833,
+          "parts": 21,
+          "uncompressedBytes": 36961,
+          "inputValidationMs": 11,
+          "preservationEndMs": 75,
+          "mutationsEndMs": 98,
+          "encodeEndMs": 105,
+          "totalMs": 113,
+          "outputBytes": 7238,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "100-media": [
+      {
+        "sha256": "4d256c37f2212d48ea8c8b7048eea4b394fe253facc0ea35f338bb52f54615f7",
+        "pagesRequested": 100,
+        "kind": "media",
+        "compressedBytes": 14805097,
+        "uncompressedBytes": 15055167,
+        "parts": 110,
+        "pass": 1,
+        "actualPages": 100,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 4525,
+        "jsHeapUsed": 121224728,
+        "saveAndChecksMs": 28043,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 2829.199999999255,
+          "bytes": 14808505,
+          "jsTotalMs": 3754.7999999998137,
+          "inputBytes": 14808505,
+          "parts": 119,
+          "uncompressedBytes": 15095483,
+          "inputValidationMs": 255,
+          "preservationEndMs": 1506,
+          "mutationsEndMs": 1701,
+          "encodeEndMs": 2289,
+          "totalMs": 2453,
+          "outputBytes": 14811860,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "4d256c37f2212d48ea8c8b7048eea4b394fe253facc0ea35f338bb52f54615f7",
+        "pagesRequested": 100,
+        "kind": "media",
+        "compressedBytes": 14805097,
+        "uncompressedBytes": 15055167,
+        "parts": 110,
+        "pass": 2,
+        "actualPages": 100,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 3551,
+        "jsHeapUsed": 121640820,
+        "saveAndChecksMs": 29090,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 2212.0999999996275,
+          "bytes": 14808973,
+          "jsTotalMs": 3021.699999999255,
+          "inputBytes": 14808973,
+          "parts": 121,
+          "uncompressedBytes": 15103406,
+          "inputValidationMs": 208,
+          "preservationEndMs": 1454,
+          "mutationsEndMs": 1619,
+          "encodeEndMs": 2181,
+          "totalMs": 2352,
+          "outputBytes": 14811885,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "50-sections": [
+      {
+        "sha256": "9d88a5a73867ac7fbe04bd4cba4a29da0a82aa11984758709589a18163cfd72b",
+        "pagesRequested": 50,
+        "kind": "sections",
+        "compressedBytes": 7817,
+        "uncompressedBytes": 135969,
+        "parts": 10,
+        "pass": 1,
+        "actualPages": 50,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 471,
+        "jsHeapUsed": 103497976,
+        "saveAndChecksMs": 6306,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 224,
+          "bytes": 10832,
+          "jsTotalMs": 241.59999999962747,
+          "inputBytes": 10832,
+          "parts": 19,
+          "uncompressedBytes": 159381,
+          "inputValidationMs": 25,
+          "preservationEndMs": 349,
+          "mutationsEndMs": 407,
+          "encodeEndMs": 411,
+          "totalMs": 431,
+          "outputBytes": 13426,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "9d88a5a73867ac7fbe04bd4cba4a29da0a82aa11984758709589a18163cfd72b",
+        "pagesRequested": 50,
+        "kind": "sections",
+        "compressedBytes": 7817,
+        "uncompressedBytes": 135969,
+        "parts": 10,
+        "pass": 2,
+        "actualPages": 50,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 439,
+        "jsHeapUsed": 103441108,
+        "saveAndChecksMs": 6328,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 225.09999999962747,
+          "bytes": 11278,
+          "jsTotalMs": 240.19999999925494,
+          "inputBytes": 11278,
+          "parts": 21,
+          "uncompressedBytes": 160404,
+          "inputValidationMs": 22,
+          "preservationEndMs": 397,
+          "mutationsEndMs": 488,
+          "encodeEndMs": 492,
+          "totalMs": 510,
+          "outputBytes": 13860,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "100-rich": [
+      {
+        "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+        "pagesRequested": 100,
+        "kind": "rich",
+        "compressedBytes": 10866,
+        "uncompressedBytes": 264897,
+        "parts": 10,
+        "pass": 1,
+        "actualPages": 100,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 579,
+        "jsHeapUsed": 170680932,
+        "saveAndChecksMs": 8473,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 270.59999999962747,
+          "bytes": 14399,
+          "jsTotalMs": 281.29999999981374,
+          "inputBytes": 14399,
+          "parts": 19,
+          "uncompressedBytes": 305113,
+          "inputValidationMs": 66,
+          "preservationEndMs": 699,
+          "mutationsEndMs": 826,
+          "encodeEndMs": 829,
+          "totalMs": 882,
+          "outputBytes": 17685,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+        "pagesRequested": 100,
+        "kind": "rich",
+        "compressedBytes": 10866,
+        "uncompressedBytes": 264897,
+        "parts": 10,
+        "pass": 2,
+        "actualPages": 100,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 643,
+        "jsHeapUsed": 168561908,
+        "saveAndChecksMs": 8751,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 277.20000000018626,
+          "bytes": 14849,
+          "jsTotalMs": 293,
+          "inputBytes": 14849,
+          "parts": 21,
+          "uncompressedBytes": 306136,
+          "inputValidationMs": 59,
+          "preservationEndMs": 779,
+          "mutationsEndMs": 907,
+          "encodeEndMs": 912,
+          "totalMs": 972,
+          "outputBytes": 17709,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "50-text": [
+      {
+        "sha256": "9252dccfff6b62b4ff6124bddc52dfb73d8d14ce6229015710535d2c6ce2276b",
+        "pagesRequested": 50,
+        "kind": "text",
+        "compressedBytes": 4807,
+        "uncompressedBytes": 63413,
+        "parts": 10,
+        "pass": 1,
+        "actualPages": 50,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 333,
+        "jsHeapUsed": 31474140,
+        "saveAndChecksMs": 5251,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 160.59999999962747,
+          "bytes": 7251,
+          "jsTotalMs": 179.70000000018626,
+          "inputBytes": 7251,
+          "parts": 19,
+          "uncompressedBytes": 69927,
+          "inputValidationMs": 24,
+          "preservationEndMs": 120,
+          "mutationsEndMs": 141,
+          "encodeEndMs": 144,
+          "totalMs": 152,
+          "outputBytes": 8385,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "9252dccfff6b62b4ff6124bddc52dfb73d8d14ce6229015710535d2c6ce2276b",
+        "pagesRequested": 50,
+        "kind": "text",
+        "compressedBytes": 4807,
+        "uncompressedBytes": 63413,
+        "parts": 10,
+        "pass": 2,
+        "actualPages": 50,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 309,
+        "jsHeapUsed": 44040772,
+        "saveAndChecksMs": 11500,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 168.40000000037253,
+          "bytes": 7689,
+          "jsTotalMs": 179.59999999962747,
+          "inputBytes": 7689,
+          "parts": 21,
+          "uncompressedBytes": 70950,
+          "inputValidationMs": 14,
+          "preservationEndMs": 120,
+          "mutationsEndMs": 147,
+          "encodeEndMs": 151,
+          "totalMs": 161,
+          "outputBytes": 8409,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "50-rich": [
+      {
+        "sha256": "8fe2b587d3e647238a66088716a398225d630f8721ca6b92e001f0dc6aa6707d",
+        "pagesRequested": 50,
+        "kind": "rich",
+        "compressedBytes": 7367,
+        "uncompressedBytes": 134845,
+        "parts": 10,
+        "pass": 1,
+        "actualPages": 50,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 455,
+        "jsHeapUsed": 92177800,
+        "saveAndChecksMs": 6240,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 223.09999999962747,
+          "bytes": 10372,
+          "jsTotalMs": 236.29999999981374,
+          "inputBytes": 10372,
+          "parts": 19,
+          "uncompressedBytes": 158209,
+          "inputValidationMs": 22,
+          "preservationEndMs": 353,
+          "mutationsEndMs": 412,
+          "encodeEndMs": 415,
+          "totalMs": 434,
+          "outputBytes": 12278,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "8fe2b587d3e647238a66088716a398225d630f8721ca6b92e001f0dc6aa6707d",
+        "pagesRequested": 50,
+        "kind": "rich",
+        "compressedBytes": 7367,
+        "uncompressedBytes": 134845,
+        "parts": 10,
+        "pass": 2,
+        "actualPages": 50,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 417,
+        "jsHeapUsed": 92848324,
+        "saveAndChecksMs": 6020,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 206.90000000037253,
+          "bytes": 10820,
+          "jsTotalMs": 221.79999999981374,
+          "inputBytes": 10820,
+          "parts": 21,
+          "uncompressedBytes": 159232,
+          "inputValidationMs": 48,
+          "preservationEndMs": 404,
+          "mutationsEndMs": 460,
+          "encodeEndMs": 464,
+          "totalMs": 481,
+          "outputBytes": 12303,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "100-text": [
+      {
+        "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+        "pagesRequested": 100,
+        "kind": "text",
+        "compressedBytes": 6144,
+        "uncompressedBytes": 122013,
+        "parts": 10,
+        "pass": 1,
+        "actualPages": 100,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 369,
+        "jsHeapUsed": 30049328,
+        "saveAndChecksMs": 5647,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 163.20000000018626,
+          "bytes": 8628,
+          "jsTotalMs": 195.70000000018626,
+          "inputBytes": 8628,
+          "parts": 19,
+          "uncompressedBytes": 128529,
+          "inputValidationMs": 28,
+          "preservationEndMs": 179,
+          "mutationsEndMs": 220,
+          "encodeEndMs": 223,
+          "totalMs": 236,
+          "outputBytes": 10263,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+        "pagesRequested": 100,
+        "kind": "text",
+        "compressedBytes": 6144,
+        "uncompressedBytes": 122013,
+        "parts": 10,
+        "pass": 2,
+        "actualPages": 100,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 374,
+        "jsHeapUsed": 30050096,
+        "saveAndChecksMs": 5806,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 166.90000000037253,
+          "bytes": 9077,
+          "jsTotalMs": 198.5,
+          "inputBytes": 9077,
+          "parts": 21,
+          "uncompressedBytes": 129552,
+          "inputValidationMs": 16,
+          "preservationEndMs": 196,
+          "mutationsEndMs": 238,
+          "encodeEndMs": 241,
+          "totalMs": 252,
+          "outputBytes": 10288,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "1-text": [
+      {
+        "sha256": "cd268f2ac326ee15c6fea3c23d1bf360a84c65de3d046b2522199d70028923ef",
+        "pagesRequested": 1,
+        "kind": "text",
+        "compressedBytes": 3279,
+        "uncompressedBytes": 5985,
+        "parts": 10,
+        "pass": 1,
+        "actualPages": 1,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 191,
+        "jsHeapUsed": 31414120,
+        "saveAndChecksMs": 4499,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 102.20000000018626,
+          "bytes": 5671,
+          "jsTotalMs": 138.70000000018626,
+          "inputBytes": 5671,
+          "parts": 19,
+          "uncompressedBytes": 12469,
+          "inputValidationMs": 22,
+          "preservationEndMs": 129,
+          "mutationsEndMs": 145,
+          "encodeEndMs": 151,
+          "totalMs": 159,
+          "outputBytes": 6321,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "cd268f2ac326ee15c6fea3c23d1bf360a84c65de3d046b2522199d70028923ef",
+        "pagesRequested": 1,
+        "kind": "text",
+        "compressedBytes": 3279,
+        "uncompressedBytes": 5985,
+        "parts": 10,
+        "pass": 2,
+        "actualPages": 1,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 144,
+        "jsHeapUsed": 23002188,
+        "saveAndChecksMs": 4352,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 94.29999999981374,
+          "bytes": 6111,
+          "jsTotalMs": 109.3999999994412,
+          "inputBytes": 6111,
+          "parts": 21,
+          "uncompressedBytes": 13468,
+          "inputValidationMs": 10,
+          "preservationEndMs": 27,
+          "mutationsEndMs": 32,
+          "encodeEndMs": 36,
+          "totalMs": 39,
+          "outputBytes": 6336,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "100-review": [
+      {
+        "sha256": "3de9a3a8331956ed3ce9d36ebb1231762a3b4da84101ca732b3fb59802fb49fe",
+        "pagesRequested": 100,
+        "kind": "review",
+        "compressedBytes": 12531,
+        "uncompressedBytes": 267939,
+        "parts": 13,
+        "pass": 1,
+        "actualPages": 100,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 651,
+        "jsHeapUsed": 180710344,
+        "saveAndChecksMs": 9547,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 309.90000000037253,
+          "bytes": 17697,
+          "jsTotalMs": 371.79999999981374,
+          "inputBytes": 17697,
+          "parts": 23,
+          "uncompressedBytes": 314642,
+          "inputValidationMs": 71,
+          "preservationEndMs": 852,
+          "mutationsEndMs": 1016,
+          "encodeEndMs": 1026,
+          "totalMs": 1103,
+          "outputBytes": 22729,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "3de9a3a8331956ed3ce9d36ebb1231762a3b4da84101ca732b3fb59802fb49fe",
+        "pagesRequested": 100,
+        "kind": "review",
+        "compressedBytes": 12531,
+        "uncompressedBytes": 267939,
+        "parts": 13,
+        "pass": 2,
+        "actualPages": 100,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 619,
+        "jsHeapUsed": 149897144,
+        "saveAndChecksMs": 9380,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 327.3999999994412,
+          "bytes": 18570,
+          "jsTotalMs": 342.09999999962747,
+          "inputBytes": 18570,
+          "parts": 25,
+          "uncompressedBytes": 316546,
+          "inputValidationMs": 59,
+          "preservationEndMs": 802,
+          "mutationsEndMs": 962,
+          "encodeEndMs": 967,
+          "totalMs": 1012,
+          "outputBytes": 23189,
+          "zipEncodes": 1
+        }
+      }
+    ],
+    "20-text": [
+      {
+        "sha256": "b3d0e74e2323c279c57782ec339859e34766a597a1cb10a477fe6bf2dec65308",
+        "pagesRequested": 20,
+        "kind": "text",
+        "compressedBytes": 3948,
+        "uncompressedBytes": 28253,
+        "parts": 10,
+        "pass": 1,
+        "actualPages": 20,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 263,
+        "jsHeapUsed": 28492088,
+        "saveAndChecksMs": 4697,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 130.70000000018626,
+          "bytes": 6364,
+          "jsTotalMs": 142.5,
+          "inputBytes": 6364,
+          "parts": 19,
+          "uncompressedBytes": 34766,
+          "inputValidationMs": 9,
+          "preservationEndMs": 63,
+          "mutationsEndMs": 77,
+          "encodeEndMs": 81,
+          "totalMs": 86,
+          "outputBytes": 7181,
+          "zipEncodes": 1
+        },
+        "pdfSuccessFailurePreCancelBeforeSecondSave": true
+      },
+      {
+        "sha256": "b3d0e74e2323c279c57782ec339859e34766a597a1cb10a477fe6bf2dec65308",
+        "pagesRequested": 20,
+        "kind": "text",
+        "compressedBytes": 3948,
+        "uncompressedBytes": 28253,
+        "parts": 10,
+        "pass": 2,
+        "actualPages": 20,
+        "browserVersion": "145.0.7632.6",
+        "browserMs": 240,
+        "jsHeapUsed": 23765156,
+        "saveAndChecksMs": 4471,
+        "worker": {
+          "requestId": 1,
+          "jsExportMs": 125.09999999962747,
+          "bytes": 6803,
+          "jsTotalMs": 139,
+          "inputBytes": 6803,
+          "parts": 21,
+          "uncompressedBytes": 35789,
+          "inputValidationMs": 10,
+          "preservationEndMs": 66,
+          "mutationsEndMs": 80,
+          "encodeEndMs": 84,
+          "totalMs": 90,
+          "outputBytes": 7197,
+          "zipEncodes": 1
+        }
+      }
+    ]
+  },
+  "assets": {
+    "index.js": {
+      "bytes": 37017,
+      "sha256": "de9472c4e40ab08c9868409a131a2db16659e20259e59b104f8755d27d6b0bc5",
+      "apkMatches": true
+    },
+    "fonts.js": {
+      "bytes": 5552649,
+      "sha256": "f9c87b1e4a0356535cbc30675b5f02f26f600852a2f594dab6456c2fe34307dd",
+      "apkMatches": true
+    },
+    "pdf.js": {
+      "bytes": 3575,
+      "sha256": "bd39397dc114281ff490ac2d1d53db74be32e229a070d7bd562efae7782467ed",
+      "apkMatches": true
+    }
+  },
+  "supersededProbe": {
+    "reason": "Numeric setTextSelection was unsupported; three insertions landed at one position. Excluded from three-position correctness evidence. Baseline helper also omitted full tracking/stamp.",
+    "before": [
+      {
+        "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+        "pagesRequested": 100,
+        "kind": "text",
+        "compressedBytes": 6144,
+        "uncompressedBytes": 122013,
+        "parts": 10,
+        "actualPages": 100,
+        "pass": 1,
+        "browserMs": 453,
+        "nativeProcessMs": 7754,
+        "metrics": {
+          "type": "exportMetrics",
+          "id": 1,
+          "revision": 3,
+          "jsExportMs": 249.89999999990687,
+          "totalMs": 254.09999999962747,
+          "bytes": 8645
+        },
+        "nativePipeline": {
+          "pipelineMs": 1121
+        }
+      },
+      {
+        "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+        "pagesRequested": 100,
+        "kind": "text",
+        "compressedBytes": 6144,
+        "uncompressedBytes": 122013,
+        "parts": 10,
+        "actualPages": 100,
+        "pass": 2,
+        "browserMs": 333,
+        "nativeProcessMs": 7117,
+        "metrics": {
+          "type": "exportMetrics",
+          "id": 2,
+          "revision": 3,
+          "jsExportMs": 184,
+          "totalMs": 185.79999999981374,
+          "bytes": 8893
+        },
+        "nativePipeline": {
+          "pipelineMs": 1297
+        }
+      },
+      {
+        "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+        "pagesRequested": 100,
+        "kind": "rich",
+        "compressedBytes": 10866,
+        "uncompressedBytes": 264897,
+        "parts": 10,
+        "actualPages": 100,
+        "pass": 1,
+        "browserMs": 665,
+        "nativeProcessMs": 8336,
+        "metrics": {
+          "type": "exportMetrics",
+          "id": 1,
+          "revision": 3,
+          "jsExportMs": 400.20000000018626,
+          "totalMs": 403.60000000009313,
+          "bytes": 14421
+        },
+        "nativePipeline": {
+          "pipelineMs": 2443
+        }
+      },
+      {
+        "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+        "pagesRequested": 100,
+        "kind": "rich",
+        "compressedBytes": 10866,
+        "uncompressedBytes": 264897,
+        "parts": 10,
+        "actualPages": 100,
+        "pass": 2,
+        "browserMs": 630,
+        "nativeProcessMs": 6481,
+        "metrics": {
+          "type": "exportMetrics",
+          "id": 2,
+          "revision": 3,
+          "jsExportMs": 390.09999999962747,
+          "totalMs": 393.6999999997206,
+          "bytes": 14668
+        },
+        "nativePipeline": {
+          "pipelineMs": 1740
+        }
+      }
+    ],
+    "after": [
+      {
+        "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+        "pagesRequested": 100,
+        "kind": "text",
+        "compressedBytes": 6144,
+        "uncompressedBytes": 122013,
+        "parts": 10,
+        "actualPages": 100,
+        "pass": 1,
+        "browserMs": 336,
+        "nativeProcessMs": 16358,
+        "metrics": {
+          "type": "exportMetrics",
+          "id": 1,
+          "revision": 3,
+          "jsExportMs": 172.89999999990687,
+          "totalMs": 177.39999999990687,
+          "bytes": 8644
+        },
+        "nativePipeline": {
+          "pipelineMs": 997
+        }
+      },
+      {
+        "sha256": "fed9b7504c931846b466ec72a1092551afa70a56a5331483f95771a2272f87bb",
+        "pagesRequested": 100,
+        "kind": "text",
+        "compressedBytes": 6144,
+        "uncompressedBytes": 122013,
+        "parts": 10,
+        "actualPages": 100,
+        "pass": 2,
+        "browserMs": 266,
+        "nativeProcessMs": 15989,
+        "metrics": {
+          "type": "exportMetrics",
+          "id": 2,
+          "revision": 3,
+          "jsExportMs": 159.10000000009313,
+          "totalMs": 160.8000000002794,
+          "bytes": 9080
+        },
+        "nativePipeline": {
+          "pipelineMs": 1020
+        }
+      },
+      {
+        "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+        "pagesRequested": 100,
+        "kind": "rich",
+        "compressedBytes": 10866,
+        "uncompressedBytes": 264897,
+        "parts": 10,
+        "actualPages": 100,
+        "pass": 1,
+        "browserMs": 450,
+        "nativeProcessMs": 21028,
+        "metrics": {
+          "type": "exportMetrics",
+          "id": 1,
+          "revision": 3,
+          "jsExportMs": 264.89999999990687,
+          "totalMs": 268.79999999981374,
+          "bytes": 14421
+        },
+        "nativePipeline": {
+          "pipelineMs": 2730
+        }
+      },
+      {
+        "sha256": "fb6392860c5caa47690e0855cc9a6343e6d286c8cb284473f976c624255ffd7e",
+        "pagesRequested": 100,
+        "kind": "rich",
+        "compressedBytes": 10866,
+        "uncompressedBytes": 264897,
+        "parts": 10,
+        "actualPages": 100,
+        "pass": 2,
+        "browserMs": 699,
+        "nativeProcessMs": 25720,
+        "metrics": {
+          "type": "exportMetrics",
+          "id": 2,
+          "revision": 3,
+          "jsExportMs": 410.10000000009313,
+          "totalMs": 415.70000000018626,
+          "bytes": 14856
+        },
+        "nativePipeline": {
+          "pipelineMs": 3224
+        }
+      }
+    ]
+  },
+  "verification": {
+    "flutterAnalyze": "passed: no issues",
+    "regression": {
+      "passed": 233,
+      "skippedOptInMatrix": 10
+    },
+    "focusedRegression": {
+      "passed": 44,
+      "overlapsRegression": true
+    },
+    "realBinaryMatrix": {
+      "passed": 10,
+      "savePassesPerFixture": 2,
+      "checks": "exact edited paragraphs, images, comments/revisions/ink, draft, Save As, PDF success/failure/pre-cancel, source unchanged by PDF"
+    },
+    "reviewIdentityAdditional": "passed: original IDs/authors/text preserved",
+    "browserRegression": {
+      "passed": 13
+    },
+    "beforeBenchCases": 2,
+    "afterBenchCases": 2,
+    "jsBuild": "passed",
+    "androidProfileBuild": "passed",
+    "androidDeviceMeasurements": "not run: no connected device"
+  },
+  "apk": {
+    "path": "build/app/outputs/flutter-apk/app-profile.apk",
+    "bytes": 202633120,
+    "sha256": "eeedcf5edf9dba48c74584666292d95b4fb0f3181950d367065880e813b2b021"
+  }
+}

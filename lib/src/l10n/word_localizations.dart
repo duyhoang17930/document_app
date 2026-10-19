@@ -29,16 +29,14 @@ class WordLocalizations {
   String get wordPdfDownload =>
       _isVietnamese ? "Lưu PDF ra thiết bị" : "Save PDF to device";
 
-  String get wordGoToPageTitle =>
-      _isVietnamese ? "Đi đến trang" : "Go to page";
+  String get wordGoToPageTitle => _isVietnamese ? "Đi đến trang" : "Go to page";
   String wordGoToPageSubtitle(int current, int total) => _isVietnamese
       ? "Trang hiện tại: $current / $total"
       : "Current page: $current of $total";
   String wordGoToPageHint(int total) => _isVietnamese
       ? "Nhập số trang (1–$total)"
       : "Enter page number (1–$total)";
-  String get wordGoToPageAction =>
-      _isVietnamese ? "Đi đến" : "Go";
+  String get wordGoToPageAction => _isVietnamese ? "Đi đến" : "Go";
   String wordGoToPageInvalid(int total) => _isVietnamese
       ? "Vui lòng nhập số trang hợp lệ từ 1 đến $total."
       : "Please enter a valid page number between 1 and $total.";
@@ -264,6 +262,8 @@ class WordLocalizations {
       : 'Could not save document. Changes remain unsaved; please try again.';
   String wordSaveFailureCode(String phase) =>
       _isVietnamese ? 'Bước gặp lỗi: $phase.' : 'Failed step: $phase.';
+  String get wordCopySaveDiagnostics =>
+      _isVietnamese ? 'Sao chép chẩn đoán' : 'Copy diagnostics';
   String get editorLibraryUpdateFailed => _isVietnamese
       ? 'Đã lưu tệp nhưng chưa cập nhật được thư viện tài liệu.'
       : 'The file was saved, but the document library could not be updated.';
@@ -279,8 +279,17 @@ class WordLocalizations {
       ? "Có thay đổi đang chờ lưu bản nháp."
       : "Changes are waiting to be saved as a draft.";
   String get wordDraftFailed => _isVietnamese
-      ? "Chưa lưu được bản nháp. Sẽ thử lại; bạn vẫn có thể lưu thủ công."
-      : "Could not save draft. Retrying; you can still save manually.";
+      ? 'Chưa lưu được bản nháp. Các thay đổi vẫn chưa được lưu.'
+      : 'Could not save draft. Changes remain unsaved.';
+  String get wordDraftBlocked => _isVietnamese
+      ? 'Chưa tạo được DOCX an toàn. Đã dừng tự thử lại cho bản này. Hãy giữ tài liệu đang mở; lưu thủ công có thể gặp cùng lỗi.'
+      : 'Could not create a safe DOCX. Automatic retries paused for this version. Keep the document open; manual save may encounter the same error.';
+  String get wordDraftRetrying => _isVietnamese
+      ? 'Chưa tạo được bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.'
+      : 'Could not create a draft. Retrying automatically; changes remain unsaved.';
+  String get wordDraftWriteFailed => _isVietnamese
+      ? 'Chưa ghi được tệp bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.'
+      : 'Could not write the draft file. Retrying automatically; changes remain unsaved.';
   String get wordDraftRecovery =>
       _isVietnamese ? "Phục hồi bản nháp Word" : "Recover Word draft";
   String get wordDraftRecoverPrompt => _isVietnamese

@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:document_app/engines/docx/src/web/offline_word_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
 import 'package:document_app/engines/docx/src/docx_file_store.dart';
-import 'package:document_app/engines/docx/src/drawing/docx_drawing_codec.dart';
 import 'package:document_app/engines/docx/src/drawing/word_drawing_object.dart';
 
 // Invoked by preservation.spec.js to exercise the real native export bridge
@@ -49,28 +49,35 @@ void main() {
         jsonEncode({'type': 'exportDone', 'id': id, 'revision': 1}),
       );
     });
+    final pipelineWatch = Stopwatch()..start();
     late WordExport result;
     try {
-      result = await controller.exportDocument();
+      result = await controller.exportDocument(
+        edits: const bool.fromEnvironment('FULL_WORD_SAVE')
+            ? WordSnapshotEdits(
+                '{"version":1,"strokes":[]}',
+                [],
+                readDrawingObjectSources(source),
+                {'fixture': 1},
+              )
+            : null,
+      );
     } finally {
       await File(
         '$resultPath.trace.json',
       ).writeAsString(jsonEncode(controller.exportTrace));
     }
     if (const bool.fromEnvironment('FULL_WORD_SAVE')) {
-      final withInk = encodeDrawingDocument((
-        result.bytes,
-        '{"version":1,"strokes":[]}',
-        [],
-      ));
-      final bytes = writeDrawingObjectSources((
-        withInk,
-        readDrawingObjectSources(source),
-      ));
-      await const DocxFileStore().write(Uri.file(resultPath), bytes);
+      await const DocxFileStore().write(Uri.file(resultPath), result.bytes);
+      await File(
+        '$resultPath.metrics.json',
+      ).writeAsString(jsonEncode(controller.lastExportMetrics));
     } else {
       await File(resultPath).writeAsBytes(result.bytes);
     }
+    await File('$resultPath.timing.json').writeAsString(
+      jsonEncode({'pipelineMs': pipelineWatch.elapsedMilliseconds}),
+    );
     expect(result.revision, 1);
   });
 }

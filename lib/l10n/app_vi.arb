@@ -333,7 +333,7 @@
   "wordDraftSaving": "Đang lưu bản nháp…",
   "wordDraftSaved": "Đã lưu bản nháp. File nguồn chưa được cập nhật.",
   "wordDraftPending": "Có thay đổi đang chờ lưu bản nháp.",
-  "wordDraftFailed": "Chưa lưu được bản nháp. Sẽ thử lại; bạn vẫn có thể lưu thủ công.",
+  "wordDraftFailed": "Chưa lưu được bản nháp. Các thay đổi vẫn chưa được lưu.",
   "wordDraftRecovery": "Phục hồi bản nháp Word",
   "wordDraftRecoverPrompt": "Có bản nháp chứa thay đổi chưa lưu vào file nguồn. Phục hồi vào phiên chỉnh sửa?",
   "wordDraftDiscard": "Bỏ bản nháp",
@@ -419,5 +419,9 @@
   "reviewStructural": "Cấu trúc",
   "reviewPdfPolicy": "PDF hiển thị nội dung cuối, không có đánh dấu hay ô bình luận. Các thay đổi chưa duyệt vẫn được giữ trong DOCX.",
   "wordPageBreak": "Ngắt trang",
-  "wordPageBreakUnavailable": "Không thể ngắt trang tại đây. Hãy chọn vị trí văn bản trong nội dung chính, ngoài bảng, và hoàn tất nhập bằng IME trước."
+  "wordPageBreakUnavailable": "Không thể ngắt trang tại đây. Hãy chọn vị trí văn bản trong nội dung chính, ngoài bảng, và hoàn tất nhập bằng IME trước.",
+  "wordDraftBlocked": "Chưa tạo được DOCX an toàn. Đã dừng tự thử lại cho bản này. Hãy giữ tài liệu đang mở; lưu thủ công có thể gặp cùng lỗi.",
+  "wordDraftRetrying": "Chưa tạo được bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.",
+  "wordDraftWriteFailed": "Chưa ghi được tệp bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.",
+  "wordCopySaveDiagnostics": "Sao chép chẩn đoán"
 }
