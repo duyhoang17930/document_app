@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:convert';
 import 'package:xml/xml.dart';
 
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
@@ -29,6 +30,14 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
     }
   }
   final editable = <String>{'word/document.xml'};
+  final commentParts = <String>{};
+  final emptyReviewParts = <String>{};
+  const commentRoles = {
+    'comments',
+    'commentsExtended',
+    'commentsIds',
+    'commentsExtensible',
+  };
   const roles = {
     'styles',
     'numbering',
@@ -40,6 +49,7 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
     'comments',
     'commentsExtended',
     'commentsIds',
+    'commentsExtensible',
   };
   for (final package in [source, exported]) {
     const rels = 'word/_rels/document.xml.rels';
@@ -53,14 +63,21 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
               ) ||
               type.startsWith(
                 'http://purl.oclc.org/ooxml/officeDocument/relationships/',
-              )) &&
+              ) ||
+              const {
+                'http://schemas.microsoft.com/office/2011/relationships/commentsExtended',
+                'http://schemas.microsoft.com/office/2016/09/relationships/commentsIds',
+                'http://schemas.microsoft.com/office/2018/08/relationships/commentsExtensible',
+              }.contains(type)) &&
           rel.getAttribute('TargetMode') != 'External' &&
           roles.contains(Uri.parse(type).pathSegments.lastOrNull)) {
-        editable.add(
-          Uri.parse(
-            'word/',
-          ).resolve(target).path.replaceFirst(RegExp(r'^/'), ''),
-        );
+        final path = Uri.parse(
+          'word/',
+        ).resolve(target).path.replaceFirst(RegExp(r'^/'), '');
+        editable.add(path);
+        if (commentRoles.contains(Uri.parse(type).pathSegments.lastOrNull)) {
+          commentParts.add(path);
+        }
       }
     }
   }
@@ -111,9 +128,43 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
       });
     }
   }
+  // SuperDoc omits all comment parts after deleting the last thread. Restore
+  // empty, declared parts rather than resurrecting their old records. This is
+  // allowed only when every exported story has no remaining comments/anchors,
+  // and the normal guard proves no unsupported payload would be discarded.
+  bool noExportedComments() => editable
+      .where(exported.partNames.contains)
+      .every(
+        (name) => exported
+            .readXml(name)
+            .descendants
+            .whereType<XmlElement>()
+            .every(
+              (node) =>
+                  !wordNamespaces.contains(node.namespaceUri) ||
+                  !{
+                    'comment',
+                    'commentRangeStart',
+                    'commentRangeEnd',
+                    'commentReference',
+                  }.contains(node.name.local),
+            ),
+      );
   for (final name in source.partNames.toList()) {
     if (name == '[Content_Types].xml' || name.endsWith('.rels')) continue;
     if (!exported.partNames.contains(name)) {
+      if (commentParts.contains(name) && noExportedComments()) {
+        final original = source.readXml(name);
+        final empty = original.copy()..rootElement.children.clear();
+        guardProtectedXml(
+          original,
+          empty,
+          normalizeFalseRtl: normalizeFalseRtl,
+        );
+        exported.addPart(name, utf8.encode(empty.toXmlString()));
+        emptyReviewParts.add(name);
+        continue;
+      }
       if (editable.contains(name)) {
         throw StateError(
           'The Word export removed an existing document part: $name',
@@ -145,7 +196,10 @@ Uint8List preserveDocxExport((Uint8List, Uint8List) input) {
     final original = source.readXml(name);
     exported.patchXml(
       name,
-      (updated) => mergePackageRecords(name, original, updated, opaque),
+      (updated) => mergePackageRecords(name, original, updated, {
+        ...opaque,
+        ...emptyReviewParts,
+      }),
     );
   }
   // Validate every retained internal relationship, including opaque stories.

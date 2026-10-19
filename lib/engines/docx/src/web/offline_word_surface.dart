@@ -32,7 +32,10 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _server = OfflineWordServer(widget.bytes);
+    _server = OfflineWordServer(
+      widget.bytes,
+      author: widget.controller.initialAuthor,
+    );
     widget.controller.addListener(_onControllerChanged);
     _open();
   }

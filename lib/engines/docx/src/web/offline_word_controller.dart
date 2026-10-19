@@ -7,8 +7,12 @@ import '../drawing/word_drawing_model.dart';
 
 import '../docx_export_preserver.dart';
 import '../docx_validation.dart';
+import '../word_review.dart';
+import '../docx_document.dart';
+import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 part 'offline_word_export_diagnostics.dart';
+part 'offline_word_review.dart';
 
 class WordExport {
   const WordExport(this.bytes, this.revision);
@@ -18,11 +22,12 @@ class WordExport {
 
 /// Transport contract between the bundled DOCX engine and native file storage.
 class OfflineWordController extends ChangeNotifier {
-  OfflineWordController({Uint8List? sourceBytes})
+  OfflineWordController({Uint8List? sourceBytes, this.initialAuthor = 'User'})
     : _sourceBytes = sourceBytes == null
           ? null
           : Uint8List.fromList(sourceBytes);
 
+  final String initialAuthor;
   final Uint8List? _sourceBytes;
   bool _processingExport = false;
   bool _disposed = false;
@@ -39,6 +44,10 @@ class OfflineWordController extends ChangeNotifier {
   final Map<int, Completer<String>> _selectionRequests = {};
   final Map<int, Completer<bool>> _mediaRequests = {};
   int _mediaRequestId = 0;
+  final Map<int, Completer<bool>> _reviewRequests = {};
+  int _reviewRequestId = 0;
+  WordReviewState reviewState = const WordReviewState();
+  bool? _reviewTrackingOverride;
   int _pageRequestId = 0;
   final Map<int, Completer<({int currentPage, int pageCount})>>
   _pageInfoRequests = {};
@@ -73,6 +82,7 @@ class OfflineWordController extends ChangeNotifier {
     );
   }
 
+  String? commandNotice;
   bool ready = false;
   String? error;
   bool get isDirty => _revision != _savedRevision;
@@ -104,6 +114,16 @@ class OfflineWordController extends ChangeNotifier {
     try {
       final data = jsonDecode(message) as Map<String, dynamic>;
       switch (data['type']) {
+        case 'reviewState':
+          reviewState = WordReviewState.fromJson(
+            Map<String, dynamic>.from(data['state'] as Map),
+          );
+          _reviewTrackingOverride = reviewState.tracking;
+          notifyListeners();
+          return;
+        case 'reviewResult':
+          _reviewRequests.remove(data['id'])?.complete(data['success'] == true);
+          return;
         case 'exportPhase':
           if (data['id'] == _requestId &&
               _export != null &&
@@ -117,6 +137,10 @@ class OfflineWordController extends ChangeNotifier {
           return;
         case 'exportMetrics':
           lastExportMetrics = data;
+          return;
+        case 'commandNotice':
+          commandNotice = data['code'] as String?;
+          notifyListeners();
           return;
         case 'ready':
           ready = true;
@@ -443,9 +467,16 @@ class OfflineWordController extends ChangeNotifier {
       onPhase?.call('preservation');
       _traceExport('preservation');
       final source = _sourceBytes;
-      final preserved = source == null
+      var preserved = source == null
           ? exported.bytes
           : await compute(preserveDocxExport, (source, exported.bytes));
+      final tracking = _reviewTrackingOverride;
+      if (tracking != null) {
+        preserved = await compute(_persistReviewTracking, (
+          preserved,
+          tracking,
+        ));
+      }
       onPhase?.call('validation');
       _traceExport('validation');
       await compute(validateDocxBytes, preserved);
@@ -485,6 +516,10 @@ class OfflineWordController extends ChangeNotifier {
       request.completeError(StateError('Word editor was closed.'));
     }
     _mediaRequests.clear();
+    for (final request in _reviewRequests.values) {
+      request.completeError(StateError('Word editor was closed.'));
+    }
+    _reviewRequests.clear();
     for (final request in _pageInfoRequests.values) {
       request.completeError(StateError('Word editor was closed.'));
     }

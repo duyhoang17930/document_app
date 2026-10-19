@@ -61,3 +61,11 @@ PreparedDrawingDocument prepareWordPdfDocument(Uint8List snapshot) {
       ? PreparedDrawingDocument(package.encode(), prepared.ink)
       : prepared;
 }
+
+/// Hide markup in the renderer's private copy, retaining every revision and
+/// comment. The editable document, its saved file, and editor view are untouched.
+Uint8List prepareWordPdfReview(Uint8List snapshot) {
+  final doc = DocxDocument(OoxmlPackage.open(snapshot));
+  doc.hideReviewMarkupForOutput();
+  return doc.package.encode();
+}

@@ -98,6 +98,7 @@ extension DocxFormatting on DocxDocument {
         start,
         end,
       )) {
+        _recordPropertyChange(run, 'rPr');
         _setProperty(run, 'rPr', name, attributes);
       }
     });
@@ -122,15 +123,11 @@ extension DocxFormatting on DocxDocument {
   void setAlignment(String align) => _paragraphProperty('jc', {'val': align});
   void _paragraphProperty(String name, Map<String, String>? attributes) {
     if (_selectedParagraph == null) return;
-    package.patchXml(
-      'word/document.xml',
-      (document) => _setProperty(
-        _paragraphAt(document, selectedParagraphIndex),
-        'pPr',
-        name,
-        attributes,
-      ),
-    );
+    package.patchXml('word/document.xml', (document) {
+      final paragraph = _paragraphAt(document, selectedParagraphIndex);
+      _recordPropertyChange(paragraph, 'pPr');
+      _setProperty(paragraph, 'pPr', name, attributes);
+    });
   }
 
   void increaseIndent() => _changeIndent(720);

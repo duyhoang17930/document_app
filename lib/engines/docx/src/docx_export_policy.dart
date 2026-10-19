@@ -4,6 +4,22 @@ const wordNamespaces = {
   'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
   'http://purl.oclc.org/ooxml/wordprocessingml/main',
 };
+// Only these review extension records are editable. Unknown extension children
+// and attributes still go through the protected-XML guard.
+const editableReviewRecords = {
+  'http://schemas.microsoft.com/office/word/2012/wordml': {
+    'commentsEx': <String>{},
+    'commentEx': {'paraId', 'paraIdParent', 'done'},
+  },
+  'http://schemas.microsoft.com/office/word/2016/wordml/cid': {
+    'commentsIds': <String>{},
+    'commentId': {'paraId', 'durableId'},
+  },
+  'http://schemas.microsoft.com/office/word/2018/wordml/cex': {
+    'commentsExtensible': <String>{},
+    'commentExtensible': {'durableId', 'dateUtc', 'intelligentPlaceholder'},
+  },
+};
 const _knownNamespaces = {
   ...wordNamespaces,
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
@@ -240,6 +256,7 @@ const _editableWord = {
   'commentReference',
   'annotationRef',
   'ins',
+  'trackRevisions',
   'del',
   'delText',
   'moveFrom',

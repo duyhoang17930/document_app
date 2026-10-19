@@ -57,7 +57,14 @@ void _setProperty(
   if (attributes != null) {
     final property =
         existing?.copy() ?? XmlElement(XmlName(name, owner.name.prefix));
-    properties.children.add(property);
+    final change = _child(properties, '${container}Change');
+    // In WordprocessingML, the previous-properties snapshot follows the live
+    // properties. New formatting must stay before that snapshot.
+    if (change == null) {
+      properties.children.add(property);
+    } else {
+      properties.children.insert(properties.children.indexOf(change), property);
+    }
     final prefix = _wordAttributePrefix(property);
     for (final entry in attributes.entries) {
       property.attributes.removeWhere(

@@ -1,6 +1,7 @@
 import 'package:xml/xml.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/foundation.dart';
 
@@ -64,9 +65,11 @@ class WordEditorSurface extends StatefulWidget {
     this.onDrawingLayout,
     this.drawingModel,
     this.onDrawingObjectMove,
+    this.onInsertPageBreak,
     super.key,
   });
 
+  final VoidCallback? onInsertPageBreak;
   final DocxDocument document;
   final void Function(String before, String after)? onEdit;
   final VoidCallback? onSelectionChanged;
@@ -91,9 +94,9 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
       .where(DocxDocument.isWordParagraph)
       .toList();
 
-  List<int> _pageStartParagraphIndices(List<XmlElement> paragraphs) {
-    if (paragraphs.isEmpty) return const [0];
-    final starts = <int>[0];
+  List<(int, int)> _pageStarts(List<XmlElement> paragraphs) {
+    if (paragraphs.isEmpty) return const [(0, 0)];
+    final starts = <(int, int)>[(0, 0)];
     for (var i = 0; i < paragraphs.length; i++) {
       final p = paragraphs[i];
       final pPr = p.childElements
@@ -106,15 +109,17 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
                 !const ['0', 'false', 'off'].contains(_attribute(e, 'val')),
           ) ??
           false;
-      if (hasPageBreakBefore && i > 0 && starts.last != i) {
-        starts.add(i);
+      if (hasPageBreakBefore && i > 0 && starts.last != (i, 0)) {
+        starts.add((i, 0));
       }
-      final hasInlinePageBreak = p.descendants.whereType<XmlElement>().any(
-        (e) =>
-            (DocxDocument.isWordElement(e, 'br') &&
-                _attribute(e, 'type') == 'page') ||
-            DocxDocument.isWordElement(e, 'lastRenderedPageBreak'),
-      );
+      var offset = 0;
+      for (final node in DocxDocument.paragraphContent(p)) {
+        offset += node.name.local == 't' ? node.innerText.length : 1;
+        if (DocxDocument.isWordElement(node, 'br') &&
+            _attribute(node, 'type') == 'page') {
+          starts.add((i, offset));
+        }
+      }
       final sectPr = pPr?.childElements
           .where((e) => DocxDocument.isWordElement(e, 'sectPr'))
           .firstOrNull;
@@ -124,10 +129,10 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
       final hasSectionPageBreak =
           sectPr != null &&
           (sectType == null || _attribute(sectType, 'val') != 'continuous');
-      if ((hasInlinePageBreak || hasSectionPageBreak) &&
+      if (hasSectionPageBreak &&
           i + 1 < paragraphs.length &&
-          starts.last != i + 1) {
-        starts.add(i + 1);
+          starts.last != (i + 1, 0)) {
+        starts.add((i + 1, 0));
       }
     }
     return starts;
@@ -135,7 +140,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
 
   ({int currentPage, int pageCount}) getPageInfo() {
     final paragraphs = _paragraphs;
-    final starts = _pageStartParagraphIndices(paragraphs);
+    final starts = _pageStarts(paragraphs);
     if (starts.length > 1) {
       final selected = widget.document.selectedParagraphIndex.clamp(
         0,
@@ -143,7 +148,9 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
       );
       var current = 1;
       for (var i = 0; i < starts.length; i++) {
-        if (starts[i] <= selected) {
+        if (starts[i].$1 < selected ||
+            (starts[i].$1 == selected &&
+                starts[i].$2 <= widget.document.selectionRange.$2)) {
           current = i + 1;
         } else {
           break;
@@ -161,8 +168,8 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
                     pos.viewportDimension)
                 .ceil()
                 .clamp(1, 10000);
-        final current =
-            ((pos.pixels / pos.viewportDimension).floor() + 1).clamp(1, total);
+        final current = ((pos.pixels / pos.viewportDimension).floor() + 1)
+            .clamp(1, total);
         return (currentPage: current, pageCount: total);
       }
     }
@@ -171,13 +178,13 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
 
   Future<bool> goToPage(int pageNumber) async {
     final paragraphs = _paragraphs;
-    final starts = _pageStartParagraphIndices(paragraphs);
+    final starts = _pageStarts(paragraphs);
     final info = getPageInfo();
     if (pageNumber < 1 || pageNumber > info.pageCount) return false;
     if (starts.length > 1 && pageNumber <= starts.length) {
-      final targetIndex = starts[pageNumber - 1];
+      final (targetIndex, targetOffset) = starts[pageNumber - 1];
       widget.document.selectedImageId = null;
-      widget.document.selectText(targetIndex, 0, 0);
+      widget.document.selectText(targetIndex, targetOffset, targetOffset);
       if (mounted) setState(() {});
       widget.onSelectionChanged?.call();
       final element = paragraphs[targetIndex];
@@ -211,6 +218,50 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
       return true;
     }
     return pageNumber == 1;
+  }
+
+  bool get isComposing {
+    var composing = false;
+    void visit(Element element) {
+      if (element is StatefulElement &&
+          element.state is _ParagraphEditorState) {
+        final state = element.state as _ParagraphEditorState;
+        final range = state.controller.value.composing;
+        if (state._focusNode.hasFocus && range.isValid && !range.isCollapsed) {
+          composing = true;
+        }
+      }
+      element.visitChildElements(visit);
+    }
+
+    context.visitChildElements(visit);
+    return composing;
+  }
+
+  void _insertPageBreak() {
+    if (isComposing) return;
+    if (widget.onInsertPageBreak != null) {
+      widget.onInsertPageBreak!();
+      return;
+    }
+    final before = widget.document.documentXml;
+    widget.document.insertPageBreak();
+    widget.onEdit?.call(before, widget.document.documentXml);
+    setState(() {});
+  }
+
+  Future<void> revealReviewSelection() async {
+    final index = widget.document.selectedParagraphIndex;
+    final paragraph = _paragraphs.elementAtOrNull(index);
+    if (paragraph == null) return;
+    final context =
+        _paragraphKeys[drawingParagraphId(paragraph, index)]?.currentContext;
+    if (context != null && context.mounted) {
+      await Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 180),
+      );
+    }
   }
 
   void _queueDrawingLayout() {
@@ -393,6 +444,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
             _ParagraphEditor(
               key: ValueKey(index),
               paragraph: element,
+              onInsertPageBreak: _insertPageBreak,
               listLabel: widget.document.listLabel(index),
               initialSelection:
                   widget.document.hasTextSelection &&
@@ -595,7 +647,9 @@ class _ParagraphEditor extends StatefulWidget {
     this.initialSelection,
     this.listLabel,
     required this.onSelection,
+    required this.onInsertPageBreak,
   });
+  final VoidCallback onInsertPageBreak;
   final XmlElement paragraph;
   final ValueChanged<String> onChanged;
   final VoidCallback? onFocused;
@@ -615,7 +669,26 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
   @override
   void initState() {
     super.initState();
-    _focusNode = FocusNode();
+    _focusNode = FocusNode(
+      onKeyEvent: (_, event) {
+        final keyboard = HardwareKeyboard.instance;
+        final composing = controller.value.composing;
+        if ((event.logicalKey == LogicalKeyboardKey.enter ||
+                event.logicalKey == LogicalKeyboardKey.numpadEnter) &&
+            (keyboard.isShiftPressed ||
+                keyboard.isControlPressed ||
+                keyboard.isMetaPressed) &&
+            !keyboard.isAltPressed &&
+            !(composing.isValid && !composing.isCollapsed)) {
+          if (event is KeyDownEvent) {
+            widget.onSelection(controller.selection, true);
+            widget.onInsertPageBreak();
+          }
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+    );
     _focusNode.addListener(() {
       if (_focusNode.hasFocus) {
         widget.onFocused?.call();

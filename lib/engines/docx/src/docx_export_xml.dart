@@ -57,6 +57,8 @@ Map<String, int> _protected(
   void record(String value) =>
       result.update(value, (n) => n + 1, ifAbsent: () => 1);
   void visit(XmlElement node) {
+    final reviewAttributes =
+        editableReviewRecords[node.namespaceUri]?[node.name.local];
     // Omission is equivalent only if neither package has an RTL inheritance
     // source (including styles). Otherwise explicit false must be retained.
     if (normalizeFalseRtl &&
@@ -77,7 +79,8 @@ Map<String, int> _protected(
       return;
     }
     // These structures have semantics outside the plain-text projection.
-    if (!_knownNamespaces.contains(node.namespaceUri) ||
+    if ((!_knownNamespaces.contains(node.namespaceUri) &&
+            reviewAttributes == null) ||
         (wordNamespaces.contains(node.namespaceUri) &&
             !_editableWord.contains(node.name.local))) {
       record(_signature(node));
@@ -101,6 +104,9 @@ Map<String, int> _protected(
       if (_attributeNamespace(attribute) != null &&
           attribute.name.prefix != 'xmlns' &&
           !editableIdentity &&
+          !(reviewAttributes != null &&
+              attribute.namespaceUri == node.namespaceUri &&
+              reviewAttributes.contains(attribute.name.local)) &&
           !_knownNamespaces.contains(attribute.namespaceUri)) {
         record(
           'attribute:${attribute.namespaceUri}|${attribute.name.local}=${attribute.value}',

@@ -4,18 +4,24 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import '../docx_document.dart';
+import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 /// Serves bundled editor assets only on loopback. No document leaves the device.
 class OfflineWordServer {
-  OfflineWordServer(this.document, {this.ink});
+  OfflineWordServer(this.document, {this.ink, this.author = 'User'});
+  final String author;
   final String? ink;
   final Uint8List document;
   HttpServer? _server;
   late final String _token;
-  Uri get uri =>
-      Uri.parse('http://127.0.0.1:${_server!.port}/$_token/index.html');
+  bool _tracking = false;
+  Uri get uri => Uri.parse(
+    'http://127.0.0.1:${_server!.port}/$_token/index.html?tracking=${_tracking ? 1 : 0}&author=${Uri.encodeQueryComponent(author)}',
+  );
 
   Future<void> start() async {
+    _tracking = await compute(_readReviewTracking, document);
     _token = List.generate(
       24,
       (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
@@ -74,7 +80,7 @@ class OfflineWordServer {
         bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
       );
     } catch (error) {
-      debugPrint('[OfflineWordServer] Failed to serve ${request.uri}: $error');
+      debugPrint('[OfflineWordServer] Asset failure: ${error.runtimeType}.');
       response.statusCode = HttpStatus.notFound;
     } finally {
       await response.close();
@@ -83,3 +89,6 @@ class OfflineWordServer {
 
   Future<void> close() async => _server?.close(force: true);
 }
+
+bool _readReviewTracking(Uint8List bytes) =>
+    DocxDocument(OoxmlPackage.open(bytes)).trackChanges;

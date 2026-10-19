@@ -6,6 +6,7 @@ import 'package:document_app/engines/docx/engine_docx.dart'
     show wordTableActions;
 import '../l10n/word_localizations.dart';
 import 'word_popup_theme.dart';
+import 'word_review_panel.dart' show reviewStrings;
 
 class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
   const WordAppBar({
@@ -879,6 +880,7 @@ class WordInsertToolbar extends StatelessWidget {
     super.key,
     required this.onInsertImage,
     required this.onInsertCamera,
+    this.onInsertPageBreak,
     this.enabled = true,
     this.hasSelectedImage = false,
     this.isInTable = false,
@@ -892,6 +894,7 @@ class WordInsertToolbar extends StatelessWidget {
 
   final VoidCallback onInsertImage;
   final VoidCallback? onInsertCamera;
+  final VoidCallback? onInsertPageBreak;
   final bool enabled;
   final bool hasSelectedImage;
   final bool isInTable;
@@ -916,6 +919,11 @@ class WordInsertToolbar extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
+            _buildItem(
+              icon: Icons.insert_page_break_outlined,
+              label: reviewStrings(context).wordPageBreak,
+              onTap: enabled ? onInsertPageBreak : null,
+            ),
             _buildItem(
               icon: Icons.image_outlined,
               label: l.wordMedia('insertImage'),
@@ -1216,8 +1224,21 @@ class WordReviewToolbar extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     required this.onAuthor,
+    this.hasSelection = false,
+    this.hasChanges = false,
+    this.hasComments = false,
+    this.onPreviousChange,
+    this.onNextChange,
+    this.onAcceptAll,
+    this.onRejectAll,
+    this.onMarkupMode,
+    this.markupMode = 'review',
   });
 
+  final ValueChanged<String>? onMarkupMode;
+  final String markupMode;
+  final bool hasSelection, hasChanges, hasComments;
+  final VoidCallback? onPreviousChange, onNextChange, onAcceptAll, onRejectAll;
   final bool trackChanges;
   final bool showChanges;
   final VoidCallback onToggleTrackChanges;
@@ -1231,6 +1252,7 @@ class WordReviewToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = reviewStrings(context);
     return Container(
       height: 72,
       decoration: const BoxDecoration(
@@ -1244,18 +1266,54 @@ class WordReviewToolbar extends StatelessWidget {
           children: [
             // Theo dõi thay đổi
             _buildToggleItem(
-              label: 'Theo dõi\nthay đổi',
+              label: strings.reviewTrack,
               value: trackChanges,
               onTap: onToggleTrackChanges,
             ),
             const SizedBox(width: 20),
             // Hiện Thay Đổi
             _buildToggleItem(
-              label: 'Hiện\nThay Đổi',
+              label: strings.reviewShow,
               value: showChanges,
               onTap: onToggleShowChanges,
             ),
             const SizedBox(width: 20),
+            if (onMarkupMode != null) ...[
+              PopupMenuButton<String>(
+                initialValue: markupMode,
+                tooltip: strings.reviewMarkupMode,
+                onSelected: onMarkupMode,
+                itemBuilder: (_) => [
+                  CheckedPopupMenuItem(
+                    value: 'review',
+                    checked: markupMode == 'review',
+                    child: Text(strings.reviewAllMarkup),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: 'final',
+                    checked: markupMode == 'final',
+                    child: Text(strings.reviewNoMarkup),
+                  ),
+                  CheckedPopupMenuItem(
+                    value: 'original',
+                    checked: markupMode == 'original',
+                    child: Text(strings.reviewOriginal),
+                  ),
+                ],
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.visibility_outlined, size: 22),
+                    Text(switch (markupMode) {
+                      'original' => strings.reviewOriginal,
+                      'final' => strings.reviewNoMarkup,
+                      _ => strings.reviewAllMarkup,
+                    }, style: const TextStyle(fontSize: 10.5)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 20),
+            ],
             // Chấp nhận
             _buildActionItem(
               customWidget: Container(
@@ -1267,8 +1325,8 @@ class WordReviewToolbar extends StatelessWidget {
                 ),
                 child: const Icon(Icons.check, size: 14, color: Colors.white),
               ),
-              label: 'Chấp\nnhận',
-              onTap: onAccept,
+              label: strings.reviewAccept,
+              onTap: hasSelection ? onAccept : null,
             ),
             const SizedBox(width: 20),
             // Từ chối
@@ -1282,31 +1340,55 @@ class WordReviewToolbar extends StatelessWidget {
                 ),
                 child: const Icon(Icons.close, size: 14, color: Colors.white),
               ),
-              label: 'Từ chối',
-              onTap: onReject,
+              label: strings.reviewReject,
+              onTap: hasSelection ? onReject : null,
             ),
             const SizedBox(width: 16),
             _vDivider(),
             const SizedBox(width: 16),
+            _buildActionItem(
+              icon: Icons.skip_previous,
+              label: strings.reviewPreviousChange,
+              onTap: hasChanges ? onPreviousChange : null,
+            ),
+            const SizedBox(width: 20),
+            _buildActionItem(
+              icon: Icons.skip_next,
+              label: strings.reviewNextChange,
+              onTap: hasChanges ? onNextChange : null,
+            ),
+            const SizedBox(width: 20),
+            _buildActionItem(
+              icon: Icons.done_all,
+              label: strings.reviewAcceptAll,
+              onTap: hasChanges ? onAcceptAll : null,
+            ),
+            const SizedBox(width: 20),
+            _buildActionItem(
+              icon: Icons.remove_done,
+              label: strings.reviewRejectAll,
+              onTap: hasChanges ? onRejectAll : null,
+            ),
+            const SizedBox(width: 20),
             // Bình luận
             _buildActionItem(
               icon: Icons.add_comment_outlined,
-              label: 'Bình luận',
+              label: strings.reviewComment,
               onTap: onComment,
             ),
             const SizedBox(width: 20),
             // Trước
             _buildActionItem(
               icon: Icons.chat_bubble_outline,
-              label: 'Trước',
-              onTap: onPrevious,
+              label: strings.reviewPrevious,
+              onTap: hasComments ? onPrevious : null,
             ),
             const SizedBox(width: 20),
             // Tiếp theo
             _buildActionItem(
               icon: Icons.chat_bubble_outline,
-              label: 'Tiếp theo',
-              onTap: onNext,
+              label: strings.reviewNext,
+              onTap: hasComments ? onNext : null,
             ),
             const SizedBox(width: 16),
             _vDivider(),
@@ -1314,7 +1396,7 @@ class WordReviewToolbar extends StatelessWidget {
             // Tác giả
             _buildActionItem(
               icon: Icons.person_outline,
-              label: 'Tác giả',
+              label: strings.reviewAuthor,
               iconColor: Colors.black87,
               textColor: Colors.black87,
               onTap: onAuthor,
@@ -1331,7 +1413,7 @@ class WordReviewToolbar extends StatelessWidget {
   Widget _buildToggleItem({
     required String label,
     required bool value,
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
   }) {
     return InkWell(
       onTap: onTap,
@@ -1364,24 +1446,27 @@ class WordReviewToolbar extends StatelessWidget {
     required String label,
     Color iconColor = const Color(0xFF9E9E9E),
     Color textColor = const Color(0xFF9E9E9E),
-    required VoidCallback onTap,
+    required VoidCallback? onTap,
   }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            customWidget ?? Icon(icon, size: 22, color: iconColor),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 10.5, color: textColor, height: 1.1),
-            ),
-          ],
+    return Opacity(
+      opacity: onTap == null ? 0.35 : 1,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              customWidget ?? Icon(icon, size: 22, color: iconColor),
+              const SizedBox(height: 3),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 10.5, color: textColor, height: 1.1),
+              ),
+            ],
+          ),
         ),
       ),
     );

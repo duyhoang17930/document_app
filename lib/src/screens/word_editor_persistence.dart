@@ -8,6 +8,7 @@ class _WordSnapshot implements WordSaveSnapshot {
     this.xml,
     this.textRevision,
     this.dirty,
+    this.reviewTracking,
   );
   @override
   final int revision;
@@ -16,6 +17,7 @@ class _WordSnapshot implements WordSaveSnapshot {
   final String? xml;
   final int? textRevision;
   final bool dirty;
+  final bool? reviewTracking;
 }
 
 extension _WordPersistence on _DocumentEditorPageState {
@@ -38,6 +40,7 @@ extension _WordPersistence on _DocumentEditorPageState {
     if (saver == null) return;
     final state = (
       _wordDocument?.documentXml,
+      _wordDocument?.trackChanges,
       _offlineWord?.revision,
       _drawingInkSnapshot,
       _drawingObjectSources.length,
@@ -69,6 +72,7 @@ extension _WordPersistence on _DocumentEditorPageState {
     _wordSaver = saver;
     _lastWordState = (
       _wordDocument?.documentXml,
+      _wordDocument?.trackChanges,
       _offlineWord?.revision,
       _drawingInkSnapshot,
       _drawingObjectSources.length,
@@ -99,6 +103,7 @@ extension _WordPersistence on _DocumentEditorPageState {
     final ink = _drawingInkSnapshot;
     final sources = Map<String, String>.of(_drawingObjectSources);
     final xml = _wordDocument?.documentXml;
+    final reviewTracking = _wordDocument?.trackChanges;
     final dirty = _hasUnsavedChanges;
     _capturingWord = true;
     if (mounted) _wordPersistenceChanged();
@@ -132,6 +137,7 @@ extension _WordPersistence on _DocumentEditorPageState {
         xml,
         exported?.revision,
         dirty || _wordSaver!.revision != revision,
+        reviewTracking,
       );
     } finally {
       _capturingWord = false;
@@ -152,6 +158,7 @@ extension _WordPersistence on _DocumentEditorPageState {
     await widget.wordFileStore.write(uri, snapshot.bytes);
     // From this point the file HAS committed, even if draft cleanup fails.
     _savedWordXml = snapshot.xml;
+    _savedReviewTracking = snapshot.reviewTracking;
     if (snapshot.textRevision != null) {
       _offlineWord?.markSaved(snapshot.textRevision!);
     }

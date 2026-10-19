@@ -1,5 +1,8 @@
 # Offline Word editor
 
+Track Changes, comment navigation and review persistence are documented in
+[Word Review](word-review.md).
+
 Image and table editing, supported operations and validation are documented in
 [Word images and tables](word-images-and-tables.md).
 
@@ -126,3 +129,7 @@ Flutter bridge → package inspection → browser reopen → second export. It
 requires `flutter` on PATH in addition to Chromium, Node and Python. It compares
 opaque bytes and image bytes, table cells, header/footer text, page breaks and
 relationship targets. Export artifacts are written under ignored `test-results`.
+
+The custom **Shift + Enter** page-break command, mobile Insert button,
+tracking compatibility patch and verification are described in
+[word-page-break.md](word-page-break.md).

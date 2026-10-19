@@ -19,6 +19,19 @@ void main() {
     addTearDown(controller.dispose);
     final exported = await File(exportPath).readAsBytes();
     controller.receive('{"type":"ready"}');
+    const reviewTracking = String.fromEnvironment('DOCX_REVIEW_TRACKING');
+    if (reviewTracking.isNotEmpty) {
+      controller.receive(
+        jsonEncode({
+          'type': 'reviewState',
+          'state': {
+            'tracking': reviewTracking == 'true',
+            'changes': [],
+            'comments': [],
+          },
+        }),
+      );
+    }
     controller.attach((script) async {
       final id = int.parse(RegExp(r'\((\d+)\)').firstMatch(script)!.group(1)!);
       const chunkSize = 36 * 1024;

@@ -158,7 +158,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WordReviewToolbar), findsOneWidget);
-      expect(find.text('Bình luận'), findsOneWidget);
+      expect(find.text('Comment'), findsOneWidget);
     },
   );
 }

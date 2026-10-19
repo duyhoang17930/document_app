@@ -1103,4 +1103,130 @@ class AppLocalizationsVi extends AppLocalizations {
   String wordPdfPercent(int percent) {
     return '$percent%';
   }
+
+  @override
+  String get reviewTrack => 'Theo dõi\nthay đổi';
+
+  @override
+  String get reviewShow => 'Hiện\nthay đổi';
+
+  @override
+  String get reviewAccept => 'Chấp nhận';
+
+  @override
+  String get reviewReject => 'Từ chối';
+
+  @override
+  String get reviewComment => 'Bình luận';
+
+  @override
+  String get reviewPrevious => 'Trước';
+
+  @override
+  String get reviewNext => 'Tiếp theo';
+
+  @override
+  String get reviewAuthor => 'Tác giả';
+
+  @override
+  String get reviewAuthorTitle => 'Tác giả đánh giá';
+
+  @override
+  String get reviewAuthorHint => 'Tên dùng cho thay đổi và bình luận mới';
+
+  @override
+  String get reviewAddComment => 'Thêm bình luận';
+
+  @override
+  String get reviewCommentHint => 'Nhập bình luận (tối đa 20.000 ký tự)';
+
+  @override
+  String get reviewSave => 'Lưu';
+
+  @override
+  String get reviewEmpty => 'Không có mục đánh giá để hiển thị.';
+
+  @override
+  String get reviewFailed =>
+      'Không thể thực hiện. Hãy chọn thay đổi hoặc vùng chữ rồi thử lại.';
+
+  @override
+  String get reviewSelectChange =>
+      'Hãy chọn một thay đổi trong danh sách trước.';
+
+  @override
+  String get reviewNoComments => 'Tài liệu chưa có bình luận.';
+
+  @override
+  String get reviewInsertion => 'Đã thêm';
+
+  @override
+  String get reviewDeletion => 'Đã xóa';
+
+  @override
+  String get reviewFormatting => 'Định dạng';
+
+  @override
+  String get reviewUnknownAuthor => 'Chưa rõ tác giả';
+
+  @override
+  String get reviewNameRequired => 'Nhập tên tác giả từ 1–120 ký tự.';
+
+  @override
+  String get reviewPreviousChange => 'Thay đổi trước';
+
+  @override
+  String get reviewNextChange => 'Thay đổi tiếp';
+
+  @override
+  String get reviewAcceptAll => 'Chấp nhận tất cả';
+
+  @override
+  String get reviewRejectAll => 'Từ chối tất cả';
+
+  @override
+  String get reviewEditComment => 'Sửa bình luận';
+
+  @override
+  String get reviewDeleteComment => 'Xóa bình luận';
+
+  @override
+  String get reviewUnsupported =>
+      'Tài liệu có dữ liệu đánh giá mà editor chưa xử lý an toàn. Không thể xác nhận xử lý toàn tài liệu. Hãy dùng Microsoft Word cho những thay đổi này.';
+
+  @override
+  String get reviewIdentityFailed =>
+      'Không lưu được tên tác giả cục bộ. Hãy thử lại.';
+
+  @override
+  String get reviewMarkupMode => 'Chế độ đánh dấu';
+
+  @override
+  String get reviewAllMarkup => 'Mọi đánh dấu';
+
+  @override
+  String get reviewNoMarkup => 'Không đánh dấu';
+
+  @override
+  String get reviewOriginal => 'Bản gốc';
+
+  @override
+  String get reviewReplacement => 'Thay thế';
+
+  @override
+  String get reviewMove => 'Di chuyển';
+
+  @override
+  String get reviewStructural => 'Cấu trúc';
+
+  @override
+  String get reviewPdfPolicy =>
+      'PDF hiển thị nội dung cuối, không có đánh dấu hay ô bình luận. Các thay đổi chưa duyệt vẫn được giữ trong DOCX.';
+
+  @override
+  String get wordPageBreak => 'Ngắt trang';
+
+  @override
+  String get wordPageBreakUnavailable =>
+      'Không thể ngắt trang tại đây. Hãy chọn vị trí văn bản trong nội dung chính, ngoài bảng, và hoàn tất nhập bằng IME trước.';
 }

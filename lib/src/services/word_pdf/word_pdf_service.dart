@@ -44,7 +44,9 @@ class WordPdfService {
         onProgress?.call(const WordPdfProgress(WordPdfStage.rendering));
         cancel.check();
         final watch = Stopwatch()..start();
-        output = await renderWordPdfDesktop(bytes, cancel);
+        final renderBytes = await compute(prepareWordPdfReview, bytes);
+        cancel.check();
+        output = await renderWordPdfDesktop(renderBytes, cancel);
         onMetrics?.call({'renderMs': watch.elapsedMilliseconds});
       }
       cancel.check();

@@ -4,6 +4,7 @@ import { createHeadlessToolbar } from 'superdoc/headless-toolbar';
 import { installMobileInput } from './mobile-input.js';
 import { mediaSelection, runMediaAction } from './media-actions.js';
 import { scrollParents } from './viewport-geometry.js';
+import { createReview } from './review-actions.js';
 import 'superdoc/style.css';
 import './style.css';
 import './fonts.css';
@@ -89,7 +90,9 @@ const changed = () => {
   scheduleDrawingLayout();
   send({ type: 'changed', revision });
   sendSelectionState();
+  review.publish();
 };
+const review = createReview({ getEditor: () => editor, getActive, send, changed });
 
 window.addEventListener('error', (event) => fail(event.error || event.message));
 window.addEventListener('unhandledrejection', (event) => fail(event.reason));
@@ -323,11 +326,23 @@ window.wordEditor = {
     try {
       if (!ready || exporting) throw new Error('editorNotReady');
       restoreSelection();
-      const success = Boolean(runMediaAction(getActive(), action, payload));
+      const success = action === 'insertPageBreak' ? mobileInput.pageBreak(false)
+        : Boolean(runMediaAction(getActive(), action, payload));
       sendSelectionState();
       send({ type: 'mediaResult', id, success });
     } catch (_) {
       send({ type: 'mediaResult', id, success: false });
+    }
+  },
+  async reviewAction(id, action, payload) {
+    try {
+      if (!ready || exporting) throw new Error('reviewNotReady');
+      restoreSelection();
+      await review.run(action, payload);
+      send({ type: 'reviewResult', id, success: true });
+    } catch (_) {
+      review.publish();
+      send({ type: 'reviewResult', id, success: false });
     }
   },
   get editor() { return editor; },
@@ -599,7 +614,8 @@ window.wordEditor = {
   },
 };
 const mobileInput = installMobileInput({ root: document.getElementById('editor'),
-  getEditor: () => editor, isReady: () => ready });
+  getEditor: () => editor, isReady: () => ready,
+  onPageBreakUnavailable: () => send({ type: 'commandNotice', code: 'pageBreakUnavailable' }) });
 
 try {
   const response = await fetch('./document.docx');
@@ -609,9 +625,11 @@ try {
   });
   editor = new SuperDoc({
     selector: '#editor', toolbar: '#toolbar', document: file,
-    documentMode: 'editing', telemetry: { enabled: false }, rulers: false,
+    documentMode: 'editing', user: { name: 'User', email: 'local@document.invalid' },
+    telemetry: { enabled: false }, rulers: false,
     zoom: { mode: 'fit-width' },
     onReady: () => {
+      review.initialize();
       ready = true;
       mobileInput.ready();
       status.hidden = true;
@@ -642,11 +660,20 @@ try {
       }
       sanitizeInputs();
       send({ type: 'ready' });
+      review.publish();
       scheduleDrawingLayout();
       sendSelectionState();
     },
     onEditorUpdate: changed,
-    onCommentsUpdate: changed,
+    onCommentsUpdate: event => {
+      // Synthetic threads mirror revisions already covered by editor updates.
+      // Importing those threads or selecting them is not a document edit.
+      if (event?.comment?.trackedChange || ['selected', 'pending', 'comments-list'].includes(event?.type)) {
+        review.publish();
+      } else {
+        changed();
+      }
+    },
     onContentError: ({ error }) => fail(error),
     onException: ({ error }) => fail(error),
   });

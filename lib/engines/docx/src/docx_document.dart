@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:xml/xml.dart';
+import 'word_review.dart';
 
 part 'docx_formatting.dart';
 part 'docx_run_utils.dart';
@@ -10,12 +11,20 @@ part 'docx_numbering.dart';
 part 'docx_text_patch.dart';
 part 'docx_images.dart';
 part 'docx_tables.dart';
+part 'docx_review.dart';
+part 'docx_review_text.dart';
+part 'docx_comments.dart';
+part 'docx_page_break.dart';
 
 class DocxDocument {
   DocxDocument(this.package);
 
   final OoxmlPackage package;
   String? selectedImageId;
+  String reviewAuthor = 'User';
+  bool showReviewChanges = true;
+  String? activeCommentId;
+  String? activeChangeId;
 
   static bool isWordElement(XmlElement node, [String? local]) =>
       (local == null || node.name.local == local) &&
@@ -76,6 +85,10 @@ class DocxDocument {
   void replaceParagraphText(int index, String value) {
     selectedParagraphIndex = index;
     final previousText = paragraphText(paragraphs[index]);
+    if (trackChanges && previousText != value) {
+      _replaceTrackedText(index, previousText, value);
+      return;
+    }
     package.patchXml('word/document.xml', (document) {
       final paragraph = document.descendants
           .whereType<XmlElement>()

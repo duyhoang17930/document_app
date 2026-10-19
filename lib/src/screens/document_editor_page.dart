@@ -25,6 +25,7 @@ import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
+import '../services/word_review_identity.dart';
 import '../services/word_output_service.dart';
 import '../services/word_pdf/word_pdf_service.dart';
 import '../services/word_pdf/word_pdf_publisher.dart';
@@ -36,11 +37,13 @@ import 'word_font_menu.dart';
 import 'word_popup_theme.dart';
 import 'word_media_actions.dart';
 import 'word_pdf_dialog_session.dart';
+import 'word_review_panel.dart';
 
 part 'word_editor_persistence.dart';
 part 'word_editor_recovery.dart';
 part 'word_editor_output.dart';
 part 'word_editor_pdf.dart';
+part 'word_editor_review.dart';
 
 class DocumentEditorPage extends StatefulWidget {
   const DocumentEditorPage({
@@ -52,11 +55,13 @@ class DocumentEditorPage extends StatefulWidget {
     this.wordDraftStore = const WordDraftStore(),
     this.wordAutosaveConfig = const WordAutosaveConfig(),
     this.wordOutput = const WordOutputService(),
+    this.reviewIdentity = const WordReviewIdentity(),
     this.wordPdf = const WordPdfService(),
     this.wordPdfPublisher = const WordPdfPublisher(),
     super.key,
   });
 
+  final WordReviewIdentity reviewIdentity;
   final FileItem item;
   final String? initialMode;
   final DocxFileStore wordFileStore;
@@ -98,6 +103,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   bool _exitPromptOpen = false;
   bool _closingWord = false;
   String? _savedWordXml;
+  bool? _savedReviewTracking;
+  Object? _reviewCacheKey;
+  WordReviewState? _reviewCache;
   OfflineWordController? _offlineWord;
   PdfEditorController? _pdfEditor;
   final GlobalKey _wordToolbarKey = GlobalKey();
@@ -105,6 +113,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   final GlobalKey<WordEditorSurfaceState> _wordSurfaceKey =
       GlobalKey<WordEditorSurfaceState>();
   bool _wordMediaBusy = false;
+  void _setReviewBusy(bool value) {
+    if (mounted) setState(() => _wordMediaBusy = value);
+  }
+
   WordPdfDialogSession<Object>? _wordPdfDialog;
 
   WordMediaActions get _wordMedia => WordMediaActions(
@@ -135,39 +147,53 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     }
   }
 
-  void _editWordStructure(VoidCallback change) {
+  void _editWordStructure(
+    VoidCallback change, {
+    bool preserveSelection = false,
+  }) {
     final document = _wordDocument!;
     final before = document.package.snapshot();
     final selected = document.selectedParagraphIndex;
+    final selection = document.selectionRange;
     final image = document.selectedImageId;
     try {
       change();
       ensureDrawingParagraphIds(document.package);
     } catch (_) {
       document.package.restore(before);
-      document.selectText(selected, 0, 0);
+      document.selectText(
+        selected,
+        preserveSelection ? selection.$1 : 0,
+        preserveSelection ? selection.$2 : 0,
+      );
       document.selectedImageId = image;
       rethrow;
     }
     final after = document.package.snapshot();
     final nextSelected = document.selectedParagraphIndex;
+    final nextSelection = document.selectionRange;
     final nextImage = document.selectedImageId;
-    void restore(OoxmlSnapshot parts, int paragraph, String? id) {
+    void restore(
+      OoxmlSnapshot parts,
+      int paragraph,
+      String? id,
+      (int, int) range,
+    ) {
       document.package.restore(parts);
       document.selectText(
         document.paragraphs.isEmpty
             ? 0
             : paragraph.clamp(0, document.paragraphs.length - 1),
-        0,
-        0,
+        preserveSelection ? range.$1 : 0,
+        preserveSelection ? range.$2 : 0,
       );
       document.selectedImageId = id;
     }
 
     _history.execute(
       CallbackEditCommand(
-        onApply: () => restore(after, nextSelected, nextImage),
-        onUndo: () => restore(before, selected, image),
+        onApply: () => restore(after, nextSelected, nextImage, nextSelection),
+        onUndo: () => restore(before, selected, image, selection),
       ),
     );
     _refreshViewer();
@@ -178,7 +204,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       _drawingHistory.isDirty ||
       (_offlineWord?.isDirty ?? false) ||
       (_pdfEditor?.isDirty ?? false) ||
-      (_wordDocument != null && _wordDocument!.documentXml != _savedWordXml);
+      (_wordDocument != null &&
+          (_wordDocument!.documentXml != _savedWordXml ||
+              _wordDocument!.trackChanges != _savedReviewTracking));
   String _mode = 'Edit';
   String? _pdfDraft;
   final CommandHistory _history = CommandHistory();
@@ -198,8 +226,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Color _drawColor = const Color(0xFFEF4444);
   double _strokeWidth = 3.5;
   bool _isDrawingEnabled = false;
-  bool _trackChanges = false;
-  bool _showChanges = false;
   final WordDrawingModel _drawingModel = WordDrawingModel();
   late final WordDrawingHistory _drawingHistory = WordDrawingHistory(
     _drawingModel,
@@ -288,7 +314,39 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     _noteWordChange();
   }
 
+  Future<void> _handleInsertPageBreak() async {
+    if (_loading || _saving || _capturingWord || _wordMediaBusy) return;
+    try {
+      final web = _offlineWord;
+      if (web != null) {
+        // The command response confirms the model transaction, not merely JS execution.
+        if (!await web.mediaAction('insertPageBreak')) {
+          if (mounted) {
+            _showCapability(reviewStrings(context).wordPageBreakUnavailable);
+          }
+        }
+      } else if (_wordDocument != null) {
+        if (_wordSurfaceKey.currentState?.isComposing == true) return;
+        _editWordStructure(
+          _wordDocument!.insertPageBreak,
+          preserveSelection: true,
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        _showCapability(reviewStrings(context).wordPageBreakUnavailable);
+      }
+    }
+  }
+
   void _wordStateChanged() {
+    final notice = _offlineWord?.commandNotice;
+    if (notice != null) {
+      _offlineWord!.commandNotice = null;
+      if (mounted && notice == 'pageBreakUnavailable') {
+        _showCapability(reviewStrings(context).wordPageBreakUnavailable);
+      }
+    }
     _offlineWord?.setDrawingInk(_drawingModel.encode());
     if (mounted) setState(() {});
   }
@@ -348,6 +406,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
           if (!mounted) return;
           final opened = await _recoverWordDraft(source);
           if (!mounted) return;
+          final author = await widget.reviewIdentity.load();
+          if (!mounted) return;
           final prepared = await compute(prepareDrawingDocument, opened);
           if (!mounted) return;
           _drawingObjectSources = await compute(
@@ -362,7 +422,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
 
             final docBytes = prepared.bytes;
             if (!mounted) return;
-            final controller = OfflineWordController(sourceBytes: docBytes);
+            final controller = OfflineWordController(
+              sourceBytes: docBytes,
+              initialAuthor: author,
+            );
             _offlineWord = controller;
             if (_wordRestored) controller.markRestored();
             controller.contentChanges.addListener(_noteWordChange);
@@ -380,11 +443,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
           );
           if (!mounted) return;
           _wordDocument = model;
+          model.reviewAuthor = author;
           _savedWordXml = model.documentXml;
+          _savedReviewTracking = model.trackChanges;
           late Widget Function() rebuild;
           rebuild = () => WordEditorSurface(
             key: _wordSurfaceKey,
             document: model,
+            onInsertPageBreak: _handleInsertPageBreak,
             onDrawingLayout: _drawingLayoutChanged,
             drawingModel: _drawingModel,
             onDrawingObjectMove: (id, delta) {
@@ -940,6 +1006,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             _offlineWord?.hasSelectedImage ??
             (_wordDocument?.selectedImage != null),
         isInTable: _offlineWord?.isInTable ?? _wordDocument?.isInTable ?? false,
+        onInsertPageBreak: _handleInsertPageBreak,
         onInsertImage: _handleInsertImage,
         onInsertCamera: (Platform.isAndroid || Platform.isIOS)
             ? () => _runWordMedia(() => _wordMedia.image(camera: true))
@@ -974,27 +1041,30 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         },
       ),
       'Review' => WordReviewToolbar(
-        trackChanges: _trackChanges,
-        showChanges: _showChanges,
-        onToggleTrackChanges: () {
-          setState(() => _trackChanges = !_trackChanges);
-          _showCapability(
-            _trackChanges
-                ? 'Đã bật theo dõi thay đổi'
-                : 'Đã tắt theo dõi thay đổi',
-          );
-        },
-        onToggleShowChanges: () {
-          setState(() => _showChanges = !_showChanges);
-          _showCapability(
-            _showChanges ? 'Đang hiện thay đổi' : 'Đã ẩn thay đổi',
-          );
-        },
-        onAccept: () => _showCapability('Đã chấp nhận thay đổi'),
-        onReject: () => _showCapability('Đã từ chối thay đổi'),
+        markupMode: _review.markupMode,
+        onMarkupMode: _offlineWord == null
+            ? null
+            : (mode) => _runReview('markupMode', {'mode': mode}),
+        hasSelection: _review.changes.any(
+          (e) => e.id == _review.activeChangeId,
+        ),
+        hasChanges: _review.changes.isNotEmpty,
+        hasComments: _review.comments.isNotEmpty,
+        onPreviousChange: () => _navigateChange(-1),
+        onNextChange: () => _navigateChange(1),
+        onAcceptAll: () => _runReview('acceptAll'),
+        onRejectAll: () => _runReview('rejectAll'),
+        trackChanges: _review.tracking,
+        showChanges: _review.showChanges,
+        onToggleTrackChanges: () =>
+            _runReview('tracking', {'enabled': !_review.tracking}),
+        onToggleShowChanges: () =>
+            _runReview('showChanges', {'enabled': !_review.showChanges}),
+        onAccept: () => _decideReview(true),
+        onReject: () => _decideReview(false),
         onComment: _handleAddComment,
-        onPrevious: () => _showCapability('Bình luận trước đó'),
-        onNext: () => _showCapability('Bình luận tiếp theo'),
+        onPrevious: () => _navigateComment(-1),
+        onNext: () => _navigateComment(1),
         onAuthor: _handleAuthorInfo,
       ),
       _ => const SizedBox.shrink(),
@@ -1373,41 +1443,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
 
   Future<void> _handleInsertImage() async {
     await _runWordMedia(() => _wordMedia.image());
-  }
-
-  Future<void> _handleAddComment() async {
-    final comment = await TextInputDialog.show(
-      context,
-      title: 'Thêm bình luận',
-      hintText: 'Nhập nội dung nhận xét / đánh giá',
-      confirmLabel: 'Lưu',
-    );
-    if (!mounted || comment == null || comment.isEmpty) return;
-    _showCapability('Đã thêm bình luận: "$comment"');
-  }
-
-  void _handleAuthorInfo() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Thông tin tác giả'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text('Tác giả tài liệu: Word Office User'),
-            SizedBox(height: 8),
-            Text('Chế độ xem xét: Đang hoạt động'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Đóng'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _handleWordMoreAction(String action) async {
@@ -2124,6 +2159,18 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 pdfEditor: _pdfEditor,
               ),
             ],
+            if (isWord && _mode == 'Review' && !_loading && _error == null)
+              IgnorePointer(
+                ignoring: _wordMediaBusy || _saving || _capturingWord,
+                child: WordReviewPanel(
+                  state: _review,
+                  onEditComment: _editReviewComment,
+                  onDeleteComment: (id) =>
+                      _runReview('deleteComment', {'id': id}),
+                  onChange: (id) => _runReview('selectChange', {'id': id}),
+                  onComment: (id) => _runReview('selectComment', {'id': id}),
+                ),
+              ),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
@@ -2614,10 +2661,7 @@ class _WordGoToPageDialogState extends State<_WordGoToPageDialog> {
     super.initState();
     final initial = '${widget.currentPage}';
     _controller = TextEditingController(text: initial)
-      ..selection = TextSelection(
-        baseOffset: 0,
-        extentOffset: initial.length,
-      );
+      ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
   }
 
   @override
@@ -2642,9 +2686,7 @@ class _WordGoToPageDialogState extends State<_WordGoToPageDialog> {
   Widget build(BuildContext context) {
     final strings = widget.strings;
     return AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(strings.wordGoToPageTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,

@@ -30,7 +30,7 @@ void configureWordTestStorage() {
 /// observable result instead of assuming all I/O finishes within 100 ms.
 Future<void> waitForWordEditor(WidgetTester tester) async {
   await tester.runAsync(() async {
-    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    final deadline = DateTime.now().add(const Duration(seconds: 30));
     while (DateTime.now().isBefore(deadline)) {
       await tester.pump();
       if (find.byType(WordEditorSurface).evaluate().isNotEmpty) return;
@@ -47,7 +47,10 @@ Future<void> waitForWordSave(WidgetTester tester) async {
       .evaluate()
       .any((element) => (element.widget as WordAppBar).isSaving);
   await tester.runAsync(() async {
-    final deadline = DateTime.now().add(const Duration(seconds: 10));
+    // Source saves validate and stamp packages in worker isolates, and may
+    // queue behind a draft write. Leave room for these real I/O stages on a
+    // loaded test host; completion and reopened file contents are still checked.
+    final deadline = DateTime.now().add(const Duration(seconds: 45));
     while (DateTime.now().isBefore(deadline)) {
       await tester.pump();
       if (!saving()) return;

@@ -2191,6 +2191,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{percent}%'**
   String wordPdfPercent(int percent);
+
+  /// No description provided for @reviewTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Track\nchanges'**
+  String get reviewTrack;
+
+  /// No description provided for @reviewShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show\nchanges'**
+  String get reviewShow;
+
+  /// No description provided for @reviewAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get reviewAccept;
+
+  /// No description provided for @reviewReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get reviewReject;
+
+  /// No description provided for @reviewComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get reviewComment;
+
+  /// No description provided for @reviewPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get reviewPrevious;
+
+  /// No description provided for @reviewNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get reviewNext;
+
+  /// No description provided for @reviewAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get reviewAuthor;
+
+  /// No description provided for @reviewAuthorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review author'**
+  String get reviewAuthorTitle;
+
+  /// No description provided for @reviewAuthorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name for new changes and comments'**
+  String get reviewAuthorHint;
+
+  /// No description provided for @reviewAddComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add comment'**
+  String get reviewAddComment;
+
+  /// No description provided for @reviewCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a comment (up to 20,000 characters)'**
+  String get reviewCommentHint;
+
+  /// No description provided for @reviewSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get reviewSave;
+
+  /// No description provided for @reviewEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No review items to display.'**
+  String get reviewEmpty;
+
+  /// No description provided for @reviewFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the review action. Select a change or text and retry.'**
+  String get reviewFailed;
+
+  /// No description provided for @reviewSelectChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a change in the review list first.'**
+  String get reviewSelectChange;
+
+  /// No description provided for @reviewNoComments.
+  ///
+  /// In en, this message translates to:
+  /// **'This document has no comments.'**
+  String get reviewNoComments;
+
+  /// No description provided for @reviewInsertion.
+  ///
+  /// In en, this message translates to:
+  /// **'Inserted'**
+  String get reviewInsertion;
+
+  /// No description provided for @reviewDeletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted'**
+  String get reviewDeletion;
+
+  /// No description provided for @reviewFormatting.
+  ///
+  /// In en, this message translates to:
+  /// **'Formatting'**
+  String get reviewFormatting;
+
+  /// No description provided for @reviewUnknownAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown author'**
+  String get reviewUnknownAuthor;
+
+  /// No description provided for @reviewNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an author name (1–120 characters).'**
+  String get reviewNameRequired;
+
+  /// No description provided for @reviewPreviousChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous change'**
+  String get reviewPreviousChange;
+
+  /// No description provided for @reviewNextChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Next change'**
+  String get reviewNextChange;
+
+  /// No description provided for @reviewAcceptAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept all'**
+  String get reviewAcceptAll;
+
+  /// No description provided for @reviewRejectAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject all'**
+  String get reviewRejectAll;
+
+  /// No description provided for @reviewEditComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit comment'**
+  String get reviewEditComment;
+
+  /// No description provided for @reviewDeleteComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete comment'**
+  String get reviewDeleteComment;
+
+  /// No description provided for @reviewUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This document contains review data that this editor cannot safely process. No document-wide completion is claimed. Use Microsoft Word for these changes.'**
+  String get reviewUnsupported;
+
+  /// No description provided for @reviewIdentityFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the local author name. Please retry.'**
+  String get reviewIdentityFailed;
+
+  /// No description provided for @reviewMarkupMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Markup display'**
+  String get reviewMarkupMode;
+
+  /// No description provided for @reviewAllMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'All Markup'**
+  String get reviewAllMarkup;
+
+  /// No description provided for @reviewNoMarkup.
+  ///
+  /// In en, this message translates to:
+  /// **'No Markup'**
+  String get reviewNoMarkup;
+
+  /// No description provided for @reviewOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get reviewOriginal;
+
+  /// No description provided for @reviewReplacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced'**
+  String get reviewReplacement;
+
+  /// No description provided for @reviewMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved'**
+  String get reviewMove;
+
+  /// No description provided for @reviewStructural.
+  ///
+  /// In en, this message translates to:
+  /// **'Structure'**
+  String get reviewStructural;
+
+  /// No description provided for @reviewPdfPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF uses the final text without review markup or comment balloons. Pending changes remain in the DOCX.'**
+  String get reviewPdfPolicy;
+
+  /// No description provided for @wordPageBreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Page break'**
+  String get wordPageBreak;
+
+  /// No description provided for @wordPageBreakUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'A page break cannot be inserted here. Use a text position in the document body, outside tables, and finish composing first.'**
+  String get wordPageBreakUnavailable;
 }
 
 class _AppLocalizationsDelegate

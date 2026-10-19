@@ -89,6 +89,12 @@ class WordPdfProgressDialog<T> extends StatelessWidget {
                   ),
                   const SizedBox(height: 22),
                   Text(
+                    l.reviewPdfPolicy,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
                     failed
                         ? l.wordPdfFailedTitle
                         : cancelling

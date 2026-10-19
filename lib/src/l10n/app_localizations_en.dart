@@ -1102,4 +1102,129 @@ class AppLocalizationsEn extends AppLocalizations {
   String wordPdfPercent(int percent) {
     return '$percent%';
   }
+
+  @override
+  String get reviewTrack => 'Track\nchanges';
+
+  @override
+  String get reviewShow => 'Show\nchanges';
+
+  @override
+  String get reviewAccept => 'Accept';
+
+  @override
+  String get reviewReject => 'Reject';
+
+  @override
+  String get reviewComment => 'Comment';
+
+  @override
+  String get reviewPrevious => 'Previous';
+
+  @override
+  String get reviewNext => 'Next';
+
+  @override
+  String get reviewAuthor => 'Author';
+
+  @override
+  String get reviewAuthorTitle => 'Review author';
+
+  @override
+  String get reviewAuthorHint => 'Name for new changes and comments';
+
+  @override
+  String get reviewAddComment => 'Add comment';
+
+  @override
+  String get reviewCommentHint => 'Enter a comment (up to 20,000 characters)';
+
+  @override
+  String get reviewSave => 'Save';
+
+  @override
+  String get reviewEmpty => 'No review items to display.';
+
+  @override
+  String get reviewFailed =>
+      'Could not complete the review action. Select a change or text and retry.';
+
+  @override
+  String get reviewSelectChange => 'Select a change in the review list first.';
+
+  @override
+  String get reviewNoComments => 'This document has no comments.';
+
+  @override
+  String get reviewInsertion => 'Inserted';
+
+  @override
+  String get reviewDeletion => 'Deleted';
+
+  @override
+  String get reviewFormatting => 'Formatting';
+
+  @override
+  String get reviewUnknownAuthor => 'Unknown author';
+
+  @override
+  String get reviewNameRequired => 'Enter an author name (1–120 characters).';
+
+  @override
+  String get reviewPreviousChange => 'Previous change';
+
+  @override
+  String get reviewNextChange => 'Next change';
+
+  @override
+  String get reviewAcceptAll => 'Accept all';
+
+  @override
+  String get reviewRejectAll => 'Reject all';
+
+  @override
+  String get reviewEditComment => 'Edit comment';
+
+  @override
+  String get reviewDeleteComment => 'Delete comment';
+
+  @override
+  String get reviewUnsupported =>
+      'This document contains review data that this editor cannot safely process. No document-wide completion is claimed. Use Microsoft Word for these changes.';
+
+  @override
+  String get reviewIdentityFailed =>
+      'Could not save the local author name. Please retry.';
+
+  @override
+  String get reviewMarkupMode => 'Markup display';
+
+  @override
+  String get reviewAllMarkup => 'All Markup';
+
+  @override
+  String get reviewNoMarkup => 'No Markup';
+
+  @override
+  String get reviewOriginal => 'Original';
+
+  @override
+  String get reviewReplacement => 'Replaced';
+
+  @override
+  String get reviewMove => 'Moved';
+
+  @override
+  String get reviewStructural => 'Structure';
+
+  @override
+  String get reviewPdfPolicy =>
+      'PDF uses the final text without review markup or comment balloons. Pending changes remain in the DOCX.';
+
+  @override
+  String get wordPageBreak => 'Page break';
+
+  @override
+  String get wordPageBreakUnavailable =>
+      'A page break cannot be inserted here. Use a text position in the document body, outside tables, and finish composing first.';
 }
