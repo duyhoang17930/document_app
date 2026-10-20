@@ -19,3 +19,5 @@ export 'src/widgets/editor/editor_action_group.dart';
 export 'src/widgets/editor/editor_ribbon.dart';
 export 'src/widgets/editor/editor_menu_row.dart';
 export 'src/widgets/editor/editor_color_picker.dart';
+export 'src/widgets/app_icon.dart';
+export 'src/widgets/tool_icon_badge.dart';

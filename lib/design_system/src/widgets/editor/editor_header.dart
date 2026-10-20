@@ -65,9 +65,9 @@ class EditorChromeHeader extends StatelessWidget
                 height: 56,
                 child: Row(
                   children: [
-                    _button('done', doneLabel, Icons.check, onDone),
-                    _button('undo', undoLabel, Icons.undo, onUndo),
-                    _button('redo', redoLabel, Icons.redo, onRedo),
+                    _button('done', doneLabel, Icons.check_rounded, onDone),
+                    _button('undo', undoLabel, Icons.undo_rounded, onUndo),
+                    _button('redo', redoLabel, Icons.redo_rounded, onRedo),
                     if (!expanded)
                       Expanded(child: modePicker)
                     else
@@ -77,10 +77,15 @@ class EditorChromeHeader extends StatelessWidget
                       _button(
                         'view',
                         viewLabel,
-                        Icons.fit_screen_outlined,
+                        Icons.fit_screen_rounded,
                         onView,
                       ),
-                    _button('more', moreLabel, Icons.more_horiz, onMore),
+                    _button(
+                      'more',
+                      moreLabel,
+                      Icons.more_horiz_rounded,
+                      onMore,
+                    ),
                   ],
                 ),
               ),

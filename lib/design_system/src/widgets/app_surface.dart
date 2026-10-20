@@ -16,7 +16,6 @@ class AppSurface extends StatelessWidget {
     final colors = OfficeAppColors.of(context);
     return Container(
       margin: margin,
-      padding: padding ?? const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: AppRadius.card,
@@ -25,7 +24,15 @@ class AppSurface extends StatelessWidget {
           BoxShadow(color: colors.shadow, blurRadius: 18, offset: Offset(0, 8)),
         ],
       ),
-      child: Material(type: MaterialType.transparency, child: child),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: AppRadius.card,
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: padding ?? const EdgeInsets.all(AppSpacing.md),
+          child: child,
+        ),
+      ),
     );
   }
 }

@@ -68,5 +68,5 @@ automatically overwriting PNG baselines.
 - Current Word is the toolbar anchor; screenshots refine hierarchy.
 - PDF design, dark mode and motion are extrapolated, not directly observed.
 - Palette/radii are initial targets, not exact pixel sampling.
-- Launcher identity is provisional; first audit existing native assets.
+- Launcher icon is explicitly excluded. Icon refinement targets in-editor controls.
 - Device availability and iOS CI access affect final acceptance.

@@ -54,11 +54,11 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       Size.fromHeight(EditorChromeHeader.height(textScale));
 
   static IconData modeIcon(String m) => switch (m) {
-    'Edit' => Icons.edit_outlined,
-    'Insert' => Icons.add_circle_outline,
-    'Draw' => Icons.brush_outlined,
-    'Review' => Icons.rate_review_outlined,
-    _ => Icons.widgets_outlined,
+    'Edit' => Icons.edit_rounded,
+    'Insert' => Icons.add_circle_outline_rounded,
+    'Draw' => Icons.brush_rounded,
+    'Review' => Icons.rate_review_rounded,
+    _ => Icons.widgets_rounded,
   };
 
   @override
@@ -163,70 +163,70 @@ class WordMoreMenu extends StatelessWidget {
             _buildItem(
               context,
               strings.wordUi('viewMode'),
-              Icons.fit_screen_outlined,
+              Icons.fit_screen_rounded,
               'view',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordUi('save'),
-              Icons.file_download_outlined,
+              Icons.file_download_rounded,
               'save',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordUi('saveAs'),
-              Icons.file_upload_outlined,
+              Icons.file_upload_rounded,
               'saveAs',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordUi('convertPdf'),
-              Icons.picture_as_pdf_outlined,
+              Icons.picture_as_pdf_rounded,
               'convert',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordUi('goToPage'),
-              Icons.login_outlined,
+              Icons.login_rounded,
               'page',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordUi('print'),
-              Icons.print_outlined,
+              Icons.print_rounded,
               'print',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordMedia('downloadDocx'),
-              Icons.download_outlined,
+              Icons.download_rounded,
               'download',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordUi('share'),
-              Icons.ios_share_outlined,
+              Icons.ios_share_rounded,
               'share',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordUi('fileInfo'),
-              Icons.info_outline,
+              Icons.info_outline_rounded,
               'info',
             ),
             _divider(),
             _buildItem(
               context,
               strings.wordUi('delete'),
-              Icons.delete_outline,
+              Icons.delete_outline_rounded,
               'delete',
               isDestructive: true,
             ),
@@ -359,7 +359,7 @@ class WordEditToolbar extends StatelessWidget {
                     action: action(
                       'font',
                       selectedFont,
-                      Icons.font_download_outlined,
+                      Icons.font_download_rounded,
                       onFontFamilyTap,
                     ),
                   ),
@@ -371,7 +371,7 @@ class WordEditToolbar extends StatelessWidget {
                       action: action(
                         'font-smaller',
                         l.editorFontSize,
-                        Icons.remove,
+                        Icons.remove_rounded,
                         () => onFontSizeChanged(math.max(8, fontSize - 1)),
                       ),
                     ),
@@ -381,7 +381,7 @@ class WordEditToolbar extends StatelessWidget {
                       action: action(
                         'font-larger',
                         l.editorFontSize,
-                        Icons.add,
+                        Icons.add_rounded,
                         () => onFontSizeChanged(math.min(72, fontSize + 1)),
                       ),
                     ),
@@ -395,75 +395,75 @@ class WordEditToolbar extends StatelessWidget {
                 action(
                   'cut',
                   l.editorCut,
-                  Icons.content_cut,
+                  Icons.content_cut_rounded,
                   onCut,
                   group: 'clipboard',
                 ),
                 action(
                   'copy',
                   l.editorCopy,
-                  Icons.copy,
+                  Icons.copy_rounded,
                   onCopy,
                   group: 'clipboard',
                 ),
                 action(
                   'paste',
                   l.editorPaste,
-                  Icons.content_paste,
+                  Icons.content_paste_rounded,
                   onPaste,
                   group: 'clipboard',
                 ),
                 action(
                   'delete',
                   l.delete,
-                  Icons.delete_outline,
+                  Icons.delete_outline_rounded,
                   onDelete,
                   group: 'clipboard',
                 ),
                 action(
                   'bold',
                   l.editorBold,
-                  Icons.format_bold,
+                  Icons.format_bold_rounded,
                   onToggleBold,
                   selected: isBold,
                 ),
                 action(
                   'italic',
                   l.editorItalic,
-                  Icons.format_italic,
+                  Icons.format_italic_rounded,
                   onToggleItalic,
                   selected: isItalic,
                 ),
                 action(
                   'underline',
                   l.editorUnderline,
-                  Icons.format_underlined,
+                  Icons.format_underlined_rounded,
                   onToggleUnderline,
                   selected: isUnderlined,
                 ),
                 action(
                   'strike',
                   l.editorStrike,
-                  Icons.strikethrough_s,
+                  Icons.strikethrough_s_rounded,
                   onToggleStrikethrough,
                   selected: isStrikethrough,
                 ),
                 action(
                   'color',
                   l.editorTextColor,
-                  Icons.format_color_text,
+                  Icons.format_color_text_rounded,
                   onFontColorTap,
                 ),
                 action(
                   'highlight',
                   l.editorFillColor,
-                  Icons.format_color_fill,
+                  Icons.format_color_fill_rounded,
                   onHighlightColorTap,
                 ),
                 action(
                   'left',
                   l.editorAlignLeft,
-                  Icons.format_align_left,
+                  Icons.format_align_left_rounded,
                   () => onAlignmentChanged('left'),
                   selected: alignment == 'left',
                   group: 'alignment',
@@ -471,7 +471,7 @@ class WordEditToolbar extends StatelessWidget {
                 action(
                   'center',
                   l.editorAlignCenter,
-                  Icons.format_align_center,
+                  Icons.format_align_center_rounded,
                   () => onAlignmentChanged('center'),
                   selected: alignment == 'center',
                   group: 'alignment',
@@ -479,7 +479,7 @@ class WordEditToolbar extends StatelessWidget {
                 action(
                   'right',
                   l.editorAlignRight,
-                  Icons.format_align_right,
+                  Icons.format_align_right_rounded,
                   () => onAlignmentChanged('right'),
                   selected: alignment == 'right',
                   group: 'alignment',
@@ -487,7 +487,7 @@ class WordEditToolbar extends StatelessWidget {
                 action(
                   'justify',
                   l.editorAlignMiddle,
-                  Icons.format_align_justify,
+                  Icons.format_align_justify_rounded,
                   () => onAlignmentChanged('both'),
                   selected: alignment == 'both',
                   group: 'alignment',
@@ -495,7 +495,7 @@ class WordEditToolbar extends StatelessWidget {
                 action(
                   'bullets',
                   w.wordUi('bulletList'),
-                  Icons.format_list_bulleted,
+                  Icons.format_list_bulleted_rounded,
                   onBulletList,
                   selected: isBulletList,
                   group: 'paragraph',
@@ -503,7 +503,7 @@ class WordEditToolbar extends StatelessWidget {
                 action(
                   'numbers',
                   w.wordUi('numberedList'),
-                  Icons.format_list_numbered,
+                  Icons.format_list_numbered_rounded,
                   onNumberedList,
                   selected: isNumberedList,
                   group: 'paragraph',
@@ -511,14 +511,14 @@ class WordEditToolbar extends StatelessWidget {
                 action(
                   'indent-less',
                   w.wordUi('decreaseIndent'),
-                  Icons.format_indent_decrease,
+                  Icons.format_indent_decrease_rounded,
                   onIndentDecrease,
                   group: 'paragraph',
                 ),
                 action(
                   'indent-more',
                   w.wordUi('increaseIndent'),
-                  Icons.format_indent_increase,
+                  Icons.format_indent_increase_rounded,
                   onIndentIncrease,
                   group: 'paragraph',
                 ),
@@ -579,33 +579,33 @@ class WordInsertToolbar extends StatelessWidget {
         child: Row(
           children: [
             _buildItem(
-              icon: Icons.insert_page_break_outlined,
+              icon: Icons.insert_page_break_rounded,
               label: reviewStrings(context).wordPageBreak,
               onTap: enabled ? onInsertPageBreak : null,
             ),
             _buildItem(
-              icon: Icons.image_outlined,
+              icon: Icons.image_rounded,
               label: l.wordMedia('insertImage'),
               onTap: enabled ? onInsertImage : null,
             ),
             const SizedBox(width: 32),
             _buildItem(
-              icon: Icons.camera_alt_outlined,
+              icon: Icons.camera_alt_rounded,
               label: l.wordMedia('camera'),
               onTap: enabled ? onInsertCamera : null,
             ),
             _buildItem(
-              icon: Icons.find_replace,
+              icon: Icons.find_replace_rounded,
               label: l.wordMedia('replaceImage'),
               onTap: enabled && hasSelectedImage ? onReplaceImage : null,
             ),
             _buildItem(
-              icon: Icons.photo_size_select_large,
+              icon: Icons.photo_size_select_large_rounded,
               label: l.wordMedia('resizeImage'),
               onTap: enabled && hasSelectedImage ? onResizeImage : null,
             ),
             _buildItem(
-              icon: Icons.table_chart_outlined,
+              icon: Icons.table_chart_rounded,
               label: l.wordMedia('insertTable'),
               onTap: enabled ? onInsertTable : null,
             ),
@@ -633,7 +633,7 @@ class WordInsertToolbar extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        Icons.table_rows_outlined,
+                        Icons.table_rows_rounded,
                         color: enabled && isInTable
                             ? Colors.grey.shade700
                             : Colors.grey.shade400,
@@ -712,7 +712,7 @@ class WordDrawToolbar extends StatelessWidget {
           children: [
             TextButton.icon(
               onPressed: onInsert,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
+              icon: const Icon(Icons.add_photo_alternate_rounded),
               label: Text(strings.wordMedia('insertDrawing')),
             ),
             const SizedBox(width: 12),
@@ -777,7 +777,7 @@ class WordDrawToolbar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
-                      Icons.gesture,
+                      Icons.gesture_rounded,
                       size: 22,
                       color: Color(0xFF757575),
                     ),
@@ -798,7 +798,7 @@ class WordDrawToolbar extends StatelessWidget {
             const SizedBox(width: 20),
             IconButton(
               onPressed: onDelete,
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(Icons.delete_outline_rounded),
               tooltip: strings.wordMedia('deleteDrawing'),
             ),
             InkWell(
@@ -810,7 +810,7 @@ class WordDrawToolbar extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
-                      Icons.delete_outline,
+                      Icons.delete_outline_rounded,
                       size: 24,
                       color: Colors.black87,
                     ),
@@ -859,8 +859,16 @@ class _WordCompactSwitch extends StatelessWidget {
         ),
         alignment: Alignment.center,
         child: value
-            ? const Icon(Icons.check, size: 10, color: Color(0xFF2563EB))
-            : const Icon(Icons.close, size: 10, color: Color(0xFF9E9E9E)),
+            ? const Icon(
+                Icons.check_rounded,
+                size: 10,
+                color: Color(0xFF2563EB),
+              )
+            : const Icon(
+                Icons.close_rounded,
+                size: 10,
+                color: Color(0xFF9E9E9E),
+              ),
       ),
     );
   }
@@ -961,7 +969,7 @@ class WordReviewToolbar extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.visibility_outlined, size: 22),
+                    const Icon(Icons.visibility_rounded, size: 22),
                     Text(switch (markupMode) {
                       'original' => strings.reviewOriginal,
                       'final' => strings.reviewNoMarkup,
@@ -981,7 +989,11 @@ class WordReviewToolbar extends StatelessWidget {
                   color: Color(0xFF81C784),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.check, size: 14, color: Colors.white),
+                child: const Icon(
+                  Icons.check_rounded,
+                  size: 14,
+                  color: Colors.white,
+                ),
               ),
               label: strings.reviewAccept,
               onTap: hasSelection ? onAccept : null,
@@ -996,7 +1008,11 @@ class WordReviewToolbar extends StatelessWidget {
                   color: Color(0xFFE57373),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.close, size: 14, color: Colors.white),
+                child: const Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: Colors.white,
+                ),
               ),
               label: strings.reviewReject,
               onTap: hasSelection ? onReject : null,
@@ -1005,46 +1021,46 @@ class WordReviewToolbar extends StatelessWidget {
             _vDivider(),
             const SizedBox(width: 16),
             _buildActionItem(
-              icon: Icons.skip_previous,
+              icon: Icons.skip_previous_rounded,
               label: strings.reviewPreviousChange,
               onTap: hasChanges ? onPreviousChange : null,
             ),
             const SizedBox(width: 20),
             _buildActionItem(
-              icon: Icons.skip_next,
+              icon: Icons.skip_next_rounded,
               label: strings.reviewNextChange,
               onTap: hasChanges ? onNextChange : null,
             ),
             const SizedBox(width: 20),
             _buildActionItem(
-              icon: Icons.done_all,
+              icon: Icons.done_all_rounded,
               label: strings.reviewAcceptAll,
               onTap: hasChanges ? onAcceptAll : null,
             ),
             const SizedBox(width: 20),
             _buildActionItem(
-              icon: Icons.remove_done,
+              icon: Icons.remove_done_rounded,
               label: strings.reviewRejectAll,
               onTap: hasChanges ? onRejectAll : null,
             ),
             const SizedBox(width: 20),
             // Bình luận
             _buildActionItem(
-              icon: Icons.add_comment_outlined,
+              icon: Icons.add_comment_rounded,
               label: strings.reviewComment,
               onTap: onComment,
             ),
             const SizedBox(width: 20),
             // Trước
             _buildActionItem(
-              icon: Icons.chat_bubble_outline,
+              icon: Icons.chat_bubble_outline_rounded,
               label: strings.reviewPrevious,
               onTap: hasComments ? onPrevious : null,
             ),
             const SizedBox(width: 20),
             // Tiếp theo
             _buildActionItem(
-              icon: Icons.chat_bubble_outline,
+              icon: Icons.chat_bubble_outline_rounded,
               label: strings.reviewNext,
               onTap: hasComments ? onNext : null,
             ),
@@ -1053,7 +1069,7 @@ class WordReviewToolbar extends StatelessWidget {
             const SizedBox(width: 16),
             // Tác giả
             _buildActionItem(
-              icon: Icons.person_outline,
+              icon: Icons.person_outline_rounded,
               label: strings.reviewAuthor,
               iconColor: Colors.black87,
               textColor: Colors.black87,
@@ -1110,7 +1126,7 @@ class WordReviewToolbar extends StatelessWidget {
       action: EditorActionView(
         id: 'word-review-${icon?.codePoint ?? label}',
         label: label,
-        icon: icon ?? Icons.check_circle_outline,
+        icon: icon ?? Icons.check_circle_outline_rounded,
         onPressed: onTap,
       ),
     );

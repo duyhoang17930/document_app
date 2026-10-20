@@ -40,6 +40,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
             Expanded(child: Text(template.title)),
           ],
         ),
+        scrollable: true,
         content: SizedBox(
           width: 420,
           child: Column(
@@ -202,8 +203,9 @@ class _TemplatesPageState extends State<TemplatesPage> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: MediaQuery.sizeOf(context).width < 1000 ? 3 : 5,
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent:
+                    220 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
                 mainAxisExtent:
                     245 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
                 crossAxisSpacing: AppSpacing.md,

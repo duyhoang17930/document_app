@@ -97,9 +97,11 @@ class _ToolsPageState extends State<ToolsPage> {
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 180,
-                mainAxisExtent: 135,
+              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent:
+                    200 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
+                mainAxisExtent:
+                    100 + 60 * MediaQuery.textScalerOf(context).scale(1),
                 crossAxisSpacing: AppSpacing.md,
                 mainAxisSpacing: AppSpacing.md,
               ),
@@ -112,6 +114,7 @@ class _ToolsPageState extends State<ToolsPage> {
                     .toList();
                 final tool = groupTools[index];
                 return Card(
+                  clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     borderRadius: AppRadius.card,
                     onTap: () {
@@ -123,7 +126,7 @@ class _ToolsPageState extends State<ToolsPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           _ColoredIcon(
-                            icon: tool.icon,
+                            icon: AppIcons.tool(tool.action, tool.icon),
                             color: tool.color.resolve(
                               Theme.of(context).colorScheme,
                             ),
@@ -131,7 +134,7 @@ class _ToolsPageState extends State<ToolsPage> {
                           Text(
                             tool.label,
                             textAlign: TextAlign.center,
-                            maxLines: 2,
+                            maxLines: 3,
                           ),
                         ],
                       ),

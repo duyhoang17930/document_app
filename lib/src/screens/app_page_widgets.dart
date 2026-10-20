@@ -43,38 +43,58 @@ class _RecentToolsCard extends StatelessWidget {
             if (tools.isEmpty)
               Text(l.noRecentTools)
             else
-              Row(
-                children: [
-                  for (final tool in tools)
-                    Expanded(
-                      child: InkWell(
-                        onTap: onOpen == null ? null : () => onOpen!(tool),
-                        borderRadius: AppRadius.button,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 2,
-                            vertical: AppSpacing.sm,
-                          ),
-                          child: Column(
-                            children: [
-                              _ColoredIcon(
-                                icon: tool.icon,
-                                color: tool.color.resolve(
-                                  Theme.of(context).colorScheme,
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final scale = MediaQuery.textScalerOf(context).scale(1);
+                  final columns = (constraints.maxWidth / (100 * scale))
+                      .floor()
+                      .clamp(1, 4);
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final tool in tools)
+                        SizedBox(
+                          width:
+                              (constraints.maxWidth - (columns - 1) * 8) /
+                              columns,
+                          child: Material(
+                            color: Colors.transparent,
+                            borderRadius: AppRadius.badge,
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: onOpen == null
+                                  ? null
+                                  : () => onOpen!(tool),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                child: Column(
+                                  children: [
+                                    _ColoredIcon(
+                                      icon: AppIcons.tool(
+                                        tool.action,
+                                        tool.icon,
+                                      ),
+                                      color: tool.color.resolve(
+                                        Theme.of(context).colorScheme,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      tool.label,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                tool.label,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                              ),
-                            ],
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                ],
+                    ],
+                  );
+                },
               ),
           ],
         ),
@@ -236,14 +256,24 @@ class _StorageProvidersCard extends StatelessWidget {
             leading: const Icon(Icons.add_to_drive_outlined),
             title: const Text('Google Drive'),
             subtitle: const Text('Browse, import and upload files'),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CloudFilesPage(provider: CloudProvider.googleDrive))),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    const CloudFilesPage(provider: CloudProvider.googleDrive),
+              ),
+            ),
           ),
           const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.cloud_queue_outlined),
             title: const Text('Dropbox'),
             subtitle: const Text('Browse, import and upload files'),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CloudFilesPage(provider: CloudProvider.dropbox))),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) =>
+                    const CloudFilesPage(provider: CloudProvider.dropbox),
+              ),
+            ),
           ),
         ],
       ),
@@ -488,7 +518,7 @@ class _TemplateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 168,
+      width: 168 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
       child: InkWell(
         borderRadius: AppRadius.card,
         onTap: onTap,
@@ -644,16 +674,7 @@ class _ColoredIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: AppRadius.button,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.sm),
-        child: Icon(icon, color: color, size: iconSize),
-      ),
-    );
+    return ToolIconBadge(icon: icon, color: color, size: iconSize ?? 24);
   }
 }
 

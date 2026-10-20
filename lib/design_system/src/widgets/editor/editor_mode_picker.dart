@@ -37,7 +37,7 @@ class EditorModePicker<T> extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(label(item))),
-                  if (item == value) const Icon(Icons.check),
+                  if (item == value) const Icon(Icons.check_rounded),
                 ],
               ),
             ),
@@ -58,7 +58,11 @@ class EditorModePicker<T> extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(Icons.unfold_more, size: 20, color: colors.onSurface),
+                Icon(
+                  Icons.unfold_more_rounded,
+                  size: 20,
+                  color: colors.onSurface,
+                ),
               ],
             ),
           ),

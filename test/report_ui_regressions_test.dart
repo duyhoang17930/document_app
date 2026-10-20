@@ -46,8 +46,8 @@ void main() {
       await tester.pumpWidget(app(router));
       await tester.pumpAndSettle();
       expect(router.canPop(), isFalse);
-      await tester.tap(find.byIcon(Icons.arrow_back).first);
-      await tester.tap(find.byIcon(Icons.arrow_back).first);
+      await tester.tap(find.byKey(const ValueKey('editor-done')));
+      await tester.tap(find.byKey(const ValueKey('editor-done')));
       await tester.pumpAndSettle();
       expect(find.text('Returned home'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -108,7 +108,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('color control offers swatches instead of a text prompt', (
+  testWidgets('color control offers swatches and validated custom hex input', (
     tester,
   ) async {
     Color? selected;
@@ -129,8 +129,8 @@ void main() {
     );
     await tester.tap(find.text('Choose color'));
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNothing);
-    await tester.tap(find.bySemanticsLabel('#f44336'));
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('#F44336'));
     await tester.pumpAndSettle();
     expect(selected, Colors.red);
   });

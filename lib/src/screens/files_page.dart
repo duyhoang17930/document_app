@@ -130,7 +130,7 @@ class _FilesPageState extends State<FilesPage> {
         const SizedBox(height: AppSpacing.lg),
         TextField(
           decoration: InputDecoration(
-            hintText: l10n.files,
+            hintText: l10n.search,
             prefixIcon: const Icon(Icons.search),
           ),
           onChanged: (value) {
@@ -185,7 +185,10 @@ class _FilesPageState extends State<FilesPage> {
               ),
           ],
         ),
-        Row(
+        Wrap(
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilterChip(
               label: Text(l10n.favorites),
@@ -195,7 +198,6 @@ class _FilesPageState extends State<FilesPage> {
                 _reload();
               },
             ),
-            const Spacer(),
             FilledButton.icon(
               onPressed: _fileService == null || _isImporting
                   ? null

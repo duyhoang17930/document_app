@@ -67,7 +67,7 @@ class EditorActionButton extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        action.mixed ? Icons.remove : action.icon,
+                        action.mixed ? Icons.remove_rounded : action.icon,
                         size: 24,
                         color: action.onPressed == null
                             ? Theme.of(context).disabledColor

@@ -192,7 +192,7 @@ void main() {
       expect(overlay(t).drawingModel.encode(), ink);
       bar(t).onBack();
       await t.pumpAndSettle();
-      expect(find.text('Unsaved changes'), findsOneWidget);
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Unsaved changes')), findsOneWidget);
       await t.tap(find.text('Save and exit'));
       await waitForWordSave(t);
       expect(find.byType(DocumentEditorPage), findsNothing);
@@ -267,7 +267,7 @@ void main() {
       await t.tap(find.text('Save as'));
       await t.pump(const Duration(milliseconds: 250));
       await t.enterText(find.byType(TextField).last, 'Drawing copy');
-      await t.tap(find.text('Save'));
+      await t.tap(find.widgetWithText(FilledButton, 'Save'));
       await waitForWordSave(t);
       expect(bar(t).hasUnsavedChanges, isTrue);
       await t.runAsync(() async {

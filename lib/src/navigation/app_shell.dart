@@ -187,8 +187,8 @@ class AppShell extends StatelessWidget {
   }
 
   List<_NavItem> _destinations(AppLocalizations l10n) => [
-    _NavItem(l10n.home, Icons.home_outlined, Icons.home),
-    _NavItem(l10n.files, Icons.folder_outlined, Icons.folder),
+    _NavItem(l10n.home, AppIcons.home, Icons.home),
+    _NavItem(l10n.files, AppIcons.files, Icons.folder),
     _NavItem(l10n.tools, Icons.build_outlined, Icons.build),
     _NavItem(
       l10n.templates,

@@ -113,7 +113,7 @@ class _ColorPickerState extends State<_ColorPicker> {
                           ),
                           child: widget.current == color
                               ? Icon(
-                                  Icons.check,
+                                  Icons.check_rounded,
                                   color: color.computeLuminance() > .5
                                       ? Colors.black
                                       : Colors.white,
