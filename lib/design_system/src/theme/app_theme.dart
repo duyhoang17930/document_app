@@ -5,14 +5,33 @@ import 'office_app_colors.dart';
 abstract final class AppSpacing {
   static const double xs = 4;
   static const double sm = 8;
+  static const double controlGap = 12;
   static const double md = 16;
   static const double lg = 24;
   static const double xl = 32;
 }
 
 abstract final class AppRadius {
+  static const BorderRadius action = BorderRadius.all(Radius.circular(8));
+  static const BorderRadius badge = BorderRadius.all(Radius.circular(12));
+  static const BorderRadius menu = BorderRadius.all(Radius.circular(16));
   static const BorderRadius card = BorderRadius.all(Radius.circular(20));
+  static const BorderRadius sheet = BorderRadius.all(Radius.circular(24));
+  static const BorderRadius pill = BorderRadius.all(Radius.circular(999));
   static const BorderRadius button = BorderRadius.all(Radius.circular(14));
+}
+
+/// Chrome minimums; content and system text scaling may increase these sizes.
+abstract final class EditorGeometry {
+  static const double headerMinHeight = 56;
+  static const double ribbonMinHeight = 72;
+  static const double smallIcon = 20;
+  static const double icon = 24;
+}
+
+abstract final class EditorTypography {
+  static const TextStyle control = TextStyle(fontSize: 14, height: 1.25);
+  static const TextStyle caption = TextStyle(fontSize: 12, height: 1.3);
 }
 
 abstract final class AppTheme {

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 enum DocumentSemanticColor { word, sheet, slide, pdf, image, unknown }
 
 extension DocumentSemanticColorX on DocumentSemanticColor {
-  /// Header pair for the upcoming editor shell. Kept separate from badge accents
+  /// Header pair for editor chrome. Kept separate from badge accents
   /// so white header controls have sufficient contrast, including on orange.
   Color editorHeader(ColorScheme scheme) {
     final base = switch (this) {
