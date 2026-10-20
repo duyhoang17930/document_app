@@ -31,6 +31,7 @@ import '../services/signature_repository.dart';
 import '../widgets/ink_capture_dialog.dart';
 import '../widgets/signature_capture_dialog.dart';
 import '../widgets/document_color_picker.dart';
+import '../widgets/presentation_shape_picker.dart';
 
 part 'document_editor_loading.dart';
 part 'document_editor_menu.dart';
@@ -215,6 +216,32 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       .map((style) => _sheetStyleValue(style, action))
       .toSet();
   bool _actionSelected(EditorAction action) {
+    final presentation = _presentationDocument;
+    final part = _selectedPresentationSlide;
+    if (presentation != null &&
+        part != null &&
+        presentation.slidePartNames.contains(part)) {
+      if (!presentation
+          .visualObjects(part)
+          .any((o) => o.id == presentation.selectedObjectId)) {
+        return false;
+      }
+      final style = presentation.textStyleFor(part);
+      return switch (action) {
+        EditorAction.bold => style.bold,
+        EditorAction.italic => style.italic,
+        EditorAction.underline => style.underline,
+        EditorAction.strike => style.strikeThrough,
+        EditorAction.border =>
+          presentation
+              .visualObjects(part)
+              .any(
+                (o) =>
+                    o.id == presentation.selectedObjectId && o.border != null,
+              ),
+        _ => false,
+      };
+    }
     final values = _sheetValues(action);
     return values.length == 1 && values.single == true;
   }
@@ -262,7 +289,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
             .visualObjects(part)
             .where((item) => item.id == presentation.selectedObjectId)
             .firstOrNull;
-        return object != null && object.image == null;
+        return object != null && object.image == null && object.editable;
       }
       if ({
         EditorAction.bringForward,
@@ -270,7 +297,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         EditorAction.top,
         EditorAction.bottom,
       }.contains(action)) {
-        return _presentationDocument?.selectedObjectId != null;
+        final part =
+            _selectedPresentationSlide ?? presentation.slidePartNames.first;
+        return presentation.canOrderSelectedObject(part, action.command);
       }
       return true;
     }
@@ -651,6 +680,20 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final presentation = _presentationDocument;
+    if (presentation != null) {
+      final parts = presentation.slidePartNames;
+      if (!parts.contains(_selectedPresentationSlide)) {
+        _selectedPresentationSlide = parts.firstOrNull;
+      }
+      final part = _selectedPresentationSlide;
+      if (part != null &&
+          !presentation
+              .visualObjects(part)
+              .any((o) => o.id == presentation.selectedObjectId)) {
+        presentation.selectedObjectId = null;
+      }
+    }
     final sheet = _spreadsheetDocument;
     final styleKey = (
       sheet?.package,
@@ -765,6 +808,8 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                     ? AppLocalizations.of(context).uiSelectPdfArea
                     : _kind == EditorKind.sheet
                     ? AppLocalizations.of(context).editorSelectRange
+                    : _kind == EditorKind.slide
+                    ? AppLocalizations.of(context).editorSelectObject
                     : null,
                 onAction: _dispatch,
               )

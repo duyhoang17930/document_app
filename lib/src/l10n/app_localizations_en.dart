@@ -1310,4 +1310,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorSelectRange => 'Select a range of cells first.';
+
+  @override
+  String get shapeDiamond => 'Diamond';
+
+  @override
+  String get shapeRoundBubble => 'Round speech bubble';
+
+  @override
+  String get shapeRectBubble => 'Rectangle speech bubble';
+
+  @override
+  String get shapePentagon => 'Pentagon';
+
+  @override
+  String get shapeStar => 'Star';
+
+  @override
+  String get shapeCircle => 'Circle';
+
+  @override
+  String get shapeTriangle => 'Triangle';
+
+  @override
+  String get shapeArrow => 'Arrow';
+
+  @override
+  String get shapeDoubleArrow => 'Double arrow';
+
+  @override
+  String get shapeTextBox => 'Text box';
+
+  @override
+  String get shapeLine => 'Line';
+
+  @override
+  String get shapeArrowLine => 'Arrow line';
+
+  @override
+  String get shapeSquare => 'Square';
+
+  @override
+  String get shapeRoundRect => 'Rounded rectangle';
+
+  @override
+  String get editorSelectObject => 'Select an editable object first.';
+
+  @override
+  String get editorObjectHelp =>
+      'Tap an object to select it. Double-tap text to edit.';
 }

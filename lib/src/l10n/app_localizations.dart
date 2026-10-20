@@ -2569,6 +2569,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select a range of cells first.'**
   String get editorSelectRange;
+
+  /// No description provided for @shapeDiamond.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond'**
+  String get shapeDiamond;
+
+  /// No description provided for @shapeRoundBubble.
+  ///
+  /// In en, this message translates to:
+  /// **'Round speech bubble'**
+  String get shapeRoundBubble;
+
+  /// No description provided for @shapeRectBubble.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle speech bubble'**
+  String get shapeRectBubble;
+
+  /// No description provided for @shapePentagon.
+  ///
+  /// In en, this message translates to:
+  /// **'Pentagon'**
+  String get shapePentagon;
+
+  /// No description provided for @shapeStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get shapeStar;
+
+  /// No description provided for @shapeCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get shapeCircle;
+
+  /// No description provided for @shapeTriangle.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get shapeTriangle;
+
+  /// No description provided for @shapeArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get shapeArrow;
+
+  /// No description provided for @shapeDoubleArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Double arrow'**
+  String get shapeDoubleArrow;
+
+  /// No description provided for @shapeTextBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Text box'**
+  String get shapeTextBox;
+
+  /// No description provided for @shapeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get shapeLine;
+
+  /// No description provided for @shapeArrowLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow line'**
+  String get shapeArrowLine;
+
+  /// No description provided for @shapeSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get shapeSquare;
+
+  /// No description provided for @shapeRoundRect.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded rectangle'**
+  String get shapeRoundRect;
+
+  /// No description provided for @editorSelectObject.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an editable object first.'**
+  String get editorSelectObject;
+
+  /// No description provided for @editorObjectHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an object to select it. Double-tap text to edit.'**
+  String get editorObjectHelp;
 }
 
 class _AppLocalizationsDelegate

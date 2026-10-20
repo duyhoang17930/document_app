@@ -1,3 +1,4 @@
+import '../../../src/widgets/presentation_shape_picker.dart';
 import 'chart_preview.dart';
 import 'dart:io';
 
@@ -58,6 +59,7 @@ class SlideCanvas extends StatefulWidget {
     required this.document,
     this.onEdit,
     this.onSelectionChanged,
+    this.selectedSlide,
     super.key,
   });
 
@@ -65,6 +67,7 @@ class SlideCanvas extends StatefulWidget {
   final void Function(PresentationSnapshot before, PresentationSnapshot after)?
   onEdit;
   final ValueChanged<String>? onSelectionChanged;
+  final String? selectedSlide;
 
   @override
   State<SlideCanvas> createState() => _SlideCanvasState();
@@ -72,21 +75,26 @@ class SlideCanvas extends StatefulWidget {
 
 class _SlideCanvasState extends State<SlideCanvas> {
   late final Map<String, TextEditingController> _controllers;
+  String? _selectedPart;
 
   @override
   void initState() {
     super.initState();
     _controllers = {};
+    _selectedPart =
+        widget.selectedSlide ?? widget.document.slidePartNames.firstOrNull;
   }
 
   @override
   void didUpdateWidget(covariant SlideCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.selectedSlide != null) _selectedPart = widget.selectedSlide;
     _syncControllers();
   }
 
   void _syncControllers() {
     final parts = widget.document.slidePartNames;
+    if (!parts.contains(_selectedPart)) _selectedPart = parts.firstOrNull;
     for (final part in _controllers.keys.toList()) {
       if (!parts.contains(part)) _controllers.remove(part)?.dispose();
     }
@@ -120,6 +128,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
     }
     widget.onEdit?.call(before, widget.document.snapshot());
     setState(_syncControllers);
+    if (_selectedPart != null) widget.onSelectionChanged?.call(_selectedPart!);
   }
 
   @override
@@ -130,62 +139,13 @@ class _SlideCanvasState extends State<SlideCanvas> {
     super.dispose();
   }
 
-  void _showShapes() {
-    const shapes = [
-      'Diamond',
-      'Round speech bubble',
-      'Rectangle speech bubble',
-      'Pentagon',
-      'Star',
-      'Circle',
-      'Triangle',
-      'Arrow',
-      'Double arrow',
-      'Text box',
-      'Line',
-      'Arrow line',
-      'Square',
-      'Rounded rectangle',
-    ];
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => GridView.count(
-        padding: const EdgeInsets.all(24),
-        crossAxisCount: 4,
-        children: [
-          for (final shape in shapes)
-            InkWell(
-              onTap: () {
-                Navigator.pop(context);
-                final parts = widget.document.slidePartNames;
-                if (parts.isEmpty) return;
-                final part = parts.first;
-                final before = widget.document.snapshot();
-                widget.document.insertShape(part, shape);
-                final after = widget.document.snapshot();
-                widget.onEdit?.call(before, after);
-                final controller = _controllers[part];
-                if (controller == null) return;
-                controller.text = widget.document.editableText(part);
-                controller.selection = TextSelection.collapsed(
-                  offset: controller.text.length,
-                );
-                setState(() {});
-                ScaffoldMessenger.of(this.context).showSnackBar(
-                  SnackBar(content: Text('$shape inserted on slide 1.')),
-                );
-              },
-              child: Column(
-                children: [
-                  const Icon(Icons.shape_line_outlined),
-                  Text(shape, textAlign: TextAlign.center),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
+  Future<void> _showShapes() async {
+    final shape = await showPresentationShapePicker(context);
+    if (shape == null || !mounted) return;
+    final parts = widget.document.slidePartNames;
+    if (parts.isEmpty) return;
+    final part = parts.contains(_selectedPart) ? _selectedPart! : parts.first;
+    _mutate(() => widget.document.insertShape(part, shape));
   }
 
   void _replaceText(String part, String value) {
@@ -234,6 +194,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                 onTap: !object.editable
                     ? null
                     : () {
+                        _selectedPart = part;
                         widget.document.selectedObjectId = object.id;
                         widget.onSelectionChanged?.call(part);
                         setState(_syncControllers);
@@ -259,7 +220,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                           object.image!,
                           fit: BoxFit.fill,
                           errorBuilder: (_, _, _) =>
-                              const Icon(Icons.broken_image),
+                              const Icon(Icons.broken_image_rounded),
                         ),
                       )
                     : CustomPaint(
@@ -310,6 +271,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
   );
 
   Future<void> _editObject(String part, PresentationVisual object) async {
+    _selectedPart = part;
     widget.document.selectedObjectId = object.id;
     widget.onSelectionChanged?.call(part);
     final controller = TextEditingController(
@@ -358,9 +320,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(AppLocalizations.of(context).editorPreviewNotice),
-                const Text(
-                  'Tap an object to select it. Double-tap text to edit.',
-                ),
+                Text(AppLocalizations.of(context).editorObjectHelp),
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
@@ -373,13 +333,15 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       onPressed: parts.isEmpty
                           ? null
                           : () => _mutate(
-                              () => widget.document.addSlide(parts.last),
+                              () => _selectedPart = widget.document.addSlide(
+                                _selectedPart ?? parts.last,
+                              ),
                             ),
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(Icons.add_rounded),
                     ),
                     OutlinedButton.icon(
                       onPressed: _showShapes,
-                      icon: const Icon(Icons.category_outlined),
+                      icon: const Icon(Icons.category_rounded),
                       label: Text(AppLocalizations.of(context).uiInsertShape),
                     ),
                   ],
@@ -403,13 +365,16 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       Text('${parts.indexOf(part) + 1} / ${parts.length}'),
                       IconButton(
                         tooltip: AppLocalizations.of(context).editorDuplicate,
-                        icon: const Icon(Icons.copy),
-                        onPressed: () =>
-                            _mutate(() => widget.document.duplicateSlide(part)),
+                        icon: const Icon(Icons.copy_rounded),
+                        onPressed: () => _mutate(
+                          () => _selectedPart = widget.document.duplicateSlide(
+                            part,
+                          ),
+                        ),
                       ),
                       IconButton(
                         tooltip: AppLocalizations.of(context).editorPrevious,
-                        icon: const Icon(Icons.arrow_upward),
+                        icon: const Icon(Icons.arrow_upward_rounded),
                         onPressed: parts.indexOf(part) == 0
                             ? null
                             : () => _mutate(
@@ -421,7 +386,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       ),
                       IconButton(
                         tooltip: AppLocalizations.of(context).editorNext,
-                        icon: const Icon(Icons.arrow_downward),
+                        icon: const Icon(Icons.arrow_downward_rounded),
                         onPressed: parts.indexOf(part) == parts.length - 1
                             ? null
                             : () => _mutate(
@@ -433,7 +398,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       ),
                       IconButton(
                         tooltip: AppLocalizations.of(context).delete,
-                        icon: const Icon(Icons.delete_outline),
+                        icon: const Icon(Icons.delete_outline_rounded),
                         onPressed: parts.length < 2
                             ? null
                             : () async {
@@ -442,6 +407,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                                   context: context,
                                   builder: (context) => AlertDialog(
                                     title: Text(l.delete),
+                                    content: Text(l.deleteConfirmation),
                                     actions: [
                                       TextButton(
                                         onPressed: () =>
@@ -472,16 +438,17 @@ class _SlideCanvasState extends State<SlideCanvas> {
                         ChoiceChip(
                           label: Text(shape.name),
                           avatar: Icon(switch (shape.preset) {
-                            'ellipse' => Icons.circle_outlined,
-                            'diamond' => Icons.diamond_outlined,
-                            'star5' => Icons.star_outline,
-                            'triangle' => Icons.change_history,
-                            'rightArrow' => Icons.arrow_forward,
-                            _ => Icons.crop_square,
+                            'ellipse' => Icons.circle_rounded,
+                            'diamond' => Icons.diamond_rounded,
+                            'star5' => Icons.star_outline_rounded,
+                            'triangle' => Icons.change_history_rounded,
+                            'rightArrow' => Icons.arrow_forward_rounded,
+                            _ => Icons.crop_square_rounded,
                           }),
                           selected:
                               widget.document.selectedObjectId == shape.id,
                           onSelected: (_) {
+                            _selectedPart = part;
                             widget.document.selectedObjectId = shape.id;
                             widget.onSelectionChanged?.call(part);
                             setState(_syncControllers);

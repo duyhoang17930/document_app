@@ -1313,4 +1313,53 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get editorSelectRange => 'Hãy chọn một vùng ô trước.';
+
+  @override
+  String get shapeDiamond => 'Hình thoi';
+
+  @override
+  String get shapeRoundBubble => 'Bong bóng tròn';
+
+  @override
+  String get shapeRectBubble => 'Bong bóng chữ nhật';
+
+  @override
+  String get shapePentagon => 'Ngũ giác';
+
+  @override
+  String get shapeStar => 'Ngôi sao';
+
+  @override
+  String get shapeCircle => 'Hình tròn';
+
+  @override
+  String get shapeTriangle => 'Tam giác';
+
+  @override
+  String get shapeArrow => 'Mũi tên';
+
+  @override
+  String get shapeDoubleArrow => 'Mũi tên hai chiều';
+
+  @override
+  String get shapeTextBox => 'Hộp văn bản';
+
+  @override
+  String get shapeLine => 'Đường thẳng';
+
+  @override
+  String get shapeArrowLine => 'Đường mũi tên';
+
+  @override
+  String get shapeSquare => 'Hình vuông';
+
+  @override
+  String get shapeRoundRect => 'Chữ nhật bo góc';
+
+  @override
+  String get editorSelectObject => 'Hãy chọn đối tượng có thể chỉnh sửa.';
+
+  @override
+  String get editorObjectHelp =>
+      'Chạm để chọn đối tượng. Chạm hai lần để sửa văn bản.';
 }

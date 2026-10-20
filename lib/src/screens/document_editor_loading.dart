@@ -136,6 +136,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           late Widget Function() rebuild;
           rebuild = () => SlideCanvas(
             document: model,
+            selectedSlide: _selectedPresentationSlide,
             onSelectionChanged: (part) =>
                 _updateState(() => _selectedPresentationSlide = part),
             onEdit: (before, after) {

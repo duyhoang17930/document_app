@@ -452,5 +452,21 @@
       }
     }
   },
-  "editorSelectRange": "Hãy chọn một vùng ô trước."
+  "editorSelectRange": "Hãy chọn một vùng ô trước.",
+  "shapeDiamond": "Hình thoi",
+  "shapeRoundBubble": "Bong bóng tròn",
+  "shapeRectBubble": "Bong bóng chữ nhật",
+  "shapePentagon": "Ngũ giác",
+  "shapeStar": "Ngôi sao",
+  "shapeCircle": "Hình tròn",
+  "shapeTriangle": "Tam giác",
+  "shapeArrow": "Mũi tên",
+  "shapeDoubleArrow": "Mũi tên hai chiều",
+  "shapeTextBox": "Hộp văn bản",
+  "shapeLine": "Đường thẳng",
+  "shapeArrowLine": "Đường mũi tên",
+  "shapeSquare": "Hình vuông",
+  "shapeRoundRect": "Chữ nhật bo góc",
+  "editorSelectObject": "Hãy chọn đối tượng có thể chỉnh sửa.",
+  "editorObjectHelp": "Chạm để chọn đối tượng. Chạm hai lần để sửa văn bản."
 }

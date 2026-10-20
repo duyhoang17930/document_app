@@ -103,14 +103,25 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
       if (!mounted) return;
       switch (action) {
         case 'Background':
-          final color = await _promptPdfText(
-            AppLocalizations.of(context).editorBackground,
-            confirmLabel: AppLocalizations.of(context).done,
+          final background = presentation.slideFormatFor(part).background;
+          final current = switch (background) {
+            'white' => Colors.white,
+            'blue' => const Color(0xffDBEAFE),
+            'yellow' => const Color(0xffFEF3C7),
+            'green' => const Color(0xffDCFCE7),
+            _ => _editorColor(background),
+          };
+          final color = await showDocumentColorPicker(
+            context,
+            current: current,
           );
-          if (color == null) return;
+          if (color == null || !mounted) return;
           _applyPresentationMutation(
             presentation,
-            () => presentation.setSlideFormat(part, background: color),
+            () => presentation.setSlideFormat(
+              part,
+              background: editorColorHex(color),
+            ),
           );
         case 'Border':
           _applyPresentationMutation(
@@ -166,63 +177,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
     PresentationDocument presentation,
     String part,
   ) async {
-    const shapes = [
-      'Diamond',
-      'Round speech bubble',
-      'Rectangle speech bubble',
-      'Pentagon',
-      'Star',
-      'Circle',
-      'Triangle',
-      'Arrow',
-      'Double arrow',
-      'Text box',
-      'Line',
-      'Arrow line',
-      'Square',
-      'Rounded rectangle',
-    ];
-    final shape = await showModalBottomSheet<String>(
-      context: context,
-      sheetAnimationStyle: AppMotion.sheet(context),
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: GridView.builder(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          shrinkWrap: true,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            mainAxisExtent: 76,
-            crossAxisSpacing: AppSpacing.sm,
-            mainAxisSpacing: AppSpacing.sm,
-          ),
-          itemCount: shapes.length,
-          itemBuilder: (context, index) => InkWell(
-            borderRadius: AppRadius.button,
-            onTap: () => Navigator.pop(context, shapes[index]),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                borderRadius: AppRadius.button,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.category_outlined),
-                  const SizedBox(height: 4),
-                  Text(
-                    shapes[index],
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    final shape = await showPresentationShapePicker(context);
     if (shape == null || !mounted) return;
     _applyPresentationMutation(
       presentation,

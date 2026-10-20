@@ -281,6 +281,38 @@ extension PresentationSlides on PresentationDocument {
         ),
   ];
 
+  bool canOrderSelectedObject(String part, String action) {
+    final tree = package
+        .readXml(part)
+        .descendants
+        .whereType<XmlElement>()
+        .where((e) => e.name.local == 'spTree')
+        .firstOrNull;
+    final objects =
+        tree?.childElements
+            .where(
+              (e) => {
+                'sp',
+                'pic',
+                'graphicFrame',
+                'cxnSp',
+                'grpSp',
+              }.contains(e.name.local),
+            )
+            .toList() ??
+        [];
+    final index = objects.indexWhere(
+      (shape) => shape.descendants.whereType<XmlElement>().any(
+        (e) =>
+            e.name.local == 'cNvPr' && e.getAttribute('id') == selectedObjectId,
+      ),
+    );
+    return index >= 0 &&
+        (action == 'Top' || action == 'Bring forward'
+            ? index < objects.length - 1
+            : index > 0);
+  }
+
   void orderSelectedObject(String part, String action) {
     package.patchXml(part, (document) {
       final tree = document.descendants.whereType<XmlElement>().firstWhere(

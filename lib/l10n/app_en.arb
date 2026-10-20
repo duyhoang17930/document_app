@@ -452,5 +452,21 @@
       }
     }
   },
-  "editorSelectRange": "Select a range of cells first."
+  "editorSelectRange": "Select a range of cells first.",
+  "shapeDiamond": "Diamond",
+  "shapeRoundBubble": "Round speech bubble",
+  "shapeRectBubble": "Rectangle speech bubble",
+  "shapePentagon": "Pentagon",
+  "shapeStar": "Star",
+  "shapeCircle": "Circle",
+  "shapeTriangle": "Triangle",
+  "shapeArrow": "Arrow",
+  "shapeDoubleArrow": "Double arrow",
+  "shapeTextBox": "Text box",
+  "shapeLine": "Line",
+  "shapeArrowLine": "Arrow line",
+  "shapeSquare": "Square",
+  "shapeRoundRect": "Rounded rectangle",
+  "editorSelectObject": "Select an editable object first.",
+  "editorObjectHelp": "Tap an object to select it. Double-tap text to edit."
 }
