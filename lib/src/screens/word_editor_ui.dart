@@ -105,9 +105,9 @@ class WordMoreMenu extends StatelessWidget {
       context: context,
       requestFocus: false,
       barrierDismissible: true,
-      barrierLabel: 'Dismiss',
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black.withValues(alpha: 0.15),
-      transitionDuration: const Duration(milliseconds: 150),
+      transitionDuration: AppMotion.resolve(context, AppMotion.enter),
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
         final top =
             MediaQuery.of(dialogContext).padding.top + kToolbarHeight - 4;

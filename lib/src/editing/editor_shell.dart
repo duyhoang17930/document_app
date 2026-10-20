@@ -91,23 +91,25 @@ class EditorRibbon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return EditorChromeRibbon(
-      twoRows: mode == EditorMode.edit && kind != EditorKind.pdf,
-      actions: [
-        for (final action in editorActions(kind, mode))
-          EditorActionView(
-            id: action.name,
-            label: action.label(l),
-            icon: action.icon,
-            group: action.group,
-            selected: isSelected?.call(action) ?? false,
-            mixed: isMixed?.call(action) ?? false,
-            value: value?.call(action),
-            disabledReason:
-                disabledReason?.call(action) ?? l.unsupportedMessage,
-            onPressed: isEnabled(action) ? () => onAction(action) : null,
-          ),
-      ],
+    return EditorChromeTransition(
+      child: EditorChromeRibbon(
+        twoRows: mode == EditorMode.edit && kind != EditorKind.pdf,
+        actions: [
+          for (final action in editorActions(kind, mode))
+            EditorActionView(
+              id: action.name,
+              label: action.label(l),
+              icon: action.icon,
+              group: action.group,
+              selected: isSelected?.call(action) ?? false,
+              mixed: isMixed?.call(action) ?? false,
+              value: value?.call(action),
+              disabledReason:
+                  disabledReason?.call(action) ?? l.unsupportedMessage,
+              onPressed: isEnabled(action) ? () => onAction(action) : null,
+            ),
+        ],
+      ),
     );
   }
 }

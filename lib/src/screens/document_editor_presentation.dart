@@ -184,6 +184,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
     ];
     final shape = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: GridView.builder(

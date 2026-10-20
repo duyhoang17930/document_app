@@ -739,6 +739,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   void _showModeSelectionSheet() {
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1105,7 +1106,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black26,
-      transitionDuration: const Duration(milliseconds: 150),
+      transitionDuration: AppMotion.resolve(context, AppMotion.enter),
       pageBuilder: (context, animation, secondaryAnimation) {
         final media = MediaQuery.of(context);
         final availableHeight =
@@ -1399,6 +1400,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     const sizes = [2.0, 3.5, 5.0, 7.0, 10.0];
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -1517,6 +1519,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Future<void> _showEditorMenu() async {
     final action = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Wrap(
@@ -1981,6 +1984,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   void _showDocumentDetails() {
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Padding(
@@ -2153,7 +2157,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 ignoring: _loading || _wordMediaBusy,
                 child: KeyedSubtree(
                   key: _wordToolbarKey,
-                  child: _buildWordToolbar(),
+                  child: EditorChromeTransition(child: _buildWordToolbar()),
                 ),
               )
             else if (_offlineWord == null) ...[

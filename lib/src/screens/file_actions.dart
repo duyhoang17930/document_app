@@ -81,6 +81,7 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
   ];
   final action = await showModalBottomSheet<_FileAction>(
     context: context,
+    sheetAnimationStyle: AppMotion.sheet(context),
     isScrollControlled: true,
     builder: (sheetContext) => AppActionSheet(
       title: item.name,

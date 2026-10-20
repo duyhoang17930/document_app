@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/app_motion.dart';
 
 class EditorModePicker<T> extends StatelessWidget {
   const EditorModePicker({
@@ -24,6 +25,7 @@ class EditorModePicker<T> extends StatelessWidget {
       borderRadius: AppRadius.pill,
       clipBehavior: Clip.antiAlias,
       child: PopupMenuButton<T>(
+        popUpAnimationStyle: AppMotion.sheet(context),
         enabled: onChanged != null,
         tooltip: tooltip,
         initialValue: value,

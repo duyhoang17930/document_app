@@ -581,6 +581,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   void _showDocumentDetails() {
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Padding(

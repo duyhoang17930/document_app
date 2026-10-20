@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/office_app_colors.dart';
 
 @immutable
@@ -52,6 +53,7 @@ class EditorActionButton extends StatelessWidget {
             ? '$label: ${action.disabledReason}'
             : label,
         child: Material(
+          animationDuration: AppMotion.resolve(context, AppMotion.press),
           color: selected ? colors.editorSelection : Colors.transparent,
           borderRadius: AppRadius.action,
           clipBehavior: Clip.antiAlias,

@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'word_popup_theme.dart';
 
@@ -25,7 +26,7 @@ Future<String?> showWordFontMenu(
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 150),
+    transitionDuration: AppMotion.resolve(context, AppMotion.enter),
     pageBuilder: (context, animation, secondaryAnimation) {
       final media = MediaQuery.of(context);
       final width = (media.size.width - media.padding.horizontal - 24).clamp(
