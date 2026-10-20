@@ -1437,4 +1437,32 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get uiCancelProcessing => 'Hủy xử lý';
+
+  @override
+  String get pdfDrawTitle => 'Vẽ trên PDF';
+
+  @override
+  String get clearDrawing => 'Xóa hết';
+
+  @override
+  String get pdfMoveItem => 'Di chuyển mục';
+
+  @override
+  String get pdfEraseItem => 'Xóa mục';
+
+  @override
+  String get pdfMarkRedactionFirst => 'Hãy chọn vùng PDF cần che trước.';
+
+  @override
+  String get pdfSelectItemFirst => 'Hãy chọn một mục đã chèn vào PDF trước.';
+
+  @override
+  String get pdfNoSignatures => 'Chưa có chữ ký đã lưu ngoại tuyến.';
+
+  @override
+  String get pdfSavedSignatures => 'Chữ ký đã lưu';
+
+  @override
+  String get deviceFilesHelp =>
+      'Chọn tệp trong trình chọn của hệ thống. Dùng Quay lại trên Android hoặc Hủy để trở về mà không nhập tệp.';
 }

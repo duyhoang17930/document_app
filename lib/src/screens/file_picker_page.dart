@@ -88,7 +88,7 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
               ListTile(
                 leading: const Icon(Icons.folder_open),
                 title: Text(l.deviceFiles),
-                subtitle: Text(l.localCopyNotice),
+                subtitle: Text('${l.localCopyNotice}\n${l.deviceFilesHelp}'),
                 onTap: _import,
               ),
               AppSectionHeader(

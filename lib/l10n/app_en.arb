@@ -523,5 +523,14 @@
   },
   "uiSelectOneFile": "Select a compatible local file to continue.",
   "uiNameRequired": "Enter a file name.",
-  "uiCancelProcessing": "Cancel processing"
+  "uiCancelProcessing": "Cancel processing",
+  "pdfDrawTitle": "Draw on PDF",
+  "clearDrawing": "Clear",
+  "pdfMoveItem": "Move item",
+  "pdfEraseItem": "Erase item",
+  "pdfMarkRedactionFirst": "Mark a PDF area for redaction first.",
+  "pdfSelectItemFirst": "Select an inserted PDF item first.",
+  "pdfNoSignatures": "No saved signatures are available offline.",
+  "pdfSavedSignatures": "Saved signatures",
+  "deviceFilesHelp": "Choose a file in the system picker. Use Android Back or Cancel to return without importing."
 }

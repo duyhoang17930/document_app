@@ -91,7 +91,11 @@ void main() {
         Builder(
           builder: (context) => TextButton(
             onPressed: () async {
-              result = await showInkCaptureDialog(context);
+              result = await showInkCaptureDialog(
+                context,
+                color: Colors.blue,
+                strokeWidth: 9,
+              );
             },
             child: const Text('Draw'),
           ),
@@ -111,6 +115,8 @@ void main() {
         )
         .last;
     final before = tester.widget<CustomPaint>(paint).painter!;
+    expect((before as dynamic).color, Colors.blue);
+    expect((before as dynamic).strokeWidth, 9);
     final box = tester.getRect(paint);
     final gesture = await tester.startGesture(
       box.topLeft + Offset(box.width * .1, box.height * .2),

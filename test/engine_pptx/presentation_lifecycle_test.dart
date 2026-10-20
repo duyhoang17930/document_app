@@ -5,6 +5,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xml/xml.dart';
 
 void main() {
+  test('visual cache invalidates after edits and undo restores content', () {
+    final document = PresentationDocument(
+      OoxmlPackage.open(LocalDocumentFactory.pptx()),
+    );
+    final part = document.slidePartNames.first;
+    final before = document.snapshot();
+    final visuals = document.visualObjects(part);
+    expect(identical(visuals, document.visualObjects(part)), isTrue);
+    document.insertShape(part, 'Text box');
+    final edited = document.visualObjects(part);
+    expect(edited.length, visuals.length + 1);
+    expect(identical(edited, document.visualObjects(part)), isTrue);
+    document.restore(before);
+    expect(document.visualObjects(part).length, visuals.length);
+    expect(identical(visuals, document.visualObjects(part)), isFalse);
+  });
   test(
     'empty selected placeholder gets a text run without changing others',
     () {

@@ -523,5 +523,14 @@
   },
   "uiSelectOneFile": "Chọn một tệp cục bộ phù hợp để tiếp tục.",
   "uiNameRequired": "Nhập tên tệp.",
-  "uiCancelProcessing": "Hủy xử lý"
+  "uiCancelProcessing": "Hủy xử lý",
+  "pdfDrawTitle": "Vẽ trên PDF",
+  "clearDrawing": "Xóa hết",
+  "pdfMoveItem": "Di chuyển mục",
+  "pdfEraseItem": "Xóa mục",
+  "pdfMarkRedactionFirst": "Hãy chọn vùng PDF cần che trước.",
+  "pdfSelectItemFirst": "Hãy chọn một mục đã chèn vào PDF trước.",
+  "pdfNoSignatures": "Chưa có chữ ký đã lưu ngoại tuyến.",
+  "pdfSavedSignatures": "Chữ ký đã lưu",
+  "deviceFilesHelp": "Chọn tệp trong trình chọn của hệ thống. Dùng Quay lại trên Android hoặc Hủy để trở về mà không nhập tệp."
 }

@@ -2791,6 +2791,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel processing'**
   String get uiCancelProcessing;
+
+  /// No description provided for @pdfDrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw on PDF'**
+  String get pdfDrawTitle;
+
+  /// No description provided for @clearDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearDrawing;
+
+  /// No description provided for @pdfMoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Move item'**
+  String get pdfMoveItem;
+
+  /// No description provided for @pdfEraseItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase item'**
+  String get pdfEraseItem;
+
+  /// No description provided for @pdfMarkRedactionFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark a PDF area for redaction first.'**
+  String get pdfMarkRedactionFirst;
+
+  /// No description provided for @pdfSelectItemFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an inserted PDF item first.'**
+  String get pdfSelectItemFirst;
+
+  /// No description provided for @pdfNoSignatures.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved signatures are available offline.'**
+  String get pdfNoSignatures;
+
+  /// No description provided for @pdfSavedSignatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved signatures'**
+  String get pdfSavedSignatures;
+
+  /// No description provided for @deviceFilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file in the system picker. Use Android Back or Cancel to return without importing.'**
+  String get deviceFilesHelp;
 }
 
 class _AppLocalizationsDelegate

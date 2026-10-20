@@ -1,3 +1,4 @@
+import 'lazy_row_offsets.dart';
 import '../../../src/l10n/app_localizations.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -281,10 +282,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
           _columnOffsets.last + widget.document.columnWidth(_columnName(c)),
         );
       }
-      _rowOffsets = [0];
-      for (var row = 1; row <= _rowCount; row++) {
-        _rowOffsets.add(_rowOffsets.last + _height(context, row));
-      }
+      _rowOffsets = LazyRowOffsets(_rowCount, (row) => _height(context, row));
       _offsetKey = key;
     }
     final sheets = widget.document.sheets;

@@ -139,6 +139,7 @@ class PdfEditorViewer extends StatefulWidget {
 class _PdfEditorViewerState extends State<PdfEditorViewer> {
   int _pageNumber = 1;
   bool _placing = false;
+  PdfPointerMode _pointerMode = PdfPointerMode.select;
   bool _statusScheduled = false;
   void _searchChanged() {
     if (_statusScheduled) return;
@@ -198,8 +199,19 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
                   child: PdfPlacementOverlay(
                     adapter: widget.source.adapter,
                     pageIndex: page.pageNumber - 1,
+                    mode: _pointerMode,
+                    onChanged: () {
+                      widget.source.markViewerDirty();
+                      setState(() {});
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) widget.source.attachSearcher();
+                      });
+                      widget.onSelectionChanged?.call();
+                    },
                     onSelected: () {
-                      setState(() => _placing = false);
+                      if (_pointerMode == PdfPointerMode.select) {
+                        setState(() => _placing = false);
+                      }
                       widget.onSelectionChanged?.call();
                     },
                   ),
@@ -231,7 +243,10 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilledButton.tonalIcon(
-                    onPressed: () => setState(() => _placing = !_placing),
+                    onPressed: () => setState(() {
+                      _placing = !_placing;
+                      _pointerMode = PdfPointerMode.select;
+                    }),
                     icon: Icon(
                       _placing ? Icons.close_rounded : Icons.crop_free_rounded,
                     ),
@@ -240,6 +255,27 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
                           ? AppLocalizations.of(context).done
                           : AppLocalizations.of(context).select,
                     ),
+                  ),
+                  IconButton(
+                    tooltip: AppLocalizations.of(context).pdfMoveItem,
+                    isSelected: _placing && _pointerMode == PdfPointerMode.move,
+                    icon: const Icon(Icons.open_with_rounded),
+                    onPressed: () => setState(() {
+                      _placing =
+                          !(_placing && _pointerMode == PdfPointerMode.move);
+                      _pointerMode = PdfPointerMode.move;
+                    }),
+                  ),
+                  IconButton(
+                    tooltip: AppLocalizations.of(context).pdfEraseItem,
+                    isSelected:
+                        _placing && _pointerMode == PdfPointerMode.erase,
+                    icon: const Icon(Icons.auto_fix_normal_rounded),
+                    onPressed: () => setState(() {
+                      _placing =
+                          !(_placing && _pointerMode == PdfPointerMode.erase);
+                      _pointerMode = PdfPointerMode.erase;
+                    }),
                   ),
                   // The controller's value is unavailable until pdfrx attaches
                   // its viewer state, including while reloading the document.

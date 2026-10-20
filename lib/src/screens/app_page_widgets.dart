@@ -247,7 +247,7 @@ class _StorageProvidersCard extends StatelessWidget {
           ListTile(
             leading: const Icon(Icons.cloud_outlined),
             title: Text(l10n.deviceFiles),
-            subtitle: Text(l10n.localCopyNotice),
+            subtitle: Text('${l10n.localCopyNotice}\n${l10n.deviceFilesHelp}'),
             trailing: const Icon(Icons.chevron_right),
             onTap: onImport,
           ),

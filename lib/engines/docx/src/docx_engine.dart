@@ -11,6 +11,7 @@ import 'docx_document.dart';
 import 'docx_file_store.dart';
 import 'docx_validation.dart';
 import 'word_colors.dart';
+import '../../../src/l10n/app_localizations.dart';
 import 'word_document_image.dart';
 import 'drawing/docx_drawing_codec.dart';
 import 'drawing/word_drawing_model.dart';
@@ -812,7 +813,10 @@ Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         ),
         onPressed: () => state.cutSelection(SelectionChangedCause.toolbar),
-        child: const Text('Cắt', style: TextStyle(fontSize: 14)),
+        child: Text(
+          AppLocalizations.of(context).editorCut,
+          style: TextStyle(fontSize: 14),
+        ),
       ),
       Container(width: 1, height: 16, color: Colors.grey.shade300),
       TextButton(
@@ -822,7 +826,10 @@ Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         ),
         onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
-        child: const Text('Sao chép', style: TextStyle(fontSize: 14)),
+        child: Text(
+          AppLocalizations.of(context).editorCopy,
+          style: TextStyle(fontSize: 14),
+        ),
       ),
       Container(width: 1, height: 16, color: Colors.grey.shade300),
       TextButton(
@@ -849,8 +856,8 @@ Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
             );
           }
         },
-        child: const Text(
-          'Xóa',
+        child: Text(
+          AppLocalizations.of(context).delete,
           style: TextStyle(fontSize: 14, color: Colors.red),
         ),
       ),
@@ -861,8 +868,11 @@ Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
           foregroundColor: Colors.black87,
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         ),
-        onPressed: () => state.hideToolbar(),
-        child: const Text('Định dạng', style: TextStyle(fontSize: 14)),
+        onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
+        child: Text(
+          MaterialLocalizations.of(context).selectAllButtonLabel,
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
     ],
   );

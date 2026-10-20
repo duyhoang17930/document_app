@@ -36,7 +36,11 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         final value = await _promptPdfText(l.editorNote);
         if (value != null) adapter.addNote(value);
       case 'Pen':
-        final strokes = await showInkCaptureDialog(context);
+        final strokes = await showInkCaptureDialog(
+          context,
+          color: adapter.color,
+          strokeWidth: adapter.strokeWidth,
+        );
         if (strokes != null) {
           final page = adapter.pageCropBox();
           final target =
@@ -86,7 +90,10 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         adapter.setStrokeWidth(width);
         _transientActionApplied = true;
       case 'Erase':
-        if (!await _confirmPdfOperation(l.editorErase, l.pdfDeleteItemWarning)) {
+        if (!await _confirmPdfOperation(
+          l.editorErase,
+          l.pdfDeleteItemWarning,
+        )) {
           return;
         }
         adapter.deleteSelected();
@@ -103,7 +110,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           return;
         }
         if (!adapter.applyRedactions()) {
-          _showCapability('Mark a PDF area for redaction first.');
+          _showCapability(l.pdfMarkRedactionFirst);
         }
       case 'Delete':
         if (!await _confirmPdfOperation(l.delete, l.pdfDeleteItemWarning)) {
@@ -134,7 +141,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         );
         if (offset == null) return;
         if (!adapter.moveSelected(dx: offset.first, dy: offset.second)) {
-          _showCapability('Select an inserted PDF item before moving it.');
+          _showCapability(l.pdfSelectItemFirst);
         }
       case 'Resize signature':
         final size = await _promptPdfPair(
@@ -147,7 +154,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         );
         if (size == null) return;
         if (!adapter.resizeSelected(width: size.first, height: size.second)) {
-          _showCapability('Select an inserted PDF item before resizing it.');
+          _showCapability(l.pdfSelectItemFirst);
         }
       case 'Search':
         final value = await _promptPdfText(
@@ -226,7 +233,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
 
   Future<void> _showSignatureHistory(PdfEditingMutationAdapter adapter) async {
     if (_savedPdfSignatures.isEmpty) {
-      _showCapability('No saved signatures are available offline.');
+      _showCapability(AppLocalizations.of(context).pdfNoSignatures);
       return;
     }
     final signature = await showModalBottomSheet<SavedSignature>(
@@ -237,9 +244,9 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           shrinkWrap: true,
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            const ListTile(
-              leading: Icon(Icons.draw_outlined),
-              title: Text('Saved signatures'),
+            ListTile(
+              leading: const Icon(Icons.draw_outlined),
+              title: Text(AppLocalizations.of(context).pdfSavedSignatures),
             ),
             for (final value in _savedPdfSignatures)
               ListTile(

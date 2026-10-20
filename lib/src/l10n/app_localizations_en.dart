@@ -1434,4 +1434,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiCancelProcessing => 'Cancel processing';
+
+  @override
+  String get pdfDrawTitle => 'Draw on PDF';
+
+  @override
+  String get clearDrawing => 'Clear';
+
+  @override
+  String get pdfMoveItem => 'Move item';
+
+  @override
+  String get pdfEraseItem => 'Erase item';
+
+  @override
+  String get pdfMarkRedactionFirst => 'Mark a PDF area for redaction first.';
+
+  @override
+  String get pdfSelectItemFirst => 'Select an inserted PDF item first.';
+
+  @override
+  String get pdfNoSignatures => 'No saved signatures are available offline.';
+
+  @override
+  String get pdfSavedSignatures => 'Saved signatures';
+
+  @override
+  String get deviceFilesHelp =>
+      'Choose a file in the system picker. Use Android Back or Cancel to return without importing.';
 }
