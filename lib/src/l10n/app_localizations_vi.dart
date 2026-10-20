@@ -430,6 +430,67 @@ class AppLocalizationsVi extends AppLocalizations {
       'Nhập tệp từ mục Tệp hoặc tạo tài liệu từ mục Mẫu. Thay đổi được lưu trên thiết bị. Dùng trình đơn tài liệu để lưu, in hoặc chia sẻ.';
 
   @override
+  String get supportIntro =>
+      'Dùng hướng dẫn này để làm việc ngoại tuyến, biết nơi lưu tệp và xử lý các tác vụ tài liệu thường gặp.';
+
+  @override
+  String get supportGettingStarted => 'Bắt đầu';
+
+  @override
+  String get supportGettingStartedBody =>
+      'Dùng mục Tệp để nhập DOCX, XLSX, PPTX, PDF hoặc hình ảnh. Dùng mục Mẫu để tạo tài liệu ban đầu. Chọn tệp để mở rồi chọn chế độ trong thanh màu phía trên.';
+
+  @override
+  String get supportSaving => 'Lưu và khôi phục';
+
+  @override
+  String get supportSavingBody =>
+      'Nhấn Lưu hoặc nút dấu kiểm sau khi chỉnh sửa. Tài liệu Word cũng tạo bản nháp khôi phục cục bộ trong lúc bạn làm việc. Nếu lưu lỗi, giữ tài liệu mở và thử lại sau khi kiểm tra dung lượng.';
+
+  @override
+  String get supportPdf => 'Công cụ PDF';
+
+  @override
+  String get supportPdfBody =>
+      'Chọn vùng trên trang trước khi chèn chữ, liên kết, dấu, ghi chú, hình ảnh hoặc chữ ký. Chế độ Soạn thảo dùng để quản lý trang. Phải áp dụng và xác nhận che nội dung trước khi dữ liệu bị xóa vĩnh viễn.';
+
+  @override
+  String get supportOffice => 'Word, Excel và PowerPoint';
+
+  @override
+  String get supportOfficeBody =>
+      'Các trình chỉnh sửa hoạt động ngoại tuyến và giữ lại nhiều phần của gói tệp gốc. Hãy kiểm tra bố cục phức tạp, biểu đồ, sơ đồ, macro và công thức nâng cao sau khi xuất vì các tính năng này có thể bị giới hạn khi chỉnh sửa.';
+
+  @override
+  String get supportCloud => 'Đám mây và tính năng thiết bị';
+
+  @override
+  String get supportCloudBody =>
+      'Nhà cung cấp đám mây cần cấu hình OAuth của chủ ứng dụng. Camera, OCR, in, chia sẻ và đăng nhập nhà cung cấp cần quyền Android hoặc iOS và kiểm thử trên thiết bị.';
+
+  @override
+  String get supportTroubleshooting => 'Xử lý sự cố';
+
+  @override
+  String get supportTroubleshootingBody =>
+      'Nếu không mở được tệp, hãy tạo bản sao cục bộ và kiểm tra phần mở rộng cùng mật khẩu. Nếu màn hình đang bận, chờ lần lưu hoặc chuyển đổi hiện tại hoàn tất. Chỉ khởi động lại ứng dụng sau khi trạng thái khôi phục đã được lưu.';
+
+  @override
+  String get supportContact => 'Thông tin khi cần hỗ trợ';
+
+  @override
+  String get supportContactBody =>
+      'Gửi loại tệp, mẫu thiết bị, phiên bản hệ điều hành, phiên bản ứng dụng, thao tác đã chọn và thông báo lỗi chính xác. Không gửi tài liệu riêng tư nếu chưa xóa dữ liệu nhạy cảm.';
+
+  @override
+  String get supportDiagnostics =>
+      'Chỉnh sửa và chuyển đổi chính chạy cục bộ. Tệp chỉ rời khỏi thiết bị khi bạn chủ động chia sẻ, xuất, in hoặc kết nối nhà cung cấp đám mây.';
+
+  @override
+  String get shareAppDescriptionOnly =>
+      'Chia sẻ DocumentApp kèm mô tả. Liên kết cửa hàng công khai sẽ được thêm khi bản này được phát hành.';
+
+  @override
   String get termsMessage =>
       'Sao lưu tài liệu quan trọng. Kiểm tra tệp đã chuyển đổi trước khi chia sẻ. Bạn giữ quyền sở hữu tài liệu của mình.';
 

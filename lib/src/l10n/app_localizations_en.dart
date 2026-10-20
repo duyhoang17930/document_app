@@ -429,6 +429,67 @@ class AppLocalizationsEn extends AppLocalizations {
       'Import a file from Files, or create one from Templates. Changes are stored on this device. Use the document menu to save, print or share.';
 
   @override
+  String get supportIntro =>
+      'Use this guide to work offline, understand where files are stored, and troubleshoot common document tasks.';
+
+  @override
+  String get supportGettingStarted => 'Getting started';
+
+  @override
+  String get supportGettingStartedBody =>
+      'Use Files to import DOCX, XLSX, PPTX, PDF, or images. Use Templates to create a starter document. Select a file to open it, then choose a mode from the colored header.';
+
+  @override
+  String get supportSaving => 'Saving and recovery';
+
+  @override
+  String get supportSavingBody =>
+      'Tap Save or the check button after editing. Word documents also create local recovery drafts while you work. If a save fails, keep the document open and try again after checking available storage.';
+
+  @override
+  String get supportPdf => 'PDF tools';
+
+  @override
+  String get supportPdfBody =>
+      'Select a page area before inserting text, links, stamps, notes, images, or signatures. Compose mode manages pages. Redaction must be applied and confirmed before the removed content is permanently deleted.';
+
+  @override
+  String get supportOffice => 'Word, Excel, and PowerPoint';
+
+  @override
+  String get supportOfficeBody =>
+      'The editors work offline and preserve many original package parts. Review complex layouts, charts, diagrams, macros, and advanced formulas after export because those features may have limited editing support.';
+
+  @override
+  String get supportCloud => 'Cloud and device features';
+
+  @override
+  String get supportCloudBody =>
+      'Cloud providers need owner-supplied OAuth configuration. Camera, OCR, printing, sharing, and provider sign-in require Android or iOS permissions and device testing.';
+
+  @override
+  String get supportTroubleshooting => 'Troubleshooting';
+
+  @override
+  String get supportTroubleshootingBody =>
+      'If a file will not open, make a local copy and confirm its extension and password. If the screen is busy, wait for the current save or conversion to finish. Restart the app only after the recovery state has been saved.';
+
+  @override
+  String get supportContact => 'When asking for help';
+
+  @override
+  String get supportContactBody =>
+      'Include the file type, device model, operating system version, app version, the action you selected, and the exact error message. Do not send a private document unless you have removed sensitive content.';
+
+  @override
+  String get supportDiagnostics =>
+      'Core editing and conversion run locally. Files leave the device only when you explicitly share, export, print, or connect a cloud provider.';
+
+  @override
+  String get shareAppDescriptionOnly =>
+      'Share DocumentApp with a description. A public store link will be added when this build is published.';
+
+  @override
   String get termsMessage =>
       'Keep backups of important documents. Preview converted files before sharing. You retain ownership of your documents.';
 

@@ -47,13 +47,6 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
-  static String modeLabel(String m) => switch (m) {
-    'Edit' => 'Chỉnh sửa',
-    'Insert' => 'Chèn',
-    'Draw' => 'Vẽ',
-    'Review' => 'Đánh giá',
-    _ => m,
-  };
 
   static IconData modeIcon(String m) => switch (m) {
     'Edit' => Icons.edit_outlined,
@@ -65,6 +58,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = WordLocalizations.of(context);
     return AppBar(
       backgroundColor: const Color(0xFF1B5EBE),
       foregroundColor: Colors.white,
@@ -125,7 +119,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             context,
             (context) => PopupMenuButton<String>(
               enabled: !isEditingBlocked,
-              tooltip: 'Chọn chế độ',
+              tooltip: WordLocalizations.of(context).wordUi('chooseMode'),
               initialValue: mode,
               offset: const Offset(0, 42),
               elevation: 8,
@@ -151,7 +145,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
                         ),
                         const SizedBox(width: 12),
                         Text(
-                          modeLabel(m),
+                          strings.wordMode(m),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: m == mode
@@ -193,7 +187,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      modeLabel(mode),
+                      strings.wordMode(mode),
                       style: const TextStyle(
                         color: Colors.black87,
                         fontWeight: FontWeight.w600,
@@ -215,7 +209,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: [
         IconButton(
-          tooltip: 'Chế độ xem',
+          tooltip: WordLocalizations.of(context).wordUi('viewMode'),
           onPressed: isEditingBlocked ? null : onToggleFit,
           icon: isSaving
               ? const SizedBox(
@@ -279,17 +273,17 @@ class WordMoreMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = WordLocalizations.of(context);
     return Container(
       width: 236,
       constraints: BoxConstraints(
-        maxHeight:
-            (MediaQuery.sizeOf(context).height -
-                    MediaQuery.viewInsetsOf(context).bottom -
-                    MediaQuery.paddingOf(context).top -
-                    kToolbarHeight -
-                    16)
-                .clamp(0.0, 560.0)
-                .toDouble(),
+        maxHeight: (MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom -
+                MediaQuery.paddingOf(context).top -
+                kToolbarHeight -
+                16)
+            .clamp(0.0, 560.0)
+            .toDouble(),
       ),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -307,50 +301,28 @@ class WordMoreMenu extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildItem(context, 'Lưu', Icons.file_download_outlined, 'save'),
+            _buildItem(context, strings.wordUi('save'), Icons.file_download_outlined, 'save'),
             _divider(),
-            _buildItem(
-              context,
-              'Lưu thành',
-              Icons.file_upload_outlined,
-              'saveAs',
-            ),
+            _buildItem(context, strings.wordUi('saveAs'), Icons.file_upload_outlined, 'saveAs'),
             _divider(),
-            _buildItem(
-              context,
-              'Chuyển đổi sang PDF',
-              Icons.picture_as_pdf_outlined,
-              'convert',
-            ),
+            _buildItem(context, strings.wordUi('convertPdf'), Icons.picture_as_pdf_outlined, 'convert'),
             _divider(),
-            _buildItem(context, 'Đi đến Trang', Icons.login_outlined, 'page'),
+            _buildItem(context, strings.wordUi('goToPage'), Icons.login_outlined, 'page'),
             _divider(),
-            _buildItem(context, 'In', Icons.print_outlined, 'print'),
+            _buildItem(context, strings.wordUi('print'), Icons.print_outlined, 'print'),
             _divider(),
-            _buildItem(
-              context,
-              WordLocalizations.of(context).wordMedia('downloadDocx'),
-              Icons.download_outlined,
-              'download',
-            ),
+            _buildItem(context, strings.wordMedia('downloadDocx'), Icons.download_outlined, 'download'),
             _divider(),
-            _buildItem(context, 'Chia sẻ', Icons.ios_share_outlined, 'share'),
+            _buildItem(context, strings.wordUi('share'), Icons.ios_share_outlined, 'share'),
             _divider(),
-            _buildItem(context, 'Thông tin tệp', Icons.info_outline, 'info'),
+            _buildItem(context, strings.wordUi('fileInfo'), Icons.info_outline, 'info'),
             _divider(),
-            _buildItem(
-              context,
-              'Xóa',
-              Icons.delete_outline,
-              'delete',
-              isDestructive: true,
-            ),
+            _buildItem(context, strings.wordUi('delete'), Icons.delete_outline, 'delete', isDestructive: true),
           ],
         ),
       ),
     );
   }
-
   Widget _divider() =>
       const Divider(height: 1, thickness: 0.5, color: Color(0xFFEEEEEE));
 
@@ -473,12 +445,12 @@ class WordEditToolbar extends StatelessWidget {
               children: [
                 _iconBtn(
                   icon: Icons.content_cut_outlined,
-                  tooltip: 'Cắt',
+                  tooltip: WordLocalizations.of(context).wordUi('cut'),
                   onTap: onCut,
                 ),
                 _iconBtn(
                   icon: Icons.content_paste_outlined,
-                  tooltip: 'Dán',
+                  tooltip: WordLocalizations.of(context).wordUi('paste'),
                   onTap: onPaste,
                 ),
                 const SizedBox(width: 8),
@@ -613,12 +585,12 @@ class WordEditToolbar extends StatelessWidget {
               children: [
                 _iconBtn(
                   icon: Icons.copy_all_outlined,
-                  tooltip: 'Sao chép',
+                  tooltip: WordLocalizations.of(context).wordUi('copy'),
                   onTap: onCopy,
                 ),
                 _iconBtn(
                   icon: Icons.delete_outline,
-                  tooltip: 'Xóa',
+                  tooltip: WordLocalizations.of(context).wordUi('delete'),
                   onTap: onDelete,
                 ),
                 const SizedBox(width: 8),
@@ -756,24 +728,24 @@ class WordEditToolbar extends StatelessWidget {
                 const SizedBox(width: 8),
                 _iconBtn(
                   icon: Icons.format_list_bulleted,
-                  tooltip: 'Danh sách dấu đầu dòng',
+                  tooltip: WordLocalizations.of(context).wordUi('bulletList'),
                   isActive: isBulletList,
                   onTap: onBulletList,
                 ),
                 _iconBtn(
                   icon: Icons.format_list_numbered,
-                  tooltip: 'Danh sách đánh số',
+                  tooltip: WordLocalizations.of(context).wordUi('numberedList'),
                   isActive: isNumberedList,
                   onTap: onNumberedList,
                 ),
                 _iconBtn(
                   icon: Icons.format_indent_decrease,
-                  tooltip: 'Giảm thụt lề',
+                  tooltip: WordLocalizations.of(context).wordUi('decreaseIndent'),
                   onTap: onIndentDecrease,
                 ),
                 _iconBtn(
                   icon: Icons.format_indent_increase,
-                  tooltip: 'Tăng thụt lề',
+                  tooltip: WordLocalizations.of(context).wordUi('increaseIndent'),
                   onTap: onIndentIncrease,
                 ),
               ],
@@ -1053,6 +1025,7 @@ class WordDrawToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = WordLocalizations.of(context);
     return Container(
       height: 72,
       decoration: const BoxDecoration(
@@ -1067,12 +1040,9 @@ class WordDrawToolbar extends StatelessWidget {
             TextButton.icon(
               onPressed: onInsert,
               icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: Text(
-                WordLocalizations.of(context).wordMedia('insertDrawing'),
-              ),
+              label: Text(strings.wordMedia('insertDrawing')),
             ),
             const SizedBox(width: 12),
-            // Switch "Vẽ"
             InkWell(
               onTap: onToggleDraw,
               borderRadius: BorderRadius.circular(8),
@@ -1083,16 +1053,12 @@ class WordDrawToolbar extends StatelessWidget {
                   children: [
                     _WordCompactSwitch(value: isDrawingEnabled),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Vẽ',
-                      style: TextStyle(fontSize: 12, color: Colors.black87),
-                    ),
+                    Text(strings.wordUi('draw'), style: const TextStyle(fontSize: 12, color: Colors.black87)),
                   ],
                 ),
               ),
             ),
             const SizedBox(width: 24),
-            // "Màu sắc"
             InkWell(
               onTap: onColorTap,
               borderRadius: BorderRadius.circular(8),
@@ -1111,16 +1077,12 @@ class WordDrawToolbar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Màu sắc',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF757575)),
-                    ),
+                    Text(strings.wordUi('color'), style: const TextStyle(fontSize: 12, color: Color(0xFF757575))),
                   ],
                 ),
               ),
             ),
             const SizedBox(width: 24),
-            // "Độ dày"
             InkWell(
               onTap: onThicknessTap,
               borderRadius: BorderRadius.circular(8),
@@ -1128,13 +1090,10 @@ class WordDrawToolbar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(Icons.gesture, size: 22, color: Color(0xFF757575)),
-                    SizedBox(height: 4),
-                    Text(
-                      'Độ dày',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF757575)),
-                    ),
+                  children: [
+                    const Icon(Icons.gesture, size: 22, color: Color(0xFF757575)),
+                    const SizedBox(height: 4),
+                    Text(strings.wordUi('thickness'), style: const TextStyle(fontSize: 12, color: Color(0xFF757575))),
                   ],
                 ),
               ),
@@ -1145,9 +1104,8 @@ class WordDrawToolbar extends StatelessWidget {
             IconButton(
               onPressed: onDelete,
               icon: const Icon(Icons.delete_outline),
-              tooltip: WordLocalizations.of(context).wordMedia('deleteDrawing'),
+              tooltip: strings.wordMedia('deleteDrawing'),
             ),
-            // "Xóa"
             InkWell(
               onTap: onClear,
               borderRadius: BorderRadius.circular(8),
@@ -1156,16 +1114,9 @@ class WordDrawToolbar extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.delete_outline,
-                      size: 24,
-                      color: Colors.black87,
-                    ),
+                    const Icon(Icons.delete_outline, size: 24, color: Colors.black87),
                     const SizedBox(height: 4),
-                    Text(
-                      WordLocalizations.of(context).wordMedia('clearDrawings'),
-                      style: TextStyle(fontSize: 12, color: Colors.black87),
-                    ),
+                    Text(strings.wordMedia('clearDrawings'), style: const TextStyle(fontSize: 12, color: Colors.black87)),
                   ],
                 ),
               ),

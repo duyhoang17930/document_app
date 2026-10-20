@@ -45,19 +45,19 @@ void main() {
     );
 
     // Initial label is 'Chỉnh sửa'
-    expect(find.text('Chỉnh sửa'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
 
     // Tap the capsule pill to open PopupMenu
     await tester.tap(find.byType(PopupMenuButton<String>));
     await tester.pumpAndSettle();
 
     // Menu items are visible
-    expect(find.text('Chèn'), findsOneWidget);
-    expect(find.text('Vẽ'), findsOneWidget);
-    expect(find.text('Đánh giá'), findsOneWidget);
+    expect(find.text('Insert'), findsOneWidget);
+    expect(find.text('Draw'), findsOneWidget);
+    expect(find.text('Review'), findsOneWidget);
 
     // Tap 'Vẽ' in the popup menu
-    await tester.tap(find.text('Vẽ'));
+    await tester.tap(find.text('Draw'));
     await tester.pumpAndSettle();
 
     expect(currentMode, equals('Draw'));
@@ -130,7 +130,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Switch to 'Chèn' (Insert)
-      await tester.tap(find.text('Chèn'));
+      await tester.tap(find.text('Insert'));
       await tester.pumpAndSettle();
 
       expect(find.byType(WordInsertToolbar), findsOneWidget);
@@ -147,14 +147,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WordDrawToolbar), findsOneWidget);
-      expect(find.text('Độ dày'), findsOneWidget);
+      expect(find.text('Thickness'), findsOneWidget);
       expect(tester.testTextInput.isVisible, isFalse);
       expect(controller.text, 'Typed text before drawing');
 
       // Switch to 'Đánh giá' (Review)
       await tester.tap(find.byType(PopupMenuButton<String>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Đánh giá'));
+      await tester.tap(find.text('Review'));
       await tester.pumpAndSettle();
 
       expect(find.byType(WordReviewToolbar), findsOneWidget);

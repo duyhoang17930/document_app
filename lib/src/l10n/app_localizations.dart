@@ -902,6 +902,108 @@ abstract class AppLocalizations {
   /// **'Import a file from Files, or create one from Templates. Changes are stored on this device. Use the document menu to save, print or share.'**
   String get supportMessage;
 
+  /// No description provided for @supportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this guide to work offline, understand where files are stored, and troubleshoot common document tasks.'**
+  String get supportIntro;
+
+  /// No description provided for @supportGettingStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get supportGettingStarted;
+
+  /// No description provided for @supportGettingStartedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Files to import DOCX, XLSX, PPTX, PDF, or images. Use Templates to create a starter document. Select a file to open it, then choose a mode from the colored header.'**
+  String get supportGettingStartedBody;
+
+  /// No description provided for @supportSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving and recovery'**
+  String get supportSaving;
+
+  /// No description provided for @supportSavingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Save or the check button after editing. Word documents also create local recovery drafts while you work. If a save fails, keep the document open and try again after checking available storage.'**
+  String get supportSavingBody;
+
+  /// No description provided for @supportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF tools'**
+  String get supportPdf;
+
+  /// No description provided for @supportPdfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a page area before inserting text, links, stamps, notes, images, or signatures. Compose mode manages pages. Redaction must be applied and confirmed before the removed content is permanently deleted.'**
+  String get supportPdfBody;
+
+  /// No description provided for @supportOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Word, Excel, and PowerPoint'**
+  String get supportOffice;
+
+  /// No description provided for @supportOfficeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The editors work offline and preserve many original package parts. Review complex layouts, charts, diagrams, macros, and advanced formulas after export because those features may have limited editing support.'**
+  String get supportOfficeBody;
+
+  /// No description provided for @supportCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud and device features'**
+  String get supportCloud;
+
+  /// No description provided for @supportCloudBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud providers need owner-supplied OAuth configuration. Camera, OCR, printing, sharing, and provider sign-in require Android or iOS permissions and device testing.'**
+  String get supportCloudBody;
+
+  /// No description provided for @supportTroubleshooting.
+  ///
+  /// In en, this message translates to:
+  /// **'Troubleshooting'**
+  String get supportTroubleshooting;
+
+  /// No description provided for @supportTroubleshootingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If a file will not open, make a local copy and confirm its extension and password. If the screen is busy, wait for the current save or conversion to finish. Restart the app only after the recovery state has been saved.'**
+  String get supportTroubleshootingBody;
+
+  /// No description provided for @supportContact.
+  ///
+  /// In en, this message translates to:
+  /// **'When asking for help'**
+  String get supportContact;
+
+  /// No description provided for @supportContactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Include the file type, device model, operating system version, app version, the action you selected, and the exact error message. Do not send a private document unless you have removed sensitive content.'**
+  String get supportContactBody;
+
+  /// No description provided for @supportDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Core editing and conversion run locally. Files leave the device only when you explicitly share, export, print, or connect a cloud provider.'**
+  String get supportDiagnostics;
+
+  /// No description provided for @shareAppDescriptionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Share DocumentApp with a description. A public store link will be added when this build is published.'**
+  String get shareAppDescriptionOnly;
+
   /// No description provided for @termsMessage.
   ///
   /// In en, this message translates to:

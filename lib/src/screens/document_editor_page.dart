@@ -711,18 +711,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     _ => const ['Preview'],
   };
 
-  String _modeLabel(String m) {
-    if (widget.item.type == DocumentFileType.docx) {
-      return switch (m) {
-        'Edit' => 'Chỉnh sửa',
-        'Insert' => 'Chèn',
-        'Draw' => 'Vẽ',
-        'Review' => 'Đánh giá',
-        _ => m,
-      };
-    }
-    return m;
-  }
+  String _modeLabel(String m) => WordLocalizations.of(context).wordMode(m);
 
   void _changeWordMode(String mode) {
     setState(() {
@@ -1165,14 +1154,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     final currentColor = _offlineWord != null
         ? _parseHexColor(_offlineWord!.fontColor, Colors.black)
         : _parseHexColor(_wordDocument?.fontColor ?? '000000', Colors.black);
-    const palette = [
-      ('Đen', Colors.black, '#000000'),
-      ('Xám đậm', Color(0xFF424242), '#424242'),
-      ('Đỏ', Color(0xFFE53935), '#E53935'),
-      ('Xanh lam', Color(0xFF1E88E5), '#1E88E5'),
-      ('Xanh lục', Color(0xFF43A047), '#43A047'),
-      ('Cam', Color(0xFFFB8C00), '#FB8C00'),
-      ('Tím', Color(0xFF8E24AA), '#8E24AA'),
+    final strings = WordLocalizations.of(context);
+    final palette = [
+      (strings.wordUi('black'), Colors.black, '#000000'),
+      (strings.wordUi('darkGray'), Color(0xFF424242), '#424242'),
+      (strings.wordUi('red'), Color(0xFFE53935), '#E53935'),
+      (strings.wordUi('blue'), Color(0xFF1E88E5), '#1E88E5'),
+      (strings.wordUi('green'), Color(0xFF43A047), '#43A047'),
+      (strings.wordUi('orange'), Color(0xFFFB8C00), '#FB8C00'),
+      (strings.wordUi('purple'), Color(0xFF8E24AA), '#8E24AA'),
     ];
     await _showWordColorPalette(
       (context) => SafeArea(
@@ -1184,8 +1174,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Màu chữ',
+              Text(strings.wordUi('fontColor'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
@@ -1236,22 +1225,21 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       ),
     );
     _offlineWord?.clearPreservedSelection();
-  }
-
-  Future<void> _showHighlightColorSheet() async {
+  }  Future<void> _showHighlightColorSheet() async {
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
     final currentColor = _offlineWord != null
         ? _parseHighlightColor(_offlineWord!.highlightColor, Colors.transparent)
         : wordHighlightColor(_wordDocument?.highlightColor) ??
               Colors.transparent;
-    const palette = [
-      ('Không màu', Colors.transparent, '', 'none'),
-      ('Vàng', Color(0xFFFFFF00), '#FFFF00', 'yellow'),
-      ('Xanh lá sáng', Color(0xFF00FF00), '#00FF00', 'green'),
-      ('Xanh lơ', Color(0xFF00FFFF), '#00FFFF', 'cyan'),
-      ('Hồng', Color(0xFFFF00FF), '#FF00FF', 'magenta'),
-      ('Vàng đậm', Color(0xFF808000), '#808000', 'darkYellow'),
+    final strings = WordLocalizations.of(context);
+    final palette = [
+      (strings.wordUi('noColor'), Colors.transparent, '', 'none'),
+      (strings.wordUi('yellow'), Color(0xFFFFFF00), '#FFFF00', 'yellow'),
+      (strings.wordUi('brightGreen'), Color(0xFF00FF00), '#00FF00', 'green'),
+      (strings.wordUi('cyan'), Color(0xFF00FFFF), '#00FFFF', 'cyan'),
+      (strings.wordUi('pink'), Color(0xFFFF00FF), '#FF00FF', 'magenta'),
+      (strings.wordUi('darkYellow'), Color(0xFF808000), '#808000', 'darkYellow'),
     ];
     await _showWordColorPalette(
       (context) => SafeArea(
@@ -1263,8 +1251,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Màu tô sáng',
+              Text(strings.wordUi('highlightColor'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
@@ -1331,9 +1318,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       ),
     );
     _offlineWord?.clearPreservedSelection();
-  }
-
-  void _showDrawColorSheet() {
+  }  void _showDrawColorSheet() {
     const palette = [
       Color(0xFFEF4444),
       Color(0xFF2563EB),
@@ -1352,8 +1337,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Màu vẽ',
+              Text(WordLocalizations.of(context).wordUi('drawColor'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),

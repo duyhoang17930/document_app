@@ -62,6 +62,69 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
+  void _showSupport(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.support, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 8),
+              Text(l.supportIntro),
+              const SizedBox(height: 20),
+              _SupportSection(
+                icon: Icons.play_circle_outline,
+                title: l.supportGettingStarted,
+                body: l.supportGettingStartedBody,
+              ),
+              _SupportSection(
+                icon: Icons.save_outlined,
+                title: l.supportSaving,
+                body: l.supportSavingBody,
+              ),
+              _SupportSection(
+                icon: Icons.picture_as_pdf_outlined,
+                title: l.supportPdf,
+                body: l.supportPdfBody,
+              ),
+              _SupportSection(
+                icon: Icons.table_chart_outlined,
+                title: l.supportOffice,
+                body: l.supportOfficeBody,
+              ),
+              _SupportSection(
+                icon: Icons.cloud_outlined,
+                title: l.supportCloud,
+                body: l.supportCloudBody,
+              ),
+              _SupportSection(
+                icon: Icons.build_outlined,
+                title: l.supportTroubleshooting,
+                body: l.supportTroubleshootingBody,
+              ),
+              _SupportSection(
+                icon: Icons.contact_support_outlined,
+                title: l.supportContact,
+                body: l.supportContactBody,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                l.supportDiagnostics,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
@@ -166,14 +229,19 @@ class SettingsPage extends ConsumerWidget {
                     leading: const Icon(Icons.ios_share),
                     title: Text(l.shareApp),
                     subtitle: _publicUrl.isEmpty && _storeUrl.isEmpty
-                        ? Text(l.shareAppUnavailable)
+                        ? Text(l.shareAppDescriptionOnly)
                         : null,
-                    enabled: _publicUrl.isNotEmpty || _storeUrl.isNotEmpty,
+                    enabled: true,
                     onTap: () async {
                       try {
-                        await DocumentHandoff.shareLink(
+                        final url = _publicUrl.isNotEmpty
+                            ? _publicUrl
+                            : _storeUrl;
+                        await DocumentHandoff.shareText(
                           context,
-                          _publicUrl.isNotEmpty ? _publicUrl : _storeUrl,
+                          url.isNotEmpty
+                              ? '${l.appName}\n$url'
+                              : '${l.appName}\n${l.shareAppDescriptionOnly}',
                         );
                       } catch (_) {
                         if (context.mounted) {
@@ -186,7 +254,7 @@ class SettingsPage extends ConsumerWidget {
                     leading: const Icon(Icons.help_outline),
                     title: Text(l.support),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => _info(context, l.support, l.supportMessage),
+                    onTap: () => _showSupport(context),
                   ),
                 ],
               ),
@@ -226,6 +294,42 @@ class SettingsPage extends ConsumerWidget {
             Text('${l.version} 0.1.0', textAlign: TextAlign.center),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SupportSection extends StatelessWidget {
+  const _SupportSection({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(body),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

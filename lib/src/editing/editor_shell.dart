@@ -176,32 +176,103 @@ class EditorRibbon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final family = switch (kind) {
+      EditorKind.sheet => DocumentSemanticColor.sheet,
+      EditorKind.slide => DocumentSemanticColor.slide,
+      EditorKind.pdf => DocumentSemanticColor.pdf,
+    };
     return Material(
       color: Theme.of(context).colorScheme.surface,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final action in editorActions(kind, mode))
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                child: Tooltip(
-                  message: isEnabled(action)
+      child: Container(
+        height: 78,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(bottom: BorderSide(color: Color(0xFFE8EAF0))),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final action in editorActions(kind, mode))
+                _EditorRibbonAction(
+                  action: action,
+                  label: action.label(l),
+                  enabled: isEnabled(action),
+                  tooltip: isEnabled(action)
                       ? action.label(l)
                       : '${action.label(l)}: ${disabledReason?.call(action) ?? l.unsupportedMessage}',
-                  child: TextButton.icon(
-                    onPressed: isEnabled(action)
-                        ? () => onAction(action)
-                        : null,
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    icon: Icon(action.icon, size: 20),
-                    label: Text(action.label(l)),
+                  accent: family.editorHeader(
+                    Theme.of(context).colorScheme,
                   ),
+                  onTap: isEnabled(action) ? () => onAction(action) : null,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EditorRibbonAction extends StatelessWidget {
+  const _EditorRibbonAction({
+    required this.action,
+    required this.label,
+    required this.enabled,
+    required this.tooltip,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final EditorAction action;
+  final String label;
+  final bool enabled;
+  final String tooltip;
+  final Color accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = enabled ? accent : const Color(0xFFB8BBC4);
+    return Tooltip(
+      message: tooltip,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 72,
+              height: 64,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 2),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(action.icon, size: 21, color: foreground),
+                    const SizedBox(height: 2),
+                    Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: enabled
+                            ? const Color(0xFF5F636D)
+                            : const Color(0xFFB8BBC4),
+                        fontSize: 10.5,
+                        height: .98,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-          ],
+            ),
+          ),
         ),
       ),
     );
