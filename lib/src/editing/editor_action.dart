@@ -278,6 +278,7 @@ List<EditorAction> editorActions(EditorKind kind, EditorMode mode) =>
       ],
       (EditorKind.slide, EditorMode.insert) => [
         EditorAction.duplicate,
+        EditorAction.text,
         EditorAction.image,
         EditorAction.camera,
         EditorAction.shape,

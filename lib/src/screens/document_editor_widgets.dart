@@ -207,7 +207,7 @@ class _ContextToolbar extends StatelessWidget {
           }
         : presentation
         ? switch (mode) {
-            'Insert' => ['Duplicate', 'Image', 'Camera', 'Shape'],
+            'Insert' => ['Duplicate', 'Text', 'Image', 'Camera', 'Shape'],
             'Format' => [
               'Background',
               'Border',
@@ -254,6 +254,14 @@ class _ContextToolbar extends StatelessWidget {
               'Next',
               'Accept',
               'Reject',
+            ],
+            'Compose' => [
+              'Previous',
+              'Next',
+              'Rotate page',
+              'Insert page',
+              'Delete page',
+              'Accept',
             ],
             _ => ['Search', 'Zoom in', 'Zoom out'],
           }
