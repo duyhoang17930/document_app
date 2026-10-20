@@ -98,7 +98,15 @@ class EditorRibbon extends StatelessWidget {
           for (final action in editorActions(kind, mode))
             EditorActionView(
               id: action.name,
-              label: action.label(l),
+              label: kind == EditorKind.pdf && action == EditorAction.previous
+                  ? (mode == EditorMode.compose
+                        ? l.pdfMovePageEarlier
+                        : l.pdfPreviousMatch)
+                  : kind == EditorKind.pdf && action == EditorAction.next
+                  ? (mode == EditorMode.compose
+                        ? l.pdfMovePageLater
+                        : l.pdfNextMatch)
+                  : action.label(l),
               icon: action.icon,
               group: action.group,
               selected: isSelected?.call(action) ?? false,

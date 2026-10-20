@@ -468,5 +468,40 @@
   "shapeSquare": "Square",
   "shapeRoundRect": "Rounded rectangle",
   "editorSelectObject": "Select an editable object first.",
-  "editorObjectHelp": "Tap an object to select it. Double-tap text to edit."
+  "editorObjectHelp": "Tap an object to select it. Double-tap text to edit.",
+  "pdfMovePageEarlier": "Move page earlier",
+  "pdfMovePageLater": "Move page later",
+  "pdfPreviousMatch": "Previous match",
+  "pdfNextMatch": "Next match",
+  "pdfRedactionWarning": "Remove content in all marked redaction areas. Saved output will no longer contain that content. You can undo during this editing session.",
+  "pdfFlattenWarning": "Merge supported annotations into page content. They will no longer be editable annotations after reopening. You can undo during this editing session.",
+  "pdfDeletePageWarning": "Delete the current page and its contents? You can undo during this editing session.",
+  "pdfDeleteItemWarning": "Delete the selected annotation? You can undo during this editing session.",
+  "pdfHorizontalPoints": "Horizontal offset (pt)",
+  "pdfVerticalPoints": "Vertical offset (pt)",
+  "pdfWidthPoints": "Width (pt)",
+  "pdfHeightPoints": "Height (pt)",
+  "pdfAreaSelected": "Area selected",
+  "pdfPageStatus": "Page {page} / {total} ? {zoom}%",
+  "pdfSearchStatus": "{count} matches",
+  "@pdfPageStatus": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "zoom": {
+        "type": "int"
+      }
+    }
+  },
+  "@pdfSearchStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

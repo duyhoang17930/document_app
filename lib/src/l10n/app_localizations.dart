@@ -2665,6 +2665,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap an object to select it. Double-tap text to edit.'**
   String get editorObjectHelp;
+
+  /// No description provided for @pdfMovePageEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page earlier'**
+  String get pdfMovePageEarlier;
+
+  /// No description provided for @pdfMovePageLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page later'**
+  String get pdfMovePageLater;
+
+  /// No description provided for @pdfPreviousMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get pdfPreviousMatch;
+
+  /// No description provided for @pdfNextMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get pdfNextMatch;
+
+  /// No description provided for @pdfRedactionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove content in all marked redaction areas. Saved output will no longer contain that content. You can undo during this editing session.'**
+  String get pdfRedactionWarning;
+
+  /// No description provided for @pdfFlattenWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge supported annotations into page content. They will no longer be editable annotations after reopening. You can undo during this editing session.'**
+  String get pdfFlattenWarning;
+
+  /// No description provided for @pdfDeletePageWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the current page and its contents? You can undo during this editing session.'**
+  String get pdfDeletePageWarning;
+
+  /// No description provided for @pdfDeleteItemWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the selected annotation? You can undo during this editing session.'**
+  String get pdfDeleteItemWarning;
+
+  /// No description provided for @pdfHorizontalPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal offset (pt)'**
+  String get pdfHorizontalPoints;
+
+  /// No description provided for @pdfVerticalPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical offset (pt)'**
+  String get pdfVerticalPoints;
+
+  /// No description provided for @pdfWidthPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (pt)'**
+  String get pdfWidthPoints;
+
+  /// No description provided for @pdfHeightPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (pt)'**
+  String get pdfHeightPoints;
+
+  /// No description provided for @pdfAreaSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Area selected'**
+  String get pdfAreaSelected;
+
+  /// No description provided for @pdfPageStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} / {total} ? {zoom}%'**
+  String pdfPageStatus(int page, int total, int zoom);
+
+  /// No description provided for @pdfSearchStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} matches'**
+  String pdfSearchStatus(int count);
 }
 
 class _AppLocalizationsDelegate

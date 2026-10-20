@@ -1359,4 +1359,57 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get editorObjectHelp =>
       'Tap an object to select it. Double-tap text to edit.';
+
+  @override
+  String get pdfMovePageEarlier => 'Move page earlier';
+
+  @override
+  String get pdfMovePageLater => 'Move page later';
+
+  @override
+  String get pdfPreviousMatch => 'Previous match';
+
+  @override
+  String get pdfNextMatch => 'Next match';
+
+  @override
+  String get pdfRedactionWarning =>
+      'Remove content in all marked redaction areas. Saved output will no longer contain that content. You can undo during this editing session.';
+
+  @override
+  String get pdfFlattenWarning =>
+      'Merge supported annotations into page content. They will no longer be editable annotations after reopening. You can undo during this editing session.';
+
+  @override
+  String get pdfDeletePageWarning =>
+      'Delete the current page and its contents? You can undo during this editing session.';
+
+  @override
+  String get pdfDeleteItemWarning =>
+      'Delete the selected annotation? You can undo during this editing session.';
+
+  @override
+  String get pdfHorizontalPoints => 'Horizontal offset (pt)';
+
+  @override
+  String get pdfVerticalPoints => 'Vertical offset (pt)';
+
+  @override
+  String get pdfWidthPoints => 'Width (pt)';
+
+  @override
+  String get pdfHeightPoints => 'Height (pt)';
+
+  @override
+  String get pdfAreaSelected => 'Area selected';
+
+  @override
+  String pdfPageStatus(int page, int total, int zoom) {
+    return 'Page $page / $total ? $zoom%';
+  }
+
+  @override
+  String pdfSearchStatus(int count) {
+    return '$count matches';
+  }
 }

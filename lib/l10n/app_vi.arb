@@ -468,5 +468,40 @@
   "shapeSquare": "Hình vuông",
   "shapeRoundRect": "Chữ nhật bo góc",
   "editorSelectObject": "Hãy chọn đối tượng có thể chỉnh sửa.",
-  "editorObjectHelp": "Chạm để chọn đối tượng. Chạm hai lần để sửa văn bản."
+  "editorObjectHelp": "Chạm để chọn đối tượng. Chạm hai lần để sửa văn bản.",
+  "pdfMovePageEarlier": "Chuyển trang lên trước",
+  "pdfMovePageLater": "Chuyển trang về sau",
+  "pdfPreviousMatch": "Kết quả trước",
+  "pdfNextMatch": "Kết quả tiếp",
+  "pdfRedactionWarning": "Xóa nội dung trong tất cả vùng đã đánh dấu. Tệp lưu sẽ không còn nội dung đó. Bạn có thể hoàn tác trong phiên chỉnh sửa này.",
+  "pdfFlattenWarning": "Gộp chú thích được hỗ trợ vào nội dung trang. Sau khi mở lại, bạn không thể sửa chúng như chú thích. Có thể hoàn tác trong phiên này.",
+  "pdfDeletePageWarning": "Xóa trang hiện tại và nội dung? Bạn có thể hoàn tác trong phiên này.",
+  "pdfDeleteItemWarning": "Xóa chú thích đã chọn? Bạn có thể hoàn tác trong phiên này.",
+  "pdfHorizontalPoints": "Dịch ngang (pt)",
+  "pdfVerticalPoints": "Dịch dọc (pt)",
+  "pdfWidthPoints": "Chiều rộng (pt)",
+  "pdfHeightPoints": "Chiều cao (pt)",
+  "pdfAreaSelected": "Đã chọn vùng",
+  "pdfPageStatus": "Trang {page} / {total} ? {zoom}%",
+  "pdfSearchStatus": "{count} kết quả",
+  "@pdfPageStatus": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "zoom": {
+        "type": "int"
+      }
+    }
+  },
+  "@pdfSearchStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

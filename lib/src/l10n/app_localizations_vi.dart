@@ -1362,4 +1362,57 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get editorObjectHelp =>
       'Chạm để chọn đối tượng. Chạm hai lần để sửa văn bản.';
+
+  @override
+  String get pdfMovePageEarlier => 'Chuyển trang lên trước';
+
+  @override
+  String get pdfMovePageLater => 'Chuyển trang về sau';
+
+  @override
+  String get pdfPreviousMatch => 'Kết quả trước';
+
+  @override
+  String get pdfNextMatch => 'Kết quả tiếp';
+
+  @override
+  String get pdfRedactionWarning =>
+      'Xóa nội dung trong tất cả vùng đã đánh dấu. Tệp lưu sẽ không còn nội dung đó. Bạn có thể hoàn tác trong phiên chỉnh sửa này.';
+
+  @override
+  String get pdfFlattenWarning =>
+      'Gộp chú thích được hỗ trợ vào nội dung trang. Sau khi mở lại, bạn không thể sửa chúng như chú thích. Có thể hoàn tác trong phiên này.';
+
+  @override
+  String get pdfDeletePageWarning =>
+      'Xóa trang hiện tại và nội dung? Bạn có thể hoàn tác trong phiên này.';
+
+  @override
+  String get pdfDeleteItemWarning =>
+      'Xóa chú thích đã chọn? Bạn có thể hoàn tác trong phiên này.';
+
+  @override
+  String get pdfHorizontalPoints => 'Dịch ngang (pt)';
+
+  @override
+  String get pdfVerticalPoints => 'Dịch dọc (pt)';
+
+  @override
+  String get pdfWidthPoints => 'Chiều rộng (pt)';
+
+  @override
+  String get pdfHeightPoints => 'Chiều cao (pt)';
+
+  @override
+  String get pdfAreaSelected => 'Đã chọn vùng';
+
+  @override
+  String pdfPageStatus(int page, int total, int zoom) {
+    return 'Trang $page / $total ? $zoom%';
+  }
+
+  @override
+  String pdfSearchStatus(int count) {
+    return '$count kết quả';
+  }
 }

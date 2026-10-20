@@ -248,6 +248,14 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
 
   bool _actionMixed(EditorAction action) => _sheetValues(action).length > 1;
   String? _actionValue(EditorAction action) {
+    if (_pdfSource != null) {
+      if (action == EditorAction.color) {
+        return editorColorHex(_pdfSource!.adapter.color);
+      }
+      if (action == EditorAction.thickness) {
+        return _pdfSource!.adapter.strokeWidth.toString();
+      }
+    }
     final values = _sheetValues(action);
     if (values.length != 1 || values.single == null || values.single is bool) {
       return null;
@@ -311,6 +319,16 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
     if (_mode == 'Compose' && action == EditorAction.next) {
       return adapter.activePageIndex + 1 < adapter.pageCount;
+    }
+    if (action == EditorAction.flatten) return adapter.hasAnnotations;
+    if (action == EditorAction.search ||
+        action == EditorAction.zoomIn ||
+        action == EditorAction.zoomOut) {
+      return _pdfSource!.viewer.isReady;
+    }
+    if (_mode != 'Compose' &&
+        (action == EditorAction.previous || action == EditorAction.next)) {
+      return _pdfSource!.hasSearchMatches;
     }
     if (action == EditorAction.deletePage) return adapter.pageCount > 1;
     if (action == EditorAction.apply) return adapter.hasRedactions;
