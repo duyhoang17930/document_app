@@ -61,6 +61,7 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
       title: 'DocumentApp',
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
