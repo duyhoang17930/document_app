@@ -476,7 +476,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       }
     }
     if (document != null && _mode == 'Insert' && action == 'Text') {
-      document.appendPlainText('[Inserted text]');
+      final value = await _promptPdfText('Insert text');
+      if (!mounted || value == null || value.trim().isEmpty) return;
+      document.appendPlainText(value.trim());
       _refreshViewer();
       return;
     }

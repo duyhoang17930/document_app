@@ -1737,7 +1737,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _handleContextAction(String action) {
+  Future<void> _handleContextAction(String action) async {
     if (widget.item.type == DocumentFileType.pdf) {
       _handlePdfContextAction(action);
       return;
@@ -1778,12 +1778,28 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         _showCapability('This presentation has no editable slides.');
         return;
       }
-      presentation.appendSlideText(parts.first, '[Text box]');
+      final value = await TextInputDialog.show(
+        context,
+        title: 'Insert text box',
+        hintText: 'Enter text',
+        maxLines: 4,
+        confirmLabel: 'Insert',
+      );
+      if (!mounted || value == null || value.trim().isEmpty) return;
+      presentation.appendSlideText(parts.first, value.trim());
       _refreshViewer();
       return;
     }
     if (document != null && _mode == 'Insert' && action == 'Text') {
-      _editWord(() => document.appendPlainText('[Inserted text]'));
+      final value = await TextInputDialog.show(
+        context,
+        title: 'Insert text',
+        hintText: 'Enter text',
+        maxLines: 4,
+        confirmLabel: 'Insert',
+      );
+      if (!mounted || value == null || value.trim().isEmpty) return;
+      _editWord(() => document.appendPlainText(value.trim()));
       return;
     }
     _showCapability('$action is not available for this document yet.');

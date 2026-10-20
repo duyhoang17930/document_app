@@ -95,15 +95,18 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
           return;
         case 'Filter':
           _applySpreadsheetMutation(() => spreadsheet.setAutoFilter(range));
+          return;
         case 'Copy':
           await Clipboard.setData(
             ClipboardData(text: spreadsheet.copyRangeAsTsv(range)),
           );
+          return;
         case 'Cut':
           await Clipboard.setData(
             ClipboardData(text: spreadsheet.copyRangeAsTsv(range)),
           );
           _applySpreadsheetMutation(() => spreadsheet.clearRange(range));
+          return;
         case 'Paste':
           final data = await Clipboard.getData(Clipboard.kTextPlain);
           if (data?.text != null) {
@@ -111,22 +114,27 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
               () => spreadsheet.pasteTsv(address, data!.text!),
             );
           }
+          return;
         case 'Bold':
           _applySpreadsheetMutation(
             () => spreadsheet.toggleRangeStyle(range, 'Bold'),
           );
+          return;
         case 'Italic':
           _applySpreadsheetMutation(
             () => spreadsheet.toggleRangeStyle(range, 'Italic'),
           );
+          return;
         case 'Underline':
           _applySpreadsheetMutation(
             () => spreadsheet.toggleRangeStyle(range, 'Underline'),
           );
+          return;
         case 'Strike':
           _applySpreadsheetMutation(
             () => spreadsheet.toggleRangeStyle(range, 'Strike'),
           );
+          return;
         case 'Font size':
           _applySpreadsheetMutation(
             () => spreadsheet.setCellStyleRange(
@@ -134,6 +142,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
               const SpreadsheetCellStyle(fontSize: 14),
             ),
           );
+          return;
         case 'Text color':
           _applySpreadsheetMutation(
             () => spreadsheet.setCellStyleRange(
@@ -141,6 +150,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
               const SpreadsheetCellStyle(fontColor: '#1D4ED8'),
             ),
           );
+          return;
         case 'Fill color':
           _applySpreadsheetMutation(
             () => spreadsheet.setCellStyleRange(
@@ -148,6 +158,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
               const SpreadsheetCellStyle(fillColor: '#DBEAFE'),
             ),
           );
+          return;
         case 'Align left':
           _applySpreadsheetMutation(
             () => spreadsheet.setCellStyleRange(
@@ -155,6 +166,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
               const SpreadsheetCellStyle(horizontalAlignment: 'left'),
             ),
           );
+          return;
         case 'Align center':
           _applySpreadsheetMutation(
             () => spreadsheet.setCellStyleRange(
@@ -162,6 +174,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
               const SpreadsheetCellStyle(horizontalAlignment: 'center'),
             ),
           );
+          return;
         case 'Align right':
           _applySpreadsheetMutation(
             () => spreadsheet.setCellStyleRange(
@@ -169,6 +182,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
               const SpreadsheetCellStyle(horizontalAlignment: 'right'),
             ),
           );
+          return;
         case 'Align middle':
           _applySpreadsheetMutation(
             () => spreadsheet.setCellStyleRange(
@@ -176,6 +190,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
               const SpreadsheetCellStyle(verticalAlignment: 'center'),
             ),
           );
+          return;
       }
       return;
     }
@@ -185,32 +200,40 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
         switch (action) {
           case 'Width':
             spreadsheet.setColumnWidth(column, 18);
+            break;
           case 'Height':
             spreadsheet.setRowHeight(row, 24);
+            break;
           case 'Merge':
             spreadsheet.mergeCells(range);
+            break;
           case 'Unmerge':
             spreadsheet.unmergeCells(range);
+            break;
           case 'Number':
             spreadsheet.setCellStyleRange(
               range,
               const SpreadsheetCellStyle(numberFormat: 'number'),
             );
+            break;
           case 'Currency':
             spreadsheet.setCellStyleRange(
               range,
               const SpreadsheetCellStyle(numberFormat: 'currency'),
             );
+            break;
           case 'Percent':
             spreadsheet.setCellStyleRange(
               range,
               const SpreadsheetCellStyle(numberFormat: 'percent'),
             );
+            break;
           case 'Wrap':
             spreadsheet.setCellStyleRange(
               range,
               const SpreadsheetCellStyle(wrapText: true),
             );
+            break;
           case 'Border':
             spreadsheet.setCellStyleRange(
               range,
@@ -219,6 +242,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
                 borderColor: '#94A3B8',
               ),
             );
+            break;
         }
       });
       return;
@@ -227,22 +251,28 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
       switch (action) {
         case 'Insert row':
           _applySpreadsheetMutation(() => spreadsheet.insertRows(row));
+          return;
         case 'Delete row':
           _applySpreadsheetMutation(() => spreadsheet.deleteRows(row));
+          return;
         case 'Insert column':
           _applySpreadsheetMutation(() => spreadsheet.insertColumns(column));
+          return;
         case 'Delete column':
           _applySpreadsheetMutation(() => spreadsheet.deleteColumns(column));
+          return;
         case 'Freeze row':
           _applySpreadsheetMutation(
             () => spreadsheet.setFreezePanes(rows: row),
           );
+          return;
         case 'Freeze column':
           _applySpreadsheetMutation(
             () => spreadsheet.setFreezePanes(
               columns: spreadsheetColumnNumber(column) + 1,
             ),
           );
+          return;
       }
       return;
     }

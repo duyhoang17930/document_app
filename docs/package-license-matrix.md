@@ -15,7 +15,7 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 | go_router | Typed navigation shell | 16.3.0 | Android/iOS | BSD-3-Clause | Pinned for Dart 3.9 |
 | file_picker | Native document import and DOCX download | 11.0.3 | Android/iOS | MIT | Pinned for Dart 3.9 |
 | path_provider | App sandbox directory | 2.1.5 | Android/iOS | BSD-3-Clause | Added |
-| pdfrx | PDF viewing/rendering | 2.6.5 | Android/iOS | MIT | Restored previously working Word dependency; requires Dart 3.13 / Flutter 3.47 |
+| pdfrx | PDF viewing/rendering | 2.2.24 | Android/iOS | MIT | Compatible with the Flutter 3.35 / Dart 3.9 project baseline |
 | pdf_document | Offline PDF parsing and binary mutation adapter | 3.8.0 resolved | Android/iOS/web/VM | Apache-2.0 | Phase 2; annotations, image stamps, attachments, redaction, flattening, incremental save |
 | pdf_cos | Typed password failure handling for protected PDF editor open | 3.8.0 resolved | Dart VM/web | Apache-2.0 | Promoted existing transitive dependency to direct; LICENSE verified from resolved package |
 | syncfusion_flutter_pdf | Offline AES-256 PDF encryption/decryption and permissions | 33.2.13 resolved | Android/iOS/web | Syncfusion Community or commercial license | Phase 3; required because the existing open-source PDF packages do not expose PDF encryption creation |
