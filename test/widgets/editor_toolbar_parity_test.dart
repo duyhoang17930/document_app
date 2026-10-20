@@ -7,8 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  for (final width in [320.0, 600.0]) {
-    for (final scale in [1.0, 2.0]) {
+  for (final width in [320.0, 390.0, 600.0, 1024.0]) {
+    for (final scale in [1.0, 1.6, 2.0]) {
       for (final locale in ['en', 'vi']) {
         testWidgets('shared headers $width $scale $locale', (tester) async {
           tester.view.physicalSize = Size(width, 900);

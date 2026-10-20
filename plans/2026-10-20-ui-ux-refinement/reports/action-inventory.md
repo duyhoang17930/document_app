@@ -137,3 +137,16 @@ and reopened bytes, not only isolated dispatcher callbacks.
 This inventory records source-visible behavior. Runtime journey validation is
 still required in phases 5–9; external/native actions are not established by
 the existence of a callback.
+
+## Delivery reconciliation
+
+The rows above record the pre-implementation audit. Phases 2?9 now provide:
+- Shared header/ribbon/menu/action primitives; disabled/selected/mixed states and serialized dispatch with canceled outcomes.
+- Word font/color/selection preservation and 48dp Draw/Review controls. Accept/reject and comment navigation have distinct icons/IDs.
+- Excel range prerequisites, current numeric/color values, selected/mixed range styles, uniform toggles and selection-aware undo.
+- PowerPoint selected-object styling/layer boundaries, localized adaptive shape selection, current background and valid selection after lifecycle undo.
+- PDF explicit placement, current tool settings, finite geometry validation, destructive explanations, distinct page-order/search commands, and source revision separation.
+- Shared Done/Undo/Redo/Mode/More order. Word's page/view command remains Word-specific; PDF zoom/search remain in its ribbon rather than advertising unsupported commands in other editors.
+- Tool inputs survive filtering, imports auto-select, creation names validate before writing, outputs persist separately, and recovery/source integrity retain existing owners.
+
+Automated and native evidence is mapped in reports/acceptance.md and reports/flow-matrix.md. System handoffs, WebView/keyboard gestures and physical performance remain device-level checks.

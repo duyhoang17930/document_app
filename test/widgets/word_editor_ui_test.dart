@@ -147,7 +147,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WordDrawToolbar), findsOneWidget);
-      expect(find.text('Thickness'), findsOneWidget);
+      expect(find.byKey(const ValueKey('editor-action-word-draw-thickness')), findsOneWidget);
       expect(tester.testTextInput.isVisible, isFalse);
       expect(controller.text, 'Typed text before drawing');
 

@@ -143,3 +143,19 @@ Acceptance remains partial, rather than claiming every plan exit criterion:
 
 The implementation and automated-validation commits are ready for native-device
 acceptance; phase 10 is not a claim of completed platform certification.
+
+
+## October 20 refinement ? phases 1?9
+
+The separate `plans/2026-10-20-ui-ux-refinement` plan is implemented with one commit per phase. This section supersedes earlier automated counts, not the retained platform limitations above.
+
+Shared editor chrome, in-editor rounded icons, adaptive layouts, reduced motion, Excel range/current-value controls, PowerPoint shape/background/selection flows, PDF state/validation/confirmations, and creation/tool flow fixes are delivered. The launcher icon is explicitly unchanged. A separate refactor commit splits oversized handwritten Dart files; every handwritten Dart source/test file is <=1,000 lines (largest source 966), with generated localization and Drift files excluded.
+
+Final verification on Windows with Flutter 3.35.1 / Dart 3.9.0:
+- `flutter analyze`: no issues.
+- `flutter test`: 473 passed, 22 existing skips, zero failures.
+- Android 16 API 36 emulator integration: one synthetic sandbox/import/copy/edit/save/reopen/output journey passed in the isolated acceptance app.
+- Final Word Draw/Review accessibility and mode tests: seven passed.
+- No PNG baseline regeneration; no Android/iOS launcher changes.
+
+Physical Android profile timings, iOS/macOS, system picker/print/share/camera interaction and native PDF/WebView visual acceptance remain pending. The emulator integration test is storage/engine evidence, not full native UI certification. See `plans/2026-10-20-ui-ux-refinement/reports/acceptance.md` and `reports/flow-matrix.md` for requirement coverage and limitations.

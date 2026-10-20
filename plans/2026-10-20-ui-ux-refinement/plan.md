@@ -1,7 +1,7 @@
 ---
 title: "UI polish, Word-style toolbars, and complete usage flows"
 description: "Apply anh Trường's feedback through visual tokens, smooth motion, consistent toolbars and verified feature workflows."
-status: in-progress
+status: implemented
 priority: P1
 effort: 136-204h
 branch: main
@@ -18,16 +18,20 @@ This continues the October 14 work; it does not rebuild the app.
 The older plan and `docs/ui-phase-progress.md` remain historical records.
 Their test counts are not fresh validation.
 
-Phase 1 tokens, baseline and action/reference inventories are implemented.
-See [baseline evidence](reports/baseline.md) for tests and remaining manual
-visual validation. Phases 2–9 remain pending.
+Phases 1?9 implementation is delivered, with a separate commit per phase.
+The additional requested split keeps every handwritten Dart file under 1,000 lines.
+Generated localization/Drift outputs remain generator-owned.
+Launcher icons are unchanged: icon work targets controls inside the editors.
+See [acceptance evidence](reports/acceptance.md) for final automated/native results
+and the remaining physical-device profiling, OS integration and iOS checks.
 
 ## Design and evidence
 
 - [Reference analysis and Flutter mapping](./research/reference-analysis.md).
 - [CSS design specification](../../requirement/ui-reference-tokens.css).
-- Word uses a 56dp header and 72dp Insert/Draw/Review strips; non-Word
-  uses a 112dp compact header and 78dp generic ribbon.
+- All editors share a 56dp action row plus a scalable filename/status row.
+  Large text gets a separate mode row. Ribbons have a 72dp minimum and grow
+  to retain 48dp controls instead of clipping or shrinking labels.
 - Extract common presentation primitives from Word and adapt existing typed
   non-Word actions. Preserve engine, session and persistence ownership.
 - Correct small hitboxes, hidden filename and hardcoded colors in common
@@ -66,7 +70,25 @@ automatically overwriting PNG baselines.
 ## Assumptions and open choices
 
 - Current Word is the toolbar anchor; screenshots refine hierarchy.
-- PDF design, dark mode and motion are extrapolated, not directly observed.
+- PDF canvas, dark mode and motion extend limited PDF editor reference evidence.
 - Palette/radii are initial targets, not exact pixel sampling.
 - Launcher icon is explicitly excluded. Icon refinement targets in-editor controls.
 - Device availability and iOS CI access affect final acceptance.
+
+## Delivery commits
+
+| Phase | Commit | Result |
+|---|---|---|
+| 1 | 813a4a4 | Baseline, tokens and action/reference audit |
+| 2 | 0d46e50 | Shared toolbar, dispatch and cancellation contracts |
+| 3 | 5f37d0f | Adaptive layouts and rounded editor icons; launcher excluded |
+| 4 | b2c1c47 | Reduced motion and canvas continuity |
+| 5 | 117454f | Excel range state and validated current-value controls |
+| 6 | c168418 | PowerPoint picker, background and selection/history |
+| 7 | e82f135 | PDF status, validation and destructive-action guidance |
+| 8 | b0c132d | Named creation, retained tool selection and journey tests |
+| Additional request | 37b1796 | Split handwritten files exceeding 1,000 lines |
+| 9 | This acceptance commit | Final accessibility fixes, verification and evidence |
+
+Physical device timing and unavailable platform checks are pending acceptance
+work, not claimed as passed. Existing engine/rendering limits remain explicit.

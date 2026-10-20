@@ -25,6 +25,7 @@ void main() {
       final library = LocalDocumentLibrary(root: root);
       try {
         final files = (await library.initialize())!;
+        final initialCount = (await library.repository.list()).length;
         final original = LocalDocumentFactory.docx(text: 'Original');
         final word = await files.importBytes(
           bytes: original,
@@ -90,11 +91,13 @@ void main() {
               ),
             ]);
         expect(
-          PdfDocument.open(Uint8List.fromList(await files.read(output.single))).page(0).annotations,
+          PdfDocument.open(
+            Uint8List.fromList(await files.read(output.single)),
+          ).page(0).annotations,
           hasLength(1),
         );
         source.dispose();
-        expect(await library.repository.list(), hasLength(5));
+        expect(await library.repository.list(), hasLength(initialCount + 5));
       } finally {
         await library.database.close();
         await root.delete(recursive: true);

@@ -7,7 +7,8 @@ void main() {
   for (final size in [
     const Size(320, 850),
     const Size(844, 390),
-    const Size(834, 1194),
+    const Size(600, 960),
+    const Size(1024, 768),
   ]) {
     for (final language in ['en', 'vi']) {
       for (final theme in [ThemeMode.light, ThemeMode.dark]) {
