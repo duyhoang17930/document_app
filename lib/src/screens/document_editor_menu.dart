@@ -68,7 +68,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     }
   }
 
-  ListTile _menuItem(
+  Widget _menuItem(
     String label,
     IconData icon,
     String value, {
@@ -89,16 +89,11 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
                 _wordDocument != null,
           _ => true,
         };
-    return ListTile(
-      enabled: enabled,
-      subtitle: enabled
-          ? null
-          : Text(AppLocalizations.of(context).unsupportedMessage),
-      leading: Icon(icon, color: destructive ? Colors.red : null),
-      title: Text(
-        label,
-        style: destructive ? const TextStyle(color: Colors.red) : null,
-      ),
+    return EditorMenuRow(
+      label: label,
+      icon: icon,
+      destructive: destructive,
+      disabledReason: AppLocalizations.of(context).unsupportedMessage,
       onTap: enabled ? () => Navigator.pop(context, value) : null,
     );
   }

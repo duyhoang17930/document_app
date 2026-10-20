@@ -67,6 +67,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         final color = await showDocumentColorPicker(context);
         if (color == null) return;
         adapter.setColor(color);
+        _transientActionApplied = true;
       case 'Thickness':
         final value = await _promptPdfText(l.editorThickness);
         if (value == null) return;
@@ -75,6 +76,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           throw ArgumentError('Width');
         }
         adapter.setStrokeWidth(width);
+        _transientActionApplied = true;
       case 'Erase':
         adapter.deleteSelected();
       case 'Highlight':
@@ -101,6 +103,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
             'Save signature as',
             confirmLabel: 'Save and insert',
           );
+          if (name == null || !mounted) return;
           final signature = await _signatureRepository.save(bytes, name: name);
           _savedPdfSignatures = [signature, ..._savedPdfSignatures];
           adapter.addImage(signature.bytes);
@@ -115,8 +118,8 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           firstHint: '20',
           secondHint: '0',
         );
-        if (offset == null ||
-            !adapter.moveSelected(dx: offset.first, dy: offset.second)) {
+        if (offset == null) return;
+        if (!adapter.moveSelected(dx: offset.first, dy: offset.second)) {
           _showCapability('Select an inserted PDF item before moving it.');
         }
       case 'Resize signature':
@@ -127,8 +130,8 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           firstHint: '180',
           secondHint: '70',
         );
-        if (size == null ||
-            !adapter.resizeSelected(width: size.first, height: size.second)) {
+        if (size == null) return;
+        if (!adapter.resizeSelected(width: size.first, height: size.second)) {
           _showCapability('Select an inserted PDF item before resizing it.');
         }
       case 'Search':
@@ -136,11 +139,16 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           'Search PDF',
           confirmLabel: 'Search',
         );
-        if (value != null) source.search(value);
+        if (value != null) {
+          source.search(value);
+          _transientActionApplied = true;
+        }
       case 'Zoom in':
         await source.viewer.zoomUp();
+        _transientActionApplied = true;
       case 'Zoom out':
         await source.viewer.zoomDown();
+        _transientActionApplied = true;
       case 'Previous':
         if (_mode == 'Compose') {
           adapter.moveCurrentPage(adapter.activePageIndex - 1);

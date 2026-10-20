@@ -5,7 +5,6 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
     SpreadsheetDocument spreadsheet,
     String action,
   ) async {
-    _spreadsheetSession?.commit();
     final range = _selectedSpreadsheetCell;
     final address = _spreadsheetActiveAddress(range);
     final column = RegExp(r'^[A-Z]+').firstMatch(address)?.group(0) ?? 'A';
@@ -100,6 +99,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
           await Clipboard.setData(
             ClipboardData(text: spreadsheet.copyRangeAsTsv(range)),
           );
+          _transientActionApplied = true;
           return;
         case 'Cut':
           await Clipboard.setData(

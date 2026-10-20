@@ -74,6 +74,8 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   String? _error;
   bool _loading = true;
   bool _saving = false;
+  bool _dispatching = false;
+  bool _transientActionApplied = false;
   String _mode = 'Edit';
   PdfSource? _pdfSource;
   final CommandHistory _history = CommandHistory();
@@ -188,10 +190,61 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     EditorAction.history,
   }.contains(action);
 
+  bool _rangesOverlap(String first, String second) {
+    (int, int) cell(String address) {
+      final letters = RegExp(r'^[A-Z]+').stringMatch(address) ?? 'A';
+      var column = 0;
+      for (final code in letters.codeUnits) {
+        column = column * 26 + code - 64;
+      }
+      return (column, int.parse(address.substring(letters.length)));
+    }
+
+    final a = first.split(':');
+    final b = second.split(':');
+    final a1 = cell(a.first);
+    final a2 = cell(a.last);
+    final b1 = cell(b.first);
+    final b2 = cell(b.last);
+    return a1.$1 <= b2.$1 && a2.$1 >= b1.$1 && a1.$2 <= b2.$2 && a2.$2 >= b1.$2;
+  }
+
   bool _supports(EditorAction action) {
-    if (_loading || _saving || _save == null) return false;
-    if (_kind == EditorKind.sheet) return true;
+    if (_loading || _saving || _dispatching || _save == null) return false;
+    if (!editorActions(_kind, _typedMode).contains(action)) return false;
+    if (_kind == EditorKind.sheet) {
+      final sheet = _spreadsheetDocument;
+      if (sheet == null) return false;
+      if ({
+        EditorAction.merge,
+        EditorAction.fillDown,
+        EditorAction.fillRight,
+        EditorAction.sortAscending,
+        EditorAction.sortDescending,
+      }.contains(action)) {
+        return _selectedSpreadsheetCell.contains(':');
+      }
+      if (action == EditorAction.unmerge) {
+        return sheet.mergedRanges.any(
+          (range) => _rangesOverlap(range, _selectedSpreadsheetCell),
+        );
+      }
+      return true;
+    }
     if (_kind == EditorKind.slide) {
+      final presentation = _presentationDocument;
+      if (presentation == null || presentation.slidePartNames.isEmpty) {
+        return false;
+      }
+      if (_typedMode == EditorMode.edit || action == EditorAction.border) {
+        final part =
+            _selectedPresentationSlide ?? presentation.slidePartNames.first;
+        final object = presentation
+            .visualObjects(part)
+            .where((item) => item.id == presentation.selectedObjectId)
+            .firstOrNull;
+        return object != null && object.image == null;
+      }
       if ({
         EditorAction.bringForward,
         EditorAction.sendBackward,
@@ -225,11 +278,25 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   }
 
   Future<void> _dispatch(EditorAction action) async {
+    if (_dispatching) return;
+    final supported = _supports(action);
     final result = await EditorCommandDispatcher({
-      if (_supports(action))
+      if (supported)
         action: () async {
-          await _handleContextAction(action.command);
-          return EditorCommandResult.applied;
+          final state = _history.stateId;
+          final pdfBytes = _pdfSource?.adapter.bytes;
+          _transientActionApplied = false;
+          setState(() => _dispatching = true);
+          try {
+            await _handleContextAction(action.command);
+            return _history.stateId != state ||
+                    !listEquals(pdfBytes, _pdfSource?.adapter.bytes) ||
+                    _transientActionApplied
+                ? EditorCommandResult.applied
+                : EditorCommandResult.canceled;
+          } finally {
+            if (mounted) setState(() => _dispatching = false);
+          }
         },
     }).dispatch(action);
     if (!mounted) return;
@@ -608,6 +675,8 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                   widget.item.type == DocumentFileType.unknown
             ? AppBar(title: Text(widget.item.name))
             : EditorHeader(
+                documentName: widget.item.name,
+                textScale: MediaQuery.textScalerOf(context).scale(1),
                 kind: _kind,
                 mode: _typedMode,
                 modes: [
@@ -617,7 +686,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 ],
                 compact: MediaQuery.sizeOf(context).width < 600,
                 dirty: _dirty,
-                busy: _saving,
+                busy: _saving || _dispatching,
                 onBack: _leave,
                 onSave: _save == null
                     ? null

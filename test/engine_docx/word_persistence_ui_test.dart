@@ -119,9 +119,12 @@ void main() {
   Future<void> saveAsDialog(WidgetTester tester) async {
     tester.widget<WordAppBar>(find.byType(WordAppBar)).onMore();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lưu thành'));
+    await tester.tap(find.text('Save as'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Save as'), findsOneWidget);
+    expect(
+      tester.widget<AlertDialog>(find.byType(AlertDialog)).title,
+      isA<Text>().having((text) => text.data, 'title', 'Save as'),
+    );
   }
 
   testWidgets('failed Save and exit keeps editor open and original intact', (
@@ -131,7 +134,7 @@ void main() {
     await open(tester, store: store);
     await tester.enterText(find.byType(TextField).first, 'Changed');
     await tester.pump();
-    await tester.tap(find.byTooltip('Back'));
+    await tester.tap(find.byKey(const ValueKey('editor-done')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save and exit'));
     await tester.pump();
@@ -173,7 +176,7 @@ void main() {
       );
       await tester.pump(const Duration(minutes: 2));
       expect(store.captures, 1);
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byKey(const ValueKey('editor-done')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save and exit'));
       await waitForWordSave(tester);
@@ -226,7 +229,7 @@ void main() {
       await open(tester, store: store);
       await tester.enterText(find.byType(TextField).first, 'Snapshot');
       await tester.pump();
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byKey(const ValueKey('editor-done')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save and exit'));
       await tester.pump();

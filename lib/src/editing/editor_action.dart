@@ -189,6 +189,18 @@ enum EditorAction {
     EditorAction.insertPage => l.editorInsertPage,
     EditorAction.deletePage => l.editorDeletePage,
   };
+  String get group => switch (this) {
+    cut || copy || paste => 'clipboard',
+    bold ||
+    italic ||
+    underline ||
+    strike ||
+    fontSize ||
+    textColor ||
+    fillColor => 'font',
+    alignLeft || alignCenter || alignRight || alignMiddle => 'alignment',
+    _ => 'actions',
+  };
   IconData get icon => switch (this) {
     cut => Icons.content_cut,
     copy => Icons.copy,

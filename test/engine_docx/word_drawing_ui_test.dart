@@ -264,7 +264,7 @@ void main() {
       final ink = overlay(t).drawingModel.encode();
       bar(t).onMore();
       await t.pumpAndSettle();
-      await t.tap(find.text('Lưu thành'));
+      await t.tap(find.text('Save as'));
       await t.pump(const Duration(milliseconds: 250));
       await t.enterText(find.byType(TextField).last, 'Drawing copy');
       await t.tap(find.text('Save'));

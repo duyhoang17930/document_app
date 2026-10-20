@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/office_app_colors.dart';
+
+@immutable
+class EditorActionView {
+  const EditorActionView({
+    required this.id,
+    required this.label,
+    required this.icon,
+    this.onPressed,
+    this.disabledReason,
+    this.selected = false,
+    this.mixed = false,
+    this.value,
+    this.group = 'edit',
+  });
+  final String id, label, group;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String? disabledReason, value;
+  final bool selected, mixed;
+}
+
+class EditorActionButton extends StatelessWidget {
+  const EditorActionButton({
+    required this.action,
+    this.iconOnly = false,
+    super.key,
+  });
+  final EditorActionView action;
+  final bool iconOnly;
+  @override
+  Widget build(BuildContext context) {
+    final colors = OfficeAppColors.of(context);
+    final selected = action.selected || action.mixed;
+    final foreground = selected
+        ? colors.onEditorSelection
+        : colors.onEditorChrome;
+    final label = [
+      action.label,
+      if (action.value != null) action.value!,
+    ].join(': ');
+    return Semantics(
+      button: true,
+      enabled: action.onPressed != null,
+      selected: selected,
+      label: label,
+      value: action.mixed ? '—' : action.value,
+      child: Tooltip(
+        message: action.onPressed == null && action.disabledReason != null
+            ? '$label: ${action.disabledReason}'
+            : label,
+        child: Material(
+          color: selected ? colors.editorSelection : Colors.transparent,
+          borderRadius: AppRadius.action,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey('editor-action-${action.id}'),
+            onTap: action.onPressed,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: ExcludeSemantics(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        action.mixed ? Icons.remove : action.icon,
+                        size: 24,
+                        color: action.onPressed == null
+                            ? Theme.of(context).disabledColor
+                            : foreground,
+                      ),
+                      if (!iconOnly) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: EditorTypography.control.copyWith(
+                            color: action.onPressed == null
+                                ? Theme.of(context).disabledColor
+                                : foreground,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

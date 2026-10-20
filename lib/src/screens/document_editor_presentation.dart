@@ -30,7 +30,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
           await Clipboard.setData(
             ClipboardData(text: presentation.editableText(part)),
           );
-          _showCapability('Slide text copied.');
+          _transientActionApplied = true;
           return;
         case 'Cut':
           await Clipboard.setData(
@@ -241,6 +241,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
       rethrow;
     }
     final after = presentation.snapshot();
+    if (listEquals(before.packageBytes, after.packageBytes)) return;
     _history.execute(
       CallbackEditCommand(
         onApply: () => presentation.restore(after),

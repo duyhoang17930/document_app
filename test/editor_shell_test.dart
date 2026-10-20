@@ -39,11 +39,11 @@ void main() {
     }
     expect(
       tester
-          .widget<DropdownButton<EditorMode>>(
-            find.byType(DropdownButton<EditorMode>),
+          .widget<PopupMenuButton<EditorMode>>(
+            find.byType(PopupMenuButton<EditorMode>),
           )
-          .onChanged,
-      isNull,
+          .enabled,
+      isFalse,
     );
     expect(calls, 0);
   });

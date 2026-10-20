@@ -61,7 +61,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Changed');
       await tester.pump();
       expect(find.text('test.docx *'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back'));
+      await tester.tap(find.byKey(const ValueKey('editor-done')));
       await tester.pumpAndSettle();
       expect(find.text('Unsaved changes'), findsOneWidget);
       await tester.runAsync(() async {

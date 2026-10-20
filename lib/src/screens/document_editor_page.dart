@@ -1174,7 +1174,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(strings.wordUi('fontColor'),
+              Text(
+                strings.wordUi('fontColor'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
@@ -1225,7 +1226,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       ),
     );
     _offlineWord?.clearPreservedSelection();
-  }  Future<void> _showHighlightColorSheet() async {
+  }
+
+  Future<void> _showHighlightColorSheet() async {
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
     final currentColor = _offlineWord != null
@@ -1239,7 +1242,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       (strings.wordUi('brightGreen'), Color(0xFF00FF00), '#00FF00', 'green'),
       (strings.wordUi('cyan'), Color(0xFF00FFFF), '#00FFFF', 'cyan'),
       (strings.wordUi('pink'), Color(0xFFFF00FF), '#FF00FF', 'magenta'),
-      (strings.wordUi('darkYellow'), Color(0xFF808000), '#808000', 'darkYellow'),
+      (
+        strings.wordUi('darkYellow'),
+        Color(0xFF808000),
+        '#808000',
+        'darkYellow',
+      ),
     ];
     await _showWordColorPalette(
       (context) => SafeArea(
@@ -1251,7 +1259,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(strings.wordUi('highlightColor'),
+              Text(
+                strings.wordUi('highlightColor'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
@@ -1318,7 +1327,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       ),
     );
     _offlineWord?.clearPreservedSelection();
-  }  void _showDrawColorSheet() {
+  }
+
+  void _showDrawColorSheet() {
     const palette = [
       Color(0xFFEF4444),
       Color(0xFF2563EB),
@@ -1337,7 +1348,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(WordLocalizations.of(context).wordUi('drawColor'),
+              Text(
+                WordLocalizations.of(context).wordUi('drawColor'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
@@ -1449,6 +1461,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         await _saveAs();
       case 'convert':
         await _convertToPdf();
+      case 'view':
       case 'page':
         await _goToWordPage();
       case 'print':
@@ -2037,6 +2050,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       child: Scaffold(
         appBar: isWord
             ? WordAppBar(
+                textScale: MediaQuery.textScalerOf(context).scale(1),
                 isSaving: _saving || _wordMediaBusy || _closingWord,
                 isEditingBlocked: _wordMediaBusy || _closingWord,
                 mode: _mode,
@@ -2064,14 +2078,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                     : _redo,
                 onModeChanged: _changeWordMode,
                 onSelectMode: _showModeSelectionSheet,
-                onToggleFit: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Đã bật chế độ xem vừa màn hình.'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
-                },
+                onToggleFit: _goToWordPage,
                 onMore: () async {
                   final action = await WordMoreMenu.show(context);
                   if (action != null) _handleWordMoreAction(action);
