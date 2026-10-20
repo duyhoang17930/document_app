@@ -5,12 +5,16 @@ class ToolInputPage extends StatefulWidget {
     required this.args,
     this.wordPdf = const WordPdfService(),
     this.wordPdfPublisher = const WordPdfPublisher(),
+    this.pdfWord = const PdfWordService(),
+    this.pdfWordPublisher = const PdfWordPublisher(),
     super.key,
   });
 
   final ToolInputArgs args;
   final WordPdfService wordPdf;
   final WordPdfPublisher wordPdfPublisher;
+  final PdfWordService pdfWord;
+  final PdfWordPublisher pdfWordPublisher;
 
   @override
   State<ToolInputPage> createState() => _ToolInputPageState();
@@ -26,6 +30,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
   bool _cancelRequested = false;
   WordPdfDialogSession<FileItem>? _wordPdfDialog;
   String? _progressLabel;
+  PdfWordTask<PdfWordPublished>? _pdfWordTask;
 
   bool get _multiSelect => _contract.multiple;
 
@@ -40,6 +45,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
   @override
   void dispose() {
     _wordPdfDialog?.dispose();
+    _pdfWordTask?.dispose();
     super.dispose();
   }
 
@@ -197,15 +203,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
           );
           return;
         case 'pdfToWord':
-          final source = items.single;
-          final bytes = await tool.pdfToWord(source);
-          await _showOutput(
-            ToolOutputPart(
-              bytes: bytes,
-              type: DocumentFileType.docx,
-              name: '${_withoutExtension(source.name)}.docx',
-            ),
-          );
+          await _convertSelectedPdfToWord(items.single);
           return;
         case 'pdfToImage':
           final source = items.single;
@@ -803,7 +801,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 }.contains(widget.args.action))
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text(AppLocalizations.of(context).conversionLimit),
+                    child: Text(widget.args.action=='pdfToWord'?PdfWordStrings(context).policy:AppLocalizations.of(context).conversionLimit),
                   ),
                 if (_items.isEmpty)
                   AppEmptyState(
@@ -893,6 +891,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                   onPressed: _busy
                       ? () {
                           _wordPdfDialog?.task.cancel();
+                          _pdfWordTask?.cancel();
                           setState(() => _cancelRequested = true);
                         }
                       : !_contract.acceptsSelection(

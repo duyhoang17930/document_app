@@ -1,3 +1,4 @@
+import 'pdf_word_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
@@ -9,8 +10,13 @@ import '../services/document_handoff.dart';
 import 'app_pages.dart';
 
 class ConversionResultPage extends StatefulWidget {
-  const ConversionResultPage({required this.item, super.key});
+  const ConversionResultPage({
+    required this.item,
+    this.warnings = const [],
+    super.key,
+  });
   final FileItem item;
+  final List<String> warnings;
   @override
   State<ConversionResultPage> createState() => _ConversionResultPageState();
 }
@@ -21,6 +27,18 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      if ((share || download) && widget.item.type != DocumentFileType.pdf) {
+        final bytes = await const OfflineDocumentToolService().readBytes(
+          widget.item,
+        );
+        if (!mounted) return;
+        if (download) {
+          await DocumentHandoff.export(bytes, widget.item.name);
+        } else {
+          await DocumentHandoff.share(context, bytes, widget.item.name);
+        }
+        return;
+      }
       final bytes = await const OfflineDocumentToolService().printablePdf(
         widget.item,
       );
@@ -87,6 +105,28 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
               title: l.actionSucceeded,
               message: l.conversionComplete,
             ),
+            if (widget.warnings.isNotEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        PdfWordStrings(context).limits,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      for (final warning in widget.warnings)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            '• ${PdfWordStrings(context).warning(warning)}',
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             AppSurface(
               child: Column(
                 children: [
@@ -130,7 +170,7 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
                     label: Text(l.sign),
                   ),
                 ],
-                if (isPdf)
+                if (supported)
                   OutlinedButton.icon(
                     onPressed: !_busy
                         ? () => _output(false, download: true)

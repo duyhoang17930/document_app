@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tesseract_ocr/flutter_tesseract_ocr.dart';
@@ -100,9 +101,18 @@ class TesseractOcrBackend implements OcrBackend {
   @override
   bool get supportsHocr => !Platform.isIOS;
   @override
-  Future<String> recognize(String path, String language, {required bool hocr}) => hocr
-      ? FlutterTesseractOcr.extractHocr(path, language: language, args: const {'psm': '3', 'preserve_interword_spaces': '1'})
-      : FlutterTesseractOcr.extractText(path, language: language, args: const {'psm': '3', 'preserve_interword_spaces': '1'});
+  Future<String> recognize(String path, String language, {required bool hocr, bool Function()? isCancelled}) {
+    // The Android plugin owns one mutable TessBaseAPI shared by both tools.
+    final result = _nativeQueue.then((_) {
+      if (isCancelled?.call() ?? false) throw const OcrCancelled();
+      return hocr
+          ? FlutterTesseractOcr.extractHocr(path, language: language, args: const {'psm': '3', 'preserve_interword_spaces': '1'})
+          : FlutterTesseractOcr.extractText(path, language: language, args: const {'psm': '3', 'preserve_interword_spaces': '1'});
+    });
+    _nativeQueue = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return result;
+  }
+  static Future<void> _nativeQueue = Future<void>.value();
 }
 
 final class OfflineOcrService {

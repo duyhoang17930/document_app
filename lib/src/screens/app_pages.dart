@@ -30,12 +30,18 @@ import '../services/cloud_documents.dart';
 import 'pdf_password_dialog.dart';
 import 'spreadsheet_pdf_options.dart';
 import 'word_pdf_dialog_session.dart';
+import '../services/pdf_word/pdf_word_service.dart';
+import '../services/pdf_word/pdf_word_publisher.dart';
+import '../services/pdf_word/pdf_word_task.dart';
+import 'pdf_word_progress_dialog.dart';
+import 'pdf_word_strings.dart';
 
 part 'home_page.dart';
 part 'files_page.dart';
 part 'tools_page.dart';
 part 'tool_input_page.dart';
 part 'tool_input_word_pdf.dart';
+part 'tool_input_pdf_word.dart';
 part 'templates_page.dart';
 part 'app_page_widgets.dart';
 part 'settings_page.dart';
