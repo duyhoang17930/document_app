@@ -503,5 +503,25 @@
         "type": "int"
       }
     }
-  }
+  },
+  "uiContinue": "Continue",
+  "uiSelectedFileCount": "{count} files selected",
+  "@uiSelectedFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiSelectMinimumFiles": "Select at least {count} compatible files.",
+  "@uiSelectMinimumFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiSelectOneFile": "Select a compatible local file to continue.",
+  "uiNameRequired": "Enter a file name.",
+  "uiCancelProcessing": "Cancel processing"
 }

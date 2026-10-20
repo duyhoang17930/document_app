@@ -74,16 +74,34 @@ class _TemplatesPageState extends State<TemplatesPage> {
     if (create == true && mounted) await _create(template);
   }
 
+  Future<String?> _nameDocument(String initial, String extension) async {
+    final l = AppLocalizations.of(context);
+    final name = await TextInputDialog.show(
+      context,
+      title: l.nameLabel,
+      initialText: initial,
+      confirmLabel: l.create,
+      cancelLabel: l.cancel,
+      validator: (value) => value.trim().isEmpty ? l.uiNameRequired : null,
+    );
+    if (name == null) return null;
+    return name.toLowerCase().endsWith('.$extension')
+        ? name
+        : '$name.$extension';
+  }
+
   Future<void> _create(LocalTemplateDefinition template) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      final name = await _nameDocument(template.fileName, template.extension);
+      if (name == null || !mounted) return;
       final library = LocalDocumentLibrary.instance;
       final service = await library.initialize();
       if (service == null) throw StateError('Local storage is unavailable.');
       final item = await service.importBytes(
         bytes: LocalDocumentTemplateLibrary.bytes(template.id),
-        name: '${template.fileName}.${template.extension}',
+        name: name,
       );
       await library.repository.save(item);
       await library.recordTemplateUse(template.id);
@@ -96,7 +114,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           ].take(8).toList();
         });
       }
-      if (mounted) context.push('/editor', extra: item);
+      if (mounted) await context.push('/editor', extra: item);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -113,6 +131,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
     setState(() => _busy = true);
     final l = AppLocalizations.of(context);
     try {
+      final name = await _nameDocument(l.blankDocument, _kind);
+      if (name == null || !mounted) return;
       final library = LocalDocumentLibrary.instance;
       final service = await library.initialize();
       if (service == null) throw const PermissionFailure();
@@ -121,10 +141,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
         'pptx' => LocalDocumentFactory.pptx(text: ''),
         _ => LocalDocumentFactory.docx(text: ''),
       };
-      final item = await service.importBytes(
-        bytes: bytes,
-        name: '${l.blankDocument}.$_kind',
-      );
+      final item = await service.importBytes(bytes: bytes, name: name);
       await library.repository.save(item);
       if (mounted) await context.push('/editor', extra: item);
     } catch (_) {

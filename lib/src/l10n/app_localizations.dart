@@ -2755,6 +2755,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} matches'**
   String pdfSearchStatus(int count);
+
+  /// No description provided for @uiContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get uiContinue;
+
+  /// No description provided for @uiSelectedFileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files selected'**
+  String uiSelectedFileCount(int count);
+
+  /// No description provided for @uiSelectMinimumFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least {count} compatible files.'**
+  String uiSelectMinimumFiles(int count);
+
+  /// No description provided for @uiSelectOneFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a compatible local file to continue.'**
+  String get uiSelectOneFile;
+
+  /// No description provided for @uiNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a file name.'**
+  String get uiNameRequired;
+
+  /// No description provided for @uiCancelProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel processing'**
+  String get uiCancelProcessing;
 }
 
 class _AppLocalizationsDelegate

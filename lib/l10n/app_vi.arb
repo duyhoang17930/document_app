@@ -503,5 +503,25 @@
         "type": "int"
       }
     }
-  }
+  },
+  "uiContinue": "Tiếp tục",
+  "uiSelectedFileCount": "Đã chọn {count} tệp",
+  "@uiSelectedFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiSelectMinimumFiles": "Chọn ít nhất {count} tệp phù hợp.",
+  "@uiSelectMinimumFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiSelectOneFile": "Chọn một tệp cục bộ phù hợp để tiếp tục.",
+  "uiNameRequired": "Nhập tên tệp.",
+  "uiCancelProcessing": "Hủy xử lý"
 }

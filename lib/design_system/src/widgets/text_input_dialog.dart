@@ -11,6 +11,7 @@ class TextInputDialog extends StatefulWidget {
     this.obscureText = false,
     this.autofocus = true,
     this.maxLines = 1,
+    this.validator,
   });
 
   final String title;
@@ -21,6 +22,7 @@ class TextInputDialog extends StatefulWidget {
   final bool obscureText;
   final bool autofocus;
   final int? maxLines;
+  final String? Function(String)? validator;
 
   static Future<String?> show(
     BuildContext context, {
@@ -33,12 +35,14 @@ class TextInputDialog extends StatefulWidget {
     bool autofocus = true,
     int? maxLines = 1,
     bool barrierDismissible = true,
+    String? Function(String)? validator,
   }) {
     return showDialog<String>(
       context: context,
       barrierDismissible: barrierDismissible,
       builder: (context) => TextInputDialog(
         title: title,
+        validator: validator,
         initialText: initialText,
         hintText: hintText,
         confirmLabel: confirmLabel ?? 'Save',
@@ -56,6 +60,19 @@ class TextInputDialog extends StatefulWidget {
 
 class _TextInputDialogState extends State<TextInputDialog> {
   late final TextEditingController _controller;
+  String? _error;
+
+  void _submit() {
+    final value = widget.obscureText
+        ? _controller.text
+        : _controller.text.trim();
+    final error = widget.validator?.call(value);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.pop(context, value);
+  }
 
   @override
   void initState() {
@@ -73,31 +90,25 @@ class _TextInputDialogState extends State<TextInputDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
+      scrollable: true,
       content: TextField(
         controller: _controller,
         autofocus: widget.autofocus,
         obscureText: widget.obscureText,
         maxLines: widget.obscureText ? 1 : widget.maxLines,
-        decoration: widget.hintText != null
-            ? InputDecoration(hintText: widget.hintText)
-            : null,
+        decoration: InputDecoration(
+          hintText: widget.hintText,
+          errorText: _error,
+        ),
+        onSubmitted: (_) => _submit(),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(widget.cancelLabel),
         ),
-        FilledButton(
-          onPressed: () {
-            final text = widget.obscureText
-                ? _controller.text
-                : _controller.text.trim();
-            Navigator.pop(context, text);
-          },
-          child: Text(widget.confirmLabel),
-        ),
+        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],
     );
   }
 }
-

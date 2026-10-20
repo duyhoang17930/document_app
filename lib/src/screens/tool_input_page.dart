@@ -18,6 +18,10 @@ class ToolInputPage extends StatefulWidget {
 
 class _ToolInputPageState extends State<ToolInputPage> {
   List<FileItem> _items = const [];
+  List<FileItem> _available = const [];
+  int _loadVersion = 0;
+  bool _loadFailed = false;
+  bool _picking = false;
   final Set<String> _selected = <String>{};
   String _query = '';
   String _sort = 'Recent';
@@ -44,32 +48,46 @@ class _ToolInputPageState extends State<ToolInputPage> {
   }
 
   Future<void> _load() async {
-    final library = LocalDocumentLibrary.instance;
-    await library.initialize();
-    final all = await library.repository.list();
-    final items =
-        all
-            .where(_accepts)
-            .where(
-              (item) => item.name.toLowerCase().contains(_query.toLowerCase()),
-            )
-            .toList()
-          ..sort((left, right) {
-            return switch (_sort) {
-              'Name' => left.name.toLowerCase().compareTo(
-                right.name.toLowerCase(),
-              ),
-              'Size' => right.sizeBytes.compareTo(left.sizeBytes),
-              _ => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
-                left.lastOpenedAt ?? left.modifiedAt,
-              ),
-            };
-          });
-    if (mounted) {
-      setState(() {
-        _items = items;
-        _loading = false;
-      });
+    final version = ++_loadVersion;
+    try {
+      final library = LocalDocumentLibrary.instance;
+      await library.initialize();
+      final all = await library.repository.list();
+      final items =
+          all
+              .where(_accepts)
+              .where(
+                (item) =>
+                    item.name.toLowerCase().contains(_query.toLowerCase()),
+              )
+              .toList()
+            ..sort((left, right) {
+              return switch (_sort) {
+                'Name' => left.name.toLowerCase().compareTo(
+                  right.name.toLowerCase(),
+                ),
+                'Size' => right.sizeBytes.compareTo(left.sizeBytes),
+                _ => (right.lastOpenedAt ?? right.modifiedAt).compareTo(
+                  left.lastOpenedAt ?? left.modifiedAt,
+                ),
+              };
+            });
+      if (mounted && version == _loadVersion) {
+        setState(() {
+          _available = all.where(_accepts).toList();
+          _selected.retainAll(_available.map((f) => f.id));
+          _items = items;
+          _loading = false;
+          _loadFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && version == _loadVersion) {
+        setState(() {
+          _loading = false;
+          _loadFailed = true;
+        });
+      }
     }
   }
 
@@ -92,13 +110,13 @@ class _ToolInputPageState extends State<ToolInputPage> {
   Future<void> _execute() async {
     if (_busy || _selected.isEmpty) return;
     final items = [
-      for (final id in _selected) ..._items.where((item) => item.id == id),
+      for (final id in _selected) ..._available.where((item) => item.id == id),
     ];
     if (!_contract.acceptsSelection(items)) return;
     setState(() {
       _busy = true;
       _cancelRequested = false;
-      _progressLabel = 'Preparing PDF…';
+      _progressLabel = AppLocalizations.of(context).wordPdfPreparing;
     });
     try {
       if (widget.args.action == 'wordToPdf' &&
@@ -778,11 +796,20 @@ class _ToolInputPageState extends State<ToolInputPage> {
   }
 
   Future<void> _pickExternal() async {
+    if (_busy || _picking) return;
+    setState(() => _picking = true);
     try {
-      await const ToolFilePicker().pickFromDevice(_pickerSpec);
+      final imported = await const ToolFilePicker().pickFromDevice(_pickerSpec);
+      if (!mounted) return;
+      setState(() {
+        if (!_multiSelect && imported.isNotEmpty) _selected.clear();
+        _selected.addAll(imported.where(_accepts).map((f) => f.id));
+      });
       await _load();
-    } catch (error) {
-      if (mounted) _showMessage('Could not add file: $error');
+    } catch (_) {
+      if (mounted) _showMessage(AppLocalizations.of(context).importFailed);
+    } finally {
+      if (mounted) setState(() => _picking = false);
     }
   }
 
@@ -806,6 +833,21 @@ class _ToolInputPageState extends State<ToolInputPage> {
                     padding: const EdgeInsets.only(bottom: AppSpacing.md),
                     child: Text(AppLocalizations.of(context).conversionLimit),
                   ),
+                if (_loadFailed)
+                  AppEmptyState(
+                    icon: Icons.error_outline,
+                    title: AppLocalizations.of(context).actionFailed,
+                    message: AppLocalizations.of(context).retry,
+                    action: TextButton(
+                      onPressed: _load,
+                      child: Text(AppLocalizations.of(context).retry),
+                    ),
+                  ),
+                Text(
+                  AppLocalizations.of(
+                    context,
+                  ).uiSelectedFileCount(selectedCount),
+                ),
                 if (_items.isEmpty)
                   AppEmptyState(
                     icon: Icons.folder_open_outlined,
@@ -827,7 +869,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: _busy ? null : _pickExternal,
+                        onPressed: _busy || _picking ? null : _pickExternal,
                         icon: const Icon(Icons.cloud_upload_outlined),
                         label: Text(
                           AppLocalizations.of(context).uiAddFromDeviceOrICloud,
@@ -862,8 +904,10 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   _multiSelect
-                      ? 'Select two or more PDF files.'
-                      : 'Select a local file to continue.',
+                      ? AppLocalizations.of(
+                          context,
+                        ).uiSelectMinimumFiles(_contract.minimum)
+                      : AppLocalizations.of(context).uiSelectOneFile,
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -876,7 +920,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                       trailing: _multiSelect
                           ? Checkbox(
                               value: _selected.contains(item.id),
-                              onChanged: (_) => _select(item),
+                              onChanged: _busy ? null : (_) => _select(item),
                             )
                           : Icon(
                               _selected.contains(item.id)
@@ -886,7 +930,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                                   ? Theme.of(context).colorScheme.primary
                                   : null,
                             ),
-                      onTap: () => _select(item),
+                      onTap: _busy ? null : () => _select(item),
                     ),
                   ),
                 const SizedBox(height: AppSpacing.md),
@@ -897,7 +941,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                           setState(() => _cancelRequested = true);
                         }
                       : !_contract.acceptsSelection(
-                          _items
+                          _available
                               .where((f) => _selected.contains(f.id))
                               .toList(),
                         )
@@ -911,10 +955,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
                       : const Icon(Icons.play_arrow_outlined),
                   label: Text(
                     _busy
-                        ? (_progressLabel ?? 'Cancel')
-                        : _multiSelect
-                        ? 'Continue with $selectedCount files'
-                        : 'Continue',
+                        ? '${_progressLabel ?? AppLocalizations.of(context).wordPdfPreparing} ? ${AppLocalizations.of(context).uiCancelProcessing}'
+                        : AppLocalizations.of(context).uiContinue,
                   ),
                 ),
               ],

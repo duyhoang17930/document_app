@@ -1412,4 +1412,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String pdfSearchStatus(int count) {
     return '$count matches';
   }
+
+  @override
+  String get uiContinue => 'Continue';
+
+  @override
+  String uiSelectedFileCount(int count) {
+    return '$count files selected';
+  }
+
+  @override
+  String uiSelectMinimumFiles(int count) {
+    return 'Select at least $count compatible files.';
+  }
+
+  @override
+  String get uiSelectOneFile => 'Select a compatible local file to continue.';
+
+  @override
+  String get uiNameRequired => 'Enter a file name.';
+
+  @override
+  String get uiCancelProcessing => 'Cancel processing';
 }

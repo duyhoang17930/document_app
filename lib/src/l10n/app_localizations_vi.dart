@@ -1415,4 +1415,26 @@ class AppLocalizationsVi extends AppLocalizations {
   String pdfSearchStatus(int count) {
     return '$count kết quả';
   }
+
+  @override
+  String get uiContinue => 'Tiếp tục';
+
+  @override
+  String uiSelectedFileCount(int count) {
+    return 'Đã chọn $count tệp';
+  }
+
+  @override
+  String uiSelectMinimumFiles(int count) {
+    return 'Chọn ít nhất $count tệp phù hợp.';
+  }
+
+  @override
+  String get uiSelectOneFile => 'Chọn một tệp cục bộ phù hợp để tiếp tục.';
+
+  @override
+  String get uiNameRequired => 'Nhập tên tệp.';
+
+  @override
+  String get uiCancelProcessing => 'Hủy xử lý';
 }
