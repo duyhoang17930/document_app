@@ -345,7 +345,11 @@ final class SpreadsheetDocument {
     return true;
   }
 
-  double columnWidth(String column) {
+  double columnWidth(String column) =>
+      (columnWidthUnits(column) * 7).clamp(72, 320);
+
+  /// Stored Excel character units, before viewport clamping.
+  double columnWidthUnits(String column) {
     final index = _columnNumber(column) + 1;
     final document = _readXml(_sheetPart);
     final col = _child(document.rootElement, 'cols')?.children
@@ -358,7 +362,7 @@ final class SpreadsheetDocument {
         )
         .firstOrNull;
     final excelWidth = double.tryParse(_attribute(col, 'width') ?? '');
-    return excelWidth == null ? 112 : (excelWidth * 7).clamp(72, 320);
+    return excelWidth ?? 16;
   }
 
   double rowHeight(int row) {
@@ -519,6 +523,36 @@ final class SpreadsheetDocument {
 
   SpreadsheetCellStyle styleFor(String address) =>
       _SpreadsheetStyles(this).styleFor(address);
+
+  /// Unique styles in a selection, scanning stored cells rather than expanding
+  /// potentially million-row ranges. Unstored cells contribute the default.
+  List<SpreadsheetCellStyle> stylesInRange(String range) {
+    final bounds = _rangeBounds(range);
+    final styles = <int, SpreadsheetCellStyle>{};
+    var count = 0;
+    for (final cell in _readXml(
+      _sheetPart,
+    ).descendants.whereType<XmlElement>()) {
+      if (cell.name.local != 'c') continue;
+      final address = cell.getAttribute('r');
+      if (address == null) continue;
+      final coordinate = _cellCoordinate(address);
+      if (coordinate.column < bounds.first.column ||
+          coordinate.column > bounds.last.column ||
+          coordinate.row < bounds.first.row ||
+          coordinate.row > bounds.last.row) {
+        continue;
+      }
+      count++;
+      final index = int.tryParse(cell.getAttribute('s') ?? '') ?? 0;
+      styles.putIfAbsent(index, () => styleFor(address));
+    }
+    final area =
+        (bounds.last.column - bounds.first.column + 1) *
+        (bounds.last.row - bounds.first.row + 1);
+    if (count < area) styles.putIfAbsent(0, () => const SpreadsheetCellStyle());
+    return styles.values.toList();
+  }
 
   void setCellStyle(String address, SpreadsheetCellStyle style) =>
       _SpreadsheetStyles(this).setCellStyle(address, style);

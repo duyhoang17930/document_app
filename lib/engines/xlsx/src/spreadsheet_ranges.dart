@@ -78,7 +78,20 @@ extension _SpreadsheetRanges on SpreadsheetDocument {
   }
 
   void toggleRangeStyle(String range, String property) {
-    _transformRangeStyle(range, (current) => current.toggle(property));
+    bool enabled(SpreadsheetCellStyle style) => switch (property) {
+      'Bold' => style.bold,
+      'Italic' => style.italic,
+      'Underline' => style.underline,
+      'Strike' => style.strikeThrough,
+      'Wrap' => style.wrapText,
+      _ => false,
+    };
+    final target = !stylesInRange(range).every(enabled);
+    _transformRangeStyle(
+      range,
+      (current) =>
+          enabled(current) == target ? current : current.toggle(property),
+    );
   }
 
   void _transformRangeStyle(

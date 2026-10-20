@@ -21,31 +21,41 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
       final typed = EditorAction.values.firstWhere(
         (value) => value.command == action,
       );
-      final input = await _promptPdfText(
-        typed.label(AppLocalizations.of(context)),
-        confirmLabel: AppLocalizations.of(context).done,
-      );
-      if (input == null || !mounted) return;
+      final l = AppLocalizations.of(context);
+      final style = spreadsheet.styleFor(address);
       if (action.endsWith('color')) {
-        if (!RegExp(r'^#?[0-9a-fA-F]{6}$').hasMatch(input)) {
-          _showCapability(AppLocalizations.of(context).actionFailed);
-          return;
-        }
-        final color = input.startsWith('#') ? input : '#$input';
+        final hex = action == 'Text color' ? style.fontColor : style.fillColor;
+        final color = await showDocumentColorPicker(
+          context,
+          current: _editorColor(hex),
+        );
+        if (color == null || !mounted) return;
         _applySpreadsheetMutation(
           () => spreadsheet.setCellStyleRange(
             range,
             action == 'Text color'
-                ? SpreadsheetCellStyle(fontColor: color)
-                : SpreadsheetCellStyle(fillColor: color),
+                ? SpreadsheetCellStyle(fontColor: editorColorHex(color))
+                : SpreadsheetCellStyle(fillColor: editorColorHex(color)),
           ),
         );
       } else {
-        final number = double.tryParse(input);
-        if (number == null || !number.isFinite || number <= 0 || number > 409) {
-          _showCapability(AppLocalizations.of(context).actionFailed);
-          return;
-        }
+        final initial = action == 'Width'
+            ? spreadsheet.columnWidthUnits(column)
+            : action == 'Height'
+            ? spreadsheet.rowHeight(row)
+            : style.fontSize ?? 11;
+        final maximum = action == 'Width' ? 255.0 : 409.0;
+        final number = await showEditorNumberDialog(
+          context,
+          title: typed.label(l),
+          initialValue: initial,
+          min: 1,
+          max: maximum,
+          errorLabel: l.editorNumberRange('1', maximum.toInt().toString()),
+          cancelLabel: l.cancel,
+          applyLabel: l.editorApply,
+        );
+        if (number == null || !mounted) return;
         _applySpreadsheetMutation(() {
           if (action == 'Width') {
             spreadsheet.setColumnWidth(column, number);
@@ -135,30 +145,6 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
             () => spreadsheet.toggleRangeStyle(range, 'Strike'),
           );
           return;
-        case 'Font size':
-          _applySpreadsheetMutation(
-            () => spreadsheet.setCellStyleRange(
-              range,
-              const SpreadsheetCellStyle(fontSize: 14),
-            ),
-          );
-          return;
-        case 'Text color':
-          _applySpreadsheetMutation(
-            () => spreadsheet.setCellStyleRange(
-              range,
-              const SpreadsheetCellStyle(fontColor: '#1D4ED8'),
-            ),
-          );
-          return;
-        case 'Fill color':
-          _applySpreadsheetMutation(
-            () => spreadsheet.setCellStyleRange(
-              range,
-              const SpreadsheetCellStyle(fillColor: '#DBEAFE'),
-            ),
-          );
-          return;
         case 'Align left':
           _applySpreadsheetMutation(
             () => spreadsheet.setCellStyleRange(
@@ -198,12 +184,6 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
       FocusScope.of(context).unfocus();
       _applySpreadsheetMutation(() {
         switch (action) {
-          case 'Width':
-            spreadsheet.setColumnWidth(column, 18);
-            break;
-          case 'Height':
-            spreadsheet.setRowHeight(row, 24);
-            break;
           case 'Merge':
             spreadsheet.mergeCells(range);
             break;
@@ -229,10 +209,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
             );
             break;
           case 'Wrap':
-            spreadsheet.setCellStyleRange(
-              range,
-              const SpreadsheetCellStyle(wrapText: true),
-            );
+            spreadsheet.toggleRangeStyle(range, 'Wrap');
             break;
           case 'Border':
             spreadsheet.setCellStyleRange(
@@ -386,3 +363,31 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
   String _spreadsheetActiveAddress(String selection) =>
       selection.split(':').first;
 }
+
+Color? _editorColor(String? value) {
+  if (value == null) return null;
+  final hex = value.replaceAll('#', '');
+  final rgb = int.tryParse(hex.length == 8 ? hex.substring(2) : hex, radix: 16);
+  return rgb == null ? null : Color(0xff000000 | rgb);
+}
+
+Object? _sheetStyleValue(SpreadsheetCellStyle s, EditorAction action) =>
+    switch (action) {
+      EditorAction.bold => s.bold,
+      EditorAction.italic => s.italic,
+      EditorAction.underline => s.underline,
+      EditorAction.strike => s.strikeThrough,
+      EditorAction.wrap => s.wrapText,
+      EditorAction.border => s.borderStyle != null,
+      EditorAction.alignLeft => (s.horizontalAlignment ?? 'left') == 'left',
+      EditorAction.alignCenter => s.horizontalAlignment == 'center',
+      EditorAction.alignRight => s.horizontalAlignment == 'right',
+      EditorAction.alignMiddle => s.verticalAlignment == 'center',
+      EditorAction.number => s.numberFormat == 'number',
+      EditorAction.currency => s.numberFormat == 'currency',
+      EditorAction.percent => s.numberFormat == 'percent',
+      EditorAction.fontSize => s.fontSize ?? 11.0,
+      EditorAction.textColor => s.fontColor,
+      EditorAction.fillColor => s.fillColor,
+      _ => null,
+    };

@@ -1302,4 +1302,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wordCopySaveDiagnostics => 'Copy diagnostics';
+
+  @override
+  String editorNumberRange(String min, String max) {
+    return 'Enter a number from $min to $max.';
+  }
+
+  @override
+  String get editorSelectRange => 'Select a range of cells first.';
 }

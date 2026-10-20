@@ -87,6 +87,8 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   PresentationDocument? _presentationDocument;
   Widget Function()? _rebuildViewer;
   String _selectedSpreadsheetCell = 'A1';
+  List<SpreadsheetCellStyle> _selectedSheetStyles = const [];
+  Object? _sheetStyleCacheKey;
   String? _selectedPresentationSlide;
   final LocalSignatureRepository _signatureRepository =
       LocalSignatureRepository();
@@ -207,6 +209,23 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     final b1 = cell(b.first);
     final b2 = cell(b.last);
     return a1.$1 <= b2.$1 && a2.$1 >= b1.$1 && a1.$2 <= b2.$2 && a2.$2 >= b1.$2;
+  }
+
+  Set<Object?> _sheetValues(EditorAction action) => _selectedSheetStyles
+      .map((style) => _sheetStyleValue(style, action))
+      .toSet();
+  bool _actionSelected(EditorAction action) {
+    final values = _sheetValues(action);
+    return values.length == 1 && values.single == true;
+  }
+
+  bool _actionMixed(EditorAction action) => _sheetValues(action).length > 1;
+  String? _actionValue(EditorAction action) {
+    final values = _sheetValues(action);
+    if (values.length != 1 || values.single == null || values.single is bool) {
+      return null;
+    }
+    return values.single.toString();
   }
 
   bool _supports(EditorAction action) {
@@ -455,7 +474,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       'Compose',
     ],
     DocumentFileType.docx => const ['Edit', 'Insert', 'Draw', 'Review'],
-    DocumentFileType.xlsx => const ['Formula', 'Format', 'Insert', 'Edit'],
+    DocumentFileType.xlsx => const ['Edit', 'Formula', 'Format', 'Insert'],
     DocumentFileType.pptx => const ['Edit', 'Insert', 'Format'],
     _ => const ['Preview'],
   };
@@ -632,6 +651,18 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
 
   @override
   Widget build(BuildContext context) {
+    final sheet = _spreadsheetDocument;
+    final styleKey = (
+      sheet?.package,
+      sheet?.package.revision,
+      sheet?.sheetPart,
+      _selectedSpreadsheetCell,
+    );
+    if (_sheetStyleCacheKey != styleKey) {
+      _sheetStyleCacheKey = styleKey;
+      _selectedSheetStyles =
+          sheet?.stylesInRange(_selectedSpreadsheetCell) ?? const [];
+    }
     final accent = _accent(context);
     final isWord = widget.item.type == DocumentFileType.docx;
     return PopScope(
@@ -724,11 +755,16 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 kind: _kind,
                 mode: _typedMode,
                 isEnabled: _supports,
+                isSelected: _actionSelected,
+                isMixed: _actionMixed,
+                value: _actionValue,
                 disabledReason: (action) =>
                     _kind == EditorKind.pdf &&
                         _needsPdfPlacement(action) &&
                         _pdfSource?.adapter.placement == null
                     ? AppLocalizations.of(context).uiSelectPdfArea
+                    : _kind == EditorKind.sheet
+                    ? AppLocalizations.of(context).editorSelectRange
                     : null,
                 onAction: _dispatch,
               )

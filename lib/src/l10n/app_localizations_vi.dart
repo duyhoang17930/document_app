@@ -1305,4 +1305,12 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get wordCopySaveDiagnostics => 'Sao chép chẩn đoán';
+
+  @override
+  String editorNumberRange(String min, String max) {
+    return 'Nhập số từ $min đến $max.';
+  }
+
+  @override
+  String get editorSelectRange => 'Hãy chọn một vùng ô trước.';
 }

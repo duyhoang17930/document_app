@@ -100,7 +100,7 @@ final class SpreadsheetCellStyle {
     borderStyle: borderStyle,
     horizontalAlignment: horizontalAlignment,
     verticalAlignment: verticalAlignment,
-    wrapText: wrapText,
+    wrapText: property == 'Wrap' ? !wrapText : wrapText,
     numberFormat: numberFormat,
   );
 

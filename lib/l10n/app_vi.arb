@@ -440,5 +440,17 @@
   "wordDraftBlocked": "Chưa tạo được DOCX an toàn. Đã dừng tự thử lại cho bản này. Hãy giữ tài liệu đang mở; lưu thủ công có thể gặp cùng lỗi.",
   "wordDraftRetrying": "Chưa tạo được bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.",
   "wordDraftWriteFailed": "Chưa ghi được tệp bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.",
-  "wordCopySaveDiagnostics": "Sao chép chẩn đoán"
+  "wordCopySaveDiagnostics": "Sao chép chẩn đoán",
+  "editorNumberRange": "Nhập số từ {min} đến {max}.",
+  "@editorNumberRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "editorSelectRange": "Hãy chọn một vùng ô trước."
 }

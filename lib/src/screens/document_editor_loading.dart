@@ -108,7 +108,8 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           Widget rebuild() => SpreadsheetGrid(
             document: model,
             session: session,
-            onSelectionChanged: (address) => _selectedSpreadsheetCell = address,
+            onSelectionChanged: (address) =>
+                _updateState(() => _selectedSpreadsheetCell = address),
           );
           _undo = () {
             session.commit();

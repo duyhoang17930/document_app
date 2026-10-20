@@ -2557,6 +2557,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy diagnostics'**
   String get wordCopySaveDiagnostics;
+
+  /// No description provided for @editorNumberRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from {min} to {max}.'**
+  String editorNumberRange(String min, String max);
+
+  /// No description provided for @editorSelectRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a range of cells first.'**
+  String get editorSelectRange;
 }
 
 class _AppLocalizationsDelegate
