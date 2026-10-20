@@ -159,3 +159,9 @@ Final verification on Windows with Flutter 3.35.1 / Dart 3.9.0:
 - No PNG baseline regeneration; no Android/iOS launcher changes.
 
 Physical Android profile timings, iOS/macOS, system picker/print/share/camera interaction and native PDF/WebView visual acceptance remain pending. The emulator integration test is storage/engine evidence, not full native UI certification. See `plans/2026-10-20-ui-ux-refinement/reports/acceptance.md` and `reports/flow-matrix.md` for requirement coverage and limitations.
+
+### PDF loading crash follow-up
+
+The PDF status used `ValueListenableBuilder`, which read `PdfViewerController.value` before the native viewer attached, causing a null-check exception. It now uses `ListenableBuilder` and retains the readiness check before reading zoom. A real Android viewer regression reproduced the exception before the fix and passed afterward, covering initial loading, revision reload, page/zoom status, and removal. This adds lifecycle coverage beyond the earlier storage/engine journey.
+
+Verification: `flutter analyze` clean; 21 PDF unit/widget tests passed; `integration_test/pdf_viewer_lifecycle_test.dart` passed on emulator-5554 using the isolated acceptance app. Launcher icons remain unchanged.

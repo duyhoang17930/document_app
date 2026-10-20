@@ -241,9 +241,11 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
                           : AppLocalizations.of(context).select,
                     ),
                   ),
-                  ValueListenableBuilder(
-                    valueListenable: widget.source.viewer,
-                    builder: (context, value, child) => Text(
+                  // The controller's value is unavailable until pdfrx attaches
+                  // its viewer state, including while reloading the document.
+                  ListenableBuilder(
+                    listenable: widget.source.viewer,
+                    builder: (context, child) => Text(
                       AppLocalizations.of(context).pdfPageStatus(
                         _pageNumber.clamp(1, widget.source.adapter.pageCount),
                         widget.source.adapter.pageCount,
