@@ -198,6 +198,7 @@ class _FileActionHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final showExtensions = ref.watch(showExtensionsProvider);
+    final scheme = Theme.of(context).colorScheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -206,8 +207,8 @@ class _FileActionHeader extends ConsumerWidget {
           height: 64,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFE2E2E2)),
+            color: scheme.surfaceContainerLowest,
+            border: Border.all(color: scheme.outlineVariant),
             borderRadius: BorderRadius.circular(5),
           ),
           child: _FileThumbnail(item: item, large: true, compactPage: true),
@@ -222,10 +223,10 @@ class _FileActionHeader extends ConsumerWidget {
                 _displayName(item, showExtensions),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTypography.displayFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: Color(0xFF111111),
+                  color: scheme.onSurface,
                   fontSize: 17,
                   fontWeight: FontWeight.w400,
                   height: 1.15,
@@ -234,10 +235,10 @@ class _FileActionHeader extends ConsumerWidget {
               const SizedBox(height: 2),
               Text(
                 '${_shortDate(item.modifiedAt)} · ${_fileSize(item.sizeBytes)}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTypography.textFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: Color(0xFFC2C2C2),
+                  color: scheme.onSurfaceVariant,
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
                   height: 1.2,
@@ -250,18 +251,18 @@ class _FileActionHeader extends ConsumerWidget {
         InkWell(
           onTap: onClose,
           borderRadius: BorderRadius.circular(99),
-          child: const SizedBox(
+          child: SizedBox(
             width: 38,
             height: 38,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: Color(0xFFE3E3E3),
+                color: scheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
               ),
               child: AppIconifyMaterial(
                 Icons.close,
                 size: 20,
-                color: Color(0xFF8F8F8F),
+                color: scheme.onSurfaceVariant,
               ),
             ),
           ),

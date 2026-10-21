@@ -85,6 +85,7 @@ class _FilesPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 156,
       child: Stack(
@@ -100,13 +101,13 @@ class _FilesPageHeader extends StatelessWidget {
                 child: InkWell(
                   onTap: () => context.go('/settings'),
                   borderRadius: BorderRadius.circular(10),
-                  child: const SizedBox(
+                  child: SizedBox(
                     width: 19,
                     height: 19,
                     child: AppIconifyMaterial(
                       AppIcons.settings,
                       size: 19,
-                      color: Color(0xFF232A2C),
+                      color: scheme.onSurface,
                     ),
                   ),
                 ),
@@ -118,10 +119,10 @@ class _FilesPageHeader extends StatelessWidget {
             top: 71,
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTypography.displayFamily,
                 fontFamilyFallback: AppTypography.fallbackFamilies,
-                color: Color(0xFF050505),
+                color: scheme.onSurface,
                 fontSize: 32,
                 fontWeight: FontWeight.w700,
                 height: 37 / 32,

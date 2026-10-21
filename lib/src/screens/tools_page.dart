@@ -58,14 +58,14 @@ class _ToolsPageState extends State<ToolsPage> {
       for (final action in actions)
         ...tools.where((tool) => tool.action == action),
     ];
+    final appColors = OfficeAppColors.of(context);
 
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFF0F6FF), Color(0xFFF1FBFA), Colors.white],
-          stops: [0, .45, .83],
+          colors: [appColors.backgroundStart, appColors.backgroundEnd],
         ),
       ),
       child: ListView(
@@ -108,6 +108,7 @@ class _ToolsPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 88,
       child: Stack(
@@ -118,10 +119,10 @@ class _ToolsPageHeader extends StatelessWidget {
               padding: const EdgeInsets.only(left: 18, bottom: 5),
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTypography.displayFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: Color(0xFF111111),
+                  color: scheme.onSurface,
                   fontSize: 32,
                   fontWeight: FontWeight.w700,
                   height: 37 / 32,
@@ -138,7 +139,7 @@ class _ToolsPageHeader extends StatelessWidget {
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
               visualDensity: VisualDensity.standard,
-              color: const Color(0xFF262626),
+              color: scheme.onSurface,
               icon: const AppIconifyMaterial(AppIcons.settings, size: 19),
             ),
           ),
@@ -156,17 +157,18 @@ class _ToolsQuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       height: 138,
       margin: const EdgeInsets.symmetric(horizontal: 14),
       padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
         borderRadius: BorderRadius.all(Radius.circular(17)),
         border: Border(
-          left: BorderSide(color: Color(0xFFD6ECFF)),
-          right: BorderSide(color: Color(0xFFD6ECFF)),
-          bottom: BorderSide(color: Color(0xFFD6ECFF)),
+          left: BorderSide(color: scheme.outlineVariant),
+          right: BorderSide(color: scheme.outlineVariant),
+          bottom: BorderSide(color: scheme.outlineVariant),
         ),
       ),
       child: Column(
@@ -225,6 +227,7 @@ class _ToolsQuickAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: const BorderRadius.all(Radius.circular(11)),
@@ -236,8 +239,8 @@ class _ToolsQuickAction extends StatelessWidget {
               width: 46,
               height: 46,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFAFAFA),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
               child: _WordOfficeToolIcon(tool: tool, size: 35),
@@ -254,10 +257,10 @@ class _ToolsQuickAction extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTypography.textFamily,
                       fontFamilyFallback: AppTypography.fallbackFamilies,
-                      color: Color(0xFF333333),
+                      color: scheme.onSurface,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w400,
                       height: 14 / 12.5,
@@ -322,8 +325,9 @@ class _ToolsFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Material(
-      color: selected ? const Color(0xFFD9EEFF) : Colors.transparent,
+      color: selected ? scheme.primaryContainer : Colors.transparent,
       borderRadius: AppRadius.pill,
       child: InkWell(
         onTap: onTap,
@@ -335,9 +339,7 @@ class _ToolsFilterPill extends StatelessWidget {
             style: TextStyle(
               fontFamily: AppTypography.textFamily,
               fontFamilyFallback: AppTypography.fallbackFamilies,
-              color: selected
-                  ? const Color(0xFF2588F8)
-                  : const Color(0xFF4B4B4B),
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
               fontSize: 14,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
@@ -361,25 +363,26 @@ class _ToolsCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     final rowHeight = 46 + 8 + (30 * scale);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(15, 16, 15, 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainer,
         borderRadius: BorderRadius.all(Radius.circular(20)),
-        border: Border(bottom: BorderSide(color: Color(0xFFD4E8FF))),
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTypography.textFamily,
               fontFamilyFallback: AppTypography.fallbackFamilies,
-              color: Color(0xFF171717),
+              color: scheme.onSurface,
               fontSize: 15,
               fontWeight: FontWeight.w600,
               height: 1.25,
@@ -415,6 +418,7 @@ class _ToolsCategoryItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -427,8 +431,8 @@ class _ToolsCategoryItem extends StatelessWidget {
               width: 46,
               height: 46,
               alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: Color(0xFFFAFAFA),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
               child: _WordOfficeToolIcon(tool: tool, size: 35),
@@ -439,10 +443,10 @@ class _ToolsCategoryItem extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTypography.textFamily,
                 fontFamilyFallback: AppTypography.fallbackFamilies,
-                color: Color(0xFF333333),
+                color: scheme.onSurface,
                 fontSize: 12.5,
                 fontWeight: FontWeight.w400,
                 height: 1.15,

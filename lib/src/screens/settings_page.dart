@@ -4,6 +4,7 @@ class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
   static const _storeUrl = String.fromEnvironment('APP_STORE_URL');
   static const _publicUrl = String.fromEnvironment('APP_PUBLIC_URL');
+  static const _supportEmail = 'maixuantruongcvdev@gmail.com';
   static Future<void> _pendingSave = Future.value();
 
   void _persist(BuildContext context, WidgetRef ref) {
@@ -62,89 +63,57 @@ class SettingsPage extends ConsumerWidget {
     );
   }
 
-  void _showSupport(BuildContext context) {
+  Future<void> _showSupport(BuildContext context) async {
     final l = AppLocalizations.of(context);
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    icon: const AppIconifyMaterial(Icons.chevron_left),
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).backButtonTooltip,
-                    constraints: const BoxConstraints(
-                      minWidth: 44,
-                      minHeight: 44,
-                    ),
-                    padding: EdgeInsets.zero,
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      l.support,
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(l.supportIntro),
-              const SizedBox(height: 20),
-              _SupportSection(
-                icon: Icons.play_circle_outline,
-                title: l.supportGettingStarted,
-                body: l.supportGettingStartedBody,
-              ),
-              _SupportSection(
-                icon: Icons.save_outlined,
-                title: l.supportSaving,
-                body: l.supportSavingBody,
-              ),
-              _SupportSection(
-                icon: Icons.picture_as_pdf_outlined,
-                title: l.supportPdf,
-                body: l.supportPdfBody,
-              ),
-              _SupportSection(
-                icon: Icons.table_chart_outlined,
-                title: l.supportOffice,
-                body: l.supportOfficeBody,
-              ),
-              _SupportSection(
-                icon: Icons.cloud_outlined,
-                title: l.supportCloud,
-                body: l.supportCloudBody,
-              ),
-              _SupportSection(
-                icon: Icons.build_outlined,
-                title: l.supportTroubleshooting,
-                body: l.supportTroubleshootingBody,
-              ),
-              _SupportSection(
-                icon: Icons.contact_support_outlined,
-                title: l.supportContact,
-                body: l.supportContactBody,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l.supportDiagnostics,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
+    final subject = '[${l.appName} Feedback]';
+    final body = _supportMailBody(l);
+    try {
+      final nativeComposerOpened = await SupportMail.compose(
+        recipient: _supportEmail,
+        subject: subject,
+        body: body,
+      );
+      if (nativeComposerOpened || !context.mounted) return;
+      final fallbackBody = await showModalBottomSheet<String>(
+        context: context,
+        useRootNavigator: true,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        barrierColor: Colors.black.withValues(alpha: .26),
+        builder: (sheetContext) => _SupportMailFallbackSheet(
+          title: subject,
+          recipient: _supportEmail,
+          initialBody: body,
+          sendLabel: l.shareTool,
+          onClose: () => Navigator.of(sheetContext).pop(),
         ),
-      ),
-    );
+      );
+      if (fallbackBody == null || !context.mounted) return;
+      final fallbackUri = Uri(
+        scheme: 'mailto',
+        path: _supportEmail,
+        queryParameters: {'subject': subject, 'body': fallbackBody},
+      );
+      if (!await launchUrl(fallbackUri, mode: LaunchMode.externalApplication)) {
+        throw StateError('Could not open email composer');
+      }
+    } catch (_) {
+      if (context.mounted) {
+        _info(context, l.support, l.actionFailed);
+      }
+    }
+  }
+
+  String _supportMailBody(AppLocalizations l) {
+    return '''Device information:
+
+Platform: ${Platform.operatingSystem}
+Platform version: ${Platform.operatingSystemVersion}
+Language: ${l.language}
+--------------------
+Content:
+
+''';
   }
 
   Future<void> _showLanguagePicker(BuildContext context, WidgetRef ref) async {
@@ -195,11 +164,42 @@ class SettingsPage extends ConsumerWidget {
     _persist(context, ref);
   }
 
+  Future<void> _showShareAppSheet(BuildContext context) async {
+    final l = AppLocalizations.of(context);
+    final url = _publicUrl.isNotEmpty ? _publicUrl : _storeUrl;
+    final shareText = url.isNotEmpty
+        ? '${l.appName}\n$url'
+        : '${l.appName}\n${l.shareAppDescriptionOnly}';
+    final shouldShare = await showModalBottomSheet<bool>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .26),
+      builder: (sheetContext) => _ShareAppSheet(
+        title: l.shareApp,
+        description: l.shareAppDescriptionOnly,
+        actionLabel: l.shareTool,
+        onShare: () => Navigator.of(sheetContext).pop(true),
+      ),
+    );
+    if (shouldShare != true || !context.mounted) return;
+
+    try {
+      await DocumentHandoff.shareText(context, shareText);
+    } catch (_) {
+      if (context.mounted) {
+        _info(context, l.shareApp, l.actionFailed);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F7F7),
+      backgroundColor: scheme.surface,
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           16,
@@ -271,21 +271,7 @@ class SettingsPage extends ConsumerWidget {
                 icon: Icons.ios_share_outlined,
                 assetPath: 'assets/icons/settings/share-app.svg',
                 title: l.shareApp,
-                onTap: () async {
-                  try {
-                    final url = _publicUrl.isNotEmpty ? _publicUrl : _storeUrl;
-                    await DocumentHandoff.shareText(
-                      context,
-                      url.isNotEmpty
-                          ? '${l.appName}\n$url'
-                          : '${l.appName}\n${l.shareAppDescriptionOnly}',
-                    );
-                  } catch (_) {
-                    if (context.mounted) {
-                      _info(context, l.shareApp, l.actionFailed);
-                    }
-                  }
-                },
+                onTap: () => _showShareAppSheet(context),
               ),
             ],
           ),
@@ -331,14 +317,378 @@ class SettingsPage extends ConsumerWidget {
           Text(
             '${l.version} 0.1.0',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTypography.textFamily,
               fontFamilyFallback: AppTypography.fallbackFamilies,
-              color: Color(0xFFB9B9B9),
+              color: scheme.onSurfaceVariant,
               fontSize: 12,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SupportMailFallbackSheet extends StatefulWidget {
+  const _SupportMailFallbackSheet({
+    required this.title,
+    required this.recipient,
+    required this.initialBody,
+    required this.sendLabel,
+    required this.onClose,
+  });
+
+  final String title;
+  final String recipient;
+  final String initialBody;
+  final String sendLabel;
+  final VoidCallback onClose;
+
+  @override
+  State<_SupportMailFallbackSheet> createState() =>
+      _SupportMailFallbackSheetState();
+}
+
+class _SupportMailFallbackSheetState extends State<_SupportMailFallbackSheet> {
+  late final TextEditingController _bodyController;
+
+  @override
+  void initState() {
+    super.initState();
+    _bodyController = TextEditingController(text: widget.initialBody);
+  }
+
+  @override
+  void dispose() {
+    _bodyController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      top: false,
+      minimum: AppLayout.safeAreaMinimum,
+      child: Material(
+        color: scheme.surfaceContainer,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(
+            18,
+            6,
+            18,
+            8 + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: availableHeight * .78),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      width: 36,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD1D1D1),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          widget.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppTypography.displayFamily,
+                            fontFamilyFallback: AppTypography.fallbackFamilies,
+                            color: scheme.onSurface,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            height: 1.1,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: widget.onClose,
+                        icon: AppIconifyMaterial(
+                          Icons.close,
+                          size: 19,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).closeButtonLabel,
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 32,
+                          minHeight: 32,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+                      child: Column(
+                        children: [
+                          _SupportMailRecipient(recipient: widget.recipient),
+                          Divider(
+                            height: 1,
+                            color: scheme.outlineVariant.withValues(alpha: .45),
+                          ),
+                          TextField(
+                            controller: _bodyController,
+                            minLines: 10,
+                            maxLines: 16,
+                            keyboardType: TextInputType.multiline,
+                            style: TextStyle(
+                              fontFamily: AppTypography.textFamily,
+                              fontFamilyFallback:
+                                  AppTypography.fallbackFamilies,
+                              color: scheme.onSurface,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w400,
+                              height: 1.25,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Write your message',
+                              hintStyle: TextStyle(
+                                fontFamily: AppTypography.textFamily,
+                                fontFamilyFallback:
+                                    AppTypography.fallbackFamilies,
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 15,
+                              ),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: () => Navigator.of(
+                        context,
+                      ).pop(_bodyController.text.trim()),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF2588F8),
+                        foregroundColor: scheme.onPrimary,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      icon: AppIconifyMaterial(
+                        Icons.arrow_upward_rounded,
+                        size: 19,
+                        color: scheme.onPrimary,
+                      ),
+                      label: Text(widget.sendLabel),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SupportMailRecipient extends StatelessWidget {
+  const _SupportMailRecipient({required this.recipient});
+
+  final String recipient;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 38,
+      child: Row(
+        children: [
+          Text(
+            'To:',
+            style: TextStyle(
+              fontFamily: AppTypography.textFamily,
+              fontFamilyFallback: AppTypography.fallbackFamilies,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              fontSize: 13,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              recipient,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: AppTypography.textFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: Theme.of(context).colorScheme.primary,
+                fontSize: 13,
+                fontWeight: FontWeight.w400,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShareAppSheet extends StatelessWidget {
+  const _ShareAppSheet({
+    required this.title,
+    required this.description,
+    required this.actionLabel,
+    required this.onShare,
+  });
+
+  final String title;
+  final String description;
+  final String actionLabel;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      minimum: AppLayout.safeAreaMinimum,
+      child: Material(
+        color: scheme.surfaceContainer,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 6, 22, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 11),
+                  width: 40,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: scheme.outlineVariant,
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: AppTypography.displayFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  color: scheme.onSurface,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 11),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 15),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        decoration: BoxDecoration(
+                          color: scheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        alignment: Alignment.center,
+                        child: const AppIconifyMaterial(
+                          Icons.ios_share_outlined,
+                          assetPath: 'assets/icons/settings/share-app.svg',
+                          size: 24,
+                          assetColor: Color(0xFF2588F8),
+                          color: Color(0xFF2588F8),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        description,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          height: 1.25,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 11),
+              SizedBox(
+                height: 46,
+                child: FilledButton.icon(
+                  onPressed: onShare,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF2588F8),
+                    foregroundColor: scheme.onPrimary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    textStyle: const TextStyle(
+                      fontFamily: AppTypography.textFamily,
+                      fontFamilyFallback: AppTypography.fallbackFamilies,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  icon: AppIconifyMaterial(
+                    Icons.ios_share_outlined,
+                    size: 19,
+                    color: scheme.onPrimary,
+                  ),
+                  label: Text(actionLabel),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -357,6 +707,7 @@ class _SettingsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 104,
       child: Stack(
@@ -369,7 +720,7 @@ class _SettingsHeader extends StatelessWidget {
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               icon: const AppIconifyMaterial(Icons.chevron_left, size: 26),
               iconSize: 26,
-              color: const Color(0xFF151515),
+              color: scheme.onSurface,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             ),
@@ -380,13 +731,13 @@ class _SettingsHeader extends StatelessWidget {
             top: 48,
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTypography.displayFamily,
                 fontFamilyFallback: AppTypography.fallbackFamilies,
                 fontSize: 28,
                 fontWeight: FontWeight.w700,
                 height: 1.1,
-                color: Color(0xFF111111),
+                color: scheme.onSurface,
               ),
             ),
           ),
@@ -412,10 +763,11 @@ class _SettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: scheme.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -423,9 +775,13 @@ class _SettingsCard extends StatelessWidget {
           for (var index = 0; index < rows.length; index++) ...[
             rows[index],
             if (index < rows.length - 1)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 64, right: 16),
-                child: Divider(height: 1, thickness: 0.5),
+                child: Divider(
+                  height: 1,
+                  thickness: 0.5,
+                  color: scheme.outlineVariant.withValues(alpha: .45),
+                ),
               ),
           ],
         ],
@@ -442,16 +798,20 @@ class _VipBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(minHeight: 76),
       padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFF1C9), Color(0xFFFFC95F)],
+          colors: dark
+              ? const [Color(0xFF5B451A), Color(0xFF9A6A20)]
+              : const [Color(0xFFFFF1C9), Color(0xFFFFC95F)],
         ),
       ),
       child: Row(
@@ -463,23 +823,27 @@ class _VipBanner extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTypography.textFamily,
                     fontFamilyFallback: AppTypography.fallbackFamilies,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF3A2208),
+                    color: dark
+                        ? const Color(0xFFFFF4D6)
+                        : const Color(0xFF3A2208),
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTypography.textFamily,
                     fontFamilyFallback: AppTypography.fallbackFamilies,
                     fontSize: 12,
                     fontWeight: FontWeight.w400,
-                    color: Color(0xFF5C4A2A),
+                    color: dark
+                        ? const Color(0xFFFFE7B0)
+                        : const Color(0xFF5C4A2A),
                   ),
                 ),
               ],
@@ -516,6 +880,7 @@ class _SettingsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: subtitle == null ? 54 : 66),
       child: Padding(
@@ -529,7 +894,7 @@ class _SettingsRow extends StatelessWidget {
                 icon,
                 assetPath: assetPath,
                 size: 18,
-                color: const Color(0xFF202020),
+                color: scheme.onSurface,
               ),
             ),
             const SizedBox(width: 16),
@@ -542,13 +907,13 @@ class _SettingsRow extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTypography.textFamily,
                       fontFamilyFallback: AppTypography.fallbackFamilies,
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
                       height: 1.1,
-                      color: Color(0xFF171717),
+                      color: scheme.onSurface,
                     ),
                   ),
                   if (subtitle != null) ...[
@@ -557,13 +922,13 @@ class _SettingsRow extends StatelessWidget {
                       subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTypography.textFamily,
                         fontFamilyFallback: AppTypography.fallbackFamilies,
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                         height: 1.1,
-                        color: Color(0xFFC7C7C7),
+                        color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -572,11 +937,12 @@ class _SettingsRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             trailing ??
-                const AppIconifyMaterial(
+                AppIconifyMaterial(
                   Icons.chevron_right,
                   assetPath: 'assets/icons/settings/chevron-right.svg',
                   size: 18,
-                  color: Color(0xFFBDBDBD),
+                  assetColor: scheme.onSurfaceVariant,
+                  color: scheme.onSurfaceVariant,
                 ),
           ],
         ),
@@ -607,7 +973,9 @@ class _SettingsToggle extends StatelessWidget {
           height: 26,
           padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            color: value ? const Color(0xFF347FF0) : const Color(0xFFD1D1D6),
+            color: value
+                ? const Color(0xFF347FF0)
+                : Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(22),
           ),
           child: AnimatedAlign(
@@ -623,45 +991,6 @@ class _SettingsToggle extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SupportSection extends StatelessWidget {
-  const _SupportSection({
-    required this.icon,
-    required this.title,
-    required this.body,
-  });
-
-  final IconData icon;
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppIconifyMaterial(
-            icon,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(body),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

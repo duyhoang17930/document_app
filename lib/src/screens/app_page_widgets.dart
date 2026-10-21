@@ -21,6 +21,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final types = <(DocumentFileType, String, String)>[
       (DocumentFileType.docx, l10n.doc, 'W'),
       (DocumentFileType.xlsx, l10n.sheet, 'X'),
@@ -30,7 +31,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     return SafeArea(
       top: false,
       child: Material(
-        color: const Color(0xFFF9F9F9),
+        color: scheme.surfaceContainer,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -44,7 +45,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   width: 52,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD1D1D1),
+                    color: scheme.outlineVariant,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -53,10 +54,10 @@ class _FilterSheetState extends State<_FilterSheet> {
               Text(
                 l10n.filter,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTypography.displayFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: Color(0xFF111111),
+                  color: scheme.onSurface,
                   fontSize: 21,
                   fontWeight: FontWeight.w700,
                   height: 1.15,
@@ -65,10 +66,10 @@ class _FilterSheetState extends State<_FilterSheet> {
               const SizedBox(height: 16),
               Text(
                 l10n.modeFormat,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTypography.textFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: Color(0xFF202020),
+                  color: scheme.onSurface,
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                   height: 1.2,
@@ -106,10 +107,10 @@ class _FilterSheetState extends State<_FilterSheet> {
                           : () => setState(() => _selected = null),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(46),
-                        backgroundColor: const Color(0xFFE3E3E3),
-                        disabledBackgroundColor: const Color(0xFFE3E3E3),
-                        foregroundColor: const Color(0xFFBDBDBD),
-                        disabledForegroundColor: const Color(0xFFBDBDBD),
+                        backgroundColor: scheme.surfaceContainerHighest,
+                        disabledBackgroundColor: scheme.surfaceContainerHighest,
+                        foregroundColor: scheme.onSurfaceVariant,
+                        disabledForegroundColor: scheme.onSurfaceVariant,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -131,7 +132,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(46),
                         backgroundColor: const Color(0xFF2588F8),
-                        foregroundColor: Colors.white,
+                        foregroundColor: scheme.onPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
@@ -172,6 +173,7 @@ class _FilterTypeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final accent = switch (type) {
       DocumentFileType.docx => const Color(0xFF2F6EDB),
       DocumentFileType.xlsx => const Color(0xFF16B364),
@@ -190,10 +192,10 @@ class _FilterTypeCard extends StatelessWidget {
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFEAF4FF) : Colors.white,
+            color: selected ? scheme.primaryContainer : scheme.surface,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: selected ? const Color(0xFF2588F8) : Colors.transparent,
+              color: selected ? scheme.primary : Colors.transparent,
               width: 1.5,
             ),
           ),
@@ -206,10 +208,10 @@ class _FilterTypeCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTypography.textFamily,
                     fontFamilyFallback: AppTypography.fallbackFamilies,
-                    color: Color(0xFF202020),
+                    color: scheme.onSurface,
                     fontSize: 16,
                     fontWeight: FontWeight.w400,
                     height: 1.2,
@@ -274,12 +276,13 @@ class _StorageProvidersCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: scheme.surfaceContainer,
         borderRadius: BorderRadius.circular(19),
-        border: const Border(bottom: BorderSide(color: Color(0xFFD6ECFF))),
+        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
       child: Column(
         children: [
@@ -339,6 +342,7 @@ class _FilesProviderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(19),
@@ -364,10 +368,10 @@ class _FilesProviderRow extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTypography.textFamily,
                             fontFamilyFallback: AppTypography.fallbackFamilies,
-                            color: Color(0xFF111111),
+                            color: scheme.onSurface,
                             fontSize: 16,
                             fontWeight: FontWeight.w400,
                             height: 1,
@@ -385,10 +389,10 @@ class _FilesProviderRow extends StatelessWidget {
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTypography.textFamily,
                             fontFamilyFallback: AppTypography.fallbackFamilies,
-                            color: Color(0xFFC8C8C8),
+                            color: scheme.onSurfaceVariant,
                             fontSize: 13,
                             fontWeight: FontWeight.w400,
                             height: 1,
@@ -399,7 +403,11 @@ class _FilesProviderRow extends StatelessWidget {
                   ],
                 ),
               ),
-              AppIconifyMaterial(trailing, size: 25, color: Color(0xFFC7C7C7)),
+              AppIconifyMaterial(
+                trailing,
+                size: 25,
+                color: scheme.onSurfaceVariant,
+              ),
             ],
           ),
         ),
@@ -413,9 +421,9 @@ class _FilesProviderDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.only(left: 68, right: 18),
-      child: Divider(height: 1, thickness: 1, color: Color(0xFFF1F1F1)),
+      child: Divider(height: 1, thickness: 1),
     );
   }
 }
@@ -541,6 +549,7 @@ class _FileGridCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final showExtensions = ref.watch(showExtensionsProvider);
+    final scheme = Theme.of(context).colorScheme;
     return Card(
       child: InkWell(
         borderRadius: AppRadius.card,
@@ -562,10 +571,10 @@ class _FileGridCard extends ConsumerWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTypography.textFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: Color(0xFFBDBDBD),
+                  color: scheme.onSurfaceVariant,
                   fontSize: 11,
                   fontWeight: FontWeight.w400,
                 ),
@@ -688,7 +697,7 @@ class _DocumentPageFallback extends StatelessWidget {
     };
     final color = semantic.resolve(Theme.of(context).colorScheme);
     return ColoredBox(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLowest,
       child: Stack(
         children: [
           Align(

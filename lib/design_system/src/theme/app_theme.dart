@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'office_app_colors.dart';
 
@@ -104,6 +105,7 @@ abstract final class AppTheme {
   }
 
   static ThemeData _base(ColorScheme scheme) {
+    final isDark = scheme.brightness == Brightness.dark;
     return ThemeData(
       colorScheme: scheme,
       extensions: [OfficeAppColors.fromScheme(scheme)],
@@ -189,6 +191,16 @@ abstract final class AppTheme {
             : scheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: isDark ? scheme.surface : Colors.white,
+          systemNavigationBarIconBrightness: isDark
+              ? Brightness.light
+              : Brightness.dark,
+          systemNavigationBarDividerColor: Colors.transparent,
+        ),
         titleTextStyle: TextStyle(
           fontFamily: AppTypography.displayFamily,
           fontFamilyFallback: AppTypography.fallbackFamilies,

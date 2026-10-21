@@ -21,6 +21,7 @@ class AppActionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final regularActions = actions
         .where((action) => !action.destructive)
         .toList();
@@ -31,7 +32,7 @@ class AppActionSheet extends StatelessWidget {
       top: false,
       minimum: AppLayout.safeAreaMinimum,
       child: Material(
-        color: const Color(0xFFF8F8F8),
+        color: scheme.surfaceContainer,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -50,7 +51,7 @@ class AppActionSheet extends StatelessWidget {
                       width: 40,
                       height: 3,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD1D1D1),
+                        color: scheme.outlineVariant,
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
@@ -60,10 +61,10 @@ class AppActionSheet extends StatelessWidget {
                       title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTypography.displayFamily,
                         fontFamilyFallback: AppTypography.fallbackFamilies,
-                        color: Color(0xFF111111),
+                        color: scheme.onSurface,
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
                         height: 1.15,
@@ -92,9 +93,10 @@ class _AppSheetActionGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(13),
       ),
       child: Column(
@@ -103,12 +105,12 @@ class _AppSheetActionGroup extends StatelessWidget {
           for (var index = 0; index < actions.length; index++) ...[
             _AppSheetActionRow(action: actions[index]),
             if (index != actions.length - 1)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(left: 58),
                 child: Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFF1F1F1),
+                  color: scheme.outlineVariant.withValues(alpha: .35),
                 ),
               ),
           ],
@@ -127,8 +129,9 @@ class _AppSheetActionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = action.destructive
         ? const Color(0xFFE64A55)
-        : action.color ?? const Color(0xFF202020);
+        : action.color ?? Theme.of(context).colorScheme.onSurface;
     final enabled = action.state.canInvoke && action.onTap != null;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return InkWell(
       onTap: enabled ? action.onTap : null,
       child: SizedBox(
@@ -149,7 +152,7 @@ class _AppSheetActionRow extends StatelessWidget {
                             ? Icons.check_circle_outline
                             : action.icon,
                         size: 20,
-                        color: enabled ? foreground : const Color(0xFFBDBDBD),
+                        color: enabled ? foreground : muted,
                       ),
               ),
               const SizedBox(width: 17),
@@ -160,7 +163,7 @@ class _AppSheetActionRow extends StatelessWidget {
                         style: TextStyle(
                           fontFamily: AppTypography.textFamily,
                           fontFamilyFallback: AppTypography.fallbackFamilies,
-                          color: enabled ? foreground : const Color(0xFFBDBDBD),
+                          color: enabled ? foreground : muted,
                           fontSize: 15,
                           fontWeight: FontWeight.w400,
                           height: 1.2,
@@ -176,9 +179,7 @@ class _AppSheetActionRow extends StatelessWidget {
                               fontFamily: AppTypography.textFamily,
                               fontFamilyFallback:
                                   AppTypography.fallbackFamilies,
-                              color: enabled
-                                  ? foreground
-                                  : const Color(0xFFBDBDBD),
+                              color: enabled ? foreground : muted,
                               fontSize: 14,
                               fontWeight: FontWeight.w400,
                               height: 1.15,
@@ -188,11 +189,11 @@ class _AppSheetActionRow extends StatelessWidget {
                             action.state.message!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTypography.textFamily,
                               fontFamilyFallback:
                                   AppTypography.fallbackFamilies,
-                              color: Color(0xFFBDBDBD),
+                              color: muted,
                               fontSize: 10,
                               fontWeight: FontWeight.w400,
                               height: 1.15,
@@ -241,11 +242,12 @@ class AppSelectionSheet<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SafeArea(
       top: false,
       minimum: AppLayout.safeAreaMinimum,
       child: Material(
-        color: const Color(0xFFF8F8F8),
+        color: scheme.surfaceContainer,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -260,7 +262,7 @@ class AppSelectionSheet<T> extends StatelessWidget {
                   width: 40,
                   height: 3,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFD1D1D1),
+                    color: scheme.outlineVariant,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -268,10 +270,10 @@ class AppSelectionSheet<T> extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTypography.displayFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: Color(0xFF111111),
+                  color: scheme.onSurface,
                   fontSize: 19,
                   fontWeight: FontWeight.w700,
                   height: 1.15,
@@ -280,7 +282,7 @@ class AppSelectionSheet<T> extends StatelessWidget {
               const SizedBox(height: 11),
               DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: scheme.surface,
                   borderRadius: BorderRadius.circular(13),
                 ),
                 child: Column(
@@ -292,12 +294,12 @@ class AppSelectionSheet<T> extends StatelessWidget {
                         selected: choices[index].$1 == selected,
                       ),
                       if (index != choices.length - 1)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.only(left: 52),
                           child: Divider(
                             height: 1,
                             thickness: 1,
-                            color: Color(0xFFF1F1F1),
+                            color: scheme.outlineVariant.withValues(alpha: .35),
                           ),
                         ),
                     ],
@@ -320,6 +322,7 @@ class _AppSelectionRow<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () => Navigator.pop(context, choice.$1),
       child: SizedBox(
@@ -331,10 +334,10 @@ class _AppSelectionRow<T> extends StatelessWidget {
               Expanded(
                 child: Text(
                   choice.$2,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTypography.textFamily,
                     fontFamilyFallback: AppTypography.fallbackFamilies,
-                    color: Color(0xFF202020),
+                    color: scheme.onSurface,
                     fontSize: 15,
                     fontWeight: FontWeight.w400,
                     height: 1.2,

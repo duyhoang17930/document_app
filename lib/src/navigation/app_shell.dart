@@ -53,7 +53,7 @@ class AppShell extends StatelessWidget {
         if (wide) {
           final wideScaffold = Scaffold(
             backgroundColor: isSettings
-                ? const Color(0xFFF7F7F7)
+                ? Theme.of(context).colorScheme.surface
                 : Colors.transparent,
             body: Row(
               children: [
@@ -283,9 +283,9 @@ class _CreateActionSheet extends StatelessWidget {
         height: (media.height * .60 - bottomInset)
             .clamp(0.0, media.height)
             .toDouble(),
-        decoration: const BoxDecoration(
-          color: Color(0xFFF8F8F8),
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainer,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -431,7 +431,7 @@ class _SheetHandle extends StatelessWidget {
     width: 36,
     height: 4,
     decoration: BoxDecoration(
-      color: const Color(0xFFD9D9D9),
+      color: Theme.of(context).colorScheme.outlineVariant,
       borderRadius: BorderRadius.circular(99),
     ),
   );
@@ -468,7 +468,7 @@ class _CreateLargeAction extends StatelessWidget {
         _SheetActionText(
           text: subtitle,
           fontSize: 13,
-          color: const Color(0xFF555555),
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ],
     ),
@@ -541,7 +541,7 @@ class _SheetActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: Theme.of(context).colorScheme.surface,
     borderRadius: BorderRadius.circular(18),
     child: InkWell(
       onTap: onTap,
@@ -555,7 +555,7 @@ class _SheetActionText extends StatelessWidget {
   const _SheetActionText({
     required this.text,
     required this.fontSize,
-    this.color = const Color(0xFF202020),
+    this.color,
     this.family = AppTypography.textFamily,
     this.maxLines = 1,
     this.textAlign = TextAlign.center,
@@ -564,7 +564,7 @@ class _SheetActionText extends StatelessWidget {
 
   final String text;
   final double fontSize;
-  final Color color;
+  final Color? color;
   final String family;
   final int maxLines;
   final TextAlign textAlign;
@@ -582,7 +582,7 @@ class _SheetActionText extends StatelessWidget {
       style: TextStyle(
         fontFamily: family,
         fontFamilyFallback: AppTypography.fallbackFamilies,
-        color: color,
+        color: color ?? Theme.of(context).colorScheme.onSurface,
         fontSize: fontSize,
         fontWeight: fontWeight,
         height: 1.15,
@@ -696,19 +696,23 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
       toolbarHeight: toolsHeader ? 92 : kToolbarHeight,
       centerTitle: toolsHeader,
       backgroundColor: toolsHeader
-          ? Colors.white.withValues(alpha: .76)
+          ? Theme.of(context).colorScheme.surface.withValues(alpha: .92)
           : Colors.transparent,
       surfaceTintColor: Colors.transparent,
       shape: toolsHeader
-          ? const Border(bottom: BorderSide(color: Color(0xFFC8C8C8)))
+          ? Border(
+              bottom: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            )
           : null,
       title: Text(
         title,
         style: toolsHeader
-            ? const TextStyle(
+            ? TextStyle(
                 fontFamily: AppTypography.displayFamily,
                 fontFamilyFallback: AppTypography.fallbackFamilies,
-                color: Color(0xFF111111),
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
                 height: 1.333,
@@ -751,7 +755,7 @@ class _MobileBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -811,7 +815,9 @@ class _MobileBottomNavigation extends StatelessWidget {
   Widget _item(BuildContext context, int index) {
     final item = items[index];
     final active = index == selectedIndex;
-    final color = active ? const Color(0xFF278BFA) : const Color(0xFFC3C3C3);
+    final color = active
+        ? Theme.of(context).colorScheme.primary
+        : Theme.of(context).colorScheme.onSurfaceVariant;
     return SizedBox(
       width: 70,
       height: 43,

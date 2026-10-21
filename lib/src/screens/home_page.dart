@@ -172,13 +172,13 @@ class _HomePageState extends State<HomePage> {
         selectedItems.length == 1 &&
         selectedItems.single.type == DocumentFileType.pdf;
     final bottomPadding = 79 + MediaQuery.viewPaddingOf(context).bottom;
+    final appColors = OfficeAppColors.of(context);
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFF0F6FF), Color(0xFFF1FBFA), Colors.white],
-          stops: [0, .45, .83],
+          colors: [appColors.backgroundStart, appColors.backgroundEnd],
         ),
       ),
       child: ListView(
@@ -235,6 +235,7 @@ class _HomeHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 197,
       child: Stack(
@@ -248,14 +249,15 @@ class _HomeHeader extends StatelessWidget {
               child: InkWell(
                 onTap: () => context.go('/settings'),
                 borderRadius: BorderRadius.circular(10),
-                child: const SizedBox(
+                child: SizedBox(
                   width: 19,
                   height: 19,
                   child: AppIconifyMaterial(
                     AppIcons.settings,
                     assetPath: 'assets/icons/home/settings-gear.svg',
                     size: 19,
-                    color: Color(0xFF232A2C),
+                    assetColor: scheme.onSurface,
+                    color: scheme.onSurface,
                   ),
                 ),
               ),
@@ -266,10 +268,10 @@ class _HomeHeader extends StatelessWidget {
             top: 71,
             child: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTypography.displayFamily,
                 fontFamilyFallback: AppTypography.fallbackFamilies,
-                color: Color(0xFF050505),
+                color: scheme.onSurface,
                 fontSize: 32,
                 fontWeight: FontWeight.w700,
                 height: 37 / 32,
@@ -295,12 +297,13 @@ class _HomeSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Container(
       height: 46,
       padding: const EdgeInsets.only(left: 10, right: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFC7E7FF)),
+        color: scheme.surface,
+        border: Border.all(color: scheme.outlineVariant),
         borderRadius: BorderRadius.circular(30),
         boxShadow: const [
           BoxShadow(
@@ -322,10 +325,15 @@ class _HomeSearch extends StatelessWidget {
           Expanded(
             child: TextField(
               onChanged: onChanged,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF222222)),
+              style: TextStyle(
+                fontFamily: AppTypography.textFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                fontSize: 14,
+                color: scheme.onSurface,
+              ),
               decoration: InputDecoration(
                 hintText: AppLocalizations.of(context).search,
-                hintStyle: const TextStyle(color: Color(0xFFC9C9C9)),
+                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
@@ -351,6 +359,7 @@ class _HomeRecentTools extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
     final tools = [
       for (final action in recent)
@@ -360,13 +369,13 @@ class _HomeRecentTools extends StatelessWidget {
       height: 138,
       margin: const EdgeInsets.symmetric(horizontal: 14),
       padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: scheme.surface,
         borderRadius: BorderRadius.all(Radius.circular(17)),
         border: Border(
-          left: BorderSide(color: Color(0xFFD6ECFF)),
-          right: BorderSide(color: Color(0xFFD6ECFF)),
-          bottom: BorderSide(color: Color(0xFFD6ECFF)),
+          left: BorderSide(color: scheme.outlineVariant),
+          right: BorderSide(color: scheme.outlineVariant),
+          bottom: BorderSide(color: scheme.outlineVariant),
         ),
       ),
       child: Column(
@@ -384,7 +393,7 @@ class _HomeRecentTools extends StatelessWidget {
                 Expanded(
                   child: Text(
                     l10n.recentTools,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
                       height: 16 / 14,
@@ -406,8 +415,8 @@ class _HomeRecentTools extends StatelessWidget {
                             alignment: Alignment.centerRight,
                             child: Text(
                               l10n.viewAll,
-                              style: const TextStyle(
-                                color: Color(0xFF278BFA),
+                              style: TextStyle(
+                                color: scheme.primary,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w400,
                                 height: 16 / 14,
@@ -439,8 +448,8 @@ class _HomeRecentTools extends StatelessWidget {
                   alignment: Alignment.centerLeft,
                   child: Text(
                     l10n.noRecentTools,
-                    style: const TextStyle(
-                      color: Color(0xFFB9B9B9),
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
                       fontSize: 13,
                     ),
                   ),
@@ -481,6 +490,7 @@ class _HomeToolShortcut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(15),
@@ -493,7 +503,7 @@ class _HomeToolShortcut extends StatelessWidget {
               height: 46,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFFF8F8F8),
+                color: scheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: _HomeToolGlyph(tool: tool),
@@ -510,8 +520,8 @@ class _HomeToolShortcut extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF333333),
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 12.5,
                       fontWeight: FontWeight.w400,
                       height: 14 / 12.5,
@@ -580,6 +590,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 428,
       child: Stack(
@@ -593,7 +604,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
               height: 36,
               padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: const Color(0xFFE5F3FF),
+                color: scheme.primaryContainer,
                 borderRadius: BorderRadius.circular(30),
               ),
               child: Row(
@@ -655,8 +666,8 @@ class _HomeDocumentsSection extends ConsumerWidget {
             top: 71,
             height: 357,
             child: DecoratedBox(
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: scheme.surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Stack(
@@ -666,8 +677,8 @@ class _HomeDocumentsSection extends ConsumerWidget {
                     top: 28,
                     child: Text(
                       l10n.recentDocuments,
-                      style: const TextStyle(
-                        color: Color(0xFFC7C7C7),
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
                         height: 14 / 12,
@@ -779,6 +790,7 @@ class _HomeSegment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
@@ -789,7 +801,7 @@ class _HomeSegment extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 15),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active ? Colors.white : Colors.transparent,
+          color: active ? scheme.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
         child: FittedBox(
@@ -799,7 +811,7 @@ class _HomeSegment extends StatelessWidget {
             maxLines: 1,
             softWrap: false,
             style: TextStyle(
-              color: active ? const Color(0xFF2588F8) : const Color(0xFF424242),
+              color: active ? scheme.primary : scheme.onSurfaceVariant,
               fontSize: 14,
               fontWeight: active ? FontWeight.w600 : FontWeight.w400,
             ),
@@ -827,6 +839,7 @@ class _HomeToolbarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: tooltip,
       child: InkWell(
@@ -839,7 +852,7 @@ class _HomeToolbarButton extends StatelessWidget {
             icon,
             assetPath: assetPath,
             size: size,
-            color: const Color(0xFF202020),
+            color: scheme.onSurface,
           ),
         ),
       ),
@@ -867,6 +880,7 @@ class _HomeDocumentRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final showExtensions = ref.watch(showExtensionsProvider);
     return SizedBox(
       height: 66,
@@ -880,8 +894,8 @@ class _HomeDocumentRow extends ConsumerWidget {
               height: 52,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border.all(color: const Color(0xFFE4E4E4)),
+                color: scheme.surfaceContainerLowest,
+                border: Border.all(color: scheme.outlineVariant),
                 borderRadius: BorderRadius.circular(5),
               ),
               child: _FileThumbnail(item: item, compactPage: true),
@@ -896,8 +910,8 @@ class _HomeDocumentRow extends ConsumerWidget {
                     _displayName(item, showExtensions),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF171717),
+                    style: TextStyle(
+                      color: scheme.onSurface,
                       fontSize: 15,
                       fontWeight: FontWeight.w400,
                       height: 1.3,
@@ -906,8 +920,8 @@ class _HomeDocumentRow extends ConsumerWidget {
                   const SizedBox(height: 6),
                   Text(
                     _homeFileMetadata(context, item),
-                    style: const TextStyle(
-                      color: Color(0xFFBDBDBD),
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
                       fontSize: 12,
                       fontWeight: FontWeight.w400,
                     ),
@@ -921,12 +935,8 @@ class _HomeDocumentRow extends ConsumerWidget {
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
                 assetPath: 'assets/icons/home/select-items.svg',
-                assetColor: selected
-                    ? const Color(0xFF2588F8)
-                    : const Color(0xFFBDBDBD),
-                color: selected
-                    ? const Color(0xFF2588F8)
-                    : const Color(0xFFBDBDBD),
+                assetColor: selected ? scheme.primary : scheme.onSurfaceVariant,
+                color: selected ? scheme.primary : scheme.onSurfaceVariant,
               )
             else ...[
               _HomeDocumentAction(
@@ -937,10 +947,10 @@ class _HomeDocumentRow extends ConsumerWidget {
                 assetPath: 'assets/icons/home/favorite-star.svg',
                 assetColor: item.isFavorite
                     ? const Color(0xFFFFB62D)
-                    : const Color(0xFFBDBDBD),
+                    : scheme.onSurfaceVariant,
                 color: item.isFavorite
                     ? const Color(0xFFFFB62D)
-                    : const Color(0xFFBDBDBD),
+                    : scheme.onSurfaceVariant,
                 onTap: onFavorite,
               ),
               const SizedBox(width: 10),
@@ -948,8 +958,8 @@ class _HomeDocumentRow extends ConsumerWidget {
                 tooltip: l10n.more,
                 icon: Icons.more_horiz_rounded,
                 assetPath: 'assets/icons/home/more-options.svg',
-                assetColor: const Color(0xFFBDBDBD),
-                color: const Color(0xFFBDBDBD),
+                assetColor: scheme.onSurfaceVariant,
+                color: scheme.onSurfaceVariant,
                 onTap: onMenu,
               ),
             ],
