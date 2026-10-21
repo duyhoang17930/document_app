@@ -246,7 +246,7 @@ class AppShell extends StatelessWidget {
       final item = await service.importBytes(bytes: bytes, name: picked.name);
       await library.repository.save(item);
       await library.persistMetadata();
-      if (context.mounted) context.go('/files');
+      if (context.mounted) context.go('/home');
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

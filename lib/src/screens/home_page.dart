@@ -315,11 +315,12 @@ class _HomeSearch extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const AppIconifyMaterial(
+          AppIconifyMaterial(
             AppIcons.search,
             assetPath: 'assets/icons/home/search.svg',
             size: 16,
-            color: Color(0xFFC2C5C7),
+            assetColor: scheme.onSurfaceVariant,
+            color: scheme.onSurfaceVariant,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -384,10 +385,12 @@ class _HomeRecentTools extends StatelessWidget {
             height: 18,
             child: Row(
               children: [
-                const AppIconifyMaterial(
+                AppIconifyMaterial(
                   Icons.grid_view_outlined,
                   assetPath: 'assets/icons/home/recent-tools.svg',
                   size: 14,
+                  assetColor: scheme.primary,
+                  color: scheme.primary,
                 ),
                 const SizedBox(width: 9),
                 Expanded(
@@ -425,10 +428,12 @@ class _HomeRecentTools extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const AppIconifyMaterial(
+                        AppIconifyMaterial(
                           Icons.chevron_right,
                           assetPath: 'assets/icons/home/view-all-chevron.svg',
                           size: 10,
+                          assetColor: scheme.primary,
+                          color: scheme.primary,
                         ),
                       ],
                     ),
@@ -598,8 +603,18 @@ class _HomeDocumentsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final gridRows = (recent.length + 1) ~/ 2;
+    final double gridCardHeight = gridRows == 0
+        ? 357.0
+        : (58 + (gridRows * 190) + ((gridRows - 1) * 12) + 20).toDouble();
+    final double listCardHeight = recent.length <= 4
+        ? 357.0
+        : (59 + (recent.length * 75) + 8).toDouble();
+    final double documentCardHeight = grid
+        ? (gridCardHeight > 357 ? gridCardHeight : 357.0)
+        : listCardHeight;
     return SizedBox(
-      height: 428,
+      height: 71 + documentCardHeight,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -671,7 +686,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
             left: 0,
             right: 0,
             top: 71,
-            height: 357,
+            height: documentCardHeight,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: scheme.surface,
@@ -736,11 +751,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
                       ),
                     ),
                   if (!grid && recent.isNotEmpty)
-                    for (
-                      var index = 0;
-                      index < recent.length && index < 4;
-                      index++
-                    )
+                    for (var index = 0; index < recent.length; index++)
                       Positioned(
                         left: 14,
                         top: 59 + (index * 75),

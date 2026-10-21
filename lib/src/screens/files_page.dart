@@ -52,6 +52,7 @@ class _FilesPageState extends State<FilesPage> {
       final item = await service.importBytes(bytes: bytes, name: picked.name);
       await _repository.save(item);
       await LocalDocumentLibrary.instance.persistMetadata();
+      if (mounted) context.go('/home');
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
