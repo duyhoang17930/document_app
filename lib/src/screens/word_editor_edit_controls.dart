@@ -78,6 +78,7 @@ class WordEditToolbar extends StatelessWidget {
       VoidCallback callback, {
       bool selected = false,
       String group = 'font',
+      String? assetPath,
     }) => EditorActionView(
       id: 'word-$id',
       label: label,
@@ -85,6 +86,7 @@ class WordEditToolbar extends StatelessWidget {
       onPressed: callback,
       selected: selected,
       group: group,
+      assetPath: assetPath,
     );
     final colors = OfficeAppColors.of(context);
     return Material(
@@ -105,6 +107,7 @@ class WordEditToolbar extends StatelessWidget {
                       selectedFont,
                       Icons.font_download_rounded,
                       onFontFamilyTap,
+                      assetPath: WordEditorAssets.toolbar('edit-font-family'),
                     ),
                   ),
                 ),
@@ -117,6 +120,9 @@ class WordEditToolbar extends StatelessWidget {
                         l.editorFontSize,
                         Icons.remove_rounded,
                         () => onFontSizeChanged(math.max(8, fontSize - 1)),
+                        assetPath: WordEditorAssets.toolbar(
+                          'edit-font-size-minus',
+                        ),
                       ),
                     ),
                     Text('$fontSize', style: EditorTypography.control),
@@ -127,6 +133,9 @@ class WordEditToolbar extends StatelessWidget {
                         l.editorFontSize,
                         Icons.add_rounded,
                         () => onFontSizeChanged(math.min(72, fontSize + 1)),
+                        assetPath: WordEditorAssets.toolbar(
+                          'edit-font-size-plus',
+                        ),
                       ),
                     ),
                   ],
@@ -141,6 +150,7 @@ class WordEditToolbar extends StatelessWidget {
                   l.editorCut,
                   Icons.content_cut_rounded,
                   onCut,
+                  assetPath: WordEditorAssets.toolbar('edit-cut'),
                   group: 'clipboard',
                 ),
                 action(
@@ -148,6 +158,7 @@ class WordEditToolbar extends StatelessWidget {
                   l.editorCopy,
                   Icons.copy_rounded,
                   onCopy,
+                  assetPath: WordEditorAssets.toolbar('edit-copy'),
                   group: 'clipboard',
                 ),
                 action(
@@ -155,6 +166,7 @@ class WordEditToolbar extends StatelessWidget {
                   l.editorPaste,
                   Icons.content_paste_rounded,
                   onPaste,
+                  assetPath: WordEditorAssets.toolbar('edit-paste'),
                   group: 'clipboard',
                 ),
                 action(
@@ -162,6 +174,7 @@ class WordEditToolbar extends StatelessWidget {
                   l.delete,
                   Icons.delete_outline_rounded,
                   onDelete,
+                  assetPath: WordEditorAssets.toolbar('edit-delete'),
                   group: 'clipboard',
                 ),
                 action(
@@ -170,6 +183,7 @@ class WordEditToolbar extends StatelessWidget {
                   Icons.format_bold_rounded,
                   onToggleBold,
                   selected: isBold,
+                  assetPath: WordEditorAssets.toolbar('edit-bold'),
                 ),
                 action(
                   'italic',
@@ -177,6 +191,7 @@ class WordEditToolbar extends StatelessWidget {
                   Icons.format_italic_rounded,
                   onToggleItalic,
                   selected: isItalic,
+                  assetPath: WordEditorAssets.toolbar('edit-italic'),
                 ),
                 action(
                   'underline',
@@ -184,6 +199,7 @@ class WordEditToolbar extends StatelessWidget {
                   Icons.format_underlined_rounded,
                   onToggleUnderline,
                   selected: isUnderlined,
+                  assetPath: WordEditorAssets.toolbar('edit-underline'),
                 ),
                 action(
                   'strike',
@@ -191,18 +207,21 @@ class WordEditToolbar extends StatelessWidget {
                   Icons.strikethrough_s_rounded,
                   onToggleStrikethrough,
                   selected: isStrikethrough,
+                  assetPath: WordEditorAssets.toolbar('edit-strikethrough'),
                 ),
                 action(
                   'color',
                   l.editorTextColor,
                   Icons.format_color_text_rounded,
                   onFontColorTap,
+                  assetPath: WordEditorAssets.toolbar('edit-text-color'),
                 ),
                 action(
                   'highlight',
                   l.editorFillColor,
                   Icons.format_color_fill_rounded,
                   onHighlightColorTap,
+                  assetPath: WordEditorAssets.toolbar('edit-fill-color'),
                 ),
                 action(
                   'left',
@@ -211,6 +230,7 @@ class WordEditToolbar extends StatelessWidget {
                   () => onAlignmentChanged('left'),
                   selected: alignment == 'left',
                   group: 'alignment',
+                  assetPath: WordEditorAssets.toolbar('edit-align-left'),
                 ),
                 action(
                   'center',
@@ -219,6 +239,7 @@ class WordEditToolbar extends StatelessWidget {
                   () => onAlignmentChanged('center'),
                   selected: alignment == 'center',
                   group: 'alignment',
+                  assetPath: WordEditorAssets.toolbar('edit-align-center'),
                 ),
                 action(
                   'right',
@@ -227,6 +248,7 @@ class WordEditToolbar extends StatelessWidget {
                   () => onAlignmentChanged('right'),
                   selected: alignment == 'right',
                   group: 'alignment',
+                  assetPath: WordEditorAssets.toolbar('edit-align-right'),
                 ),
                 action(
                   'justify',
@@ -235,6 +257,7 @@ class WordEditToolbar extends StatelessWidget {
                   () => onAlignmentChanged('both'),
                   selected: alignment == 'both',
                   group: 'alignment',
+                  assetPath: WordEditorAssets.toolbar('edit-align-justify'),
                 ),
                 action(
                   'bullets',
@@ -243,6 +266,7 @@ class WordEditToolbar extends StatelessWidget {
                   onBulletList,
                   selected: isBulletList,
                   group: 'paragraph',
+                  assetPath: WordEditorAssets.toolbar('edit-bulleted-list'),
                 ),
                 action(
                   'numbers',
@@ -251,6 +275,7 @@ class WordEditToolbar extends StatelessWidget {
                   onNumberedList,
                   selected: isNumberedList,
                   group: 'paragraph',
+                  assetPath: WordEditorAssets.toolbar('edit-numbered-list'),
                 ),
                 action(
                   'indent-less',
@@ -258,6 +283,7 @@ class WordEditToolbar extends StatelessWidget {
                   Icons.format_indent_decrease_rounded,
                   onIndentDecrease,
                   group: 'paragraph',
+                  assetPath: WordEditorAssets.toolbar('edit-decrease-indent'),
                 ),
                 action(
                   'indent-more',
@@ -265,6 +291,7 @@ class WordEditToolbar extends StatelessWidget {
                   Icons.format_indent_increase_rounded,
                   onIndentIncrease,
                   group: 'paragraph',
+                  assetPath: WordEditorAssets.toolbar('edit-increase-indent'),
                 ),
               ],
             ),
@@ -331,12 +358,14 @@ class WordInsertToolbar extends StatelessWidget {
               icon: Icons.image_rounded,
               label: l.wordMedia('insertImage'),
               onTap: enabled ? onInsertImage : null,
+              assetPath: WordEditorAssets.toolbar('insert-image'),
             ),
             const SizedBox(width: 32),
             _buildItem(
               icon: Icons.camera_alt_rounded,
               label: l.wordMedia('camera'),
               onTap: enabled ? onInsertCamera : null,
+              assetPath: WordEditorAssets.toolbar('insert-camera'),
             ),
             _buildItem(
               icon: Icons.find_replace_rounded,
@@ -402,6 +431,7 @@ class WordInsertToolbar extends StatelessWidget {
     required IconData icon,
     required String label,
     required VoidCallback? onTap,
+    String? assetPath,
   }) {
     return EditorActionButton(
       action: EditorActionView(
@@ -409,6 +439,7 @@ class WordInsertToolbar extends StatelessWidget {
         label: label,
         icon: icon,
         onPressed: onTap,
+        assetPath: assetPath,
       ),
     );
   }

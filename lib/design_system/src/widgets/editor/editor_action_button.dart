@@ -16,12 +16,14 @@ class EditorActionView {
     this.mixed = false,
     this.value,
     this.group = 'edit',
+    this.assetPath,
   });
   final String id, label, group;
   final IconData icon;
   final VoidCallback? onPressed;
   final String? disabledReason, value;
   final bool selected, mixed;
+  final String? assetPath;
 }
 
 class EditorActionButton extends StatelessWidget {
@@ -75,6 +77,12 @@ class EditorActionButton extends StatelessWidget {
                         color: action.onPressed == null
                             ? Theme.of(context).disabledColor
                             : foreground,
+                        assetPath: action.assetPath,
+                        assetColor: action.onPressed == null || selected
+                            ? (action.onPressed == null
+                                  ? Theme.of(context).disabledColor
+                                  : foreground)
+                            : null,
                       ),
                       if (!iconOnly) ...[
                         const SizedBox(height: 4),

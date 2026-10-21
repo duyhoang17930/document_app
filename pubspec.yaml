@@ -63,6 +63,8 @@ flutter:
     - assets/icons/word_office_transparent/
     - assets/icons/home/
     - assets/icons/settings/
+    - assets/icons/word_editor/menu/
+    - assets/icons/word_editor/toolbar/
     - assets/images/
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSans-Bold.ttf

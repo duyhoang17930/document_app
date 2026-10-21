@@ -10,6 +10,7 @@ import 'package:document_app/engines/docx/engine_docx.dart'
 import '../l10n/word_localizations.dart';
 import 'word_popup_theme.dart';
 import 'word_review_panel.dart' show reviewStrings;
+import 'word_editor_assets.dart';
 
 part 'word_editor_edit_controls.dart';
 part 'word_editor_drawing_review_controls.dart';
@@ -175,6 +176,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordUi('save'),
               Icons.file_download_rounded,
               'save',
+              assetPath: WordEditorAssets.menu('menu-save'),
             ),
             _divider(),
             _buildItem(
@@ -182,6 +184,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordUi('saveAs'),
               Icons.file_upload_rounded,
               'saveAs',
+              assetPath: WordEditorAssets.menu('menu-save-as'),
             ),
             _divider(),
             _buildItem(
@@ -189,6 +192,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordUi('convertPdf'),
               Icons.picture_as_pdf_rounded,
               'convert',
+              assetPath: WordEditorAssets.menu('menu-export-pdf'),
             ),
             _divider(),
             _buildItem(
@@ -196,6 +200,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordUi('goToPage'),
               Icons.login_rounded,
               'page',
+              assetPath: WordEditorAssets.menu('menu-go-to-page'),
             ),
             _divider(),
             _buildItem(
@@ -203,6 +208,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordUi('print'),
               Icons.print_rounded,
               'print',
+              assetPath: WordEditorAssets.menu('menu-print'),
             ),
             _divider(),
             _buildItem(
@@ -210,6 +216,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordMedia('downloadDocx'),
               Icons.download_rounded,
               'download',
+              assetPath: WordEditorAssets.menu('menu-save-as'),
             ),
             _divider(),
             _buildItem(
@@ -217,6 +224,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordUi('share'),
               Icons.ios_share_rounded,
               'share',
+              assetPath: WordEditorAssets.menu('menu-share'),
             ),
             _divider(),
             _buildItem(
@@ -224,6 +232,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordUi('fileInfo'),
               Icons.info_outline_rounded,
               'info',
+              assetPath: WordEditorAssets.menu('menu-file-info'),
             ),
             _divider(),
             _buildItem(
@@ -231,6 +240,7 @@ class WordMoreMenu extends StatelessWidget {
               strings.wordUi('delete'),
               Icons.delete_outline_rounded,
               'delete',
+              assetPath: WordEditorAssets.menu('menu-delete'),
               isDestructive: true,
             ),
           ],
@@ -247,11 +257,13 @@ class WordMoreMenu extends StatelessWidget {
     String title,
     IconData icon,
     String value, {
+    String? assetPath,
     bool isDestructive = false,
   }) {
     return EditorMenuRow(
       label: title,
       icon: icon,
+      assetPath: assetPath,
       destructive: isDestructive,
       onTap: () => onAction(value),
     );

@@ -33,6 +33,7 @@ class WordDrawToolbar extends StatelessWidget {
           label: strings.wordMedia('insertDrawing'),
           icon: Icons.add_photo_alternate_rounded,
           onPressed: onInsert,
+          assetPath: WordEditorAssets.toolbar('insert-image'),
         ),
         EditorActionView(
           id: 'word-toggle-draw',
@@ -40,6 +41,7 @@ class WordDrawToolbar extends StatelessWidget {
           icon: Icons.draw_rounded,
           selected: isDrawingEnabled,
           onPressed: onToggleDraw,
+          assetPath: WordEditorAssets.toolbar('draw-toggle-off'),
         ),
         EditorActionView(
           id: 'word-draw-color',
@@ -47,6 +49,7 @@ class WordDrawToolbar extends StatelessWidget {
           icon: Icons.palette_rounded,
           value: editorColorHex(drawColor),
           onPressed: onColorTap,
+          assetPath: WordEditorAssets.toolbar('draw-color'),
         ),
         EditorActionView(
           id: 'word-draw-thickness',
@@ -54,12 +57,14 @@ class WordDrawToolbar extends StatelessWidget {
           icon: Icons.line_weight_rounded,
           value: strokeWidth.toString(),
           onPressed: onThicknessTap,
+          assetPath: WordEditorAssets.toolbar('draw-thickness'),
         ),
         EditorActionView(
           id: 'word-delete-drawing',
           label: strings.wordMedia('deleteDrawing'),
           icon: Icons.delete_outline_rounded,
           onPressed: onDelete,
+          assetPath: WordEditorAssets.toolbar('draw-delete'),
         ),
         EditorActionView(
           id: 'word-clear-drawings',
@@ -296,6 +301,11 @@ class WordReviewToolbar extends StatelessWidget {
         icon: value ? Icons.toggle_on_rounded : Icons.toggle_off_rounded,
         selected: value,
         onPressed: onTap,
+        assetPath: WordEditorAssets.toolbar(
+          id == 'word-review-track'
+              ? 'review-track-changes-off'
+              : 'review-show-changes-off',
+        ),
       ),
     );
   }
@@ -314,7 +324,24 @@ class WordReviewToolbar extends StatelessWidget {
         label: label,
         icon: icon ?? Icons.check_circle_outline_rounded,
         onPressed: onTap,
+        assetPath: _reviewAsset(id),
       ),
     );
   }
+
+  String? _reviewAsset(String id) => switch (id) {
+    'word-review-accept' ||
+    'word-review-accept-all' => WordEditorAssets.toolbar('review-accept'),
+    'word-review-reject' ||
+    'word-review-reject-all' => WordEditorAssets.toolbar('review-reject'),
+    'word-review-comment' => WordEditorAssets.toolbar('review-comment'),
+    'word-review-previous-comment' => WordEditorAssets.toolbar(
+      'review-previous-comment',
+    ),
+    'word-review-next-comment' => WordEditorAssets.toolbar(
+      'review-next-comment',
+    ),
+    'word-review-author' => WordEditorAssets.toolbar('review-author'),
+    _ => null,
+  };
 }

@@ -66,6 +66,8 @@ class EditorModePicker<T> extends StatelessWidget {
                   Icons.unfold_more_rounded,
                   size: 20,
                   color: colors.onSurface,
+                  assetPath:
+                      'assets/icons/word_editor/toolbar/topbar-dropdown-chevron.svg',
                 ),
               ],
             ),

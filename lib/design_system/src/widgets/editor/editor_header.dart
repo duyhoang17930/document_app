@@ -66,9 +66,30 @@ class EditorChromeHeader extends StatelessWidget
                 height: 56,
                 child: Row(
                   children: [
-                    _button('done', doneLabel, Icons.check_rounded, onDone),
-                    _button('undo', undoLabel, Icons.undo_rounded, onUndo),
-                    _button('redo', redoLabel, Icons.redo_rounded, onRedo),
+                    _button(
+                      'done',
+                      doneLabel,
+                      Icons.check_rounded,
+                      onDone,
+                      assetPath:
+                          'assets/icons/word_editor/toolbar/topbar-check.svg',
+                    ),
+                    _button(
+                      'undo',
+                      undoLabel,
+                      Icons.undo_rounded,
+                      onUndo,
+                      assetPath:
+                          'assets/icons/word_editor/toolbar/topbar-undo.svg',
+                    ),
+                    _button(
+                      'redo',
+                      redoLabel,
+                      Icons.redo_rounded,
+                      onRedo,
+                      assetPath:
+                          'assets/icons/word_editor/toolbar/topbar-redo.svg',
+                    ),
                     if (!expanded)
                       Expanded(child: modePicker)
                     else
@@ -80,12 +101,16 @@ class EditorChromeHeader extends StatelessWidget
                         viewLabel,
                         Icons.fit_screen_rounded,
                         onView,
+                        assetPath:
+                            'assets/icons/word_editor/toolbar/select-format.svg',
                       ),
                     _button(
                       'more',
                       moreLabel,
                       Icons.more_horiz_rounded,
                       onMore,
+                      assetPath:
+                          'assets/icons/word_editor/toolbar/topbar-more-horizontal.svg',
                     ),
                   ],
                 ),
@@ -154,11 +179,12 @@ class EditorChromeHeader extends StatelessWidget
     String id,
     String label,
     IconData icon,
-    VoidCallback? callback,
-  ) => IconButton(
+    VoidCallback? callback, {
+    String? assetPath,
+  }) => IconButton(
     key: ValueKey('editor-$id'),
     tooltip: label,
     onPressed: busy ? null : callback,
-    icon: AppIconifyMaterial(icon),
+    icon: AppIconifyMaterial(icon, assetPath: assetPath),
   );
 }
