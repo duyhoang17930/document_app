@@ -69,27 +69,31 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
   final pdf =
       item.type == DocumentFileType.pdf && item.location is SandboxLocation;
   final entries = <(_FileAction, IconData, String)>[
-    (_FileAction.open, Icons.open_in_new, l.open),
     (_FileAction.rename, Icons.drive_file_rename_outline, l.rename),
-    (_FileAction.duplicate, Icons.copy_outlined, l.duplicate),
-    (_FileAction.move, Icons.drive_file_move_outlined, l.moveFile),
-    (_FileAction.info, Icons.info_outline, l.fileInfo),
     (_FileAction.share, Icons.ios_share_outlined, l.shareTool),
-    (_FileAction.export, Icons.save_alt, 'Export file'),
     (_FileAction.print, Icons.print_outlined, l.printTool),
+    (_FileAction.info, Icons.info_outline, l.fileInfo),
     (_FileAction.delete, Icons.delete_outline, l.delete),
   ];
   final action = await showModalBottomSheet<_FileAction>(
     context: context,
+    useRootNavigator: true,
     sheetAnimationStyle: AppMotion.sheet(context),
     isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black.withValues(alpha: .26),
     builder: (sheetContext) => AppActionSheet(
       title: item.name,
+      header: _FileActionHeader(
+        item: item,
+        onClose: () => Navigator.pop(sheetContext),
+      ),
       actions: [
         for (final entry in entries)
           AppSheetAction(
             icon: entry.$2,
             label: entry.$3,
+            destructive: entry.$1 == _FileAction.delete,
             state: !pdf && entry.$1 == _FileAction.print
                 ? UiActionState(
                     status: UiActionStatus.unsupported,
@@ -183,4 +187,96 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
       );
     }
   }
+}
+
+class _FileActionHeader extends ConsumerWidget {
+  const _FileActionHeader({required this.item, required this.onClose});
+
+  final FileItem item;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final showExtensions = ref.watch(showExtensionsProvider);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 52,
+          height: 64,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: const Color(0xFFE2E2E2)),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: _FileThumbnail(item: item, large: true, compactPage: true),
+        ),
+        const SizedBox(width: 11),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                _displayName(item, showExtensions),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontFamily: AppTypography.displayFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  color: Color(0xFF111111),
+                  fontSize: 17,
+                  fontWeight: FontWeight.w400,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${_shortDate(item.modifiedAt)} · ${_fileSize(item.sizeBytes)}',
+                style: const TextStyle(
+                  fontFamily: AppTypography.textFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  color: Color(0xFFC2C2C2),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w400,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 6),
+        InkWell(
+          onTap: onClose,
+          borderRadius: BorderRadius.circular(99),
+          child: const SizedBox(
+            width: 38,
+            height: 38,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: Color(0xFFE3E3E3),
+                shape: BoxShape.circle,
+              ),
+              child: AppIconifyMaterial(
+                Icons.close,
+                size: 20,
+                color: Color(0xFF8F8F8F),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+String _shortDate(DateTime date) => '${date.day}/${date.month}/${date.year}';
+
+String _fileSize(int bytes) {
+  if (bytes >= 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+  if (bytes >= 1024) return '${(bytes / 1024).round()} KB';
+  return '$bytes B';
 }

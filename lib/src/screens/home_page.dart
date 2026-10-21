@@ -905,7 +905,7 @@ class _HomeDocumentRow extends ConsumerWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '${item.sizeBytes} bytes',
+                    _homeFileMetadata(context, item),
                     style: const TextStyle(
                       color: Color(0xFFBDBDBD),
                       fontSize: 12,

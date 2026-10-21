@@ -556,6 +556,20 @@ class _FileGridCard extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
               ),
+              const SizedBox(height: 2),
+              Text(
+                _homeFileMetadata(context, item),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppTypography.textFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  color: Color(0xFFBDBDBD),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w400,
+                ),
+              ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -607,8 +621,8 @@ class _FileThumbnail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final size = large ? 72.0 : 48.0;
     final child = SizedBox(
-      width: compactPage ? 35 : size,
-      height: compactPage ? 52 : size,
+      width: compactPage ? (large ? 72 : 35) : size,
+      height: compactPage ? (large ? 88 : 52) : size,
       child: _buildThumbnail(context, ref),
     );
     return child;
@@ -720,6 +734,49 @@ String _displayName(FileItem item, bool showExtensions) {
   if (showExtensions) return item.name;
   final dot = item.name.lastIndexOf('.');
   return dot > 0 ? item.name.substring(0, dot) : item.name;
+}
+
+String _homeFileMetadata(BuildContext context, FileItem item) {
+  final isVietnamese = Localizations.localeOf(context).languageCode == 'vi';
+  return '${_homeFileAge(item.modifiedAt, isVietnamese)} · '
+      '${_homeFileSize(item.sizeBytes)}';
+}
+
+String _homeFileAge(DateTime modifiedAt, bool isVietnamese) {
+  final age = DateTime.now().difference(modifiedAt);
+  if (age.isNegative || age.inMinutes < 1) {
+    return isVietnamese ? 'Vừa xong' : 'Just now';
+  }
+  if (age.inHours < 1) {
+    final minutes = age.inMinutes;
+    return isVietnamese ? '$minutes phút trước' : '$minutes min ago';
+  }
+  if (age.inDays < 1) {
+    final hours = age.inHours;
+    return isVietnamese ? '$hours giờ trước' : '$hours hr ago';
+  }
+  if (age.inDays < 30) {
+    final days = age.inDays;
+    return isVietnamese ? '$days ngày trước' : '$days d ago';
+  }
+  final months = age.inDays ~/ 30;
+  return isVietnamese ? '$months tháng trước' : '$months mo ago';
+}
+
+String _homeFileSize(int bytes) {
+  if (bytes < 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  final kilobytes = bytes / 1024;
+  if (kilobytes < 1024) return _compactFileNumber(kilobytes, 'KB');
+  final megabytes = kilobytes / 1024;
+  if (megabytes < 1024) return _compactFileNumber(megabytes, 'MB');
+  return _compactFileNumber(megabytes / 1024, 'GB');
+}
+
+String _compactFileNumber(double value, String unit) {
+  final number = value >= 10
+      ? value.toStringAsFixed(0)
+      : value.toStringAsFixed(1);
+  return '$number $unit';
 }
 
 class _ToolSpec {

@@ -9,68 +9,198 @@ class AppActionSheet extends StatelessWidget {
   const AppActionSheet({
     required this.title,
     required this.actions,
+    this.header,
     this.showHandle = true,
     super.key,
   });
 
   final String title;
   final List<AppSheetAction> actions;
+  final Widget? header;
   final bool showHandle;
 
   @override
   Widget build(BuildContext context) {
+    final regularActions = actions
+        .where((action) => !action.destructive)
+        .toList();
+    final destructiveActions = actions
+        .where((action) => action.destructive)
+        .toList();
     return SafeArea(
+      top: false,
       minimum: AppLayout.safeAreaMinimum,
-      child: Padding(
-        padding:
-            const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xs,
-              AppSpacing.md,
-              AppSpacing.md,
-            ) +
-            EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (showHandle)
-                Center(
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
-                    width: 32,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.outline,
-                      borderRadius: AppRadius.button,
+      child: Material(
+        color: const Color(0xFFF8F8F8),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding:
+              const EdgeInsets.fromLTRB(22, 6, 22, 10) +
+              EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (showHandle)
+                  Center(
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 11),
+                      width: 40,
+                      height: 3,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD1D1D1),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
                     ),
                   ),
+                header ??
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: AppTypography.displayFamily,
+                        fontFamilyFallback: AppTypography.fallbackFamilies,
+                        color: Color(0xFF111111),
+                        fontSize: 19,
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                      ),
+                    ),
+                const SizedBox(height: 11),
+                if (regularActions.isNotEmpty)
+                  _AppSheetActionGroup(actions: regularActions),
+                if (destructiveActions.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _AppSheetActionGroup(actions: destructiveActions),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppSheetActionGroup extends StatelessWidget {
+  const _AppSheetActionGroup({required this.actions});
+
+  final List<AppSheetAction> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var index = 0; index < actions.length; index++) ...[
+            _AppSheetActionRow(action: actions[index]),
+            if (index != actions.length - 1)
+              const Padding(
+                padding: EdgeInsets.only(left: 58),
+                child: Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFF1F1F1),
                 ),
-              Text(title, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.sm),
-              for (final action in actions)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  minVerticalPadding: AppSpacing.sm,
-                  enabled: action.state.canInvoke && action.onTap != null,
-                  leading: action.state.status == UiActionStatus.busy
-                      ? const SizedBox.square(
-                          dimension: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : AppIconifyMaterial(
-                          action.state.status == UiActionStatus.success
-                              ? Icons.check_circle_outline
-                              : action.icon,
-                          color: action.color,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AppSheetActionRow extends StatelessWidget {
+  const _AppSheetActionRow({required this.action});
+
+  final AppSheetAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = action.destructive
+        ? const Color(0xFFE64A55)
+        : action.color ?? const Color(0xFF202020);
+    final enabled = action.state.canInvoke && action.onTap != null;
+    return InkWell(
+      onTap: enabled ? action.onTap : null,
+      child: SizedBox(
+        height: action.state.message == null ? 52 : 62,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 22,
+                child: action.state.status == UiActionStatus.busy
+                    ? const SizedBox.square(
+                        dimension: 22,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : AppIconifyMaterial(
+                        action.state.status == UiActionStatus.success
+                            ? Icons.check_circle_outline
+                            : action.icon,
+                        size: 20,
+                        color: enabled ? foreground : const Color(0xFFBDBDBD),
+                      ),
+              ),
+              const SizedBox(width: 17),
+              Expanded(
+                child: action.state.message == null
+                    ? Text(
+                        action.label,
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          color: enabled ? foreground : const Color(0xFFBDBDBD),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w400,
+                          height: 1.2,
                         ),
-                  title: Text(action.label),
-                  subtitle: action.state.message == null
-                      ? null
-                      : Text(action.state.message!),
-                  onTap: action.state.canInvoke ? action.onTap : null,
-                ),
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            action.label,
+                            style: TextStyle(
+                              fontFamily: AppTypography.textFamily,
+                              fontFamilyFallback:
+                                  AppTypography.fallbackFamilies,
+                              color: enabled
+                                  ? foreground
+                                  : const Color(0xFFBDBDBD),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w400,
+                              height: 1.15,
+                            ),
+                          ),
+                          Text(
+                            action.state.message!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: AppTypography.textFamily,
+                              fontFamilyFallback:
+                                  AppTypography.fallbackFamilies,
+                              color: Color(0xFFBDBDBD),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w400,
+                              height: 1.15,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
             ],
           ),
         ),
@@ -85,6 +215,7 @@ class AppSheetAction {
     required this.label,
     required this.onTap,
     this.color,
+    this.destructive = false,
     this.state = const UiActionState(),
   });
 
@@ -92,5 +223,6 @@ class AppSheetAction {
   final String label;
   final VoidCallback? onTap;
   final Color? color;
+  final bool destructive;
   final UiActionState state;
 }
