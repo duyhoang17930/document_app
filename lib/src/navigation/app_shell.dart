@@ -33,6 +33,7 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isTools = location == '/tools';
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= AppLayout.tabletBreakpoint;
@@ -82,7 +83,8 @@ class AppShell extends StatelessWidget {
                   Expanded(
                     child: Column(
                       children: [
-                        _AppHeader(title: _title(l10n), l10n: l10n),
+                        if (!isTools)
+                          _AppHeader(title: _title(l10n), l10n: l10n),
                         Expanded(child: content),
                       ],
                     ),
@@ -95,7 +97,7 @@ class AppShell extends StatelessWidget {
         return Scaffold(
           backgroundColor: Colors.transparent,
           extendBodyBehindAppBar: true,
-          appBar: _AppHeader(title: _title(l10n), l10n: l10n),
+          appBar: isTools ? null : _AppHeader(title: _title(l10n), l10n: l10n),
           body: AppGradientBackground(child: content),
           bottomNavigationBar: Material(
             color: OfficeAppColors.of(context).card,
@@ -306,21 +308,44 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final toolsHeader = title.isNotEmpty;
     return AppBar(
-      backgroundColor: Colors.transparent,
+      toolbarHeight: toolsHeader ? 92 : kToolbarHeight,
+      centerTitle: toolsHeader,
+      backgroundColor: toolsHeader
+          ? Colors.white.withValues(alpha: .76)
+          : Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      title: Text(title),
+      shape: toolsHeader
+          ? const Border(bottom: BorderSide(color: Color(0xFFC8C8C8)))
+          : null,
+      title: Text(
+        title,
+        style: toolsHeader
+            ? const TextStyle(
+                color: Color(0xFF111111),
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                height: 1.333,
+                letterSpacing: -0.4,
+              )
+            : null,
+      ),
       actions: [
-        AppSettingsButton(
-          label: l10n.settings,
-          onPressed: () => context.go('/settings'),
+        Padding(
+          padding: EdgeInsets.only(right: toolsHeader ? 13 : 0),
+          child: AppSettingsButton(
+            label: l10n.settings,
+            onPressed: () => context.go('/settings'),
+          ),
         ),
       ],
     );
   }
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize =>
+      Size.fromHeight(title.isNotEmpty ? 92 : kToolbarHeight);
 }
 
 class _NavItem {
