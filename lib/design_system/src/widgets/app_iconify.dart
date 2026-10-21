@@ -17,6 +17,7 @@ class AppIconifyMaterial extends StatelessWidget {
     this.semanticLabel,
     this.iconifyAsset,
     this.assetPath,
+    this.assetColor,
   });
 
   final IconData icon;
@@ -25,6 +26,7 @@ class AppIconifyMaterial extends StatelessWidget {
   final String? semanticLabel;
   final String? iconifyAsset;
   final String? assetPath;
+  final Color? assetColor;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +34,20 @@ class AppIconifyMaterial extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         assetPath != null
-            ? SvgPicture.asset(assetPath!, width: size, height: size)
+            ? SvgPicture.asset(
+                assetPath!,
+                width: size,
+                height: size,
+                colorFilter: assetColor == null
+                    ? null
+                    : ColorFilter.mode(assetColor!, BlendMode.srcIn),
+                errorBuilder: (context, error, stackTrace) => Icon(
+                  _cupertinoByCodePoint[icon.codePoint] ??
+                      CupertinoIcons.circle,
+                  size: size,
+                  color: assetColor ?? color,
+                ),
+              )
             : iconifyAsset != null
             ? Iconify(iconifyAsset!, size: size, color: color)
             : icon == Icons.workspace_premium_outlined

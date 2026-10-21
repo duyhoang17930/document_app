@@ -175,7 +175,11 @@ class _ToolsQuickActions extends StatelessWidget {
             height: 18,
             child: Row(
               children: [
-                const _HomeToolsSymbol(),
+                const AppIconifyMaterial(
+                  Icons.grid_view_outlined,
+                  assetPath: 'assets/icons/home/recent-tools.svg',
+                  size: 14,
+                ),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(

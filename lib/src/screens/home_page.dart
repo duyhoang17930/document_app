@@ -250,6 +250,7 @@ class _HomeHeader extends StatelessWidget {
                   height: 19,
                   child: AppIconifyMaterial(
                     AppIcons.settings,
+                    assetPath: 'assets/icons/home/settings-gear.svg',
                     size: 19,
                     color: Color(0xFF232A2C),
                   ),
@@ -310,6 +311,7 @@ class _HomeSearch extends StatelessWidget {
         children: [
           const AppIconifyMaterial(
             AppIcons.search,
+            assetPath: 'assets/icons/home/search.svg',
             size: 16,
             color: Color(0xFFC2C5C7),
           ),
@@ -370,7 +372,11 @@ class _HomeRecentTools extends StatelessWidget {
             height: 18,
             child: Row(
               children: [
-                const _HomeToolsSymbol(),
+                const AppIconifyMaterial(
+                  Icons.grid_view_outlined,
+                  assetPath: 'assets/icons/home/recent-tools.svg',
+                  size: 14,
+                ),
                 const SizedBox(width: 9),
                 Expanded(
                   child: Text(
@@ -386,20 +392,33 @@ class _HomeRecentTools extends StatelessWidget {
                   onTap: onViewAll,
                   borderRadius: BorderRadius.circular(8),
                   child: SizedBox(
-                    width: 58,
+                    width: 68,
                     height: 18,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        l10n.viewAll,
-                        style: const TextStyle(
-                          color: Color(0xFF278BFA),
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          height: 16 / 14,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerRight,
+                            child: Text(
+                              l10n.viewAll,
+                              style: const TextStyle(
+                                color: Color(0xFF278BFA),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w400,
+                                height: 16 / 14,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 2),
+                        const AppIconifyMaterial(
+                          Icons.chevron_right,
+                          assetPath: 'assets/icons/home/view-all-chevron.svg',
+                          size: 10,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -516,55 +535,6 @@ class _HomeToolGlyph extends StatelessWidget {
   }
 }
 
-class _HomeToolsSymbol extends StatelessWidget {
-  const _HomeToolsSymbol();
-
-  @override
-  Widget build(BuildContext context) {
-    const color = Color(0xFF278BFA);
-    return SizedBox(
-      width: 14,
-      height: 14,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _HomeToolsSquare(color: color),
-              _HomeToolsSquare(color: color),
-            ],
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              _HomeToolsSquare(color: color),
-              _HomeToolsSquare(color: color),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HomeToolsSquare extends StatelessWidget {
-  const _HomeToolsSquare({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(1),
-      ),
-      child: const SizedBox(width: 4.5, height: 4.5),
-    );
-  }
-}
-
 class _HomeDocumentsSection extends ConsumerWidget {
   const _HomeDocumentsSection({
     required this.recent,
@@ -647,6 +617,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
             child: _HomeToolbarButton(
               tooltip: l10n.filter,
               icon: Icons.tune_rounded,
+              assetPath: 'assets/icons/home/filter-sort.svg',
               size: 17,
               onTap: onFilter,
             ),
@@ -657,6 +628,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
             child: _HomeToolbarButton(
               tooltip: l10n.toggleView,
               icon: grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
+              assetPath: 'assets/icons/home/grid-view.svg',
               size: 14,
               onTap: onToggleView,
             ),
@@ -669,6 +641,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
               icon: selecting
                   ? Icons.check_box_rounded
                   : Icons.check_box_outline_blank_rounded,
+              assetPath: 'assets/icons/home/select-items.svg',
               size: 16,
               onTap: onToggleSelection,
             ),
@@ -840,12 +813,14 @@ class _HomeToolbarButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     this.size = 21,
+    this.assetPath,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback onTap;
   final double size;
+  final String? assetPath;
 
   @override
   Widget build(BuildContext context) {
@@ -859,6 +834,7 @@ class _HomeToolbarButton extends StatelessWidget {
           height: 28,
           child: AppIconifyMaterial(
             icon,
+            assetPath: assetPath,
             size: size,
             color: const Color(0xFF202020),
           ),
@@ -941,6 +917,10 @@ class _HomeDocumentRow extends ConsumerWidget {
                 selected
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
+                assetPath: 'assets/icons/home/select-items.svg',
+                assetColor: selected
+                    ? const Color(0xFF2588F8)
+                    : const Color(0xFFBDBDBD),
                 color: selected
                     ? const Color(0xFF2588F8)
                     : const Color(0xFFBDBDBD),
@@ -951,6 +931,10 @@ class _HomeDocumentRow extends ConsumerWidget {
                 icon: item.isFavorite
                     ? Icons.star_rounded
                     : Icons.star_border_rounded,
+                assetPath: 'assets/icons/home/favorite-star.svg',
+                assetColor: item.isFavorite
+                    ? const Color(0xFFFFB62D)
+                    : const Color(0xFFBDBDBD),
                 color: item.isFavorite
                     ? const Color(0xFFFFB62D)
                     : const Color(0xFFBDBDBD),
@@ -960,6 +944,8 @@ class _HomeDocumentRow extends ConsumerWidget {
               _HomeDocumentAction(
                 tooltip: l10n.more,
                 icon: Icons.more_horiz_rounded,
+                assetPath: 'assets/icons/home/more-options.svg',
+                assetColor: const Color(0xFFBDBDBD),
                 color: const Color(0xFFBDBDBD),
                 onTap: onMenu,
               ),
@@ -977,12 +963,16 @@ class _HomeDocumentAction extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.onTap,
+    this.assetPath,
+    this.assetColor,
   });
 
   final String tooltip;
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final String? assetPath;
+  final Color? assetColor;
 
   @override
   Widget build(BuildContext context) {
@@ -994,7 +984,13 @@ class _HomeDocumentAction extends StatelessWidget {
         child: SizedBox(
           width: 24,
           height: 30,
-          child: AppIconifyMaterial(icon, size: 21, color: color),
+          child: AppIconifyMaterial(
+            icon,
+            assetPath: assetPath,
+            assetColor: assetColor,
+            size: 21,
+            color: color,
+          ),
         ),
       ),
     );

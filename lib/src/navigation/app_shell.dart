@@ -75,8 +75,14 @@ class AppShell extends StatelessWidget {
                   destinations: _destinations(l10n)
                       .map(
                         (item) => NavigationRailDestination(
-                          icon: AppIconifyMaterial(item.icon),
-                          selectedIcon: AppIconifyMaterial(item.selectedIcon),
+                          icon: AppIconifyMaterial(
+                            item.icon,
+                            assetPath: item.assetPath,
+                          ),
+                          selectedIcon: AppIconifyMaterial(
+                            item.selectedIcon,
+                            assetPath: item.assetPath,
+                          ),
                           label: Text(item.label),
                         ),
                       )
@@ -126,10 +132,30 @@ class AppShell extends StatelessWidget {
   };
 
   List<_NavItem> _destinations(AppLocalizations l10n) => [
-    _NavItem(l10n.home, Icons.home_outlined, AppIcons.home),
-    _NavItem(l10n.files, Icons.folder_outlined, AppIcons.files),
-    _NavItem(l10n.tools, Icons.handyman_outlined, AppIcons.tools),
-    _NavItem(l10n.templates, Icons.dashboard_outlined, AppIcons.templates),
+    _NavItem(
+      l10n.home,
+      Icons.home_outlined,
+      AppIcons.home,
+      assetPath: 'assets/icons/home/home-active.svg',
+    ),
+    _NavItem(
+      l10n.files,
+      Icons.folder_outlined,
+      AppIcons.files,
+      assetPath: 'assets/icons/home/folder.svg',
+    ),
+    _NavItem(
+      l10n.tools,
+      Icons.handyman_outlined,
+      AppIcons.tools,
+      assetPath: 'assets/icons/home/toolbox.svg',
+    ),
+    _NavItem(
+      l10n.templates,
+      Icons.dashboard_outlined,
+      AppIcons.templates,
+      assetPath: 'assets/icons/home/templates.svg',
+    ),
   ];
 
   Future<void> _showCreateSheet(BuildContext context) {
@@ -800,6 +826,8 @@ class _MobileBottomNavigation extends StatelessWidget {
             children: [
               AppIconifyMaterial(
                 active ? item.selectedIcon : item.icon,
+                assetPath: item.assetPath,
+                assetColor: color,
                 size: 18,
                 color: color,
               ),
@@ -864,9 +892,10 @@ class _CreatePlusPainter extends CustomPainter {
 }
 
 class _NavItem {
-  const _NavItem(this.label, this.icon, this.selectedIcon);
+  const _NavItem(this.label, this.icon, this.selectedIcon, {this.assetPath});
 
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+  final String? assetPath;
 }
