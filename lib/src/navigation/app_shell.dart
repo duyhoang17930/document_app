@@ -131,60 +131,53 @@ class AppShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.description_outlined),
-              title: Text(l10n.createDocument),
-              onTap: () {
-                Navigator.pop(context);
-                context.go('/templates');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.folder_open_outlined),
-              title: Text(l10n.openFiles),
-              onTap: () async {
-                Navigator.pop(context);
-                final item = await context.push<Object>('/pick-file');
-                if (context.mounted && item != null) {
-                  context.push('/editor', extra: item);
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.document_scanner_outlined),
-              title: Text(l10n.scanDocument),
-              onTap: () async {
-                Navigator.pop(context);
-                try {
-                  final pages = await const CunningScannerService().scan();
-                  if (context.mounted && pages.isNotEmpty) {
-                    context.push('/scan-review', extra: pages);
-                  }
-                } catch (error) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(AppLocalizations.of(context).scanFailed),
-                      ),
-                    );
-                  }
-                }
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.file_upload_outlined),
-              title: Text(l10n.importFile),
-              onTap: () async {
-                Navigator.pop(context);
-                await _importFile(context);
-              },
-            ),
-          ],
-        ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .12),
+      builder: (sheetContext) => _CreateActionSheet(
+        l10n: l10n,
+        onOpen: () async {
+          Navigator.pop(sheetContext);
+          final item = await context.push<Object>('/pick-file');
+          if (context.mounted && item != null) {
+            context.push('/editor', extra: item);
+          }
+        },
+        onImport: () async {
+          Navigator.pop(sheetContext);
+          await _importFile(context);
+        },
+        onCreateDocument: () {
+          Navigator.pop(sheetContext);
+          context.go('/templates');
+        },
+        onCreateSpreadsheet: () {
+          Navigator.pop(sheetContext);
+          context.go('/templates');
+        },
+        onCreatePresentation: () {
+          Navigator.pop(sheetContext);
+          context.go('/templates');
+        },
+        onScan: () async {
+          Navigator.pop(sheetContext);
+          try {
+            final pages = await const CunningScannerService().scan();
+            if (context.mounted && pages.isNotEmpty) {
+              context.push('/scan-review', extra: pages);
+            }
+          } catch (error) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(l10n.scanFailed)));
+            }
+          }
+        },
+        onPdfTools: () {
+          Navigator.pop(sheetContext);
+          context.go('/tools');
+        },
       ),
     );
   }
@@ -226,6 +219,433 @@ class AppShell extends StatelessWidget {
       }
     }
   }
+}
+
+class _CreateActionSheet extends StatelessWidget {
+  const _CreateActionSheet({
+    required this.l10n,
+    required this.onOpen,
+    required this.onImport,
+    required this.onCreateDocument,
+    required this.onCreateSpreadsheet,
+    required this.onCreatePresentation,
+    required this.onScan,
+    required this.onPdfTools,
+  });
+
+  final AppLocalizations l10n;
+  final VoidCallback onOpen;
+  final VoidCallback onImport;
+  final VoidCallback onCreateDocument;
+  final VoidCallback onCreateSpreadsheet;
+  final VoidCallback onCreatePresentation;
+  final VoidCallback onScan;
+  final VoidCallback onPdfTools;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.sizeOf(context);
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: (media.height * .60 - bottomInset)
+            .clamp(0.0, media.height)
+            .toDouble(),
+        decoration: const BoxDecoration(
+          color: Color(0xFFF8F8F8),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Center(child: _SheetHandle()),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _CreateLargeAction(
+                      icon: const _FolderActionIcon(),
+                      title: l10n.openFileAction,
+                      subtitle: l10n.editDirectly,
+                      onTap: onOpen,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _CreateCompactAction(
+                          icon: const _OfficeLetterIcon(
+                            letter: 'W',
+                            color: Color(0xFF2D6CDF),
+                          ),
+                          label: l10n.newDocument,
+                          onTap: onCreateDocument,
+                        ),
+                        const SizedBox(height: 8),
+                        _CreateCompactAction(
+                          icon: const _OfficeLetterIcon(
+                            letter: 'X',
+                            color: Color(0xFF16B364),
+                          ),
+                          label: l10n.newSpreadsheet,
+                          onTap: onCreateSpreadsheet,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _CreateLargeAction(
+                      icon: const _FolderActionIcon(download: true),
+                      title: l10n.importFile,
+                      subtitle: l10n.editInApp,
+                      onTap: onImport,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _CreateCompactAction(
+                          icon: const _OfficeLetterIcon(
+                            letter: 'P',
+                            color: Color(0xFFFF6B1A),
+                          ),
+                          label: l10n.newPresentation,
+                          onTap: onCreatePresentation,
+                        ),
+                        const SizedBox(height: 8),
+                        _CreateCompactAction(
+                          icon: const Icon(
+                            Icons.document_scanner_rounded,
+                            size: 35,
+                            color: Color(0xFFE64755),
+                          ),
+                          label: l10n.scanDocument,
+                          onTap: onScan,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _SheetActionText(
+                text: l10n.pdfTools,
+                fontSize: 18,
+                family: AppTypography.displayFamily,
+                textAlign: TextAlign.left,
+                fontWeight: FontWeight.w600,
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _CreatePdfToolAction(
+                      icon: const Icon(
+                        Icons.photo_library_rounded,
+                        size: 38,
+                        color: Color(0xFFF4B400),
+                      ),
+                      label: l10n.imageToPdf,
+                      onTap: onPdfTools,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _CreatePdfToolAction(
+                      icon: const _OfficeLetterIcon(
+                        letter: 'W',
+                        color: Color(0xFF2D6CDF),
+                        compact: true,
+                      ),
+                      label: l10n.wordToPdf,
+                      onTap: onPdfTools,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _CreatePdfToolAction(
+                      icon: const _AddToolIcon(),
+                      label: l10n.addTool,
+                      onTap: onPdfTools,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetHandle extends StatelessWidget {
+  const _SheetHandle();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 36,
+    height: 4,
+    decoration: BoxDecoration(
+      color: const Color(0xFFD9D9D9),
+      borderRadius: BorderRadius.circular(99),
+    ),
+  );
+}
+
+class _CreateLargeAction extends StatelessWidget {
+  const _CreateLargeAction({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _SheetActionCard(
+    height: 108,
+    onTap: onTap,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        icon,
+        const SizedBox(height: 12),
+        _SheetActionText(
+          text: title,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+        const SizedBox(height: 3),
+        _SheetActionText(
+          text: subtitle,
+          fontSize: 13,
+          color: const Color(0xFF555555),
+        ),
+      ],
+    ),
+  );
+}
+
+class _CreateCompactAction extends StatelessWidget {
+  const _CreateCompactAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _SheetActionCard(
+    height: 50,
+    onTap: onTap,
+    child: Row(
+      children: [
+        const SizedBox(width: 16),
+        icon,
+        const SizedBox(width: 12),
+        Expanded(child: _SheetActionText(text: label, fontSize: 12)),
+        const SizedBox(width: 12),
+      ],
+    ),
+  );
+}
+
+class _CreatePdfToolAction extends StatelessWidget {
+  const _CreatePdfToolAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => _SheetActionCard(
+    height: 88,
+    onTap: onTap,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        icon,
+        const SizedBox(height: 12),
+        _SheetActionText(text: label, fontSize: 13, maxLines: 2),
+      ],
+    ),
+  );
+}
+
+class _SheetActionCard extends StatelessWidget {
+  const _SheetActionCard({
+    required this.height,
+    required this.onTap,
+    required this.child,
+  });
+
+  final double height;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(height: height, child: child),
+    ),
+  );
+}
+
+class _SheetActionText extends StatelessWidget {
+  const _SheetActionText({
+    required this.text,
+    required this.fontSize,
+    this.color = const Color(0xFF202020),
+    this.family = AppTypography.textFamily,
+    this.maxLines = 1,
+    this.textAlign = TextAlign.center,
+    this.fontWeight = FontWeight.w400,
+  });
+
+  final String text;
+  final double fontSize;
+  final Color color;
+  final String family;
+  final int maxLines;
+  final TextAlign textAlign;
+  final FontWeight fontWeight;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: Text(
+      text,
+      maxLines: maxLines,
+      softWrap: maxLines > 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: textAlign,
+      style: TextStyle(
+        fontFamily: family,
+        fontFamilyFallback: AppTypography.fallbackFamilies,
+        color: color,
+        fontSize: fontSize,
+        fontWeight: fontWeight,
+        height: 1.15,
+      ),
+    ),
+  );
+}
+
+class _FolderActionIcon extends StatelessWidget {
+  const _FolderActionIcon({this.download = false});
+
+  final bool download;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 42,
+    height: 42,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        const Icon(Icons.folder_rounded, size: 42, color: Color(0xFF1597F4)),
+        if (download)
+          const Padding(
+            padding: EdgeInsets.only(top: 5),
+            child: Icon(
+              Icons.arrow_downward_rounded,
+              size: 20,
+              color: Colors.white,
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+class _OfficeLetterIcon extends StatelessWidget {
+  const _OfficeLetterIcon({
+    required this.letter,
+    required this.color,
+    this.compact = false,
+  });
+
+  final String letter;
+  final Color color;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = compact ? 36.0 : 39.0;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(compact ? 8 : 9),
+      ),
+      child: Text(
+        letter,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: compact ? 22 : 23,
+          fontWeight: FontWeight.w700,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+class _AddToolIcon extends StatelessWidget {
+  const _AddToolIcon();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 38,
+    height: 38,
+    child: GridView.count(
+      crossAxisCount: 2,
+      mainAxisSpacing: 4,
+      crossAxisSpacing: 4,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      children: [
+        for (var i = 0; i < 4; i++)
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: const Color(0xFF248CF1),
+              borderRadius: BorderRadius.circular(5),
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
@@ -322,21 +742,24 @@ class _MobileBottomNavigation extends StatelessWidget {
                 left: 0,
                 right: 0,
                 child: Center(
-                  child: Semantics(
-                    button: true,
-                    label: createLabel,
-                    child: Material(
-                      color: const Color(0xFF278BFA),
-                      elevation: 6,
-                      shadowColor: const Color(0x2B2E92F7),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        onTap: onCreate,
-                        customBorder: const CircleBorder(),
-                        child: const SizedBox(
-                          width: 60,
-                          height: 59,
-                          child: Center(child: _CreatePlusIcon()),
+                  child: Tooltip(
+                    message: createLabel,
+                    child: Semantics(
+                      button: true,
+                      label: createLabel,
+                      child: Material(
+                        color: const Color(0xFF278BFA),
+                        elevation: 6,
+                        shadowColor: const Color(0x2B2E92F7),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: onCreate,
+                          customBorder: const CircleBorder(),
+                          child: const SizedBox(
+                            width: 60,
+                            height: 59,
+                            child: Center(child: _CreatePlusIcon()),
+                          ),
                         ),
                       ),
                     ),
@@ -412,17 +835,19 @@ class _CreatePlusIcon extends StatelessWidget {
 class _CreatePlusPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.square;
-    final center = Offset(size.width / 2, size.height / 2);
-    canvas.drawLine(
-      Offset(center.dx, 0),
-      Offset(center.dx, size.height),
-      paint,
+    final page = Paint()..color = Colors.white;
+    final pageRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(3, 1, 17, 21),
+      const Radius.circular(3),
     );
-    canvas.drawLine(Offset(0, center.dy), Offset(size.width, center.dy), paint);
+    canvas.drawRRect(pageRect, page);
+    final lines = Paint()
+      ..color = const Color(0xFF278BFA)
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    for (final y in [8.0, 12.0, 16.0]) {
+      canvas.drawLine(Offset(7, y), Offset(16, y), lines);
+    }
   }
 
   @override

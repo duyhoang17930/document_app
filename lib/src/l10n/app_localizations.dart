@@ -542,6 +542,48 @@ abstract class AppLocalizations {
   /// **'Create document'**
   String get createDocument;
 
+  /// No description provided for @newDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'New document'**
+  String get newDocument;
+
+  /// No description provided for @newSpreadsheet.
+  ///
+  /// In en, this message translates to:
+  /// **'New spreadsheet'**
+  String get newSpreadsheet;
+
+  /// No description provided for @newPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'New presentation'**
+  String get newPresentation;
+
+  /// No description provided for @openFileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get openFileAction;
+
+  /// No description provided for @editDirectly.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit directly'**
+  String get editDirectly;
+
+  /// No description provided for @editInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit in app'**
+  String get editInApp;
+
+  /// No description provided for @addTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tool'**
+  String get addTool;
+
   /// No description provided for @scanDocument.
   ///
   /// In en, this message translates to:

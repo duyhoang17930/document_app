@@ -238,6 +238,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createDocument => 'Create document';
 
   @override
+  String get newDocument => 'New document';
+
+  @override
+  String get newSpreadsheet => 'New spreadsheet';
+
+  @override
+  String get newPresentation => 'New presentation';
+
+  @override
+  String get openFileAction => 'Open file';
+
+  @override
+  String get editDirectly => 'Edit directly';
+
+  @override
+  String get editInApp => 'Edit in app';
+
+  @override
+  String get addTool => 'Add tool';
+
+  @override
   String get scanDocument => 'Scan document';
 
   @override

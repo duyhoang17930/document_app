@@ -238,6 +238,27 @@ class AppLocalizationsVi extends AppLocalizations {
   String get createDocument => 'Tạo tài liệu';
 
   @override
+  String get newDocument => 'Tạo tài liệu mới';
+
+  @override
+  String get newSpreadsheet => 'Trang tính mới';
+
+  @override
+  String get newPresentation => 'Trang chiếu mới';
+
+  @override
+  String get openFileAction => 'Mở tệp';
+
+  @override
+  String get editDirectly => 'Chỉnh sửa trực tiếp';
+
+  @override
+  String get editInApp => 'Chỉnh sửa trong ứng dụng';
+
+  @override
+  String get addTool => 'Thêm công cụ';
+
+  @override
   String get scanDocument => 'Quét tài liệu';
 
   @override
