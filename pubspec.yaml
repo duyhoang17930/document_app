@@ -36,6 +36,7 @@ dependencies:
   url_launcher: ^6.3.2
   share_plus: 11.1.0
   cupertino_icons: ^1.0.8
+  flutter_svg: ^2.3.0
   google_sign_in: 6.3.0
   flutter_web_auth_2: 4.1.0
   flutter_secure_storage: 9.2.4
@@ -60,6 +61,7 @@ flutter:
     - assets/tessdata/
     - assets/tessdata_config.json
     - assets/icons/word_office_transparent/
+    - assets/icons/settings/
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSans-Bold.ttf
     - assets/fonts/NotoSans-Italic.ttf

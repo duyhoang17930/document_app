@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:iconify_flutter/iconify_flutter.dart';
 import 'package:iconify_flutter/icons/lucide.dart';
 
@@ -15,6 +16,7 @@ class AppIconifyMaterial extends StatelessWidget {
     this.color,
     this.semanticLabel,
     this.iconifyAsset,
+    this.assetPath,
   });
 
   final IconData icon;
@@ -22,13 +24,16 @@ class AppIconifyMaterial extends StatelessWidget {
   final Color? color;
   final String? semanticLabel;
   final String? iconifyAsset;
+  final String? assetPath;
 
   @override
   Widget build(BuildContext context) {
     final widget = Stack(
       alignment: Alignment.center,
       children: [
-        iconifyAsset != null
+        assetPath != null
+            ? SvgPicture.asset(assetPath!, width: size, height: size)
+            : iconifyAsset != null
             ? Iconify(iconifyAsset!, size: size, color: color)
             : icon == Icons.workspace_premium_outlined
             ? Iconify(_outlineIcon(Lucide.crown), size: size, color: color)

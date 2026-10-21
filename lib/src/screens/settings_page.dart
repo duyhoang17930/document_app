@@ -249,7 +249,7 @@ class SettingsPage extends ConsumerWidget {
             rows: [
               _SettingsRow(
                 icon: Icons.insert_drive_file_outlined,
-                iconifyAsset: Ph.note_blank,
+                assetPath: 'assets/icons/settings/file-format.svg',
                 title: l.fileExtensions,
                 subtitle: l.fileExtensionsDescription,
                 trailing: _SettingsToggle(
@@ -262,7 +262,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               _SettingsRow(
                 icon: Icons.photo_size_select_small_outlined,
-                iconifyAsset: Ph.note_blank,
+                assetPath: 'assets/icons/settings/file-thumbnails.svg',
                 title: l.showThumbnails,
                 subtitle: l.showThumbnailsDescription,
                 trailing: _SettingsToggle(
@@ -280,7 +280,7 @@ class SettingsPage extends ConsumerWidget {
             rows: [
               _SettingsRow(
                 icon: Icons.language_outlined,
-                iconifyAsset: Ph.globe,
+                assetPath: 'assets/icons/settings/language.svg',
                 title: l.language,
                 onTap: () => _showLanguagePicker(context, ref),
               ),
@@ -291,7 +291,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               _SettingsRow(
                 icon: Icons.thumb_up_alt_outlined,
-                iconifyAsset: Ph.thumbs_up,
+                assetPath: 'assets/icons/settings/rate-us.svg',
                 title: l.rateApp,
                 onTap: _storeUrl.isEmpty
                     ? null
@@ -299,7 +299,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               _SettingsRow(
                 icon: Icons.ios_share_outlined,
-                iconifyAsset: Ph.share,
+                assetPath: 'assets/icons/settings/share-app.svg',
                 title: l.shareApp,
                 onTap: () async {
                   try {
@@ -324,13 +324,13 @@ class SettingsPage extends ConsumerWidget {
             rows: [
               _SettingsRow(
                 icon: Icons.mail_outline,
-                iconifyAsset: Ph.envelope,
+                assetPath: 'assets/icons/settings/help-support.svg',
                 title: l.support,
                 onTap: () => _showSupport(context),
               ),
               _SettingsRow(
                 icon: Icons.verified_user_outlined,
-                iconifyAsset: Ph.shield_check,
+                assetPath: 'assets/icons/settings/privacy-policy.svg',
                 title: l.security,
                 onTap: () => _openPolicy(
                   context,
@@ -339,7 +339,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               _SettingsRow(
                 icon: Icons.description_outlined,
-                iconifyAsset: Ph.file_text,
+                assetPath: 'assets/icons/settings/terms-of-use.svg',
                 title: l.terms,
                 onTap: () => _openPolicy(
                   context,
@@ -348,7 +348,7 @@ class SettingsPage extends ConsumerWidget {
               ),
               _SettingsRow(
                 icon: Icons.article_outlined,
-                iconifyAsset: Ph.file_text,
+                assetPath: 'assets/icons/settings/terms-of-use.svg',
                 title: l.licenses,
                 onTap: () => showLicensePage(
                   context: context,
@@ -517,6 +517,7 @@ class _VipBanner extends StatelessWidget {
           ),
           const AppIconifyMaterial(
             Icons.workspace_premium_outlined,
+            assetPath: 'assets/icons/settings/vip-crown.svg',
             size: 38,
             color: Color(0xFFFFF8E8),
           ),
@@ -533,7 +534,7 @@ class _SettingsRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
-    this.iconifyAsset,
+    this.assetPath,
   });
 
   final IconData icon;
@@ -541,7 +542,7 @@ class _SettingsRow extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
-  final String? iconifyAsset;
+  final String? assetPath;
 
   @override
   Widget build(BuildContext context) {
@@ -556,7 +557,7 @@ class _SettingsRow extends StatelessWidget {
               height: 26,
               child: AppIconifyMaterial(
                 icon,
-                iconifyAsset: iconifyAsset,
+                assetPath: assetPath,
                 size: 18,
                 color: const Color(0xFF202020),
               ),
@@ -603,7 +604,7 @@ class _SettingsRow extends StatelessWidget {
             trailing ??
                 const AppIconifyMaterial(
                   Icons.chevron_right,
-                  iconifyAsset: Ph.caret_right,
+                  assetPath: 'assets/icons/settings/chevron-right.svg',
                   size: 18,
                   color: Color(0xFFBDBDBD),
                 ),
