@@ -112,6 +112,8 @@ class _ToolsPageHeader extends StatelessWidget {
               child: Text(
                 label,
                 style: const TextStyle(
+                  fontFamily: AppTypography.displayFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
                   color: Color(0xFF111111),
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
@@ -279,7 +281,7 @@ class _ToolsFilterPill extends StatelessWidget {
                   ? const Color(0xFF2588F8)
                   : const Color(0xFF4B4B4B),
               fontSize: 10,
-              fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
         ),

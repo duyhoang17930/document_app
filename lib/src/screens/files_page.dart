@@ -125,7 +125,7 @@ class _FilesPageState extends State<FilesPage> {
           l10n.files,
           style: Theme.of(
             context,
-          ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: AppSpacing.lg),
         TextField(

@@ -222,7 +222,7 @@ class _HomePageState extends State<HomePage> {
           l10n.workspaceTitle,
           style: Theme.of(
             context,
-          ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+          ).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: AppSpacing.lg),
         TextField(

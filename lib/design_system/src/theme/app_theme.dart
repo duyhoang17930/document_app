@@ -34,6 +34,54 @@ abstract final class EditorTypography {
   static const TextStyle caption = TextStyle(fontSize: 12, height: 1.3);
 }
 
+abstract final class AppTypography {
+  static const String displayFamily = 'SF Pro Display';
+  static const String textFamily = 'SF Pro Text';
+  static const List<String> fallbackFamilies = ['NotoSans'];
+
+  static const TextStyle displayLarge = TextStyle(
+    fontFamily: displayFamily,
+    fontFamilyFallback: fallbackFamilies,
+    fontSize: 34,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.8,
+  );
+
+  static const TextStyle displayMedium = TextStyle(
+    fontFamily: displayFamily,
+    fontFamilyFallback: fallbackFamilies,
+    fontSize: 30,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.6,
+  );
+
+  static const TextStyle displaySmall = TextStyle(
+    fontFamily: displayFamily,
+    fontFamilyFallback: fallbackFamilies,
+    fontSize: 26,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -.4,
+  );
+
+  static const TextStyle textRegular = TextStyle(
+    fontFamily: textFamily,
+    fontFamilyFallback: fallbackFamilies,
+    fontWeight: FontWeight.w400,
+  );
+
+  static const TextStyle textSemibold = TextStyle(
+    fontFamily: textFamily,
+    fontFamilyFallback: fallbackFamilies,
+    fontWeight: FontWeight.w600,
+  );
+
+  static const TextStyle textBold = TextStyle(
+    fontFamily: textFamily,
+    fontFamilyFallback: fallbackFamilies,
+    fontWeight: FontWeight.w700,
+  );
+}
+
 abstract final class AppTheme {
   static const Color blue = Color(0xFF2F80ED);
   static const Color navy = Color(0xFF0B2447);
@@ -65,20 +113,57 @@ abstract final class AppTheme {
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
       splashFactory: InkSparkle.splashFactory,
+      fontFamily: AppTypography.textFamily,
+      fontFamilyFallback: AppTypography.fallbackFamilies,
       textTheme: const TextTheme(
+        displayLarge: AppTypography.displayLarge,
+        displayMedium: AppTypography.displayMedium,
+        displaySmall: AppTypography.displaySmall,
         headlineLarge: TextStyle(
+          fontFamily: AppTypography.displayFamily,
+          fontFamilyFallback: AppTypography.fallbackFamilies,
           fontSize: 34,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           letterSpacing: -.8,
         ),
         headlineMedium: TextStyle(
+          fontFamily: AppTypography.displayFamily,
+          fontFamilyFallback: AppTypography.fallbackFamilies,
           fontSize: 28,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           letterSpacing: -.5,
         ),
-        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        bodyLarge: TextStyle(fontSize: 16, height: 1.35),
+        headlineSmall: TextStyle(
+          fontFamily: AppTypography.displayFamily,
+          fontFamilyFallback: AppTypography.fallbackFamilies,
+          fontSize: 24,
+          fontWeight: FontWeight.w700,
+        ),
+        titleLarge: TextStyle(
+          fontFamily: AppTypography.textFamily,
+          fontFamilyFallback: AppTypography.fallbackFamilies,
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+        ),
+        titleMedium: TextStyle(
+          fontFamily: AppTypography.textFamily,
+          fontFamilyFallback: AppTypography.fallbackFamilies,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+        ),
+        titleSmall: AppTypography.textSemibold,
+        bodyLarge: TextStyle(
+          fontFamily: AppTypography.textFamily,
+          fontFamilyFallback: AppTypography.fallbackFamilies,
+          fontSize: 16,
+          fontWeight: FontWeight.w400,
+          height: 1.35,
+        ),
+        bodyMedium: AppTypography.textRegular,
+        bodySmall: AppTypography.textRegular,
+        labelLarge: AppTypography.textSemibold,
+        labelMedium: AppTypography.textSemibold,
+        labelSmall: AppTypography.textRegular,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -105,9 +190,11 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleTextStyle: TextStyle(
+          fontFamily: AppTypography.displayFamily,
+          fontFamilyFallback: AppTypography.fallbackFamilies,
           color: scheme.onSurface,
           fontSize: 22,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
       ),
       cardTheme: CardThemeData(

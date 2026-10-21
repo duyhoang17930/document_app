@@ -323,6 +323,8 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
         title,
         style: toolsHeader
             ? const TextStyle(
+                fontFamily: AppTypography.displayFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
                 color: Color(0xFF111111),
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
