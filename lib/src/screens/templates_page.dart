@@ -332,11 +332,19 @@ class _TemplatesPageState extends State<TemplatesPage> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                TextButton(
-                  onPressed: () => context.push(
-                    '/templates/category/${Uri.encodeComponent(category)}?kind=$_kind',
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: TextButton(
+                        onPressed: () => context.push(
+                          '/templates/category/${Uri.encodeComponent(category)}?kind=$_kind',
+                        ),
+                        child: Text(l10n.viewAll),
+                      ),
+                    ),
                   ),
-                  child: Text(l10n.viewAll),
                 ),
               ],
             ),

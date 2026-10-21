@@ -33,6 +33,7 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final isHome = location == '/home';
     final isTools = location == '/tools';
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -83,7 +84,7 @@ class AppShell extends StatelessWidget {
                   Expanded(
                     child: Column(
                       children: [
-                        if (!isTools)
+                        if (!isHome && !isTools)
                           _AppHeader(title: _title(l10n), l10n: l10n),
                         Expanded(child: content),
                       ],
@@ -97,45 +98,16 @@ class AppShell extends StatelessWidget {
         return Scaffold(
           backgroundColor: Colors.transparent,
           extendBodyBehindAppBar: true,
-          appBar: isTools ? null : _AppHeader(title: _title(l10n), l10n: l10n),
+          appBar: isHome || isTools
+              ? null
+              : _AppHeader(title: _title(l10n), l10n: l10n),
           body: AppGradientBackground(child: content),
-          bottomNavigationBar: Material(
-            color: OfficeAppColors.of(context).card,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    for (var slot = 0; slot < 5; slot++)
-                      if (slot == 2)
-                        Expanded(
-                          child: Center(
-                            heightFactor: 1,
-                            child: IconButton.filled(
-                              tooltip: l10n.create,
-                              style: IconButton.styleFrom(
-                                minimumSize: const Size(56, 56),
-                              ),
-                              onPressed: () => _showCreateSheet(context),
-                              icon: const Icon(Icons.add, size: 30),
-                            ),
-                          ),
-                        )
-                      else
-                        Expanded(
-                          child: _navigationItem(
-                            context,
-                            slot < 2 ? slot : slot - 1,
-                            l10n,
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-            ),
+          bottomNavigationBar: _MobileBottomNavigation(
+            selectedIndex: _selectedIndex,
+            items: _destinations(l10n),
+            createLabel: l10n.create,
+            onDestinationSelected: (index) => _goToIndex(context, index),
+            onCreate: () => _showCreateSheet(context),
           ),
         );
       },
@@ -147,56 +119,11 @@ class AppShell extends StatelessWidget {
     _ => '',
   };
 
-  Widget _navigationItem(
-    BuildContext context,
-    int index,
-    AppLocalizations l10n,
-  ) {
-    final item = _destinations(l10n)[index];
-    final active = index == _selectedIndex;
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      selected: active,
-      button: true,
-      label: item.label,
-      child: InkWell(
-        onTap: () => _goToIndex(context, index),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  active ? item.selectedIcon : item.icon,
-                  color: active ? scheme.primary : scheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  item.label,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: active ? scheme.primary : scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   List<_NavItem> _destinations(AppLocalizations l10n) => [
-    _NavItem(l10n.home, AppIcons.home, Icons.home),
-    _NavItem(l10n.files, AppIcons.files, Icons.folder),
-    _NavItem(l10n.tools, Icons.build_outlined, Icons.build),
-    _NavItem(
-      l10n.templates,
-      Icons.dashboard_customize_outlined,
-      Icons.dashboard_customize,
-    ),
+    _NavItem(l10n.home, Icons.home_outlined, AppIcons.home),
+    _NavItem(l10n.files, Icons.folder_outlined, AppIcons.files),
+    _NavItem(l10n.tools, Icons.handyman_outlined, AppIcons.tools),
+    _NavItem(l10n.templates, Icons.dashboard_outlined, AppIcons.templates),
   ];
 
   Future<void> _showCreateSheet(BuildContext context) {
@@ -348,6 +275,157 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize =>
       Size.fromHeight(title.isNotEmpty ? 92 : kToolbarHeight);
+}
+
+class _MobileBottomNavigation extends StatelessWidget {
+  const _MobileBottomNavigation({
+    required this.selectedIndex,
+    required this.items,
+    required this.createLabel,
+    required this.onDestinationSelected,
+    required this.onCreate,
+  });
+
+  final int selectedIndex;
+  final List<_NavItem> items;
+  final String createLabel;
+  final ValueChanged<int> onDestinationSelected;
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 79,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(
+                child: Row(
+                  children: [
+                    _item(context, 0),
+                    const SizedBox(width: 12),
+                    _item(context, 1),
+                    const Spacer(),
+                    _item(context, 2),
+                    const SizedBox(width: 12),
+                    _item(context, 3),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: -18,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Semantics(
+                    button: true,
+                    label: createLabel,
+                    child: Material(
+                      color: const Color(0xFF278BFA),
+                      elevation: 6,
+                      shadowColor: const Color(0x2B2E92F7),
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: onCreate,
+                        customBorder: const CircleBorder(),
+                        child: const SizedBox(
+                          width: 60,
+                          height: 59,
+                          child: Center(child: _CreatePlusIcon()),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _item(BuildContext context, int index) {
+    final item = items[index];
+    final active = index == selectedIndex;
+    final color = active ? const Color(0xFF278BFA) : const Color(0xFFC3C3C3);
+    return SizedBox(
+      width: 70,
+      height: 43,
+      child: Semantics(
+        selected: active,
+        button: true,
+        label: item.label,
+        child: InkWell(
+          onTap: () => onDestinationSelected(index),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                active ? item.selectedIcon : item.icon,
+                size: 18,
+                color: color,
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: 70,
+                height: 14,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    item.label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 12,
+                      height: 14 / 12,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CreatePlusIcon extends StatelessWidget {
+  const _CreatePlusIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size.square(23),
+      painter: _CreatePlusPainter(),
+    );
+  }
+}
+
+class _CreatePlusPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.square;
+    final center = Offset(size.width / 2, size.height / 2);
+    canvas.drawLine(
+      Offset(center.dx, 0),
+      Offset(center.dx, size.height),
+      paint,
+    );
+    canvas.drawLine(Offset(0, center.dy), Offset(size.width, center.dy), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _NavItem {

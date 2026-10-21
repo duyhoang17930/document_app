@@ -1,108 +1,5 @@
 part of 'app_pages.dart';
 
-class _RecentToolsCard extends StatelessWidget {
-  const _RecentToolsCard({
-    required this.onViewAll,
-    required this.recent,
-    required this.onOpen,
-  });
-  final VoidCallback onViewAll;
-  final List<String> recent;
-  final ValueChanged<_ToolSpec>? onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    final available = _toolSpecs(l);
-    final tools = [
-      for (final action in recent)
-        ...available.where((tool) => tool.action == action),
-    ].take(4).toList();
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l.recentTools,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                Flexible(
-                  child: TextButton(
-                    onPressed: onViewAll,
-                    child: Text(l.viewAll),
-                  ),
-                ),
-              ],
-            ),
-            if (tools.isEmpty)
-              Text(l.noRecentTools)
-            else
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final scale = MediaQuery.textScalerOf(context).scale(1);
-                  final columns = (constraints.maxWidth / (100 * scale))
-                      .floor()
-                      .clamp(1, 4);
-                  return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final tool in tools)
-                        SizedBox(
-                          width:
-                              (constraints.maxWidth - (columns - 1) * 8) /
-                              columns,
-                          child: Material(
-                            color: Colors.transparent,
-                            borderRadius: AppRadius.badge,
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: onOpen == null
-                                  ? null
-                                  : () => onOpen!(tool),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 8,
-                                ),
-                                child: Column(
-                                  children: [
-                                    _ColoredIcon(
-                                      icon: AppIcons.tool(
-                                        tool.action,
-                                        tool.icon,
-                                      ),
-                                      color: tool.color.resolve(
-                                        Theme.of(context).colorScheme,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      tool.label,
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  );
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _FilterResult {
   const _FilterResult(this.value);
 
@@ -171,62 +68,6 @@ class _FilterSheetState extends State<_FilterSheet> {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _FileListCard extends ConsumerWidget {
-  const _FileListCard({
-    required this.item,
-    required this.selected,
-    required this.selecting,
-    required this.onTap,
-    required this.onFavorite,
-    required this.onMenu,
-  });
-
-  final FileItem item;
-  final bool selected;
-  final bool selecting;
-  final VoidCallback onTap;
-  final VoidCallback onFavorite;
-  final VoidCallback onMenu;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final showExtensions = ref.watch(showExtensionsProvider);
-    return Card(
-      child: ListTile(
-        selected: selecting && selected,
-        leading: _FileThumbnail(item: item),
-        title: Text(
-          _displayName(item, showExtensions),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text('${item.sizeBytes} bytes'),
-        onTap: onTap,
-        trailing: selecting
-            ? Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked)
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: l10n.favorite,
-                    onPressed: onFavorite,
-                    icon: Icon(
-                      item.isFavorite ? Icons.star : Icons.star_border,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.more,
-                    onPressed: onMenu,
-                    icon: const Icon(Icons.more_horiz),
-                  ),
-                ],
-              ),
       ),
     );
   }
@@ -399,25 +240,34 @@ class _FileGridCard extends ConsumerWidget {
 }
 
 class _FileThumbnail extends ConsumerWidget {
-  const _FileThumbnail({required this.item, this.large = false});
+  const _FileThumbnail({
+    required this.item,
+    this.large = false,
+    this.compactPage = false,
+  });
 
   final FileItem item;
   final bool large;
+  final bool compactPage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final size = large ? 72.0 : 48.0;
     final child = SizedBox(
-      width: size,
-      height: size,
+      width: compactPage ? 35 : size,
+      height: compactPage ? 52 : size,
       child: _buildThumbnail(context, ref),
     );
     return child;
   }
 
   Widget _buildThumbnail(BuildContext context, WidgetRef ref) {
+    final fallback = compactPage
+        ? _DocumentPageFallback(item.type)
+        : _DocumentTypeIcon(item.type, size: large ? 42 : 30);
+    final fit = compactPage ? BoxFit.cover : BoxFit.contain;
     if (!ref.watch(showThumbnailsProvider)) {
-      return _DocumentTypeIcon(item.type, size: large ? 42 : 30);
+      return fallback;
     }
     final location = item.location;
     if (item.type == DocumentFileType.image && location is SandboxLocation) {
@@ -427,9 +277,8 @@ class _FileThumbnail extends ConsumerWidget {
           File(location.path),
           width: double.infinity,
           height: double.infinity,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) =>
-              _DocumentTypeIcon(item.type, size: large ? 42 : 30),
+          fit: fit,
+          errorBuilder: (context, error, stackTrace) => fallback,
         ),
       );
     }
@@ -443,16 +292,70 @@ class _FileThumbnail extends ConsumerWidget {
       return FutureBuilder<Uint8List?>(
         future: DocumentThumbnailService.instance.load(item),
         builder: (context, snapshot) => snapshot.data == null
-            ? _DocumentTypeIcon(item.type, size: large ? 42 : 30)
+            ? fallback
             : Image.memory(
                 snapshot.data!,
-                fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) =>
-                    _DocumentTypeIcon(item.type, size: large ? 42 : 30),
+                fit: fit,
+                errorBuilder: (context, error, stackTrace) => fallback,
               ),
       );
     }
-    return Center(child: _DocumentTypeIcon(item.type, size: large ? 42 : 30));
+    return Center(child: fallback);
+  }
+}
+
+class _DocumentPageFallback extends StatelessWidget {
+  const _DocumentPageFallback(this.type);
+
+  final DocumentFileType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final semantic = switch (type) {
+      DocumentFileType.docx => DocumentSemanticColor.word,
+      DocumentFileType.xlsx => DocumentSemanticColor.sheet,
+      DocumentFileType.pptx => DocumentSemanticColor.slide,
+      DocumentFileType.pdf => DocumentSemanticColor.pdf,
+      DocumentFileType.image => DocumentSemanticColor.image,
+      DocumentFileType.unknown => DocumentSemanticColor.unknown,
+    };
+    final color = semantic.resolve(Theme.of(context).colorScheme);
+    return ColoredBox(
+      color: Colors.white,
+      child: Stack(
+        children: [
+          Align(
+            alignment: Alignment.topCenter,
+            child: Container(height: 7, color: color),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(5, 14, 5, 5),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Icon(AppIcons.document(semantic), size: 16, color: color),
+                const Spacer(),
+                for (final width in [1.0, .78, .92])
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: width,
+                      child: Container(
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: .28),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
