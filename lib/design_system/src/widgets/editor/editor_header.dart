@@ -23,6 +23,8 @@ class EditorChromeHeader extends StatelessWidget
     this.onView,
     this.busy = false,
     this.textScale = 1,
+    this.toolbarAssetRoot,
+    this.toolbarViewAssetName,
     super.key,
   });
   final DocumentSemanticColor family;
@@ -37,6 +39,8 @@ class EditorChromeHeader extends StatelessWidget
   final VoidCallback? onDone, onUndo, onRedo, onMore, onView;
   final bool busy;
   final double textScale;
+  final String? toolbarAssetRoot;
+  final String? toolbarViewAssetName;
 
   static double height(double scale) =>
       56 + 34 * scale + (scale > 1.3 ? 56 * scale : 0);
@@ -71,24 +75,21 @@ class EditorChromeHeader extends StatelessWidget
                       doneLabel,
                       Icons.check_rounded,
                       onDone,
-                      assetPath:
-                          'assets/icons/word_editor/toolbar/topbar-check.svg',
+                      assetPath: _toolbarAsset('topbar-check'),
                     ),
                     _button(
                       'undo',
                       undoLabel,
                       Icons.undo_rounded,
                       onUndo,
-                      assetPath:
-                          'assets/icons/word_editor/toolbar/topbar-undo.svg',
+                      assetPath: _toolbarAsset('topbar-undo'),
                     ),
                     _button(
                       'redo',
                       redoLabel,
                       Icons.redo_rounded,
                       onRedo,
-                      assetPath:
-                          'assets/icons/word_editor/toolbar/topbar-redo.svg',
+                      assetPath: _toolbarAsset('topbar-redo'),
                     ),
                     if (!expanded)
                       Expanded(child: modePicker)
@@ -101,16 +102,14 @@ class EditorChromeHeader extends StatelessWidget
                         viewLabel,
                         Icons.fit_screen_rounded,
                         onView,
-                        assetPath:
-                            'assets/icons/word_editor/toolbar/select-format.svg',
+                        assetPath: _toolbarAsset(toolbarViewAssetName),
                       ),
                     _button(
                       'more',
                       moreLabel,
                       Icons.more_horiz_rounded,
                       onMore,
-                      assetPath:
-                          'assets/icons/word_editor/toolbar/topbar-more-horizontal.svg',
+                      assetPath: _toolbarAsset('topbar-more-horizontal'),
                     ),
                   ],
                 ),
@@ -187,4 +186,9 @@ class EditorChromeHeader extends StatelessWidget
     onPressed: busy ? null : callback,
     icon: AppIconifyMaterial(icon, assetPath: assetPath),
   );
+
+  String? _toolbarAsset(String? name) =>
+      toolbarAssetRoot == null || name == null
+      ? null
+      : '$toolbarAssetRoot/$name.svg';
 }

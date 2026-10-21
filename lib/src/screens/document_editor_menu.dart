@@ -16,23 +16,55 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
           child: ListView(
             shrinkWrap: true,
             children: [
-              _menuItem(l.save, Icons.save_outlined, 'save'),
-              _menuItem(l.saveAs, Icons.save_alt_outlined, 'saveAs'),
+              _menuItem(
+                l.save,
+                Icons.save_outlined,
+                'save',
+                assetPath: _pptxMenuAsset('save'),
+              ),
+              _menuItem(
+                l.saveAs,
+                Icons.save_alt_outlined,
+                'saveAs',
+                assetPath: _pptxMenuAsset('saveAs'),
+              ),
               _menuItem(
                 'Convert to PDF',
                 Icons.picture_as_pdf_outlined,
                 'convert',
+                assetPath: _pptxMenuAsset('convert'),
               ),
               if (widget.item.type == DocumentFileType.xlsx)
                 _menuItem('Save to App', Icons.file_download_outlined, 'save'),
-              _menuItem(l.goToPage, Icons.find_in_page_outlined, 'page'),
-              _menuItem(l.printTool, Icons.print_outlined, 'print'),
-              _menuItem(l.shareTool, Icons.ios_share_outlined, 'share'),
-              _menuItem(l.fileInfo, Icons.info_outline, 'info'),
+              _menuItem(
+                l.goToPage,
+                Icons.find_in_page_outlined,
+                'page',
+                assetPath: _pptxMenuAsset('page'),
+              ),
+              _menuItem(
+                l.printTool,
+                Icons.print_outlined,
+                'print',
+                assetPath: _pptxMenuAsset('print'),
+              ),
+              _menuItem(
+                l.shareTool,
+                Icons.ios_share_outlined,
+                'share',
+                assetPath: _pptxMenuAsset('share'),
+              ),
+              _menuItem(
+                l.fileInfo,
+                Icons.info_outline,
+                'info',
+                assetPath: _pptxMenuAsset('info'),
+              ),
               _menuItem(
                 l.delete,
                 Icons.delete_outline,
                 'delete',
+                assetPath: _pptxMenuAsset('delete'),
                 destructive: true,
               ),
             ],
@@ -72,6 +104,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     String label,
     IconData icon,
     String value, {
+    String? assetPath,
     bool destructive = false,
   }) {
     final enabled =
@@ -92,11 +125,17 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     return EditorMenuRow(
       label: label,
       icon: icon,
+      assetPath: assetPath,
       destructive: destructive,
       disabledReason: AppLocalizations.of(context).unsupportedMessage,
       onTap: enabled ? () => Navigator.pop(context, value) : null,
     );
   }
+
+  String? _pptxMenuAsset(String value) =>
+      widget.item.type == DocumentFileType.pptx
+      ? PptxEditorAssets.menuFor(value)
+      : null;
 
   Future<void> _saveAs() async {
     _spreadsheetSession?.commit();

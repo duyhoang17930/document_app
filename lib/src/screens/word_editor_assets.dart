@@ -2,9 +2,9 @@
 class WordEditorAssets {
   const WordEditorAssets._();
 
-  static const _toolbarRoot = 'assets/icons/word_editor/toolbar';
-  static const _menuRoot = 'assets/icons/word_editor/menu';
+  static const toolbarRoot = 'assets/icons/word_editor/toolbar';
+  static const menuRoot = 'assets/icons/word_editor/menu';
 
-  static String toolbar(String name) => '$_toolbarRoot/$name.svg';
-  static String menu(String name) => '$_menuRoot/$name.svg';
+  static String toolbar(String name) => '$toolbarRoot/$name.svg';
+  static String menu(String name) => '$menuRoot/$name.svg';
 }

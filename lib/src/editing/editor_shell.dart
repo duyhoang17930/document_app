@@ -20,6 +20,7 @@ class EditorHeader extends StatelessWidget implements PreferredSizeWidget {
     required this.compact,
     this.documentName = '',
     this.textScale = 1,
+    this.toolbarAssetRoot,
     super.key,
   });
   final EditorKind kind;
@@ -31,6 +32,7 @@ class EditorHeader extends StatelessWidget implements PreferredSizeWidget {
   final bool dirty, busy, compact;
   final String documentName;
   final double textScale;
+  final String? toolbarAssetRoot;
   @override
   Size get preferredSize =>
       Size.fromHeight(EditorChromeHeader.height(textScale));
@@ -41,6 +43,7 @@ class EditorHeader extends StatelessWidget implements PreferredSizeWidget {
       family: _family(kind),
       documentName: documentName,
       textScale: textScale,
+      toolbarAssetRoot: toolbarAssetRoot,
       status: dirty ? l.unsavedChanges : l.savedLocally,
       busy: busy,
       doneLabel: l.done,
@@ -58,6 +61,9 @@ class EditorHeader extends StatelessWidget implements PreferredSizeWidget {
         label: (value) => value.label(l),
         tooltip: mode.label(l),
         onChanged: busy ? null : onMode,
+        dropdownAssetPath: toolbarAssetRoot == null
+            ? null
+            : '$toolbarAssetRoot/topbar-dropdown-chevron.svg',
       ),
     );
   }
@@ -79,6 +85,7 @@ class EditorRibbon extends StatelessWidget {
     this.isSelected,
     this.isMixed,
     this.value,
+    this.assetPathFor,
     super.key,
   });
   final EditorKind kind;
@@ -86,6 +93,7 @@ class EditorRibbon extends StatelessWidget {
   final bool Function(EditorAction) isEnabled;
   final bool Function(EditorAction)? isSelected, isMixed;
   final String? Function(EditorAction)? value;
+  final String? Function(EditorAction)? assetPathFor;
   final ValueChanged<EditorAction> onAction;
   final String? Function(EditorAction)? disabledReason;
   @override
@@ -112,6 +120,7 @@ class EditorRibbon extends StatelessWidget {
               selected: isSelected?.call(action) ?? false,
               mixed: isMixed?.call(action) ?? false,
               value: value?.call(action),
+              assetPath: assetPathFor?.call(action),
               disabledReason:
                   disabledReason?.call(action) ?? l.unsupportedMessage,
               onPressed: isEnabled(action) ? () => onAction(action) : null,

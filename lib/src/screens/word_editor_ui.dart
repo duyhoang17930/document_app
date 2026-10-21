@@ -73,6 +73,8 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         AppLocalizationsEn();
     return EditorChromeHeader(
       family: DocumentSemanticColor.word,
+      toolbarAssetRoot: WordEditorAssets.toolbarRoot,
+      toolbarViewAssetName: 'select-format',
       textScale: textScale,
       documentName: documentName,
       status: hasUnsavedChanges ? l.unsavedChanges : l.savedLocally,
@@ -93,6 +95,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         label: strings.wordMode,
         tooltip: strings.wordUi('chooseMode'),
         onChanged: isSaving || isEditingBlocked ? null : onModeChanged,
+        dropdownAssetPath: WordEditorAssets.toolbar('topbar-dropdown-chevron'),
       ),
     );
   }

@@ -32,6 +32,7 @@ import '../widgets/ink_capture_dialog.dart';
 import '../widgets/signature_capture_dialog.dart';
 import '../widgets/document_color_picker.dart';
 import '../widgets/presentation_shape_picker.dart';
+import 'pptx_editor_assets.dart';
 
 part 'document_editor_loading.dart';
 part 'document_editor_menu.dart';
@@ -780,6 +781,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                       if (typed.command == m) typed,
                 ],
                 compact: MediaQuery.sizeOf(context).width < 600,
+                toolbarAssetRoot: widget.item.type == DocumentFileType.pptx
+                    ? PptxEditorAssets.toolbarRoot
+                    : null,
                 dirty: _dirty,
                 busy: _saving || _dispatching,
                 onBack: _leave,
@@ -832,6 +836,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                     ? AppLocalizations.of(context).editorSelectObject
                     : null,
                 onAction: _dispatch,
+                assetPathFor: widget.item.type == DocumentFileType.pptx
+                    ? PptxEditorAssets.toolbarFor
+                    : null,
               )
             else
               _ContextToolbar(
