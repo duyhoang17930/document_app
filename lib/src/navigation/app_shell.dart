@@ -38,6 +38,7 @@ class AppShell extends StatelessWidget {
     final isFiles = location == '/files';
     final isTools = location == '/tools';
     final isSettings = location == '/settings';
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= AppLayout.tabletBreakpoint;
@@ -117,7 +118,7 @@ class AppShell extends StatelessWidget {
               ? null
               : _AppHeader(title: _title(l10n), l10n: l10n),
           body: isSettings ? content : AppGradientBackground(child: content),
-          bottomNavigationBar: isSettings
+          bottomNavigationBar: isSettings || keyboardOpen
               ? null
               : _MobileBottomNavigation(
                   selectedIndex: _selectedIndex,

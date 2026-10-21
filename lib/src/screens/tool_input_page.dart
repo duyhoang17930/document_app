@@ -617,123 +617,23 @@ class _ToolInputPageState extends State<ToolInputPage> {
   }
 
   Future<(String, String?, PdfLockOptions)?> _promptLockCredentials() async {
-    final userController = TextEditingController();
-    final ownerController = TextEditingController();
-    var obscureUser = true;
-    var obscureOwner = true;
-    var allowPrinting = true;
-    var allowCopying = false;
-    var allowEditing = false;
-    var allowAnnotations = false;
     final dialogRoute = DialogRoute<(String, String?, PdfLockOptions)>(
       context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(AppLocalizations.of(context).lockPdf),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: userController,
-                  obscureText: obscureUser,
-                  autofocus: true,
-                  onChanged: (_) => setDialogState(() {}),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context).uiUserPassword,
-                    suffixIcon: IconButton(
-                      onPressed: () =>
-                          setDialogState(() => obscureUser = !obscureUser),
-                      icon: AppIconifyMaterial(
-                        obscureUser
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextField(
-                  controller: ownerController,
-                  obscureText: obscureOwner,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(
-                      context,
-                    ).uiOwnerPasswordOptional,
-                    suffixIcon: IconButton(
-                      onPressed: () =>
-                          setDialogState(() => obscureOwner = !obscureOwner),
-                      icon: AppIconifyMaterial(
-                        obscureOwner
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined,
-                      ),
-                    ),
-                  ),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(AppLocalizations.of(context).uiAllowPrinting),
-                  value: allowPrinting,
-                  onChanged: (value) =>
-                      setDialogState(() => allowPrinting = value ?? false),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(AppLocalizations.of(context).uiAllowCopying),
-                  value: allowCopying,
-                  onChanged: (value) =>
-                      setDialogState(() => allowCopying = value ?? false),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    AppLocalizations.of(context).uiAllowContentEditing,
-                  ),
-                  value: allowEditing,
-                  onChanged: (value) =>
-                      setDialogState(() => allowEditing = value ?? false),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(AppLocalizations.of(context).uiAllowAnnotations),
-                  value: allowAnnotations,
-                  onChanged: (value) =>
-                      setDialogState(() => allowAnnotations = value ?? false),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(AppLocalizations.of(context).cancel),
-            ),
-            FilledButton(
-              onPressed: userController.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.pop(dialogContext, (
-                      userController.text,
-                      ownerController.text.trim().isEmpty
-                          ? null
-                          : ownerController.text,
-                      PdfLockOptions(
-                        allowPrinting: allowPrinting,
-                        allowCopying: allowCopying,
-                        allowEditing: allowEditing,
-                        allowAnnotations: allowAnnotations,
-                      ),
-                    )),
-              child: Text(AppLocalizations.of(context).uiLock),
-            ),
-          ],
-        ),
+      barrierColor: Colors.black.withValues(alpha: .5),
+      builder: (dialogContext) => AppPasswordDialog(
+        title: 'Input password to lock PDF',
+        cancelLabel: AppLocalizations.of(context).cancel,
+        submitLabel: 'Hoàn thành',
+        onCancel: () => Navigator.pop(dialogContext),
+        onSubmit: (password) => Navigator.pop(dialogContext, (
+          password.trim(),
+          null,
+          const PdfLockOptions(),
+        )),
       ),
     );
     final result = await Navigator.of(context).push(dialogRoute);
     await dialogRoute.completed;
-    userController.dispose();
-    ownerController.dispose();
     return result;
   }
 
@@ -747,51 +647,21 @@ class _ToolInputPageState extends State<ToolInputPage> {
     required String title,
     required bool allowEmpty,
   }) async {
-    final controller = TextEditingController();
-    var obscure = true;
     final dialogRoute = DialogRoute<String>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) {
-          return AlertDialog(
-            title: Text(title),
-            content: TextField(
-              controller: controller,
-              obscureText: obscure,
-              autofocus: true,
-              onChanged: (_) => setDialogState(() {}),
-              decoration: InputDecoration(
-                hintText: AppLocalizations.of(context).uiPassword,
-                suffixIcon: IconButton(
-                  tooltip: obscure ? 'Show password' : 'Hide password',
-                  onPressed: () => setDialogState(() => obscure = !obscure),
-                  icon: AppIconifyMaterial(
-                    obscure
-                        ? Icons.visibility_outlined
-                        : Icons.visibility_off_outlined,
-                  ),
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(AppLocalizations.of(context).cancel),
-              ),
-              FilledButton(
-                onPressed: !allowEmpty && controller.text.trim().isEmpty
-                    ? null
-                    : () => Navigator.pop(context, controller.text),
-                child: Text(locking ? 'Complete' : 'Continue'),
-              ),
-            ],
-          );
-        },
+      barrierColor: Colors.black.withValues(alpha: .5),
+      builder: (dialogContext) => AppPasswordDialog(
+        title: title,
+        hintText: AppLocalizations.of(context).uiPassword,
+        cancelLabel: AppLocalizations.of(context).cancel,
+        submitLabel: locking ? 'Complete' : 'Continue',
+        allowEmpty: allowEmpty,
+        onCancel: () => Navigator.pop(dialogContext),
+        onSubmit: (password) => Navigator.pop(dialogContext, password),
       ),
     );
     final password = await Navigator.of(context).push(dialogRoute);
     await dialogRoute.completed;
-    controller.dispose();
     return password;
   }
 

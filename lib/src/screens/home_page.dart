@@ -16,6 +16,9 @@ class _HomePageState extends State<HomePage> {
   bool _grid = false;
   DocumentFileType? _type;
   bool _selecting = false;
+  bool _searching = false;
+  final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
   final Set<String> _selected = <String>{};
   int _loadVersion = 0;
 
@@ -23,6 +26,13 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _loadRecent();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _loadRecent() async {
@@ -55,8 +65,23 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _open(FileItem item) async {
+    String? pdfPassword;
+    if (item.type == DocumentFileType.pdf) {
+      final entered = await promptPdfPassword(
+        context,
+        item,
+        const OfflineDocumentToolService(),
+      );
+      if (!mounted || entered == null) return;
+      pdfPassword = entered.isEmpty ? null : entered;
+    }
     await LocalDocumentLibrary.instance.markOpened(item);
-    if (mounted) await context.push('/editor', extra: item);
+    if (mounted) {
+      await context.push(
+        '/editor',
+        extra: DocumentEditorArgs(item: item, pdfPassword: pdfPassword),
+      );
+    }
     await _loadRecent();
   }
 
@@ -78,6 +103,30 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _showFileMenu(FileItem item) async {
     await showLibraryFileActions(context, item);
+    await _loadRecent();
+  }
+
+  void _startSearch() {
+    if (_searching) return;
+    setState(() => _searching = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
+  Future<void> _cancelSearch() async {
+    _searchFocusNode.unfocus();
+    _searchController.clear();
+    setState(() {
+      _searching = false;
+      _query = '';
+    });
+    await _loadRecent();
+  }
+
+  Future<void> _updateSearch(String value) async {
+    if (_query == value) return;
+    setState(() => _query = value);
     await _loadRecent();
   }
 
@@ -171,7 +220,8 @@ class _HomePageState extends State<HomePage> {
     final canOutput =
         selectedItems.length == 1 &&
         selectedItems.single.type == DocumentFileType.pdf;
-    final bottomPadding = 79 + MediaQuery.viewPaddingOf(context).bottom;
+    final bottomPadding =
+        (_searching ? 20 : 79) + MediaQuery.viewPaddingOf(context).bottom;
     final appColors = OfficeAppColors.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -181,57 +231,73 @@ class _HomePageState extends State<HomePage> {
           colors: [appColors.backgroundStart, appColors.backgroundEnd],
         ),
       ),
-      child: ListView(
-        padding: EdgeInsets.only(bottom: bottomPadding),
-        children: [
-          _HomeHeader(
-            title: l10n.workspaceTitle,
-            onChanged: (value) {
-              _query = value;
-              _loadRecent();
-            },
-          ),
-          _HomeRecentTools(
-            recent: _recentTools,
-            onViewAll: () => context.go('/tools'),
-            onOpen: _openingTool ? null : _openTool,
-          ),
-          _HomeDocumentsSection(
-            recent: _recent,
-            favoritesOnly: _favoritesOnly,
-            grid: _grid,
-            selecting: _selecting,
-            selected: _selected,
-            canOutput: canOutput,
-            onFavoritesChanged: (value) {
-              setState(() => _favoritesOnly = value);
-              _loadRecent();
-            },
-            onFilter: _showFilter,
-            onToggleView: () => setState(() => _grid = !_grid),
-            onToggleSelection: () => setState(() {
-              _selecting = !_selecting;
-              _selected.clear();
-            }),
-            onOpen: _open,
-            onToggleSelectionForFile: _toggleSelection,
-            onFavorite: _toggleFavorite,
-            onMenu: _showFileMenu,
-            onDelete: _bulkDelete,
-            onPrint: _bulkPrint,
-            onShare: _bulkShare,
-          ),
-        ],
-      ),
+      child: _searching
+          ? _HomeSearchView(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              recent: _recent,
+              favoritesOnly: _favoritesOnly,
+              grid: _grid,
+              onChanged: _updateSearch,
+              onCancel: _cancelSearch,
+              onFavoritesChanged: (value) {
+                setState(() => _favoritesOnly = value);
+                _loadRecent();
+              },
+              onToggleView: () => setState(() => _grid = !_grid),
+              onOpen: _open,
+              onFavorite: _toggleFavorite,
+              onMenu: _showFileMenu,
+              bottomPadding: bottomPadding,
+            )
+          : ListView(
+              padding: EdgeInsets.only(bottom: bottomPadding),
+              children: [
+                _HomeHeader(
+                  title: l10n.workspaceTitle,
+                  onSearchTap: _startSearch,
+                ),
+                _HomeRecentTools(
+                  recent: _recentTools,
+                  onViewAll: () => context.go('/tools'),
+                  onOpen: _openingTool ? null : _openTool,
+                ),
+                _HomeDocumentsSection(
+                  recent: _recent,
+                  favoritesOnly: _favoritesOnly,
+                  grid: _grid,
+                  selecting: _selecting,
+                  selected: _selected,
+                  canOutput: canOutput,
+                  onFavoritesChanged: (value) {
+                    setState(() => _favoritesOnly = value);
+                    _loadRecent();
+                  },
+                  onFilter: _showFilter,
+                  onToggleView: () => setState(() => _grid = !_grid),
+                  onToggleSelection: () => setState(() {
+                    _selecting = !_selecting;
+                    _selected.clear();
+                  }),
+                  onOpen: _open,
+                  onToggleSelectionForFile: _toggleSelection,
+                  onFavorite: _toggleFavorite,
+                  onMenu: _showFileMenu,
+                  onDelete: _bulkDelete,
+                  onPrint: _bulkPrint,
+                  onShare: _bulkShare,
+                ),
+              ],
+            ),
     );
   }
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.title, required this.onChanged});
+  const _HomeHeader({required this.title, required this.onSearchTap});
 
   final String title;
-  final ValueChanged<String> onChanged;
+  final VoidCallback onSearchTap;
 
   @override
   Widget build(BuildContext context) {
@@ -282,7 +348,7 @@ class _HomeHeader extends StatelessWidget {
             left: 14,
             right: 14,
             top: 133,
-            child: _HomeSearch(onChanged: onChanged),
+            child: _HomeSearch(onTap: onSearchTap),
           ),
         ],
       ),
@@ -291,9 +357,9 @@ class _HomeHeader extends StatelessWidget {
 }
 
 class _HomeSearch extends StatelessWidget {
-  const _HomeSearch({required this.onChanged});
+  const _HomeSearch({required this.onTap});
 
-  final ValueChanged<String> onChanged;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -325,7 +391,8 @@ class _HomeSearch extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
-              onChanged: onChanged,
+              readOnly: true,
+              onTap: onTap,
               style: TextStyle(
                 fontFamily: AppTypography.textFamily,
                 fontFamilyFallback: AppTypography.fallbackFamilies,
@@ -342,6 +409,323 @@ class _HomeSearch extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeSearchView extends StatelessWidget {
+  const _HomeSearchView({
+    required this.controller,
+    required this.focusNode,
+    required this.recent,
+    required this.favoritesOnly,
+    required this.grid,
+    required this.onChanged,
+    required this.onCancel,
+    required this.onFavoritesChanged,
+    required this.onToggleView,
+    required this.onOpen,
+    required this.onFavorite,
+    required this.onMenu,
+    required this.bottomPadding,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final List<FileItem> recent;
+  final bool favoritesOnly;
+  final bool grid;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onCancel;
+  final ValueChanged<bool> onFavoritesChanged;
+  final VoidCallback onToggleView;
+  final ValueChanged<FileItem> onOpen;
+  final ValueChanged<FileItem> onFavorite;
+  final ValueChanged<FileItem> onMenu;
+  final double bottomPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final rowHeight = recent.isEmpty
+        ? 196.0
+        : (102 + (recent.length * 75)).toDouble();
+    final gridRows = (recent.length + 1) ~/ 2;
+    final gridHeight = recent.isEmpty
+        ? 196.0
+        : (102 + (gridRows * 190) + ((gridRows - 1) * 12)).toDouble();
+
+    return ListView(
+      padding: EdgeInsets.only(bottom: bottomPadding),
+      children: [
+        SizedBox(
+          height: 80,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 46,
+                    padding: const EdgeInsets.only(left: 10, right: 8),
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      borderRadius: BorderRadius.circular(17),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x183A9AEB),
+                          blurRadius: 8,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        AppIconifyMaterial(
+                          AppIcons.search,
+                          assetPath: 'assets/icons/home/search.svg',
+                          size: 20,
+                          assetColor: scheme.onSurfaceVariant,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: controller,
+                            focusNode: focusNode,
+                            autofocus: true,
+                            onChanged: onChanged,
+                            textInputAction: TextInputAction.search,
+                            style: TextStyle(
+                              fontFamily: AppTypography.textFamily,
+                              fontFamilyFallback:
+                                  AppTypography.fallbackFamilies,
+                              fontSize: 16,
+                              color: scheme.onSurface,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: l10n.search,
+                              hintStyle: TextStyle(
+                                fontFamily: AppTypography.textFamily,
+                                fontFamilyFallback:
+                                    AppTypography.fallbackFamilies,
+                                fontSize: 16,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                InkWell(
+                  onTap: onCancel,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Text(
+                      l10n.cancel,
+                      style: TextStyle(
+                        fontFamily: AppTypography.textFamily,
+                        fontFamilyFallback: AppTypography.fallbackFamilies,
+                        fontSize: 16,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          height: grid ? gridHeight : rowHeight,
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 38,
+                child: Row(
+                  children: [
+                    _HomeSearchTab(
+                      label: l10n.recent,
+                      active: !favoritesOnly,
+                      onTap: () => onFavoritesChanged(false),
+                    ),
+                    const SizedBox(width: 26),
+                    _HomeSearchTab(
+                      label: l10n.favorites,
+                      active: favoritesOnly,
+                      onTap: () => onFavoritesChanged(true),
+                    ),
+                    const Spacer(),
+                    _HomeToolbarButton(
+                      tooltip: l10n.toggleView,
+                      icon: grid
+                          ? Icons.view_list_outlined
+                          : Icons.grid_view_outlined,
+                      assetPath: 'assets/icons/home/grid-view.svg',
+                      size: 22,
+                      onTap: onToggleView,
+                    ),
+                  ],
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Text(
+                    l10n.recentDocuments,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontFamily: AppTypography.textFamily,
+                      fontFamilyFallback: AppTypography.fallbackFamilies,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (recent.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIconifyMaterial(
+                        AppIcons.document(DocumentSemanticColor.unknown),
+                        size: 26,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.recentDocuments,
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.noRecentDocuments,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (grid)
+                Expanded(
+                  child: GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 200,
+                          mainAxisExtent: 190,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
+                    itemCount: recent.length,
+                    itemBuilder: (context, index) {
+                      final item = recent[index];
+                      return _FileGridCard(
+                        item: item,
+                        selected: false,
+                        selecting: false,
+                        onTap: () => onOpen(item),
+                        onFavorite: () => onFavorite(item),
+                        onMenu: () => onMenu(item),
+                      );
+                    },
+                  ),
+                )
+              else
+                Expanded(
+                  child: ListView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: recent.length,
+                    itemExtent: 75,
+                    itemBuilder: (context, index) {
+                      final item = recent[index];
+                      return _HomeDocumentRow(
+                        item: item,
+                        selected: false,
+                        selecting: false,
+                        onTap: () => onOpen(item),
+                        onFavorite: () => onFavorite(item),
+                        onMenu: () => onMenu(item),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HomeSearchTab extends StatelessWidget {
+  const _HomeSearchTab({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: active ? scheme.primary : Colors.transparent,
+                width: 2,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: AppTypography.textFamily,
+              fontFamilyFallback: AppTypography.fallbackFamilies,
+              color: active ? scheme.onSurface : scheme.onSurfaceVariant,
+              fontSize: 16,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
       ),
     );
   }

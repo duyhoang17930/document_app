@@ -56,11 +56,13 @@ class NonWordDocumentEditorPage extends StatefulWidget {
   const NonWordDocumentEditorPage({
     required this.item,
     this.initialMode,
+    this.initialPdfPassword,
     super.key,
   });
 
   final FileItem item;
   final String? initialMode;
+  final String? initialPdfPassword;
 
   @override
   State<NonWordDocumentEditorPage> createState() =>
