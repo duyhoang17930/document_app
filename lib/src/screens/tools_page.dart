@@ -60,28 +60,35 @@ class _ToolsPageState extends State<ToolsPage> {
     ];
 
     return DecoratedBox(
-      decoration: const BoxDecoration(color: Color(0xFFF8FAFF)),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFF0F6FF), Color(0xFFF1FBFA), Colors.white],
+          stops: [0, .45, .83],
+        ),
+      ),
       child: ListView(
         padding: EdgeInsets.fromLTRB(
-          16,
           0,
-          16,
+          0,
+          0,
           115 + MediaQuery.paddingOf(context).bottom,
         ),
         children: [
           _ToolsPageHeader(label: l10n.tools),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
           _ToolsQuickActions(tools: quickTools, onOpen: _openTool),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           _ToolsFilterBar(
             selected: _toolFilter,
             labels: groupLabels,
             onSelected: (filter) => setState(() => _toolFilter = filter),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           for (final group in visibleGroups)
             Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
               child: _ToolsCategoryCard(
                 title: groupLabels[group]!,
                 tools: tools.where((tool) => tool.group == group).toList(),
@@ -102,38 +109,37 @@ class _ToolsPageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 64,
+      height: 88,
       child: Stack(
         children: [
           Align(
             alignment: Alignment.bottomLeft,
             child: Padding(
-              padding: const EdgeInsets.only(left: 10, bottom: 4),
+              padding: const EdgeInsets.only(left: 18, bottom: 5),
               child: Text(
                 label,
                 style: const TextStyle(
                   fontFamily: AppTypography.displayFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
                   color: Color(0xFF111111),
-                  fontSize: 22,
+                  fontSize: 32,
                   fontWeight: FontWeight.w700,
-                  height: 1.15,
-                  letterSpacing: -0.55,
+                  height: 37 / 32,
                 ),
               ),
             ),
           ),
           Positioned(
-            top: 0,
-            right: 0,
+            top: 7,
+            right: 18,
             child: IconButton(
               tooltip: AppLocalizations.of(context).settings,
               onPressed: () => context.go('/settings'),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+              visualDensity: VisualDensity.standard,
               color: const Color(0xFF262626),
-              icon: const Icon(Icons.settings_outlined, size: 19),
+              icon: const Icon(AppIcons.settings, size: 19),
             ),
           ),
         ],
@@ -151,21 +157,56 @@ class _ToolsQuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(10, 11, 10, 9),
+      height: 138,
+      margin: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.all(Radius.circular(14)),
-        border: Border(bottom: BorderSide(color: Color(0xFFD9EBFF))),
+        borderRadius: BorderRadius.all(Radius.circular(17)),
+        border: Border(
+          left: BorderSide(color: Color(0xFFD6ECFF)),
+          right: BorderSide(color: Color(0xFFD6ECFF)),
+          bottom: BorderSide(color: Color(0xFFD6ECFF)),
+        ),
       ),
-      child: Row(
+      child: Column(
         children: [
-          for (var index = 0; index < tools.length; index++)
-            Expanded(
-              child: _ToolsQuickAction(
-                tool: tools[index],
-                onTap: () => onOpen(tools[index]),
-              ),
+          SizedBox(
+            height: 18,
+            child: Row(
+              children: [
+                const _HomeToolsSymbol(),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    AppLocalizations.of(context).recentTools,
+                    style: const TextStyle(
+                      fontFamily: AppTypography.textFamily,
+                      fontFamilyFallback: AppTypography.fallbackFamilies,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                      height: 16 / 14,
+                    ),
+                  ),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 84,
+            child: Row(
+              children: [
+                for (var index = 0; index < tools.length; index++)
+                  Expanded(
+                    child: _ToolsQuickAction(
+                      tool: tools[index],
+                      onTap: () => onOpen(tools[index]),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -188,29 +229,37 @@ class _ToolsQuickAction extends StatelessWidget {
         child: Column(
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 46,
+              height: 46,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 color: Color(0xFFFAFAFA),
-                borderRadius: BorderRadius.all(Radius.circular(10)),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
-              child: Icon(
-                AppIcons.tool(tool.action, tool.icon),
-                size: 25,
-                color: _toolAccent(tool.action),
-              ),
+              child: _WordOfficeToolIcon(tool: tool, size: 35),
             ),
-            const SizedBox(height: 5),
-            Text(
-              tool.label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF353535),
-                fontSize: 10,
-                height: 1.15,
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 28,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: 78,
+                  child: Text(
+                    tool.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: AppTypography.textFamily,
+                      fontFamilyFallback: AppTypography.fallbackFamilies,
+                      color: Color(0xFF333333),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w400,
+                      height: 14 / 12.5,
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -234,20 +283,23 @@ class _ToolsFilterBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final filters = ['All Tools', 'Conversion', 'PDF Tools', 'Other Tools'];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final filter in filters)
-            Padding(
-              padding: const EdgeInsets.only(right: 5),
-              child: _ToolsFilterPill(
-                label: filter == 'All Tools' ? 'All Tools' : labels[filter]!,
-                selected: selected == filter,
-                onTap: () => onSelected(filter),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final filter in filters)
+              Padding(
+                padding: const EdgeInsets.only(right: 5),
+                child: _ToolsFilterPill(
+                  label: filter == 'All Tools' ? 'All Tools' : labels[filter]!,
+                  selected: selected == filter,
+                  onTap: () => onSelected(filter),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -273,14 +325,16 @@ class _ToolsFilterPill extends StatelessWidget {
         onTap: onTap,
         borderRadius: AppRadius.pill,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
           child: Text(
             label,
             style: TextStyle(
+              fontFamily: AppTypography.textFamily,
+              fontFamilyFallback: AppTypography.fallbackFamilies,
               color: selected
                   ? const Color(0xFF2588F8)
                   : const Color(0xFF4B4B4B),
-              fontSize: 10,
+              fontSize: 14,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
@@ -304,10 +358,10 @@ class _ToolsCategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    final rowHeight = 40 + 7 + (24 * scale);
+    final rowHeight = 46 + 8 + (30 * scale);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(11, 12, 11, 13),
+      padding: const EdgeInsets.fromLTRB(15, 16, 15, 16),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.all(Radius.circular(20)),
@@ -319,8 +373,10 @@ class _ToolsCategoryCard extends StatelessWidget {
           Text(
             title,
             style: const TextStyle(
+              fontFamily: AppTypography.textFamily,
+              fontFamilyFallback: AppTypography.fallbackFamilies,
               color: Color(0xFF171717),
-              fontSize: 13,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               height: 1.25,
             ),
@@ -333,7 +389,7 @@ class _ToolsCategoryCard extends StatelessWidget {
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 4,
               crossAxisSpacing: 5,
-              mainAxisSpacing: 18,
+              mainAxisSpacing: 16,
               mainAxisExtent: rowHeight,
             ),
             itemBuilder: (context, index) {
@@ -364,28 +420,26 @@ class _ToolsCategoryItem extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 46,
+              height: 46,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
                 color: Color(0xFFFAFAFA),
-                borderRadius: BorderRadius.all(Radius.circular(10)),
+                borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
-              child: Icon(
-                AppIcons.tool(tool.action, tool.icon),
-                size: 25,
-                color: _toolAccent(tool.action),
-              ),
+              child: _WordOfficeToolIcon(tool: tool, size: 35),
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 8),
             Text(
               tool.label,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: Color(0xFF353535),
-                fontSize: 10,
+                fontFamily: AppTypography.textFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: Color(0xFF333333),
+                fontSize: 12.5,
                 fontWeight: FontWeight.w400,
                 height: 1.15,
               ),
@@ -396,19 +450,6 @@ class _ToolsCategoryItem extends StatelessWidget {
     );
   }
 }
-
-Color _toolAccent(String action) => switch (action) {
-  'wordToPdf' => const Color(0xFF2676E8),
-  'excelToPdf' => const Color(0xFF10B96C),
-  'pptToPdf' => const Color(0xFFFF690B),
-  'pdfToWord' || 'annotate' || 'merge' || 'split' => const Color(0xFFF0444D),
-  'pdfToImage' || 'imageToPdf' || 'scan' || 'ocr' => const Color(0xFFFFB900),
-  'sign' || 'unlock' => const Color(0xFF8745F8),
-  'lock' => const Color(0xFFFFBD0A),
-  'print' => const Color(0xFF2588F8),
-  'share' => const Color(0xFF11BF7D),
-  _ => const Color(0xFF2588F8),
-};
 
 final class ToolInputArgs {
   const ToolInputArgs({

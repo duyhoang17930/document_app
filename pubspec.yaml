@@ -57,6 +57,7 @@ flutter:
     - assets/word_editor/
     - assets/tessdata/
     - assets/tessdata_config.json
+    - assets/icons/word_office_transparent/
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSans-Bold.ttf
     - assets/fonts/NotoSans-Italic.ttf

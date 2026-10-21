@@ -532,6 +532,54 @@ class _ToolSpec {
   final String group;
 }
 
+String? _wordOfficeToolAsset(String action) => switch (action) {
+  'annotate' => 'assets/icons/word_office_transparent/annotate.png',
+  'compress' => 'assets/icons/word_office_transparent/compress.png',
+  'excelToPdf' => 'assets/icons/word_office_transparent/excel_to_pdf.png',
+  'imageToPdf' => 'assets/icons/word_office_transparent/images_to_pdf.png',
+  'lock' => 'assets/icons/word_office_transparent/lock_pdf.png',
+  'merge' => 'assets/icons/word_office_transparent/merge_pdf.png',
+  'ocr' => 'assets/icons/word_office_transparent/ocr.png',
+  'pdfToImage' => 'assets/icons/word_office_transparent/pdf_to_image.png',
+  'pdfToWord' => 'assets/icons/word_office_transparent/pdf_to_word.png',
+  'pptToPdf' => 'assets/icons/word_office_transparent/ppt_to_pdf.png',
+  'print' => 'assets/icons/word_office_transparent/print.png',
+  'scan' => 'assets/icons/word_office_transparent/scan_document.png',
+  'share' => 'assets/icons/word_office_transparent/share.png',
+  'sign' => 'assets/icons/word_office_transparent/sign.png',
+  'split' => 'assets/icons/word_office_transparent/split_pdf.png',
+  'unlock' => 'assets/icons/word_office_transparent/unlock_pdf.png',
+  'wordToPdf' => 'assets/icons/word_office_transparent/word_to_pdf.png',
+  _ => null,
+};
+
+class _WordOfficeToolIcon extends StatelessWidget {
+  const _WordOfficeToolIcon({required this.tool, this.size = 32});
+
+  final _ToolSpec tool;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = _wordOfficeToolAsset(tool.action);
+    if (asset == null) {
+      return Icon(
+        AppIcons.tool(tool.action, tool.icon),
+        size: size,
+        color: tool.color.resolve(Theme.of(context).colorScheme),
+      );
+    }
+    return Image.asset(
+      asset,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      semanticLabel: tool.label,
+    );
+  }
+}
+
 class _TemplateKindChip extends StatelessWidget {
   const _TemplateKindChip({
     required this.label,
