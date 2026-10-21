@@ -62,7 +62,7 @@ extension _WordToolbarActions on _DocumentEditorPageState {
             ),
             for (final m in _modes)
               ListTile(
-                leading: Icon(
+                leading: AppIconifyMaterial(
                   WordAppBar.modeIcon(m),
                   color: _mode == m ? const Color(0xFF1B5EBE) : Colors.black87,
                 ),
@@ -78,7 +78,10 @@ extension _WordToolbarActions on _DocumentEditorPageState {
                   ),
                 ),
                 trailing: _mode == m
-                    ? const Icon(Icons.check, color: Color(0xFF1B5EBE))
+                    ? const AppIconifyMaterial(
+                        Icons.check,
+                        color: Color(0xFF1B5EBE),
+                      )
                     : null,
                 onTap: () {
                   Navigator.pop(context);

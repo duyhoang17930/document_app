@@ -139,7 +139,7 @@ extension _WordFormatControls on _DocumentEditorPageState {
                           ),
                         ),
                         child: currentColor == color
-                            ? const Icon(
+                            ? const AppIconifyMaterial(
                                 Icons.check,
                                 size: 20,
                                 color: Colors.white,
@@ -229,18 +229,18 @@ extension _WordFormatControls on _DocumentEditorPageState {
                         ),
                         child: color == Colors.transparent
                             ? (currentColor == color
-                                  ? const Icon(
+                                  ? const AppIconifyMaterial(
                                       Icons.check,
                                       size: 20,
                                       color: Colors.black87,
                                     )
-                                  : const Icon(
+                                  : const AppIconifyMaterial(
                                       Icons.format_color_reset_outlined,
                                       size: 18,
                                       color: Colors.black54,
                                     ))
                             : (currentColor == color
-                                  ? const Icon(
+                                  ? const AppIconifyMaterial(
                                       Icons.check,
                                       size: 20,
                                       color: Colors.black87,
@@ -307,7 +307,7 @@ extension _WordFormatControls on _DocumentEditorPageState {
                           ),
                         ),
                         child: _drawColor == color
-                            ? const Icon(
+                            ? const AppIconifyMaterial(
                                 Icons.check,
                                 size: 20,
                                 color: Colors.white,
@@ -364,7 +364,10 @@ extension _WordFormatControls on _DocumentEditorPageState {
                       ],
                     ),
                     trailing: _strokeWidth == s
-                        ? const Icon(Icons.check, color: Color(0xFF1B5EBE))
+                        ? const AppIconifyMaterial(
+                            Icons.check,
+                            color: Color(0xFF1B5EBE),
+                          )
                         : null,
                     onTap: () {
                       Navigator.pop(context);

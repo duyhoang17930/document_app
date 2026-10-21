@@ -193,6 +193,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Personalize the workspace and privacy choices.';
 
   @override
+  String get vipMember => 'VIP member';
+
+  @override
+  String get vipMemberDescription => 'Enjoy all premium features!';
+
+  @override
   String get language => 'Language';
 
   @override

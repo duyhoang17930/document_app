@@ -1,3 +1,4 @@
+import 'app_iconify.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
@@ -19,7 +20,7 @@ class ToolIconBadge extends StatelessWidget {
     ),
     child: Padding(
       padding: const EdgeInsets.all(12),
-      child: Icon(
+      child: AppIconifyMaterial(
         icon,
         size: size,
         color: Theme.of(context).brightness == Brightness.dark

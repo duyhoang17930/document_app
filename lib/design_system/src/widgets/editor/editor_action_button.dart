@@ -1,3 +1,4 @@
+import '../app_iconify.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_motion.dart';
@@ -68,7 +69,7 @@ class EditorActionButton extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      AppIconifyMaterial(
                         action.mixed ? Icons.remove_rounded : action.icon,
                         size: 24,
                         color: action.onPressed == null

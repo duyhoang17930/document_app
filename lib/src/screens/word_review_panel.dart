@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:document_app/engines/docx/src/word_review.dart';
 import '../l10n/app_localizations.dart';
@@ -65,7 +66,7 @@ class WordReviewPanel extends StatelessWidget {
                   selected: comment
                       ? state.activeCommentId == entry.id
                       : state.activeChangeId == entry.id,
-                  leading: Icon(
+                  leading: AppIconifyMaterial(
                     comment ? Icons.comment_outlined : Icons.track_changes,
                   ),
                   title: Text(

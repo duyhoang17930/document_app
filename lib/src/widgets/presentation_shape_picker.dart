@@ -64,7 +64,7 @@ Future<String?> showPresentationShapePicker(BuildContext context) {
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(shape.$3, size: 24),
+                              AppIconifyMaterial(shape.$3, size: 24),
                               const SizedBox(height: 8),
                               Text(shape.$2, textAlign: TextAlign.center),
                             ],

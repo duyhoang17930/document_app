@@ -81,12 +81,12 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
               TextField(
                 decoration: InputDecoration(
                   hintText: l.search,
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const AppIconifyMaterial(Icons.search),
                 ),
                 onChanged: (v) => setState(() => _query = v),
               ),
               ListTile(
-                leading: const Icon(Icons.folder_open),
+                leading: const AppIconifyMaterial(Icons.folder_open),
                 title: Text(l.deviceFiles),
                 subtitle: Text('${l.localCopyNotice}\n${l.deviceFilesHelp}'),
                 onTap: _import,

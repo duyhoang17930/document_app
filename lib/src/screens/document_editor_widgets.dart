@@ -41,12 +41,12 @@ class _EditorToolbar extends StatelessWidget {
           IconButton(
             tooltip: 'Undo',
             onPressed: canUndo ? onUndo : null,
-            icon: const Icon(Icons.undo_rounded),
+            icon: const AppIconifyMaterial(Icons.undo_rounded),
           ),
           IconButton(
             tooltip: 'Redo',
             onPressed: canRedo ? onRedo : null,
-            icon: const Icon(Icons.redo_rounded),
+            icon: const AppIconifyMaterial(Icons.redo_rounded),
           ),
           const Spacer(),
           DropdownButtonHideUnderline(
@@ -66,7 +66,7 @@ class _EditorToolbar extends StatelessWidget {
             onPressed: () => onAction(
               canSave ? 'Export is available from More.' : 'Preview only',
             ),
-            icon: Icon(
+            icon: AppIconifyMaterial(
               canSave ? Icons.ios_share_rounded : Icons.visibility_rounded,
             ),
           ),
@@ -292,7 +292,7 @@ class _ContextToolbar extends StatelessWidget {
                 : Icons.tune_rounded;
             return TextButton.icon(
               onPressed: () => onAction(action),
-              icon: Icon(icon, color: accent, size: 18),
+              icon: AppIconifyMaterial(icon, color: accent, size: 18),
               label: Text(action),
             );
           },

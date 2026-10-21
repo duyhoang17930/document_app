@@ -65,7 +65,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(context, true),
-            icon: const Icon(Icons.add),
+            icon: const AppIconifyMaterial(Icons.add),
             label: Text(AppLocalizations.of(context).create),
           ),
         ],
@@ -192,7 +192,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
                 tooltip: l10n.close,
                 onPressed: () =>
                     context.canPop() ? context.pop() : context.go('/templates'),
-                icon: const Icon(Icons.arrow_back),
+                icon: const AppIconifyMaterial(Icons.arrow_back),
               ),
               Expanded(
                 child: Text(
@@ -205,7 +205,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           TextField(
             decoration: InputDecoration(
               hintText: l10n.search,
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const AppIconifyMaterial(Icons.search),
             ),
             onChanged: (value) => setState(() => _query = value),
           ),
@@ -247,7 +247,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: _busy ? null : _createBlank,
-            icon: const Icon(Icons.add),
+            icon: const AppIconifyMaterial(Icons.add),
             label: Text(l10n.blankDocument),
           ),
         ),
@@ -284,7 +284,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
         TextField(
           decoration: InputDecoration(
             hintText: l10n.search,
-            prefixIcon: const Icon(Icons.search),
+            prefixIcon: const AppIconifyMaterial(Icons.search),
           ),
           onChanged: (value) => setState(() => _query = value),
         ),

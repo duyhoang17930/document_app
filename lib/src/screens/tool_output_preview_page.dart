@@ -144,13 +144,13 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   Widget _archivePreview() => ListView(
     padding: const EdgeInsets.all(AppSpacing.lg),
     children: [
-      const Icon(Icons.archive_outlined, size: 80),
+      const AppIconifyMaterial(Icons.archive_outlined, size: 80),
       const SizedBox(height: AppSpacing.md),
       Text(_selected.name, textAlign: TextAlign.center),
       const SizedBox(height: AppSpacing.md),
       for (final part in widget.draft.parts)
         ListTile(
-          leading: const Icon(Icons.insert_drive_file_outlined),
+          leading: const AppIconifyMaterial(Icons.insert_drive_file_outlined),
           title: Text(part.name),
           subtitle: Text('${part.bytes.length} bytes'),
         ),
@@ -177,7 +177,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       body: Column(
         children: [
           ListTile(
-            leading: const Icon(Icons.preview_outlined),
+            leading: const AppIconifyMaterial(Icons.preview_outlined),
             title: Text(primary.name),
             subtitle: Text(
               widget.draft.parts.length == 1
@@ -228,7 +228,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
                   if (_saved)
                     FilledButton.icon(
                       onPressed: () => context.go('/home'),
-                      icon: const Icon(Icons.home_outlined),
+                      icon: const AppIconifyMaterial(Icons.home_outlined),
                       label: Text(l10n.home),
                     ),
                   FilledButton.icon(
@@ -238,19 +238,19 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.save_outlined),
+                        : const AppIconifyMaterial(Icons.save_outlined),
                     label: Text(_saved ? 'Saved' : l10n.save),
                   ),
                   if (primary.type == DocumentFileType.pdf &&
                       primary.previewPassword == null)
                     OutlinedButton.icon(
                       onPressed: _print,
-                      icon: const Icon(Icons.print_outlined),
+                      icon: const AppIconifyMaterial(Icons.print_outlined),
                       label: Text(l10n.printTool),
                     ),
                   OutlinedButton.icon(
                     onPressed: _share,
-                    icon: const Icon(Icons.ios_share_outlined),
+                    icon: const AppIconifyMaterial(Icons.ios_share_outlined),
                     label: Text(l10n.shareTool),
                   ),
                   OutlinedButton.icon(
@@ -264,7 +264,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
                         if (mounted) _message('Could not export: $e');
                       }
                     },
-                    icon: const Icon(Icons.save_alt),
+                    icon: const AppIconifyMaterial(Icons.save_alt),
                     label: const Text('Export file'),
                   ),
                 ],

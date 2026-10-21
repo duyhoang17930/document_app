@@ -1,3 +1,4 @@
+import '../app_iconify.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 
@@ -112,7 +113,7 @@ class _ColorPickerState extends State<_ColorPicker> {
                             ),
                           ),
                           child: widget.current == color
-                              ? Icon(
+                              ? AppIconifyMaterial(
                                   Icons.check_rounded,
                                   color: color.computeLuminance() > .5
                                       ? Colors.black

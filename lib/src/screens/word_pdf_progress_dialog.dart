@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/word_pdf/word_pdf_progress.dart';
@@ -71,7 +72,7 @@ class WordPdfProgressDialog<T> extends StatelessWidget {
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 18),
-                          child: Icon(
+                          child: AppIconifyMaterial(
                             Icons.arrow_forward,
                             size: 18,
                             color: colors.onSurfaceVariant,

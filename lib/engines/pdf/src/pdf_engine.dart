@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -247,7 +248,7 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
                       _placing = !_placing;
                       _pointerMode = PdfPointerMode.select;
                     }),
-                    icon: Icon(
+                    icon: AppIconifyMaterial(
                       _placing ? Icons.close_rounded : Icons.crop_free_rounded,
                     ),
                     label: Text(
@@ -259,7 +260,7 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
                   IconButton(
                     tooltip: AppLocalizations.of(context).pdfMoveItem,
                     isSelected: _placing && _pointerMode == PdfPointerMode.move,
-                    icon: const Icon(Icons.open_with_rounded),
+                    icon: const AppIconifyMaterial(Icons.open_with_rounded),
                     onPressed: () => setState(() {
                       _placing =
                           !(_placing && _pointerMode == PdfPointerMode.move);
@@ -270,7 +271,9 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
                     tooltip: AppLocalizations.of(context).pdfEraseItem,
                     isSelected:
                         _placing && _pointerMode == PdfPointerMode.erase,
-                    icon: const Icon(Icons.auto_fix_normal_rounded),
+                    icon: const AppIconifyMaterial(
+                      Icons.auto_fix_normal_rounded,
+                    ),
                     onPressed: () => setState(() {
                       _placing =
                           !(_placing && _pointerMode == PdfPointerMode.erase);

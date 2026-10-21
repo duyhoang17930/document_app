@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'lazy_row_offsets.dart';
 import '../../../src/l10n/app_localizations.dart';
 import 'dart:io';
@@ -322,11 +323,11 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
                   _extendSelection = !_extendSelection;
                   _selectionAnchor = _activeAddress;
                 }),
-                icon: const Icon(Icons.select_all),
+                icon: const AppIconifyMaterial(Icons.select_all),
               ),
               suffixIcon: IconButton(
                 tooltip: 'Select range',
-                icon: const Icon(Icons.grid_on),
+                icon: const AppIconifyMaterial(Icons.grid_on),
                 onPressed: _promptRange,
               ),
               labelText: 'Selection: $_selectionRange',
@@ -600,7 +601,10 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
             onTap: () => _filterColumn(_coordinate('${text}1').$1),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: [Text(text), const Icon(Icons.filter_alt, size: 16)],
+              children: [
+                Text(text),
+                const AppIconifyMaterial(Icons.filter_alt, size: 16),
+              ],
             ),
           )
         : Text(text),

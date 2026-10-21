@@ -103,7 +103,7 @@ class _FilesPageHeader extends StatelessWidget {
                   child: const SizedBox(
                     width: 19,
                     height: 19,
-                    child: Icon(
+                    child: AppIconifyMaterial(
                       AppIcons.settings,
                       size: 19,
                       color: Color(0xFF232A2C),

@@ -41,12 +41,12 @@ class _EditorToolbar extends StatelessWidget {
           IconButton(
             tooltip: 'Undo',
             onPressed: canUndo ? onUndo : null,
-            icon: const Icon(Icons.undo_outlined),
+            icon: const AppIconifyMaterial(Icons.undo_outlined),
           ),
           IconButton(
             tooltip: 'Redo',
             onPressed: canRedo ? onRedo : null,
-            icon: const Icon(Icons.redo_outlined),
+            icon: const AppIconifyMaterial(Icons.redo_outlined),
           ),
           const Spacer(),
           DropdownButtonHideUnderline(
@@ -66,7 +66,7 @@ class _EditorToolbar extends StatelessWidget {
             onPressed: () => onAction(
               canSave ? 'Export is available from More.' : 'Preview only',
             ),
-            icon: Icon(
+            icon: AppIconifyMaterial(
               canSave ? Icons.ios_share_outlined : Icons.visibility_outlined,
             ),
           ),
@@ -125,7 +125,7 @@ class _ContextToolbar extends StatelessWidget {
         visualDensity: VisualDensity.compact,
       ),
       onPressed: onPressed,
-      icon: Icon(icon, color: effectiveIconColor, size: 18),
+      icon: AppIconifyMaterial(icon, color: effectiveIconColor, size: 18),
       label: Text(
         label,
         style: TextStyle(
@@ -216,7 +216,7 @@ class _ContextToolbar extends StatelessWidget {
                   scrollDirection: Axis.horizontal,
                   child: Row(
                     children: [
-                      Icon(
+                      AppIconifyMaterial(
                         Icons.palette_outlined,
                         size: 16,
                         color: theme.colorScheme.onSurfaceVariant,
@@ -273,7 +273,7 @@ class _ContextToolbar extends StatelessWidget {
                                       : null,
                                 ),
                                 child: selectedColor == option.color
-                                    ? const Icon(
+                                    ? const AppIconifyMaterial(
                                         Icons.check,
                                         size: 16,
                                         color: Colors.black87,
@@ -308,7 +308,7 @@ class _ContextToolbar extends StatelessWidget {
                             visualDensity: VisualDensity.compact,
                           ),
                           onPressed: () => onAction('Delete'),
-                          icon: Icon(
+                          icon: AppIconifyMaterial(
                             pdfEditor!.hasSelection
                                 ? Icons.backspace_outlined
                                 : Icons.delete_sweep_outlined,
@@ -379,7 +379,11 @@ class _ContextToolbar extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                   ),
                   onPressed: () => onAction(action),
-                  icon: Icon(iconFor(action), color: accent, size: 18),
+                  icon: AppIconifyMaterial(
+                    iconFor(action),
+                    color: accent,
+                    size: 18,
+                  ),
                   label: Text(action),
                 ),
               ),

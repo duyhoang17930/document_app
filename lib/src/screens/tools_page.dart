@@ -139,7 +139,7 @@ class _ToolsPageHeader extends StatelessWidget {
               constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
               visualDensity: VisualDensity.standard,
               color: const Color(0xFF262626),
-              icon: const Icon(AppIcons.settings, size: 19),
+              icon: const AppIconifyMaterial(AppIcons.settings, size: 19),
             ),
           ),
         ],

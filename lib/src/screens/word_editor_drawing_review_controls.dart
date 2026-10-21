@@ -175,7 +175,10 @@ class WordReviewToolbar extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.visibility_rounded, size: 22),
+                      const AppIconifyMaterial(
+                        Icons.visibility_rounded,
+                        size: 22,
+                      ),
                       Text(switch (markupMode) {
                         'original' => strings.reviewOriginal,
                         'final' => strings.reviewNoMarkup,

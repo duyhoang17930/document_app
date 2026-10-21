@@ -1,3 +1,4 @@
+import 'app_iconify.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -36,7 +37,7 @@ class DocumentTypeBadge extends StatelessWidget {
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Icon(
+          child: AppIconifyMaterial(
             icon ?? AppIcons.document(type),
             size: size,
             color: foreground,

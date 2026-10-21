@@ -452,7 +452,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                       key: ValueKey(item.id),
                       leading: Text('${index + 1}'),
                       title: Text(item.name),
-                      trailing: const Icon(Icons.drag_handle),
+                      trailing: const AppIconifyMaterial(Icons.drag_handle),
                     );
                   },
                 ),
@@ -542,7 +542,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                       suffixIcon: IconButton(
                         onPressed: () =>
                             setDialogState(() => obscure = !obscure),
-                        icon: Icon(
+                        icon: AppIconifyMaterial(
                           obscure
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined,
@@ -644,7 +644,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                     suffixIcon: IconButton(
                       onPressed: () =>
                           setDialogState(() => obscureUser = !obscureUser),
-                      icon: Icon(
+                      icon: AppIconifyMaterial(
                         obscureUser
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
@@ -663,7 +663,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                     suffixIcon: IconButton(
                       onPressed: () =>
                           setDialogState(() => obscureOwner = !obscureOwner),
-                      icon: Icon(
+                      icon: AppIconifyMaterial(
                         obscureOwner
                             ? Icons.visibility_outlined
                             : Icons.visibility_off_outlined,
@@ -765,7 +765,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 suffixIcon: IconButton(
                   tooltip: obscure ? 'Show password' : 'Hide password',
                   onPressed: () => setDialogState(() => obscure = !obscure),
-                  icon: Icon(
+                  icon: AppIconifyMaterial(
                     obscure
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
@@ -857,7 +857,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 TextField(
                   decoration: InputDecoration(
                     hintText: AppLocalizations.of(context).search,
-                    prefixIcon: const Icon(Icons.search),
+                    prefixIcon: const AppIconifyMaterial(Icons.search),
                   ),
                   onChanged: (value) {
                     _query = value;
@@ -870,7 +870,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: _busy || _picking ? null : _pickExternal,
-                        icon: const Icon(Icons.cloud_upload_outlined),
+                        icon: const AppIconifyMaterial(
+                          Icons.cloud_upload_outlined,
+                        ),
                         label: Text(
                           AppLocalizations.of(context).uiAddFromDeviceOrICloud,
                         ),
@@ -922,7 +924,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                               value: _selected.contains(item.id),
                               onChanged: _busy ? null : (_) => _select(item),
                             )
-                          : Icon(
+                          : AppIconifyMaterial(
                               _selected.contains(item.id)
                                   ? Icons.radio_button_checked
                                   : Icons.radio_button_unchecked,
@@ -952,7 +954,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                           dimension: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.play_arrow_outlined),
+                      : const AppIconifyMaterial(Icons.play_arrow_outlined),
                   label: Text(
                     _busy
                         ? '${_progressLabel ?? AppLocalizations.of(context).wordPdfPreparing} ? ${AppLocalizations.of(context).uiCancelProcessing}'

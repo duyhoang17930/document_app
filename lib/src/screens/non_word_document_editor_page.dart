@@ -740,7 +740,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 leading: IconButton(
                   tooltip: 'Back',
                   onPressed: _popOrHome,
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const AppIconifyMaterial(Icons.arrow_back),
                 ),
                 actions: [
                   IconButton(
@@ -755,12 +755,12 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.save_outlined),
+                        : const AppIconifyMaterial(Icons.save_outlined),
                   ),
                   IconButton(
                     tooltip: 'More',
                     onPressed: _showEditorMenu,
-                    icon: const Icon(Icons.more_horiz),
+                    icon: const AppIconifyMaterial(Icons.more_horiz),
                   ),
                 ],
               )

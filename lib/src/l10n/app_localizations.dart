@@ -458,6 +458,18 @@ abstract class AppLocalizations {
   /// **'Personalize the workspace and privacy choices.'**
   String get settingsMessage;
 
+  /// No description provided for @vipMember.
+  ///
+  /// In en, this message translates to:
+  /// **'VIP member'**
+  String get vipMember;
+
+  /// No description provided for @vipMemberDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoy all premium features!'**
+  String get vipMemberDescription;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:

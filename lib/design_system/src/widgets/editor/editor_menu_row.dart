@@ -1,3 +1,4 @@
+import '../app_iconify.dart';
 import 'package:flutter/material.dart';
 
 class EditorMenuRow extends StatelessWidget {
@@ -22,7 +23,7 @@ class EditorMenuRow extends StatelessWidget {
     subtitle: onTap == null && disabledReason != null
         ? Text(disabledReason!)
         : null,
-    trailing: Icon(icon),
+    trailing: AppIconifyMaterial(icon),
     textColor: destructive ? Theme.of(context).colorScheme.error : null,
     iconColor: destructive ? Theme.of(context).colorScheme.error : null,
     onTap: onTap,

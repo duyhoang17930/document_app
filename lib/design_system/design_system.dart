@@ -20,6 +20,7 @@ export 'src/widgets/editor/editor_ribbon.dart';
 export 'src/widgets/editor/editor_menu_row.dart';
 export 'src/widgets/editor/editor_color_picker.dart';
 export 'src/widgets/app_icon.dart';
+export 'src/widgets/app_iconify.dart';
 export 'src/widgets/tool_icon_badge.dart';
 export 'src/theme/app_motion.dart';
 export 'src/widgets/editor/editor_number_dialog.dart';

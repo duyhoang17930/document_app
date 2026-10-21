@@ -376,7 +376,7 @@ class WordInsertToolbar extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      AppIconifyMaterial(
                         Icons.table_rows_rounded,
                         color: enabled && isInTable
                             ? Colors.grey.shade700

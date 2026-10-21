@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/cloud_documents.dart';
@@ -130,7 +131,7 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
                       if (mounted) setState(() => busy = false);
                     }
                   },
-            icon: const Icon(Icons.logout),
+            icon: const AppIconifyMaterial(Icons.logout),
           ),
       ],
     ),
@@ -188,11 +189,11 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
               }
               final file = files[index];
               return ListTile(
-                leading: Icon(
+                leading: AppIconifyMaterial(
                   file.folder ? Icons.folder : Icons.description_outlined,
                 ),
                 title: Text(file.name),
-                trailing: Icon(
+                trailing: AppIconifyMaterial(
                   file.folder ? Icons.chevron_right : Icons.download,
                 ),
                 onTap: busy ? null : () => _import(file),

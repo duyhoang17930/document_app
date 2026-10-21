@@ -36,6 +36,7 @@ class AppShell extends StatelessWidget {
     final isHome = location == '/home';
     final isFiles = location == '/files';
     final isTools = location == '/tools';
+    final isSettings = location == '/settings';
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= AppLayout.tabletBreakpoint;
@@ -50,66 +51,70 @@ class AppShell extends StatelessWidget {
           ),
         );
         if (wide) {
-          return AppGradientBackground(
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              body: Row(
-                children: [
-                  NavigationRail(
-                    scrollable: true,
-                    selectedIndex: _selectedIndex,
-                    onDestinationSelected: (index) =>
-                        _goToIndex(context, index),
-                    labelType: NavigationRailLabelType.all,
-                    leading: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.md,
-                      ),
-                      child: IconButton(
-                        tooltip: l10n.create,
-                        onPressed: () => _showCreateSheet(context),
-                        icon: const Icon(Icons.add_circle_outline),
-                      ),
+          final wideScaffold = Scaffold(
+            backgroundColor: isSettings
+                ? const Color(0xFFF7F7F7)
+                : Colors.transparent,
+            body: Row(
+              children: [
+                NavigationRail(
+                  scrollable: true,
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: (index) => _goToIndex(context, index),
+                  labelType: NavigationRailLabelType.all,
+                  leading: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.md,
                     ),
-                    destinations: _destinations(l10n)
-                        .map(
-                          (item) => NavigationRailDestination(
-                            icon: Icon(item.icon),
-                            selectedIcon: Icon(item.selectedIcon),
-                            label: Text(item.label),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        if (!isHome && !isFiles && !isTools)
-                          _AppHeader(title: _title(l10n), l10n: l10n),
-                        Expanded(child: content),
-                      ],
+                    child: IconButton(
+                      tooltip: l10n.create,
+                      onPressed: () => _showCreateSheet(context),
+                      icon: const AppIconifyMaterial(Icons.add_circle_outline),
                     ),
                   ),
-                ],
-              ),
+                  destinations: _destinations(l10n)
+                      .map(
+                        (item) => NavigationRailDestination(
+                          icon: AppIconifyMaterial(item.icon),
+                          selectedIcon: AppIconifyMaterial(item.selectedIcon),
+                          label: Text(item.label),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(
+                  child: Column(
+                    children: [
+                      if (!isHome && !isFiles && !isTools && !isSettings)
+                        _AppHeader(title: _title(l10n), l10n: l10n),
+                      Expanded(child: content),
+                    ],
+                  ),
+                ),
+              ],
             ),
           );
+          return isSettings
+              ? wideScaffold
+              : AppGradientBackground(child: wideScaffold);
         }
         return Scaffold(
           backgroundColor: Colors.transparent,
           extendBodyBehindAppBar: true,
-          appBar: isHome || isFiles || isTools
+          appBar: isHome || isFiles || isTools || isSettings
               ? null
               : _AppHeader(title: _title(l10n), l10n: l10n),
-          body: AppGradientBackground(child: content),
-          bottomNavigationBar: _MobileBottomNavigation(
-            selectedIndex: _selectedIndex,
-            items: _destinations(l10n),
-            createLabel: l10n.create,
-            onDestinationSelected: (index) => _goToIndex(context, index),
-            onCreate: () => _showCreateSheet(context),
-          ),
+          body: isSettings ? content : AppGradientBackground(child: content),
+          bottomNavigationBar: isSettings
+              ? null
+              : _MobileBottomNavigation(
+                  selectedIndex: _selectedIndex,
+                  items: _destinations(l10n),
+                  createLabel: l10n.create,
+                  onDestinationSelected: (index) => _goToIndex(context, index),
+                  onCreate: () => _showCreateSheet(context),
+                ),
         );
       },
     );
@@ -326,7 +331,7 @@ class _CreateActionSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                         _CreateCompactAction(
-                          icon: const Icon(
+                          icon: const AppIconifyMaterial(
                             Icons.document_scanner_rounded,
                             size: 35,
                             color: Color(0xFFE64755),
@@ -353,7 +358,7 @@ class _CreateActionSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _CreatePdfToolAction(
-                      icon: const Icon(
+                      icon: const AppIconifyMaterial(
                         Icons.photo_library_rounded,
                         size: 38,
                         color: Color(0xFFF4B400),
@@ -572,11 +577,15 @@ class _FolderActionIcon extends StatelessWidget {
     child: Stack(
       alignment: Alignment.center,
       children: [
-        const Icon(Icons.folder_rounded, size: 42, color: Color(0xFF1597F4)),
+        const AppIconifyMaterial(
+          Icons.folder_rounded,
+          size: 42,
+          color: Color(0xFF1597F4),
+        ),
         if (download)
           const Padding(
             padding: EdgeInsets.only(top: 5),
-            child: Icon(
+            child: AppIconifyMaterial(
               Icons.arrow_downward_rounded,
               size: 20,
               color: Colors.white,
@@ -789,7 +798,7 @@ class _MobileBottomNavigation extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              AppIconifyMaterial(
                 active ? item.selectedIcon : item.icon,
                 size: 18,
                 color: color,

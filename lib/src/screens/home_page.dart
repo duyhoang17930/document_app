@@ -248,7 +248,7 @@ class _HomeHeader extends StatelessWidget {
                 child: const SizedBox(
                   width: 19,
                   height: 19,
-                  child: Icon(
+                  child: AppIconifyMaterial(
                     AppIcons.settings,
                     size: 19,
                     color: Color(0xFF232A2C),
@@ -308,7 +308,11 @@ class _HomeSearch extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(AppIcons.search, size: 16, color: Color(0xFFC2C5C7)),
+          const AppIconifyMaterial(
+            AppIcons.search,
+            size: 16,
+            color: Color(0xFFC2C5C7),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -853,7 +857,11 @@ class _HomeToolbarButton extends StatelessWidget {
         child: SizedBox(
           width: 24,
           height: 28,
-          child: Icon(icon, size: size, color: const Color(0xFF202020)),
+          child: AppIconifyMaterial(
+            icon,
+            size: size,
+            color: const Color(0xFF202020),
+          ),
         ),
       ),
     );
@@ -929,7 +937,7 @@ class _HomeDocumentRow extends ConsumerWidget {
               ),
             ),
             if (selecting)
-              Icon(
+              AppIconifyMaterial(
                 selected
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked_rounded,
@@ -986,7 +994,7 @@ class _HomeDocumentAction extends StatelessWidget {
         child: SizedBox(
           width: 24,
           height: 30,
-          child: Icon(icon, size: 21, color: color),
+          child: AppIconifyMaterial(icon, size: 21, color: color),
         ),
       ),
     );
@@ -1018,17 +1026,17 @@ class _HomeBulkActions extends StatelessWidget {
         Text('${l10n.selected} $count'),
         TextButton.icon(
           onPressed: onDelete,
-          icon: const Icon(Icons.delete_outline_rounded),
+          icon: const AppIconifyMaterial(Icons.delete_outline_rounded),
           label: Text(l10n.delete),
         ),
         TextButton.icon(
           onPressed: canOutput ? onPrint : null,
-          icon: const Icon(Icons.print_outlined),
+          icon: const AppIconifyMaterial(Icons.print_outlined),
           label: Text(l10n.printTool),
         ),
         TextButton.icon(
           onPressed: canOutput ? onShare : null,
-          icon: const Icon(Icons.ios_share_rounded),
+          icon: const AppIconifyMaterial(Icons.ios_share_rounded),
           label: Text(l10n.shareTool),
         ),
       ],

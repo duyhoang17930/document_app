@@ -273,7 +273,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
             const SizedBox(height: AppSpacing.sm),
             for (final item in _spreadsheetFormulaGroups[group]!)
               ListTile(
-                leading: const Icon(Icons.functions),
+                leading: const AppIconifyMaterial(Icons.functions),
                 title: Text(item),
                 onTap: () => Navigator.pop(context, item),
               ),

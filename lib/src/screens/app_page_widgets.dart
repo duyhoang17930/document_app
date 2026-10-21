@@ -206,7 +206,7 @@ class _FilesProviderRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(trailing, size: 25, color: Color(0xFFC7C7C7)),
+              AppIconifyMaterial(trailing, size: 25, color: Color(0xFFC7C7C7)),
             ],
           ),
         ),
@@ -231,8 +231,11 @@ class _ICloudFolderIcon extends StatelessWidget {
   const _ICloudFolderIcon();
 
   @override
-  Widget build(BuildContext context) =>
-      const Icon(Icons.folder_rounded, size: 39, color: Color(0xFF168BEE));
+  Widget build(BuildContext context) => const AppIconifyMaterial(
+    Icons.folder_rounded,
+    size: 39,
+    color: Color(0xFF168BEE),
+  );
 }
 
 class _GoogleDriveIcon extends StatelessWidget {
@@ -364,7 +367,7 @@ class _FileGridCard extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (selecting)
-                    Icon(
+                    AppIconifyMaterial(
                       selected
                           ? Icons.check_circle
                           : Icons.radio_button_unchecked,
@@ -374,7 +377,7 @@ class _FileGridCard extends ConsumerWidget {
                     IconButton(
                       tooltip: AppLocalizations.of(context).favorite,
                       onPressed: onFavorite,
-                      icon: Icon(
+                      icon: AppIconifyMaterial(
                         item.isFavorite ? Icons.star : Icons.star_border,
                       ),
                       visualDensity: VisualDensity.compact,
@@ -382,7 +385,7 @@ class _FileGridCard extends ConsumerWidget {
                     IconButton(
                       tooltip: AppLocalizations.of(context).more,
                       onPressed: onMenu,
-                      icon: const Icon(Icons.more_horiz),
+                      icon: const AppIconifyMaterial(Icons.more_horiz),
                       visualDensity: VisualDensity.compact,
                     ),
                   ],
@@ -490,7 +493,11 @@ class _DocumentPageFallback extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Icon(AppIcons.document(semantic), size: 16, color: color),
+                AppIconifyMaterial(
+                  AppIcons.document(semantic),
+                  size: 16,
+                  color: color,
+                ),
                 const Spacer(),
                 for (final width in [1.0, .78, .92])
                   Padding(
@@ -563,7 +570,7 @@ class _WordOfficeToolIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final asset = _wordOfficeToolAsset(tool.action);
     if (asset == null) {
-      return Icon(
+      return AppIconifyMaterial(
         AppIcons.tool(tool.action, tool.icon),
         size: size,
         color: tool.color.resolve(Theme.of(context).colorScheme),

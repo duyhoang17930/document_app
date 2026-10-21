@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'docx_document.dart';
@@ -74,7 +75,8 @@ class _WordDocumentImageState extends State<WordDocumentImage> {
           height: widget.image.height * widget.scale,
           fit: BoxFit.contain,
           semanticLabel: widget.image.alt,
-          errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+          errorBuilder: (_, _, _) =>
+              const AppIconifyMaterial(Icons.broken_image_outlined),
         ),
       ),
     ),

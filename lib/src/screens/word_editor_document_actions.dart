@@ -129,7 +129,7 @@ extension _WordDocumentActions on _DocumentEditorPageState {
     bool destructive = false,
   }) {
     return ListTile(
-      leading: Icon(icon, color: destructive ? Colors.red : null),
+      leading: AppIconifyMaterial(icon, color: destructive ? Colors.red : null),
       title: Text(
         label,
         style: destructive ? const TextStyle(color: Colors.red) : null,

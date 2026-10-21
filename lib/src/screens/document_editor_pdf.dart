@@ -245,12 +245,12 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             ListTile(
-              leading: const Icon(Icons.draw_outlined),
+              leading: const AppIconifyMaterial(Icons.draw_outlined),
               title: Text(AppLocalizations.of(context).pdfSavedSignatures),
             ),
             for (final value in _savedPdfSignatures)
               ListTile(
-                leading: const Icon(Icons.draw_outlined),
+                leading: const AppIconifyMaterial(Icons.draw_outlined),
                 title: Text(value.name),
                 onTap: () => Navigator.pop(context, value),
               ),

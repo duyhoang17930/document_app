@@ -1,3 +1,4 @@
+import 'app_iconify.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -58,7 +59,7 @@ class AppActionSheet extends StatelessWidget {
                           dimension: 24,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Icon(
+                      : AppIconifyMaterial(
                           action.state.status == UiActionStatus.success
                               ? Icons.check_circle_outline
                               : action.icon,

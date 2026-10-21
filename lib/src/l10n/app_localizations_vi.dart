@@ -193,6 +193,12 @@ class AppLocalizationsVi extends AppLocalizations {
       'Cá nhân hóa không gian làm việc và quyền riêng tư.';
 
   @override
+  String get vipMember => 'Thành viên VIP';
+
+  @override
+  String get vipMemberDescription => 'Tận hưởng tất cả các tính năng cao cấp!';
+
+  @override
   String get language => 'Ngôn ngữ';
 
   @override

@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import '../../../src/widgets/presentation_shape_picker.dart';
 import 'chart_preview.dart';
 import 'dart:io';
@@ -219,8 +220,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
                         child: Image.memory(
                           object.image!,
                           fit: BoxFit.fill,
-                          errorBuilder: (_, _, _) =>
-                              const Icon(Icons.broken_image_rounded),
+                          errorBuilder: (_, _, _) => const AppIconifyMaterial(
+                            Icons.broken_image_rounded,
+                          ),
                         ),
                       )
                     : CustomPaint(
@@ -337,11 +339,11 @@ class _SlideCanvasState extends State<SlideCanvas> {
                                 _selectedPart ?? parts.last,
                               ),
                             ),
-                      icon: const Icon(Icons.add_rounded),
+                      icon: const AppIconifyMaterial(Icons.add_rounded),
                     ),
                     OutlinedButton.icon(
                       onPressed: _showShapes,
-                      icon: const Icon(Icons.category_rounded),
+                      icon: const AppIconifyMaterial(Icons.category_rounded),
                       label: Text(AppLocalizations.of(context).uiInsertShape),
                     ),
                   ],
@@ -365,7 +367,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       Text('${parts.indexOf(part) + 1} / ${parts.length}'),
                       IconButton(
                         tooltip: AppLocalizations.of(context).editorDuplicate,
-                        icon: const Icon(Icons.copy_rounded),
+                        icon: const AppIconifyMaterial(Icons.copy_rounded),
                         onPressed: () => _mutate(
                           () => _selectedPart = widget.document.duplicateSlide(
                             part,
@@ -374,7 +376,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       ),
                       IconButton(
                         tooltip: AppLocalizations.of(context).editorPrevious,
-                        icon: const Icon(Icons.arrow_upward_rounded),
+                        icon: const AppIconifyMaterial(
+                          Icons.arrow_upward_rounded,
+                        ),
                         onPressed: parts.indexOf(part) == 0
                             ? null
                             : () => _mutate(
@@ -386,7 +390,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       ),
                       IconButton(
                         tooltip: AppLocalizations.of(context).editorNext,
-                        icon: const Icon(Icons.arrow_downward_rounded),
+                        icon: const AppIconifyMaterial(
+                          Icons.arrow_downward_rounded,
+                        ),
                         onPressed: parts.indexOf(part) == parts.length - 1
                             ? null
                             : () => _mutate(
@@ -398,7 +404,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       ),
                       IconButton(
                         tooltip: AppLocalizations.of(context).delete,
-                        icon: const Icon(Icons.delete_outline_rounded),
+                        icon: const AppIconifyMaterial(
+                          Icons.delete_outline_rounded,
+                        ),
                         onPressed: parts.length < 2
                             ? null
                             : () async {
@@ -437,7 +445,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       for (final shape in widget.document.shapes(part))
                         ChoiceChip(
                           label: Text(shape.name),
-                          avatar: Icon(switch (shape.preset) {
+                          avatar: AppIconifyMaterial(switch (shape.preset) {
                             'ellipse' => Icons.circle_rounded,
                             'diamond' => Icons.diamond_rounded,
                             'star5' => Icons.star_outline_rounded,

@@ -1,3 +1,4 @@
+import '../app_iconify.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/document_colors.dart';
@@ -158,6 +159,6 @@ class EditorChromeHeader extends StatelessWidget
     key: ValueKey('editor-$id'),
     tooltip: label,
     onPressed: busy ? null : callback,
-    icon: Icon(icon),
+    icon: AppIconifyMaterial(icon),
   );
 }

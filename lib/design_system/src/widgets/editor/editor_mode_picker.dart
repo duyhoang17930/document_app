@@ -1,3 +1,4 @@
+import '../app_iconify.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_motion.dart';
@@ -39,7 +40,8 @@ class EditorModePicker<T> extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(child: Text(label(item))),
-                  if (item == value) const Icon(Icons.check_rounded),
+                  if (item == value)
+                    const AppIconifyMaterial(Icons.check_rounded),
                 ],
               ),
             ),
@@ -60,7 +62,7 @@ class EditorModePicker<T> extends StatelessWidget {
                     ),
                   ),
                 ),
-                Icon(
+                AppIconifyMaterial(
                   Icons.unfold_more_rounded,
                   size: 20,
                   color: colors.onSurface,

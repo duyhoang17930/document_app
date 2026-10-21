@@ -459,14 +459,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 leading: IconButton(
                   tooltip: 'Back',
                   onPressed: _saving ? null : _requestExit,
-                  icon: const Icon(Icons.arrow_back),
+                  icon: const AppIconifyMaterial(Icons.arrow_back),
                 ),
                 actions: [
                   if (widget.item.type == DocumentFileType.pdf)
                     IconButton(
                       tooltip: 'Share',
                       onPressed: _sharePdf,
-                      icon: const Icon(Icons.ios_share_outlined),
+                      icon: const AppIconifyMaterial(Icons.ios_share_outlined),
                     ),
                   IconButton(
                     tooltip: 'Save',
@@ -481,12 +481,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.save_outlined),
+                        : const AppIconifyMaterial(Icons.save_outlined),
                   ),
                   IconButton(
                     tooltip: 'More',
                     onPressed: _showEditorMenu,
-                    icon: const Icon(Icons.more_horiz),
+                    icon: const AppIconifyMaterial(Icons.more_horiz),
                   ),
                 ],
               ),
@@ -575,13 +575,17 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                               0,
                             ),
                             child: ListTile(
-                              leading: const Icon(Icons.edit_note_outlined),
+                              leading: const AppIconifyMaterial(
+                                Icons.edit_note_outlined,
+                              ),
                               title: const Text('Local PDF draft'),
                               subtitle: Text(_pdfDraft!),
                               trailing: IconButton(
                                 tooltip: 'Delete draft',
                                 onPressed: () => _handlePdfAction('Delete'),
-                                icon: const Icon(Icons.delete_outline),
+                                icon: const AppIconifyMaterial(
+                                  Icons.delete_outline,
+                                ),
                               ),
                             ),
                           ),

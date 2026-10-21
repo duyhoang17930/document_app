@@ -75,7 +75,7 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
         leading: IconButton(
           tooltip: l.close,
           onPressed: () => context.go('/tools'),
-          icon: const Icon(Icons.close),
+          icon: const AppIconifyMaterial(Icons.close),
         ),
       ),
       body: AppGradientBackground(
@@ -121,12 +121,12 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
                 if (isPdf) ...[
                   OutlinedButton.icon(
                     onPressed: () => _edit('annotate', l.annotate),
-                    icon: const Icon(Icons.edit_note),
+                    icon: const AppIconifyMaterial(Icons.edit_note),
                     label: Text(l.annotate),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => _edit('sign', l.sign),
-                    icon: const Icon(Icons.draw),
+                    icon: const AppIconifyMaterial(Icons.draw),
                     label: Text(l.sign),
                   ),
                 ],
@@ -135,17 +135,17 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
                     onPressed: !_busy
                         ? () => _output(false, download: true)
                         : null,
-                    icon: const Icon(Icons.download_outlined),
+                    icon: const AppIconifyMaterial(Icons.download_outlined),
                     label: Text(l.wordPdfDownload),
                   ),
                 OutlinedButton.icon(
                   onPressed: !_busy && supported ? () => _output(false) : null,
-                  icon: const Icon(Icons.print),
+                  icon: const AppIconifyMaterial(Icons.print),
                   label: Text(l.printTool),
                 ),
                 OutlinedButton.icon(
                   onPressed: !_busy && supported ? () => _output(true) : null,
-                  icon: const Icon(Icons.ios_share),
+                  icon: const AppIconifyMaterial(Icons.ios_share),
                   label: Text(l.shareTool),
                 ),
               ],

@@ -118,7 +118,7 @@ class _FontMenuState extends State<_FontMenu> {
               selected: widget.selectedFont == font,
               title: Text(font, style: TextStyle(fontFamily: font)),
               trailing: widget.selectedFont == font
-                  ? const Icon(Icons.check)
+                  ? const AppIconifyMaterial(Icons.check)
                   : null,
               onTap: () => Navigator.pop(context, font),
             );

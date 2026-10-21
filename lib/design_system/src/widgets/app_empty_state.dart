@@ -1,3 +1,4 @@
+import 'app_iconify.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -24,7 +25,11 @@ class AppEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
+            AppIconifyMaterial(
+              icon,
+              size: 48,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(height: AppSpacing.md),
             Text(title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: AppSpacing.sm),
