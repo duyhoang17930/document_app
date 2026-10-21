@@ -8,6 +8,7 @@ import 'package:document_app/features/settings/settings.dart';
 import 'l10n/app_localizations.dart';
 import 'navigation/app_router.dart';
 import 'services/file_value_store.dart';
+import 'widgets/app_splash_screen.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
@@ -35,6 +36,8 @@ class DocumentApp extends ConsumerStatefulWidget {
 }
 
 class _DocumentAppState extends ConsumerState<DocumentApp> {
+  bool _showSplash = true;
+
   @override
   void initState() {
     super.initState();
@@ -58,15 +61,30 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
     ref.read(showExtensionsProvider.notifier).state = settings.showExtensions;
   }
 
+  void _finishSplash() {
+    if (mounted && _showSplash) setState(() => _showSplash = false);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final locale = ref.watch(localeProvider);
+    if (_showSplash) {
+      return MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        home: AppSplashScreen(
+          isVietnamese: locale.languageCode == 'vi',
+          onFinished: _finishSplash,
+        ),
+      );
+    }
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'DocumentApp',
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ref.watch(themeModeProvider),
-      locale: ref.watch(localeProvider),
+      locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
