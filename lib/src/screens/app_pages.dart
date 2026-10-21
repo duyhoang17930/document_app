@@ -30,6 +30,7 @@ import 'scan_ocr_page.dart';
 import 'cloud_files_page.dart';
 import '../services/cloud_documents.dart';
 import 'pdf_password_dialog.dart';
+import '../navigation/app_shell.dart';
 import 'spreadsheet_pdf_options.dart';
 import 'word_pdf_dialog_session.dart';
 
