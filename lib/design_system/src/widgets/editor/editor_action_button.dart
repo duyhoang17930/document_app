@@ -78,10 +78,11 @@ class EditorActionButton extends StatelessWidget {
                             ? Theme.of(context).disabledColor
                             : foreground,
                         assetPath: action.assetPath,
-                        assetColor: action.onPressed == null || selected
-                            ? (action.onPressed == null
-                                  ? Theme.of(context).disabledColor
-                                  : foreground)
+                        // Keep the supplied SVG palette when an action is
+                        // selected. Tinting with srcIn turns every painted
+                        // part of multi-tone icons into one solid color.
+                        assetColor: action.onPressed == null
+                            ? Theme.of(context).disabledColor
                             : null,
                       ),
                       if (!iconOnly) ...[

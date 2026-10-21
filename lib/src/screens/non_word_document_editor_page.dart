@@ -34,6 +34,7 @@ import '../widgets/document_color_picker.dart';
 import '../widgets/presentation_shape_picker.dart';
 import 'pptx_editor_assets.dart';
 import 'excel_editor_assets.dart';
+import 'pdf_editor_assets.dart';
 
 part 'document_editor_loading.dart';
 part 'document_editor_menu.dart';
@@ -785,6 +786,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 toolbarAssetRoot: switch (widget.item.type) {
                   DocumentFileType.pptx => PptxEditorAssets.toolbarRoot,
                   DocumentFileType.xlsx => ExcelEditorAssets.toolbarRoot,
+                  DocumentFileType.pdf => PdfEditorAssets.toolbarRoot,
                   _ => null,
                 },
                 dirty: _dirty,
@@ -842,6 +844,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 assetPathFor: switch (widget.item.type) {
                   DocumentFileType.pptx => PptxEditorAssets.toolbarFor,
                   DocumentFileType.xlsx => ExcelEditorAssets.toolbarFor,
+                  DocumentFileType.pdf => PdfEditorAssets.toolbarFor,
                   _ => null,
                 },
               )

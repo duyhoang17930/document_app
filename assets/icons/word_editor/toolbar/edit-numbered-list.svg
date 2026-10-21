@@ -3,6 +3,6 @@
 <text x="12" y="20" font-size="10" font-family="Arial, sans-serif" font-weight="700" fill="#4DA2FF">1</text>
 <text x="12" y="33" font-size="10" font-family="Arial, sans-serif" font-weight="700" fill="#4DA2FF">2</text>
 <text x="12" y="46" font-size="10" font-family="Arial, sans-serif" font-weight="700" fill="#4DA2FF">3</text>
-<path d="M25 19h20M25 32h20M25 45h20" stroke="#222222" stroke-width="3" stroke-linecap="round"/>
+<path d="M25 19h20M25 32h20M25 45h20" stroke="#8E8E93" stroke-width="3" stroke-linecap="round"/>
 
 </svg>
