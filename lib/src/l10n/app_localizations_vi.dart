@@ -321,6 +321,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get deviceFiles => 'Tệp trên thiết bị';
 
   @override
+  String get addFromICloud => 'Thêm từ iCloud';
+
+  @override
+  String get browseICloudFiles => 'Duyệt tệp iCloud';
+
+  @override
+  String get addFromGoogleDrive => 'Thêm từ Google Drive';
+
+  @override
+  String get browseGoogleDriveFiles => 'Duyệt tệp trong Google Drive của bạn';
+
+  @override
+  String get addFromDropbox => 'Thêm từ Dropbox';
+
+  @override
+  String get browseDropboxFiles => 'Duyệt tệp trong Dropbox của bạn';
+
+  @override
   String get localCopyNotice =>
       'Tệp được sao chép vào ứng dụng. Tệp gốc không thay đổi.';
 

@@ -698,6 +698,42 @@ abstract class AppLocalizations {
   /// **'Device files'**
   String get deviceFiles;
 
+  /// No description provided for @addFromICloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from iCloud'**
+  String get addFromICloud;
+
+  /// No description provided for @browseICloudFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse iCloud files'**
+  String get browseICloudFiles;
+
+  /// No description provided for @addFromGoogleDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from Google Drive'**
+  String get addFromGoogleDrive;
+
+  /// No description provided for @browseGoogleDriveFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files in your Google Drive'**
+  String get browseGoogleDriveFiles;
+
+  /// No description provided for @addFromDropbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from Dropbox'**
+  String get addFromDropbox;
+
+  /// No description provided for @browseDropboxFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files in your Dropbox'**
+  String get browseDropboxFiles;
+
   /// No description provided for @localCopyNotice.
   ///
   /// In en, this message translates to:

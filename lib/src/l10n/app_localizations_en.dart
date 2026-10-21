@@ -320,6 +320,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceFiles => 'Device files';
 
   @override
+  String get addFromICloud => 'Add from iCloud';
+
+  @override
+  String get browseICloudFiles => 'Browse iCloud files';
+
+  @override
+  String get addFromGoogleDrive => 'Add from Google Drive';
+
+  @override
+  String get browseGoogleDriveFiles => 'Browse files in your Google Drive';
+
+  @override
+  String get addFromDropbox => 'Add from Dropbox';
+
+  @override
+  String get browseDropboxFiles => 'Browse files in your Dropbox';
+
+  @override
   String get localCopyNotice =>
       'Files are copied into this app. Originals remain unchanged.';
 

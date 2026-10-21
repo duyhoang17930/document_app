@@ -81,22 +81,28 @@ class _StorageProvidersCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AppSurface(
-      padding: EdgeInsets.zero,
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(19),
+        border: const Border(bottom: BorderSide(color: Color(0xFFD6ECFF))),
+      ),
       child: Column(
         children: [
-          ListTile(
-            leading: const Icon(Icons.cloud_outlined),
-            title: Text(l10n.deviceFiles),
-            subtitle: Text('${l10n.localCopyNotice}\n${l10n.deviceFilesHelp}'),
-            trailing: const Icon(Icons.chevron_right),
+          _FilesProviderRow(
+            icon: const _ICloudFolderIcon(),
+            title: l10n.addFromICloud,
+            subtitle: l10n.browseICloudFiles,
+            trailing: Icons.chevron_right_rounded,
             onTap: onImport,
           ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.add_to_drive_outlined),
-            title: const Text('Google Drive'),
-            subtitle: const Text('Browse, import and upload files'),
+          const _FilesProviderDivider(),
+          _FilesProviderRow(
+            icon: const _GoogleDriveIcon(),
+            title: l10n.addFromGoogleDrive,
+            subtitle: l10n.browseGoogleDriveFiles,
+            trailing: Icons.add_rounded,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) =>
@@ -104,11 +110,12 @@ class _StorageProvidersCard extends StatelessWidget {
               ),
             ),
           ),
-          const Divider(height: 1),
-          ListTile(
-            leading: const Icon(Icons.cloud_queue_outlined),
-            title: const Text('Dropbox'),
-            subtitle: const Text('Browse, import and upload files'),
+          const _FilesProviderDivider(),
+          _FilesProviderRow(
+            icon: const _DropboxIcon(),
+            title: l10n.addFromDropbox,
+            subtitle: l10n.browseDropboxFiles,
+            trailing: Icons.add_rounded,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) =>
@@ -122,50 +129,200 @@ class _StorageProvidersCard extends StatelessWidget {
   }
 }
 
-class _FilesListItem extends ConsumerWidget {
-  const _FilesListItem({
-    required this.item,
+class _FilesProviderRow extends StatelessWidget {
+  const _FilesProviderRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
     required this.onTap,
-    required this.onFavorite,
-    required this.onMenu,
   });
 
-  final FileItem item;
+  final Widget icon;
+  final String title;
+  final String subtitle;
+  final IconData trailing;
   final VoidCallback onTap;
-  final VoidCallback onFavorite;
-  final VoidCallback onMenu;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final showExtensions = ref.watch(showExtensionsProvider);
-    return Card(
-      child: ListTile(
-        leading: _FileThumbnail(item: item),
-        title: Text(
-          _displayName(item, showExtensions),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        subtitle: Text('${item.sizeBytes} bytes'),
-        onTap: onTap,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: AppLocalizations.of(context).favorite,
-              onPressed: onFavorite,
-              icon: Icon(item.isFavorite ? Icons.star : Icons.star_border),
-            ),
-            IconButton(
-              tooltip: AppLocalizations.of(context).more,
-              onPressed: onMenu,
-              icon: const Icon(Icons.more_horiz),
-            ),
-          ],
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(19),
+      child: SizedBox(
+        height: 71,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: [
+              SizedBox(width: 44, child: Center(child: icon)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      height: 20,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppTypography.textFamily,
+                            fontFamilyFallback: AppTypography.fallbackFamilies,
+                            color: Color(0xFF111111),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            height: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    SizedBox(
+                      height: 17,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppTypography.textFamily,
+                            fontFamilyFallback: AppTypography.fallbackFamilies,
+                            color: Color(0xFFC8C8C8),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            height: 1,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(trailing, size: 25, color: Color(0xFFC7C7C7)),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _FilesProviderDivider extends StatelessWidget {
+  const _FilesProviderDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(left: 68, right: 18),
+      child: Divider(height: 1, thickness: 1, color: Color(0xFFF1F1F1)),
+    );
+  }
+}
+
+class _ICloudFolderIcon extends StatelessWidget {
+  const _ICloudFolderIcon();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Icon(Icons.folder_rounded, size: 39, color: Color(0xFF168BEE));
+}
+
+class _GoogleDriveIcon extends StatelessWidget {
+  const _GoogleDriveIcon();
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(39, 39), painter: _GoogleDrivePainter());
+}
+
+class _GoogleDrivePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 39;
+    canvas.save();
+    canvas.scale(scale);
+    final green = Paint()..color = const Color(0xFF0F9D58);
+    final yellow = Paint()..color = const Color(0xFFF4B400);
+    final blue = Paint()..color = const Color(0xFF4285F4);
+    final top = Path()
+      ..moveTo(15, 3)
+      ..lineTo(24, 3)
+      ..lineTo(37, 26)
+      ..lineTo(28, 26)
+      ..close();
+    final left = Path()
+      ..moveTo(15, 3)
+      ..lineTo(2, 26)
+      ..lineTo(11, 26)
+      ..lineTo(24, 3)
+      ..close();
+    final base = Path()
+      ..moveTo(2, 26)
+      ..lineTo(11, 26)
+      ..lineTo(28, 26)
+      ..lineTo(37, 26)
+      ..lineTo(32, 35)
+      ..lineTo(7, 35)
+      ..close();
+    canvas.drawPath(left, green);
+    canvas.drawPath(top, yellow);
+    canvas.drawPath(base, blue);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _DropboxIcon extends StatelessWidget {
+  const _DropboxIcon();
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: const Size(39, 39), painter: _DropboxPainter());
+}
+
+class _DropboxPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0xFF1675E8);
+    final diamond = Path();
+    void drawDiamond(double x, double y) {
+      diamond
+        ..reset()
+        ..moveTo(x + 8, y)
+        ..lineTo(x + 16, y + 5)
+        ..lineTo(x + 8, y + 10)
+        ..lineTo(x, y + 5)
+        ..close();
+      canvas.drawPath(diamond, paint);
+    }
+
+    drawDiamond(2, 7);
+    drawDiamond(18, 7);
+    drawDiamond(2, 18);
+    drawDiamond(18, 18);
+    final base = Path()
+      ..moveTo(10, 29)
+      ..lineTo(20, 34)
+      ..lineTo(30, 29)
+      ..lineTo(27, 27)
+      ..lineTo(20, 31)
+      ..lineTo(13, 27)
+      ..close();
+    canvas.drawPath(base, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _FileGridCard extends ConsumerWidget {

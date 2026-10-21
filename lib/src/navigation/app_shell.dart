@@ -34,6 +34,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final isHome = location == '/home';
+    final isFiles = location == '/files';
     final isTools = location == '/tools';
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -84,7 +85,7 @@ class AppShell extends StatelessWidget {
                   Expanded(
                     child: Column(
                       children: [
-                        if (!isHome && !isTools)
+                        if (!isHome && !isFiles && !isTools)
                           _AppHeader(title: _title(l10n), l10n: l10n),
                         Expanded(child: content),
                       ],
@@ -98,7 +99,7 @@ class AppShell extends StatelessWidget {
         return Scaffold(
           backgroundColor: Colors.transparent,
           extendBodyBehindAppBar: true,
-          appBar: isHome || isTools
+          appBar: isHome || isFiles || isTools
               ? null
               : _AppHeader(title: _title(l10n), l10n: l10n),
           body: AppGradientBackground(child: content),
