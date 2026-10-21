@@ -226,3 +226,131 @@ class AppSheetAction {
   final bool destructive;
   final UiActionState state;
 }
+
+class AppSelectionSheet<T> extends StatelessWidget {
+  const AppSelectionSheet({
+    required this.title,
+    required this.choices,
+    required this.selected,
+    super.key,
+  });
+
+  final String title;
+  final List<(T, String)> choices;
+  final T selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      minimum: AppLayout.safeAreaMinimum,
+      child: Material(
+        color: const Color(0xFFF8F8F8),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 6, 22, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 11),
+                  width: 40,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD1D1D1),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
+                ),
+              ),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppTypography.displayFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  color: Color(0xFF111111),
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 11),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var index = 0; index < choices.length; index++) ...[
+                      _AppSelectionRow<T>(
+                        choice: choices[index],
+                        selected: choices[index].$1 == selected,
+                      ),
+                      if (index != choices.length - 1)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 52),
+                          child: Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: Color(0xFFF1F1F1),
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppSelectionRow<T> extends StatelessWidget {
+  const _AppSelectionRow({required this.choice, required this.selected});
+
+  final (T, String) choice;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => Navigator.pop(context, choice.$1),
+      child: SizedBox(
+        height: 52,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  choice.$2,
+                  style: const TextStyle(
+                    fontFamily: AppTypography.textFamily,
+                    fontFamilyFallback: AppTypography.fallbackFamilies,
+                    color: Color(0xFF202020),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w400,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+              if (selected)
+                const AppIconifyMaterial(
+                  Icons.check,
+                  size: 20,
+                  color: Color(0xFF2588F8),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

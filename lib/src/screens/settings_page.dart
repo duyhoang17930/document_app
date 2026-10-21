@@ -152,35 +152,17 @@ class SettingsPage extends ConsumerWidget {
     final selected = ref.read(localeProvider);
     final value = await showModalBottomSheet<Locale>(
       context: context,
-      backgroundColor: Colors.white,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(l.englishLanguage),
-              trailing: selected.languageCode == 'en'
-                  ? const AppIconifyMaterial(
-                      Icons.check,
-                      color: Color(0xFF2588F8),
-                    )
-                  : null,
-              onTap: () => Navigator.pop(context, const Locale('en')),
-            ),
-            ListTile(
-              title: Text(l.vietnameseLanguage),
-              trailing: selected.languageCode == 'vi'
-                  ? const AppIconifyMaterial(
-                      Icons.check,
-                      color: Color(0xFF2588F8),
-                    )
-                  : null,
-              onTap: () => Navigator.pop(context, const Locale('vi')),
-            ),
-            const SizedBox(height: 12),
-          ],
-        ),
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .26),
+      builder: (context) => AppSelectionSheet<Locale>(
+        title: l.language,
+        selected: selected,
+        choices: [
+          (const Locale('en'), l.englishLanguage),
+          (const Locale('vi'), l.vietnameseLanguage),
+        ],
       ),
     );
     if (value == null || !context.mounted) return;
@@ -198,26 +180,14 @@ class SettingsPage extends ConsumerWidget {
     ];
     final value = await showModalBottomSheet<ThemeMode>(
       context: context,
-      backgroundColor: Colors.white,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final choice in choices)
-              ListTile(
-                title: Text(choice.$2),
-                trailing: selected == choice.$1
-                    ? const AppIconifyMaterial(
-                        Icons.check,
-                        color: Color(0xFF2588F8),
-                      )
-                    : null,
-                onTap: () => Navigator.pop(context, choice.$1),
-              ),
-            const SizedBox(height: 12),
-          ],
-        ),
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .26),
+      builder: (context) => AppSelectionSheet<ThemeMode>(
+        title: l.theme,
+        selected: selected,
+        choices: choices,
       ),
     );
     if (value == null || !context.mounted) return;
