@@ -213,7 +213,7 @@ abstract final class AppTheme {
             : scheme.surface,
         indicatorColor: scheme.primaryContainer,
         labelTextStyle: const WidgetStatePropertyAll(
-          TextStyle(fontWeight: FontWeight.w600),
+          AppTypography.textSemibold,
         ),
       ),
     );
