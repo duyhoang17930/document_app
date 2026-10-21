@@ -33,6 +33,7 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final isHome = location == '/home';
     final isFiles = location == '/files';
     final isTools = location == '/tools';
@@ -78,10 +79,14 @@ class AppShell extends StatelessWidget {
                           icon: AppIconifyMaterial(
                             item.icon,
                             assetPath: item.assetPath,
+                            assetColor: scheme.onSurfaceVariant,
+                            color: scheme.onSurfaceVariant,
                           ),
                           selectedIcon: AppIconifyMaterial(
                             item.selectedIcon,
                             assetPath: item.assetPath,
+                            assetColor: scheme.primary,
+                            color: scheme.primary,
                           ),
                           label: Text(item.label),
                         ),

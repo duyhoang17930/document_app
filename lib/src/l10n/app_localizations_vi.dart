@@ -411,6 +411,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get conversionComplete => 'Đã chuyển đổi';
 
   @override
+  String get conversionSuccess => 'Chuyển đổi thành công!';
+
+  @override
   String get annotate => 'Chú thích';
 
   @override

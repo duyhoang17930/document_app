@@ -503,8 +503,15 @@ class _HomeToolShortcut extends StatelessWidget {
               height: 46,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
+                color: const Color(0xFFF5F5F5),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: scheme.onSurface.withValues(alpha: 0.08),
+                    blurRadius: 10,
+                    spreadRadius: 1,
+                  ),
+                ],
               ),
               child: _HomeToolGlyph(tool: tool),
             ),

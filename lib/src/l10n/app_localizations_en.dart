@@ -410,6 +410,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get conversionComplete => 'Conversion complete';
 
   @override
+  String get conversionSuccess => 'Conversion successful!';
+
+  @override
   String get annotate => 'Annotate';
 
   @override

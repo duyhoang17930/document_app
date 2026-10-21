@@ -31,7 +31,7 @@ class _FilterSheetState extends State<_FilterSheet> {
     return SafeArea(
       top: false,
       child: Material(
-        color: scheme.surfaceContainer,
+        color: scheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         clipBehavior: Clip.antiAlias,
         child: Padding(
@@ -280,7 +280,9 @@ class _StorageProvidersCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
+        color: scheme.brightness == Brightness.light
+            ? Colors.white
+            : scheme.surfaceContainer,
         borderRadius: BorderRadius.circular(19),
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),

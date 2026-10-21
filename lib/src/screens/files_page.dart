@@ -106,7 +106,9 @@ class _FilesPageHeader extends StatelessWidget {
                     height: 19,
                     child: AppIconifyMaterial(
                       AppIcons.settings,
+                      assetPath: 'assets/icons/home/settings-gear.svg',
                       size: 19,
+                      assetColor: scheme.onSurface,
                       color: scheme.onSurface,
                     ),
                   ),

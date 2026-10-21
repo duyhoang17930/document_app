@@ -872,6 +872,12 @@ abstract class AppLocalizations {
   /// **'Conversion complete'**
   String get conversionComplete;
 
+  /// No description provided for @conversionSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion successful!'**
+  String get conversionSuccess;
+
   /// No description provided for @annotate.
   ///
   /// In en, this message translates to:

@@ -30,6 +30,7 @@ class AppIconifyMaterial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final svgColor = assetColor ?? color;
     final widget = Stack(
       alignment: Alignment.center,
       children: [
@@ -38,14 +39,14 @@ class AppIconifyMaterial extends StatelessWidget {
                 assetPath!,
                 width: size,
                 height: size,
-                colorFilter: assetColor == null
+                colorFilter: svgColor == null
                     ? null
-                    : ColorFilter.mode(assetColor!, BlendMode.srcIn),
+                    : ColorFilter.mode(svgColor, BlendMode.srcIn),
                 errorBuilder: (context, error, stackTrace) => Icon(
                   _cupertinoByCodePoint[icon.codePoint] ??
                       CupertinoIcons.circle,
                   size: size,
-                  color: assetColor ?? color,
+                  color: svgColor,
                 ),
               )
             : iconifyAsset != null

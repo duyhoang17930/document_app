@@ -129,6 +129,7 @@
   "lastWeek": "Last 7 days",
   "olderFiles": "Earlier",
   "conversionComplete": "Conversion complete",
+  "conversionSuccess": "Conversion successful!",
   "annotate": "Annotate",
   "sign": "Sign",
   "pdfTools": "PDF tools",
