@@ -21,54 +21,247 @@ class _FilterSheetState extends State<_FilterSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final types = <(DocumentFileType, String)>[
-      (DocumentFileType.docx, l10n.doc),
-      (DocumentFileType.xlsx, l10n.sheet),
-      (DocumentFileType.pptx, l10n.slide),
-      (DocumentFileType.pdf, l10n.pdfTool),
+    final types = <(DocumentFileType, String, String)>[
+      (DocumentFileType.docx, l10n.doc, 'W'),
+      (DocumentFileType.xlsx, l10n.sheet, 'X'),
+      (DocumentFileType.pptx, l10n.slide, 'P'),
+      (DocumentFileType.pdf, l10n.pdfTool, 'PDF'),
     ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        0,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.filter, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: AppSpacing.md),
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+    return SafeArea(
+      top: false,
+      child: Material(
+        color: const Color(0xFFF9F9F9),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final type in types)
-                ChoiceChip(
-                  label: Text(type.$2),
-                  selected: _selected == type.$1,
-                  onSelected: (_) => setState(() => _selected = type.$1),
+              Center(
+                child: Container(
+                  width: 52,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFD1D1D1),
+                    borderRadius: BorderRadius.circular(99),
+                  ),
                 ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                l10n.filter,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppTypography.displayFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  color: Color(0xFF111111),
+                  fontSize: 21,
+                  fontWeight: FontWeight.w700,
+                  height: 1.15,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.modeFormat,
+                style: const TextStyle(
+                  fontFamily: AppTypography.textFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  color: Color(0xFF202020),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                  height: 1.2,
+                ),
+              ),
+              const SizedBox(height: 10),
+              GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: 58,
+                ),
+                itemCount: types.length,
+                itemBuilder: (context, index) {
+                  final type = types[index];
+                  return _FilterTypeCard(
+                    type: type.$1,
+                    label: type.$2,
+                    letter: type.$3,
+                    selected: _selected == type.$1,
+                    onTap: () => setState(() => _selected = type.$1),
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _selected == null
+                          ? null
+                          : () => setState(() => _selected = null),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                        backgroundColor: const Color(0xFFE3E3E3),
+                        disabledBackgroundColor: const Color(0xFFE3E3E3),
+                        foregroundColor: const Color(0xFFBDBDBD),
+                        disabledForegroundColor: const Color(0xFFBDBDBD),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: Text(l10n.reset),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () =>
+                          Navigator.pop(context, _FilterResult(_selected)),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                        backgroundColor: const Color(0xFF2588F8),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        textStyle: const TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      child: Text(l10n.ok),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              OutlinedButton(
-                onPressed: () => setState(() => _selected = null),
-                child: Text(l10n.reset),
-              ),
-              const Spacer(),
-              FilledButton(
-                onPressed: () =>
-                    Navigator.pop(context, _FilterResult(_selected)),
-                child: Text(l10n.ok),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+class _FilterTypeCard extends StatelessWidget {
+  const _FilterTypeCard({
+    required this.type,
+    required this.label,
+    required this.letter,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final DocumentFileType type;
+  final String label;
+  final String letter;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = switch (type) {
+      DocumentFileType.docx => const Color(0xFF2F6EDB),
+      DocumentFileType.xlsx => const Color(0xFF16B364),
+      DocumentFileType.pptx => const Color(0xFFFF6B22),
+      DocumentFileType.pdf => const Color(0xFFEF4652),
+      _ => const Color(0xFF2588F8),
+    };
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 11),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFFEAF4FF) : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? const Color(0xFF2588F8) : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Row(
+            children: [
+              _FilterTypeIcon(type: type, letter: letter, color: accent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: AppTypography.textFamily,
+                    fontFamilyFallback: AppTypography.fallbackFamilies,
+                    color: Color(0xFF202020),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
+                    height: 1.2,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterTypeIcon extends StatelessWidget {
+  const _FilterTypeIcon({
+    required this.type,
+    required this.letter,
+    required this.color,
+  });
+
+  final DocumentFileType type;
+  final String letter;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: type == DocumentFileType.pdf
+          ? const AppIconifyMaterial(
+              Icons.picture_as_pdf_rounded,
+              size: 21,
+              color: Colors.white,
+            )
+          : Text(
+              letter,
+              style: const TextStyle(
+                fontFamily: AppTypography.displayFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: Colors.white,
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+                height: 1,
+              ),
+            ),
     );
   }
 }

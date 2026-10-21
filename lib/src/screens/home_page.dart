@@ -84,7 +84,10 @@ class _HomePageState extends State<HomePage> {
   Future<void> _showFilter() async {
     final result = await showModalBottomSheet<_FilterResult>(
       context: context,
-      showDragHandle: true,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      showDragHandle: false,
       builder: (context) => _FilterSheet(selected: _type),
     );
     if (!mounted || result == null) return;
