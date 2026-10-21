@@ -20,51 +20,56 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
                 l.save,
                 Icons.save_outlined,
                 'save',
-                assetPath: _pptxMenuAsset('save'),
+                assetPath: _officeMenuAsset('save'),
               ),
               _menuItem(
                 l.saveAs,
                 Icons.save_alt_outlined,
                 'saveAs',
-                assetPath: _pptxMenuAsset('saveAs'),
+                assetPath: _officeMenuAsset('saveAs'),
               ),
               _menuItem(
                 'Convert to PDF',
                 Icons.picture_as_pdf_outlined,
                 'convert',
-                assetPath: _pptxMenuAsset('convert'),
+                assetPath: _officeMenuAsset('convert'),
               ),
               if (widget.item.type == DocumentFileType.xlsx)
-                _menuItem('Save to App', Icons.file_download_outlined, 'save'),
+                _menuItem(
+                  'Save to App',
+                  Icons.file_download_outlined,
+                  'save',
+                  assetPath: ExcelEditorAssets.menuFor('saveToApp'),
+                ),
               _menuItem(
                 l.goToPage,
                 Icons.find_in_page_outlined,
                 'page',
-                assetPath: _pptxMenuAsset('page'),
+                assetPath: _officeMenuAsset('page'),
               ),
               _menuItem(
                 l.printTool,
                 Icons.print_outlined,
                 'print',
-                assetPath: _pptxMenuAsset('print'),
+                assetPath: _officeMenuAsset('print'),
               ),
               _menuItem(
                 l.shareTool,
                 Icons.ios_share_outlined,
                 'share',
-                assetPath: _pptxMenuAsset('share'),
+                assetPath: _officeMenuAsset('share'),
               ),
               _menuItem(
                 l.fileInfo,
                 Icons.info_outline,
                 'info',
-                assetPath: _pptxMenuAsset('info'),
+                assetPath: _officeMenuAsset('info'),
               ),
               _menuItem(
                 l.delete,
                 Icons.delete_outline,
                 'delete',
-                assetPath: _pptxMenuAsset('delete'),
+                assetPath: _officeMenuAsset('delete'),
                 destructive: true,
               ),
             ],
@@ -132,10 +137,11 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     );
   }
 
-  String? _pptxMenuAsset(String value) =>
-      widget.item.type == DocumentFileType.pptx
-      ? PptxEditorAssets.menuFor(value)
-      : null;
+  String? _officeMenuAsset(String value) => switch (widget.item.type) {
+    DocumentFileType.pptx => PptxEditorAssets.menuFor(value),
+    DocumentFileType.xlsx => ExcelEditorAssets.menuFor(value),
+    _ => null,
+  };
 
   Future<void> _saveAs() async {
     _spreadsheetSession?.commit();
