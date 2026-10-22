@@ -667,7 +667,7 @@ class _FileThumbnail extends ConsumerWidget {
       height: compactPage ? (large ? 88 : 52) : size,
       child: _buildThumbnail(context, ref),
     );
-    return child;
+    return ClipRRect(borderRadius: AppRadius.thumbnail, child: child);
   }
 
   Widget _buildThumbnail(BuildContext context, WidgetRef ref) {
@@ -681,7 +681,7 @@ class _FileThumbnail extends ConsumerWidget {
     final location = item.location;
     if (item.type == DocumentFileType.image && location is SandboxLocation) {
       return ClipRRect(
-        borderRadius: AppRadius.button,
+        borderRadius: AppRadius.thumbnail,
         child: Image.file(
           File(location.path),
           width: double.infinity,

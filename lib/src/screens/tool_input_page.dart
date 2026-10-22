@@ -122,10 +122,11 @@ class _ToolInputPageState extends State<ToolInputPage> {
       for (final id in _selected) ..._available.where((item) => item.id == id),
     ];
     if (!_contract.acceptsSelection(items)) return;
+    final l = AppLocalizations.of(context);
     setState(() {
       _busy = true;
       _cancelRequested = false;
-      _progressLabel = AppLocalizations.of(context).wordPdfPreparing;
+      _progressLabel = l.wordPdfPreparing;
     });
     try {
       if (widget.args.action == 'wordToPdf' &&
@@ -168,7 +169,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
         case 'unlock':
           final password = await _promptPassword(
             locking: false,
-            title: 'Unlock PDF',
+            title: l.unlockPdf,
             allowEmpty: false,
           );
           if (password == null) return;
@@ -279,7 +280,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
           return;
         case 'split':
           final source = items.single;
-          final splitOptions = await _promptSplitOptions();
+          final splitOptions = await _promptSplitOptions(
+            passwordRequired: await tool.needsPdfPassword(source),
+          );
           if (splitOptions == null) return;
           final pages = await tool.splitPdf(
             source,
@@ -486,7 +489,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
     );
   }
 
-  Future<(int?, int?, String)?> _promptSplitOptions() async {
+  Future<(int?, int?, String)?> _promptSplitOptions({
+    required bool passwordRequired,
+  }) async {
     final startController = TextEditingController();
     final endController = TextEditingController();
     final passwordController = TextEditingController();
@@ -497,17 +502,16 @@ class _ToolInputPageState extends State<ToolInputPage> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
+          final l = AppLocalizations.of(context);
           return AlertDialog(
-            title: Text(AppLocalizations.of(context).splitPdf),
+            title: Text(l.splitPdf),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      AppLocalizations.of(context).uiCreateOnePDFPerPage,
-                    ),
+                    title: Text(l.uiCreateOnePDFPerPage),
                     value: everyPage,
                     onChanged: (value) => setDialogState(() {
                       everyPage = value;
@@ -522,9 +526,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                             controller: startController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(
-                                context,
-                              ).uiStartPage,
+                              labelText: l.uiStartPage,
                             ),
                           ),
                         ),
@@ -534,31 +536,32 @@ class _ToolInputPageState extends State<ToolInputPage> {
                             controller: endController,
                             keyboardType: TextInputType.number,
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context).uiEndPage,
+                              labelText: l.uiEndPage,
                             ),
                           ),
                         ),
                       ],
                     ),
-                  const SizedBox(height: AppSpacing.sm),
-                  TextField(
-                    controller: passwordController,
-                    obscureText: obscure,
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(
-                        context,
-                      ).uiPDFPasswordOptional,
-                      suffixIcon: IconButton(
-                        onPressed: () =>
-                            setDialogState(() => obscure = !obscure),
-                        icon: AppIconifyMaterial(
-                          obscure
-                              ? Icons.visibility_outlined
-                              : Icons.visibility_off_outlined,
+                  if (passwordRequired)
+                    Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.sm),
+                      child: TextField(
+                        controller: passwordController,
+                        obscureText: obscure,
+                        decoration: InputDecoration(
+                          labelText: l.pdfPassword,
+                          suffixIcon: IconButton(
+                            onPressed: () =>
+                                setDialogState(() => obscure = !obscure),
+                            icon: AppIconifyMaterial(
+                              obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
                   if (error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.sm),
@@ -575,7 +578,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: Text(AppLocalizations.of(context).cancel),
+                child: Text(l.cancel),
               ),
               FilledButton(
                 onPressed: () {
@@ -604,7 +607,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                     passwordController.text,
                   ));
                 },
-                child: Text(AppLocalizations.of(context).uiSplit),
+                child: Text(l.uiSplit),
               ),
             ],
           );
@@ -629,17 +632,21 @@ class _ToolInputPageState extends State<ToolInputPage> {
     final dialogRoute = DialogRoute<(String, String?, PdfLockOptions)>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: .5),
-      builder: (dialogContext) => AppPasswordDialog(
-        title: 'Input password to lock PDF',
-        cancelLabel: AppLocalizations.of(context).cancel,
-        submitLabel: 'Hoàn thành',
-        onCancel: () => Navigator.pop(dialogContext),
-        onSubmit: (password) => Navigator.pop(dialogContext, (
-          password.trim(),
-          null,
-          const PdfLockOptions(),
-        )),
-      ),
+      builder: (dialogContext) {
+        final l = AppLocalizations.of(dialogContext);
+        return AppPasswordDialog(
+          title: l.lockPdf,
+          hintText: l.uiPassword,
+          cancelLabel: l.cancel,
+          submitLabel: l.done,
+          onCancel: () => Navigator.pop(dialogContext),
+          onSubmit: (password) => Navigator.pop(dialogContext, (
+            password.trim(),
+            null,
+            const PdfLockOptions(),
+          )),
+        );
+      },
     );
     final result = await Navigator.of(context).push(dialogRoute);
     await dialogRoute.completed;
@@ -656,14 +663,15 @@ class _ToolInputPageState extends State<ToolInputPage> {
     required String title,
     required bool allowEmpty,
   }) async {
+    final l = AppLocalizations.of(context);
     final dialogRoute = DialogRoute<String>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: .5),
       builder: (dialogContext) => AppPasswordDialog(
         title: title,
-        hintText: AppLocalizations.of(context).uiPassword,
-        cancelLabel: AppLocalizations.of(context).cancel,
-        submitLabel: locking ? 'Complete' : 'Continue',
+        hintText: l.uiPassword,
+        cancelLabel: l.cancel,
+        submitLabel: locking ? l.done : l.uiContinue,
         allowEmpty: allowEmpty,
         onCancel: () => Navigator.pop(dialogContext),
         onSubmit: (password) => Navigator.pop(dialogContext, password),
@@ -808,6 +816,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                           for (final item in _items)
                             _LibraryPickerFileRow(
                               item: item,
+                              selected: _selected.contains(item.id),
                               compact: true,
                               onTap: _busy
                                   ? () {}
@@ -828,6 +837,20 @@ class _ToolInputPageState extends State<ToolInputPage> {
                                   )
                                 ? null
                                 : _execute,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(48),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                              ),
+                              shape: const RoundedRectangleBorder(
+                                borderRadius: AppRadius.button,
+                              ),
+                              textStyle: AppTypography.textSemibold,
+                              disabledBackgroundColor:
+                                  scheme.surfaceContainerHighest,
+                              disabledForegroundColor:
+                                  scheme.onSurfaceVariant,
+                            ),
                             icon: _busy
                                 ? const SizedBox.square(
                                     dimension: 18,
@@ -836,7 +859,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                                     ),
                                   )
                                 : const AppIconifyMaterial(
-                                    Icons.play_arrow_outlined,
+                                    Icons.arrow_forward_rounded,
                                   ),
                             label: Text(
                               _busy

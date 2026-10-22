@@ -5,7 +5,7 @@ import '../theme/office_app_colors.dart';
 import 'app_icon.dart';
 import 'app_iconify.dart';
 
-class AppSearchField extends StatelessWidget {
+class AppSearchField extends StatefulWidget {
   const AppSearchField({
     required this.hintText,
     this.controller,
@@ -32,11 +32,63 @@ class AppSearchField extends StatelessWidget {
   final double fontSize;
 
   @override
+  State<AppSearchField> createState() => _AppSearchFieldState();
+}
+
+class _AppSearchFieldState extends State<AppSearchField> {
+  late final TextEditingController _localController;
+  bool _hasText = false;
+
+  TextEditingController get _effectiveController =>
+      widget.controller ?? _localController;
+
+  @override
+  void initState() {
+    super.initState();
+    _localController = TextEditingController();
+    _hasText = _effectiveController.text.isNotEmpty;
+    _effectiveController.addListener(_handleControllerChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppSearchField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      final oldController = oldWidget.controller ?? _localController;
+      oldController.removeListener(_handleControllerChanged);
+      _hasText = _effectiveController.text.isNotEmpty;
+      _effectiveController.addListener(_handleControllerChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    _effectiveController.removeListener(_handleControllerChanged);
+    _localController.dispose();
+    super.dispose();
+  }
+
+  void _handleControllerChanged() {
+    final hasText = _effectiveController.text.isNotEmpty;
+    if (hasText != _hasText && mounted) {
+      setState(() => _hasText = hasText);
+    }
+  }
+
+  void _clearText() {
+    _effectiveController.clear();
+    widget.onChanged?.call('');
+    if (!widget.readOnly) {
+      widget.focusNode?.requestFocus();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final height = compact ? 36.0 : 46.0;
-    final horizontalPadding = compact ? 10.0 : 12.0;
-    final radius = compact ? 14.0 : 18.0;
+    final height = widget.compact ? 36.0 : 46.0;
+    final horizontalPadding = widget.compact ? 10.0 : 12.0;
+    final radius = widget.compact ? 14.0 : 18.0;
 
     return Container(
       height: height,
@@ -65,22 +117,22 @@ class AppSearchField extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              readOnly: readOnly,
-              autofocus: autofocus,
-              onChanged: onChanged,
-              onTap: onTap,
-              textInputAction: textInputAction,
+              controller: _effectiveController,
+              focusNode: widget.focusNode,
+              readOnly: widget.readOnly,
+              autofocus: widget.autofocus,
+              onChanged: widget.onChanged,
+              onTap: widget.onTap,
+              textInputAction: widget.textInputAction,
               textAlignVertical: TextAlignVertical.center,
               style: TextStyle(
                 fontFamily: AppTypography.textFamily,
                 fontFamilyFallback: AppTypography.fallbackFamilies,
-                fontSize: fontSize,
+                fontSize: widget.fontSize,
                 color: scheme.onSurface,
               ),
               decoration: InputDecoration(
-                hintText: hintText,
+                hintText: widget.hintText,
                 hintStyle: TextStyle(color: scheme.onSurfaceVariant),
                 filled: false,
                 fillColor: Colors.transparent,
@@ -92,6 +144,28 @@ class AppSearchField extends StatelessWidget {
                 focusedErrorBorder: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
+                suffixIcon: _hasText && !widget.readOnly
+                    ? IconButton(
+                        onPressed: _clearText,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).deleteButtonTooltip,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 28,
+                          minHeight: 28,
+                        ),
+                        icon: AppIconifyMaterial(
+                          Icons.close_rounded,
+                          size: 16,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      )
+                    : null,
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 28,
+                  minHeight: 28,
+                ),
               ),
             ),
           ),

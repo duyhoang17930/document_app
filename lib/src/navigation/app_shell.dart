@@ -448,7 +448,7 @@ class _CreateActionSheet extends StatelessWidget {
                       Expanded(
                         child: _CreatePdfToolAction(
                           icon: const _AddToolIcon(),
-                          label: l10n.addTool,
+                          label: l10n.allTools,
                           onTap: onPdfTools,
                         ),
                       ),

@@ -223,7 +223,7 @@ class _ContextToolbar extends StatelessWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        'Màu:',
+                        'Color:',
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
@@ -234,7 +234,7 @@ class _ContextToolbar extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 3),
                           child: Tooltip(
-                            message: 'Màu ${option.name}',
+                            message: 'Color ${option.name}',
                             child: InkWell(
                               onTap: () {
                                 pdfEditor!.setColor(option.color);
@@ -293,10 +293,10 @@ class _ContextToolbar extends StatelessWidget {
                       const SizedBox(width: 10),
                       Tooltip(
                         message: pdfEditor!.hasSelection
-                            ? 'Xóa đánh dấu đoạn đã chọn'
+                            ? 'Delete selected markup'
                             : (pdfEditor!.markups.isNotEmpty
-                                  ? 'Xóa tất cả (${pdfEditor!.markups.length}) đánh dấu'
-                                  : 'Xóa tất cả đánh dấu'),
+                                  ? 'Delete all (${pdfEditor!.markups.length}) markups'
+                                  : 'Delete all markups'),
                         child: FilledButton.tonalIcon(
                           style: FilledButton.styleFrom(
                             foregroundColor: theme.colorScheme.error,
@@ -316,8 +316,8 @@ class _ContextToolbar extends StatelessWidget {
                           ),
                           label: Text(
                             pdfEditor!.hasSelection
-                                ? 'Xóa đoạn chọn'
-                                : 'Xóa tất cả',
+                                ? 'Delete selected'
+                                : 'Delete all',
                             style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,

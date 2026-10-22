@@ -66,23 +66,21 @@ class _ToolsPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 88,
+      height: 112,
       child: Stack(
         children: [
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: AppTypography.displayFamily,
-                  fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: scheme.onSurface,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  height: 34 / 28,
-                ),
+          Positioned(
+            left: 18,
+            top: 71,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: AppTypography.displayFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: scheme.onSurface,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                height: 37 / 32,
               ),
             ),
           ),

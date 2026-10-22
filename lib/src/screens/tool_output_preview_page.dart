@@ -12,9 +12,10 @@ import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../l10n/app_localizations.dart';
-import '../services/tool_output_store.dart';
 import '../services/document_handoff.dart';
 import '../services/document_printing.dart';
+import '../services/tool_output_store.dart';
+import 'tool_success_widgets.dart';
 
 class ToolOutputPreviewPage extends StatefulWidget {
   const ToolOutputPreviewPage({
@@ -32,23 +33,41 @@ class ToolOutputPreviewPage extends StatefulWidget {
 
 class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   bool _saving = false;
-  bool _saved = false;
   int _selectedOutput = 0;
+  List<FileItem> _savedItems = const [];
+
   ToolOutputPart get _selected => widget.draft.parts[_selectedOutput];
 
-  Future<void> _saveLocally() async {
-    if (_saving || _saved) return;
+  bool get _selectedIsSaved => _savedItems.length > _selectedOutput;
+
+  bool get _canOpen => _selected.type != DocumentFileType.unknown;
+
+  Future<FileItem?> _saveLocally() async {
+    if (_saving) return null;
+    if (_selectedIsSaved) return _savedItems[_selectedOutput];
     setState(() => _saving = true);
     try {
-      await widget.outputStore.save(widget.draft.parts);
-      if (mounted) {
-        setState(() => _saved = true);
-      }
+      final saved = await widget.outputStore.save(widget.draft.parts);
+      if (!mounted) return null;
+      setState(() => _savedItems = saved);
+      return saved[_selectedOutput];
     } catch (error) {
       if (mounted) _message('Could not save output: $error');
+      return null;
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  Future<void> _openSelected({String? mode}) async {
+    if (!_canOpen) {
+      _message('This output cannot be opened in the editor.');
+      return;
+    }
+    final item = await _saveLocally();
+    if (!mounted || item == null) return;
+    final location = mode == null ? '/editor' : '/editor?mode=$mode';
+    await context.push(location, extra: item);
   }
 
   Future<void> _print() async {
@@ -74,6 +93,121 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   void _message(String value) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
+
+  List<ToolSuccessAction> _actions(AppLocalizations l) {
+    final actions = <ToolSuccessAction>[];
+    if (_selected.type == DocumentFileType.pdf) {
+      actions.addAll([
+        ToolSuccessAction(
+          label: l.annotate,
+          action: 'annotate',
+          onTap: () => _openSelected(mode: 'Annotate'),
+        ),
+        ToolSuccessAction(
+          label: l.sign,
+          action: 'sign',
+          onTap: () => _openSelected(mode: 'Sign'),
+        ),
+        if (_selected.previewPassword == null)
+          ToolSuccessAction(
+            label: l.printTool,
+            action: 'print',
+            onTap: () => _print(),
+          ),
+        ToolSuccessAction(
+          label: l.shareTool,
+          action: 'share',
+          onTap: () => _share(),
+        ),
+      ]);
+    } else {
+      actions.add(
+        ToolSuccessAction(
+          label: l.shareTool,
+          action: 'share',
+          onTap: () => _share(),
+        ),
+      );
+    }
+    if (_selectedIsSaved) {
+      actions.add(
+        ToolSuccessAction(
+          label: l.home,
+          action: 'home',
+          onTap: () => context.go('/home'),
+        ),
+      );
+    }
+    return actions;
+  }
+
+  Widget _thumbnail(ToolOutputPart part) {
+    final child = switch (part.type) {
+      DocumentFileType.image => Image.memory(part.bytes, fit: BoxFit.cover),
+      DocumentFileType.pdf => const Image(
+        image: AssetImage('assets/images/conversion_result_preview.png'),
+        fit: BoxFit.cover,
+      ),
+      DocumentFileType.docx => const AppIconifyMaterial(
+        Icons.description_outlined,
+        size: 34,
+        color: Color(0xFF2588F8),
+      ),
+      DocumentFileType.xlsx => const AppIconifyMaterial(
+        Icons.table_chart_outlined,
+        size: 34,
+        color: Color(0xFF16B364),
+      ),
+      DocumentFileType.pptx => const AppIconifyMaterial(
+        Icons.slideshow_outlined,
+        size: 34,
+        color: Color(0xFFEF6C32),
+      ),
+      _ => const AppIconifyMaterial(
+        Icons.archive_outlined,
+        size: 34,
+        color: Color(0xFFF59E0B),
+      ),
+    };
+    return ToolSuccessPreview(child: Center(child: child));
+  }
+
+  Widget _outputPicker() {
+    if (widget.draft.parts.length == 1) return const SizedBox.shrink();
+    return DropdownButton<int>(
+      isExpanded: true,
+      value: _selectedOutput,
+      items: [
+        for (var index = 0; index < widget.draft.parts.length; index++)
+          DropdownMenuItem(
+            value: index,
+            child: Text(
+              widget.draft.parts[index].name,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+      onChanged: (index) {
+        if (index != null) setState(() => _selectedOutput = index);
+      },
+    );
+  }
+
+  Widget _detailsPreview() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        AppLocalizations.of(context).uiPreviewOutput,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      Card(
+        clipBehavior: Clip.antiAlias,
+        margin: EdgeInsets.zero,
+        child: SizedBox(height: 320, child: _preview()),
+      ),
+    ],
+  );
 
   Widget _preview() {
     final part = _selected;
@@ -160,119 +294,37 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final primary = _selected;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(AppLocalizations.of(context).uiPreviewOutput),
-        leading: BackButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/home');
-            }
-          },
-        ),
-      ),
-      body: Column(
-        children: [
-          ListTile(
-            leading: const AppIconifyMaterial(Icons.preview_outlined),
-            title: Text(primary.name),
-            subtitle: Text(
-              widget.draft.parts.length == 1
-                  ? '${primary.bytes.length} bytes'
-                  : '${widget.draft.parts.length} output files',
-            ),
-          ),
-          if (widget.draft.parts.length > 1)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              child: DropdownButton<int>(
-                isExpanded: true,
-                value: _selectedOutput,
-                items: [
-                  for (
-                    var index = 0;
-                    index < widget.draft.parts.length;
-                    index++
-                  )
-                    DropdownMenuItem(
-                      value: index,
-                      child: Text(
-                        widget.draft.parts[index].name,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: (index) {
-                  if (index != null) setState(() => _selectedOutput = index);
-                },
-              ),
-            ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: _preview(),
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                alignment: WrapAlignment.center,
-                children: [
-                  if (_saved)
-                    FilledButton.icon(
-                      onPressed: () => context.go('/home'),
-                      icon: const AppIconifyMaterial(Icons.home_outlined),
-                      label: Text(l10n.home),
-                    ),
-                  FilledButton.icon(
-                    onPressed: _saving || _saved ? null : _saveLocally,
-                    icon: _saving
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const AppIconifyMaterial(Icons.save_outlined),
-                    label: Text(_saved ? 'Saved' : l10n.save),
-                  ),
-                  if (primary.type == DocumentFileType.pdf &&
-                      primary.previewPassword == null)
-                    OutlinedButton.icon(
-                      onPressed: _print,
-                      icon: const AppIconifyMaterial(Icons.print_outlined),
-                      label: Text(l10n.printTool),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: _share,
-                    icon: const AppIconifyMaterial(Icons.ios_share_outlined),
-                    label: Text(l10n.shareTool),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      try {
-                        await DocumentHandoff.export(
-                          _selected.bytes,
-                          _selected.name,
-                        );
-                      } catch (e) {
-                        if (mounted) _message('Could not export: $e');
-                      }
-                    },
-                    icon: const AppIconifyMaterial(Icons.save_alt),
-                    label: const Text('Export file'),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+    final saved = _selectedIsSaved;
+    final primaryCanOpen = saved && _canOpen;
+    final primaryLabel = primaryCanOpen
+        ? l10n.open
+        : saved
+        ? l10n.savedLocally
+        : l10n.save;
+    final primaryAction = saved
+        ? (primaryCanOpen ? () => _openSelected() : null)
+        : () => _saveLocally();
+
+    return ToolSuccessLayout(
+      successTitle: l10n.actionSucceeded,
+      fileName: _selected.name,
+      preview: _thumbnail(_selected),
+      primaryLabel: primaryLabel,
+      primaryAction: primaryAction,
+      primaryBusy: _saving,
+      sectionTitle: _selected.type == DocumentFileType.pdf
+          ? l10n.pdfTools
+          : l10n.otherTools,
+      outputPicker: widget.draft.parts.length > 1 ? _outputPicker() : null,
+      actions: _actions(l10n),
+      details: _detailsPreview(),
+      onClose: () {
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/home');
+        }
+      },
     );
   }
 }

@@ -22,6 +22,7 @@ class LibraryPickerPage extends StatefulWidget {
 
 class _LibraryPickerPageState extends State<LibraryPickerPage> {
   List<FileItem> _files = [];
+  FileItem? _selectedFile;
   String _query = '';
   bool _byName = false;
   UiLoadStatus _status = UiLoadStatus.loading;
@@ -40,6 +41,7 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
           _files = files
               .where((f) => widget.args.types.contains(f.type))
               .toList();
+          _selectedFile = null;
           _status = UiLoadStatus.ready;
         });
       }
@@ -160,10 +162,46 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
                     for (final item in files)
                       _LibraryPickerFileRow(
                         item: item,
-                        onTap: () => context.pop(item),
+                        selected: _selectedFile?.id == item.id,
+                        onTap: () => setState(() {
+                          _selectedFile = _selectedFile?.id == item.id
+                              ? null
+                              : item;
+                        }),
                         compact: true,
                       ),
                 ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: _selectedFile == null
+                      ? null
+                      : () => context.pop(_selectedFile),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.button,
+                    ),
+                    textStyle: AppTypography.textSemibold,
+                    disabledBackgroundColor: scheme.surfaceContainerHighest,
+                    disabledForegroundColor: scheme.onSurfaceVariant,
+                  ),
+                  icon: const AppIconifyMaterial(
+                    Icons.arrow_forward_rounded,
+                    size: 18,
+                  ),
+                  label: Text(l.uiContinue),
+                ),
               ),
             ),
           ],
@@ -327,65 +365,86 @@ class _LibraryPickerImportCard extends StatelessWidget {
 class _LibraryPickerFileRow extends StatelessWidget {
   const _LibraryPickerFileRow({
     required this.item,
+    required this.selected,
     required this.onTap,
     this.compact = false,
   });
 
   final FileItem item;
+  final bool selected;
   final VoidCallback onTap;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: compact ? 8 : 12),
-        child: Row(
-          children: [
-            SizedBox(
-              width: compact ? 48 : 72,
-              height: compact ? 60 : 88,
-              child: _FileThumbnail(
-                item: item,
-                large: !compact,
-                compactPage: true,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.name,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        margin: const EdgeInsets.only(bottom: 2),
+        decoration: BoxDecoration(
+          color: selected ? scheme.primaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(11),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: compact ? 8 : 12,
+                horizontal: compact ? 8 : 0,
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    item.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: AppTypography.textFamily,
-                      fontFamilyFallback: AppTypography.fallbackFamilies,
-                      color: scheme.onSurface,
-                      fontSize: compact ? 16 : 17,
-                      fontWeight: FontWeight.w400,
-                      height: 1.2,
+                  SizedBox(
+                    width: compact ? 48 : 72,
+                    height: compact ? 60 : 88,
+                    child: _FileThumbnail(
+                      item: item,
+                      large: !compact,
+                      compactPage: true,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _homeFileMetadata(context, item),
-                    style: TextStyle(
-                      fontFamily: AppTypography.textFamily,
-                      fontFamilyFallback: AppTypography.fallbackFamilies,
-                      color: scheme.onSurfaceVariant,
-                      fontSize: compact ? 13 : 14,
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppTypography.textFamily,
+                            fontFamilyFallback: AppTypography.fallbackFamilies,
+                            color: scheme.onSurface,
+                            fontSize: compact ? 16 : 17,
+                            fontWeight: FontWeight.w400,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _homeFileMetadata(context, item),
+                          style: TextStyle(
+                            fontFamily: AppTypography.textFamily,
+                            fontFamilyFallback: AppTypography.fallbackFamilies,
+                            color: scheme.onSurfaceVariant,
+                            fontSize: compact ? 13 : 14,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

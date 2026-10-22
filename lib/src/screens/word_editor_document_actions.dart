@@ -378,17 +378,17 @@ extension _WordDocumentActions on _DocumentEditorPageState {
         );
         if (!applied && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Hãy bôi đen (chọn) đoạn chữ trên PDF cần highlight trước.',
+                'Select text on the PDF before highlighting it.',
               ),
               duration: Duration(seconds: 2),
             ),
           );
         } else if (applied && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Đã highlight đoạn chữ đã chọn.'),
+            SnackBar(
+              content: Text('Highlighted the selected text.'),
               duration: Duration(seconds: 1),
             ),
           );
@@ -402,9 +402,9 @@ extension _WordDocumentActions on _DocumentEditorPageState {
         );
         if (!applied && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Hãy bôi đen đoạn chữ trên PDF cần gạch chân trước.',
+                'Select text on the PDF before underlining it.',
               ),
               duration: Duration(seconds: 2),
             ),
@@ -419,8 +419,8 @@ extension _WordDocumentActions on _DocumentEditorPageState {
         );
         if (!applied && mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Hãy bôi đen đoạn chữ trên PDF trước.'),
+            SnackBar(
+              content: Text('Select text on the PDF before striking it out.'),
               duration: Duration(seconds: 2),
             ),
           );
@@ -436,9 +436,9 @@ extension _WordDocumentActions on _DocumentEditorPageState {
             ScaffoldMessenger.of(context).clearSnackBars();
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: const Text('Đã xoá đánh dấu trên đoạn chữ đã chọn.'),
+                content: const Text('Removed markup from the selected text.'),
                 action: SnackBarAction(
-                  label: 'Hoàn tác',
+                  label: 'Undo',
                   onPressed: () => pdf.restoreMarkups(previous),
                 ),
                 duration: const Duration(seconds: 4),
@@ -458,11 +458,11 @@ extension _WordDocumentActions on _DocumentEditorPageState {
               SnackBar(
                 content: Text(
                   count == 1
-                      ? 'Đã xoá đánh dấu.'
-                      : 'Đã xoá tất cả $count đánh dấu trên tài liệu.',
+                      ? 'Removed markup.'
+                      : 'Removed all $count markups from the document.',
                 ),
                 action: SnackBarAction(
-                  label: 'Hoàn tác',
+                  label: 'Undo',
                   onPressed: () => pdf.restoreMarkups(previous),
                 ),
                 duration: const Duration(seconds: 4),

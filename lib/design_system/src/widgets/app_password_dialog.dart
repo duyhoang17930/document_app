@@ -11,7 +11,7 @@ class AppPasswordDialog extends StatefulWidget {
     required this.submitLabel,
     required this.onCancel,
     required this.onSubmit,
-    this.hintText = 'Nhập mật khẩu',
+    this.hintText = 'Password',
     this.errorText,
     this.allowEmpty = false,
     super.key,
