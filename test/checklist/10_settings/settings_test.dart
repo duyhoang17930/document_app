@@ -49,9 +49,9 @@ void main() {
       final container = ProviderContainer();
       addTearDown(container.dispose);
 
-      // Mặc định cả hai công tắc đều bật (true)
+      // Mặc định hiển thị đuôi file bật, thumbnail tắt.
       expect(container.read(showExtensionsProvider), isTrue);
-      expect(container.read(showThumbnailsProvider), isTrue);
+      expect(container.read(showThumbnailsProvider), isFalse);
 
       // Thử nghiệm tên file mẫu
       const fullName = 'BaoCaoKeToan2026.xlsx';
@@ -74,15 +74,15 @@ void main() {
         'BaoCaoKeToan2026',
       );
 
-      // Tắt công tắc hiển thị thumbnail
-      container.read(showThumbnailsProvider.notifier).state = false;
-      expect(container.read(showThumbnailsProvider), isFalse);
-
-      // Bật lại
-      container.read(showExtensionsProvider.notifier).state = true;
+      // Bật công tắc hiển thị thumbnail
       container.read(showThumbnailsProvider.notifier).state = true;
-      expect(container.read(showExtensionsProvider), isTrue);
       expect(container.read(showThumbnailsProvider), isTrue);
+
+      // Khôi phục trạng thái mặc định
+      container.read(showExtensionsProvider.notifier).state = true;
+      container.read(showThumbnailsProvider.notifier).state = false;
+      expect(container.read(showExtensionsProvider), isTrue);
+      expect(container.read(showThumbnailsProvider), isFalse);
     });
 
     // Checklist 10: "Liên kết trợ giúp/chính sách/điều khoản/đánh giá → mở đúng URL"

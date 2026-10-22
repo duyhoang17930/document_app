@@ -305,46 +305,10 @@ class _TemplateCategoryHeader extends StatelessWidget {
           Divider(height: 1, color: scheme.outlineVariant),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-            child: Container(
-              height: 46,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: scheme.surfaceContainerLowest,
-                border: Border.all(
-                  color: OfficeAppColors.of(context).accentBorder,
-                ),
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  AppIconifyMaterial(
-                    AppIcons.search,
-                    assetPath: 'assets/icons/home/search.svg',
-                    size: 18,
-                    assetColor: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: controller,
-                      onChanged: onChanged,
-                      style: TextStyle(
-                        fontFamily: AppTypography.textFamily,
-                        fontFamilyFallback: AppTypography.fallbackFamilies,
-                        fontSize: 15,
-                        color: scheme.onSurface,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: AppLocalizations.of(context).search,
-                        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            child: AppSearchField(
+              controller: controller,
+              onChanged: onChanged,
+              hintText: AppLocalizations.of(context).search,
             ),
           ),
         ],
@@ -398,53 +362,11 @@ class _TemplateHeader extends StatelessWidget {
             left: 14,
             right: 14,
             top: 133,
-            child: Container(
-              height: 46,
-              padding: const EdgeInsets.only(left: 10, right: 14),
-              decoration: BoxDecoration(
-                color: scheme.surface,
-                border: Border.all(
-                  color: OfficeAppColors.of(context).accentBorder,
-                ),
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x283A9AEB),
-                    blurRadius: 8,
-                    offset: Offset(0, 5),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  AppIconifyMaterial(
-                    AppIcons.search,
-                    assetPath: 'assets/icons/home/search.svg',
-                    size: 16,
-                    assetColor: scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: controller,
-                      onChanged: onChanged,
-                      style: TextStyle(
-                        fontFamily: AppTypography.textFamily,
-                        fontFamilyFallback: AppTypography.fallbackFamilies,
-                        fontSize: 14,
-                        color: scheme.onSurface,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: AppLocalizations.of(context).search,
-                        hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                        border: InputBorder.none,
-                        isDense: true,
-                        contentPadding: EdgeInsets.zero,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            child: AppSearchField(
+              controller: controller,
+              onChanged: onChanged,
+              hintText: AppLocalizations.of(context).search,
+              fontSize: 14,
             ),
           ),
         ],

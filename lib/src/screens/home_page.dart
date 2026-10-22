@@ -376,53 +376,11 @@ class _HomeSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      height: 46,
-      padding: const EdgeInsets.only(left: 10, right: 14),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border.all(color: OfficeAppColors.of(context).accentBorder),
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x283A9AEB),
-            blurRadius: 8,
-            offset: Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          AppIconifyMaterial(
-            AppIcons.search,
-            assetPath: 'assets/icons/home/search.svg',
-            size: 16,
-            assetColor: scheme.onSurfaceVariant,
-            color: scheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              readOnly: true,
-              onTap: onTap,
-              style: TextStyle(
-                fontFamily: AppTypography.textFamily,
-                fontFamilyFallback: AppTypography.fallbackFamilies,
-                fontSize: 14,
-                color: scheme.onSurface,
-              ),
-              decoration: InputDecoration(
-                hintText: AppLocalizations.of(context).search,
-                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return AppSearchField(
+      hintText: AppLocalizations.of(context).search,
+      readOnly: true,
+      onTap: onTap,
+      fontSize: 14,
     );
   }
 }
@@ -480,64 +438,14 @@ class _HomeSearchView extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Container(
-                    height: 46,
-                    padding: const EdgeInsets.only(left: 10, right: 8),
-                    decoration: BoxDecoration(
-                      color: scheme.surface,
-                      border: Border.all(
-                        color: OfficeAppColors.of(context).accentBorder,
-                      ),
-                      borderRadius: BorderRadius.circular(17),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x183A9AEB),
-                          blurRadius: 8,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        AppIconifyMaterial(
-                          AppIcons.search,
-                          assetPath: 'assets/icons/home/search.svg',
-                          size: 20,
-                          assetColor: scheme.onSurfaceVariant,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: TextField(
-                            controller: controller,
-                            focusNode: focusNode,
-                            autofocus: true,
-                            onChanged: onChanged,
-                            textInputAction: TextInputAction.search,
-                            style: TextStyle(
-                              fontFamily: AppTypography.textFamily,
-                              fontFamilyFallback:
-                                  AppTypography.fallbackFamilies,
-                              fontSize: 16,
-                              color: scheme.onSurface,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: l10n.search,
-                              hintStyle: TextStyle(
-                                fontFamily: AppTypography.textFamily,
-                                fontFamilyFallback:
-                                    AppTypography.fallbackFamilies,
-                                fontSize: 16,
-                                color: scheme.onSurfaceVariant,
-                              ),
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  child: AppSearchField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    autofocus: true,
+                    onChanged: onChanged,
+                    textInputAction: TextInputAction.search,
+                    hintText: l10n.search,
+                    fontSize: 16,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -1067,7 +975,7 @@ class _HomeRecentTools extends StatelessWidget {
                   AppIconifyMaterial(
                     Icons.grid_view_outlined,
                     assetPath: 'assets/icons/home/recent-tools.svg',
-                    size: 14,
+                    size: 16,
                     assetColor: scheme.primary,
                     color: scheme.primary,
                   ),
@@ -1110,7 +1018,7 @@ class _HomeRecentTools extends StatelessWidget {
                           AppIconifyMaterial(
                             Icons.chevron_right,
                             assetPath: 'assets/icons/home/view-all-chevron.svg',
-                            size: 10,
+                            size: 11,
                             assetColor: scheme.primary,
                             color: scheme.primary,
                           ),
@@ -1236,7 +1144,7 @@ class _HomeToolGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _WordOfficeToolIcon(tool: tool, size: 35);
+    return _WordOfficeToolIcon(tool: tool, size: 37);
   }
 }
 
@@ -1334,7 +1242,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
               tooltip: l10n.filter,
               icon: Icons.tune_rounded,
               assetPath: 'assets/icons/home/filter-sort.svg',
-              size: 17,
+              size: 19,
               onTap: onFilter,
             ),
           ),
@@ -1345,7 +1253,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
               tooltip: l10n.toggleView,
               icon: grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
               assetPath: 'assets/icons/home/grid-view.svg',
-              size: 14,
+              size: 17,
               onTap: onToggleView,
             ),
           ),
@@ -1358,7 +1266,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
                   ? Icons.check_box_rounded
                   : Icons.check_box_outline_blank_rounded,
               assetPath: 'assets/icons/home/select-items.svg',
-              size: 16,
+              size: 18,
               onTap: onToggleSelection,
             ),
           ),

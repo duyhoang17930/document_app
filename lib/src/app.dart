@@ -12,7 +12,7 @@ import 'widgets/app_splash_screen.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
-final showThumbnailsProvider = StateProvider<bool>((ref) => true);
+final showThumbnailsProvider = StateProvider<bool>((ref) => false);
 final showExtensionsProvider = StateProvider<bool>((ref) => true);
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SecureSettingsRepository(FileValueStore()),

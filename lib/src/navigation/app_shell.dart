@@ -314,148 +314,150 @@ class _CreateActionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.sizeOf(context);
-    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
     return SafeArea(
       top: false,
       child: Container(
-        height: (media.height * .60 - bottomInset)
-            .clamp(0.0, media.height)
-            .toDouble(),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surfaceContainer,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         ),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Center(child: _SheetHandle()),
-              const SizedBox(height: 12),
-              Row(
+        child: ListView(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, AppSpacing.sm),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: _CreateLargeAction(
-                      icon: const _FolderActionIcon(),
-                      title: l10n.openFileAction,
-                      subtitle: l10n.editDirectly,
-                      onTap: onOpen,
-                    ),
+                  const Center(child: _SheetHandle()),
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _CreateLargeAction(
+                          icon: const _FolderActionIcon(),
+                          title: l10n.openFileAction,
+                          subtitle: l10n.editDirectly,
+                          onTap: onOpen,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _CreateCompactAction(
+                              icon: const _OfficeLetterIcon(
+                                letter: 'W',
+                                color: Color(0xFF2D6CDF),
+                              ),
+                              label: l10n.newDocument,
+                              onTap: onCreateDocument,
+                            ),
+                            const SizedBox(height: 8),
+                            _CreateCompactAction(
+                              icon: const _OfficeLetterIcon(
+                                letter: 'X',
+                                color: Color(0xFF16B364),
+                              ),
+                              label: l10n.newSpreadsheet,
+                              onTap: onCreateSpreadsheet,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _CreateCompactAction(
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _CreateLargeAction(
+                          icon: const _FolderActionIcon(download: true),
+                          title: l10n.importFile,
+                          subtitle: l10n.editInApp,
+                          onTap: onImport,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _CreateCompactAction(
+                              icon: const _OfficeLetterIcon(
+                                letter: 'P',
+                                color: Color(0xFFFF6B1A),
+                              ),
+                              label: l10n.newPresentation,
+                              onTap: onCreatePresentation,
+                            ),
+                            const SizedBox(height: 8),
+                            _CreateCompactAction(
+                              icon: const AppIconifyMaterial(
+                                Icons.document_scanner_rounded,
+                                size: 35,
+                                color: Color(0xFFE64755),
+                              ),
+                              label: l10n.scanDocument,
+                              onTap: onScan,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _SheetActionText(
+                    text: l10n.pdfTools,
+                    fontSize: 18,
+                    family: AppTypography.displayFamily,
+                    textAlign: TextAlign.left,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _CreatePdfToolAction(
+                          icon: const AppIconifyMaterial(
+                            Icons.photo_library_rounded,
+                            size: 38,
+                            color: Color(0xFFF4B400),
+                          ),
+                          label: l10n.imageToPdf,
+                          onTap: onPdfTools,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _CreatePdfToolAction(
                           icon: const _OfficeLetterIcon(
                             letter: 'W',
                             color: Color(0xFF2D6CDF),
+                            compact: true,
                           ),
-                          label: l10n.newDocument,
-                          onTap: onCreateDocument,
+                          label: l10n.wordToPdf,
+                          onTap: onPdfTools,
                         ),
-                        const SizedBox(height: 8),
-                        _CreateCompactAction(
-                          icon: const _OfficeLetterIcon(
-                            letter: 'X',
-                            color: Color(0xFF16B364),
-                          ),
-                          label: l10n.newSpreadsheet,
-                          onTap: onCreateSpreadsheet,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _CreateLargeAction(
-                      icon: const _FolderActionIcon(download: true),
-                      title: l10n.importFile,
-                      subtitle: l10n.editInApp,
-                      onTap: onImport,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _CreateCompactAction(
-                          icon: const _OfficeLetterIcon(
-                            letter: 'P',
-                            color: Color(0xFFFF6B1A),
-                          ),
-                          label: l10n.newPresentation,
-                          onTap: onCreatePresentation,
-                        ),
-                        const SizedBox(height: 8),
-                        _CreateCompactAction(
-                          icon: const AppIconifyMaterial(
-                            Icons.document_scanner_rounded,
-                            size: 35,
-                            color: Color(0xFFE64755),
-                          ),
-                          label: l10n.scanDocument,
-                          onTap: onScan,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _SheetActionText(
-                text: l10n.pdfTools,
-                fontSize: 18,
-                family: AppTypography.displayFamily,
-                textAlign: TextAlign.left,
-                fontWeight: FontWeight.w600,
-              ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: _CreatePdfToolAction(
-                      icon: const AppIconifyMaterial(
-                        Icons.photo_library_rounded,
-                        size: 38,
-                        color: Color(0xFFF4B400),
                       ),
-                      label: l10n.imageToPdf,
-                      onTap: onPdfTools,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _CreatePdfToolAction(
-                      icon: const _OfficeLetterIcon(
-                        letter: 'W',
-                        color: Color(0xFF2D6CDF),
-                        compact: true,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _CreatePdfToolAction(
+                          icon: const _AddToolIcon(),
+                          label: l10n.addTool,
+                          onTap: onPdfTools,
+                        ),
                       ),
-                      label: l10n.wordToPdf,
-                      onTap: onPdfTools,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _CreatePdfToolAction(
-                      icon: const _AddToolIcon(),
-                      label: l10n.addTool,
-                      onTap: onPdfTools,
-                    ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -829,7 +831,7 @@ class _MobileBottomNavigation extends StatelessWidget {
         : Theme.of(context).colorScheme.onSurfaceVariant;
     return SizedBox(
       width: 70,
-      height: 43,
+      height: 45,
       child: Semantics(
         selected: active,
         button: true,
@@ -846,7 +848,7 @@ class _MobileBottomNavigation extends StatelessWidget {
             children: [
               SizedBox(
                 width: 24,
-                height: 20,
+                height: 22,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 260),
                   switchInCurve: Curves.easeOutCubic,
@@ -867,7 +869,7 @@ class _MobileBottomNavigation extends StatelessWidget {
                       ? Icon(
                           item.selectedIcon,
                           key: ValueKey('${item.label}-active'),
-                          size: 18,
+                          size: 20,
                           color: color,
                         )
                       : AppIconifyMaterial(
@@ -875,7 +877,7 @@ class _MobileBottomNavigation extends StatelessWidget {
                           key: ValueKey('${item.label}-inactive'),
                           assetPath: item.assetPath,
                           assetColor: color,
-                          size: 18,
+                          size: 20,
                           color: color,
                         ),
                 ),

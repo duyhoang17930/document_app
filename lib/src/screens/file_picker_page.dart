@@ -243,43 +243,11 @@ class _LibraryPickerSearch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      height: compact ? 36 : 48,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(compact ? 14 : 17),
-      ),
-      child: Row(
-        children: [
-          AppIconifyMaterial(
-            AppIcons.search,
-            assetPath: 'assets/icons/home/search.svg',
-            size: compact ? 18 : 22,
-            assetColor: scheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              onChanged: onChanged,
-              style: TextStyle(
-                fontFamily: AppTypography.textFamily,
-                fontFamilyFallback: AppTypography.fallbackFamilies,
-                color: scheme.onSurface,
-                fontSize: compact ? 14 : 16,
-              ),
-              decoration: InputDecoration(
-                hintText: hintText,
-                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
-                border: InputBorder.none,
-                isDense: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return AppSearchField(
+      hintText: hintText,
+      onChanged: onChanged,
+      compact: compact,
+      fontSize: compact ? 14 : 16,
     );
   }
 }
