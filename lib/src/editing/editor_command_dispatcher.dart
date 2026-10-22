@@ -1,6 +1,6 @@
 import 'editor_action.dart';
 
-enum EditorCommandResult { applied, needsInput, unsupported, failed }
+enum EditorCommandResult { applied, canceled, needsInput, unsupported, failed }
 
 class EditorCommandDispatcher {
   const EditorCommandDispatcher(this.handlers);

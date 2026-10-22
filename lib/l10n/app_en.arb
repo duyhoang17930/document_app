@@ -60,6 +60,8 @@
   "budgetSheet": "Budget sheet",
   "projectSlides": "Project slides",
   "settingsMessage": "Personalize the workspace and privacy choices.",
+  "vipMember": "VIP member",
+  "vipMemberDescription": "Enjoy all premium features!",
   "language": "Language",
   "theme": "Theme",
   "systemTheme": "System",
@@ -74,6 +76,13 @@
   "close": "Close",
   "comingSoon": "This workspace is ready for the next feature phase.",
   "createDocument": "Create document",
+  "newDocument": "New document",
+  "newSpreadsheet": "New spreadsheet",
+  "newPresentation": "New presentation",
+  "openFileAction": "Open file",
+  "editDirectly": "Edit directly",
+  "editInApp": "Edit in app",
+  "addTool": "Add tool",
   "scanDocument": "Scan document",
   "pdfTool": "PDF",
   "printTool": "Print",
@@ -100,6 +109,12 @@
   "toolOutputRequired": "A tool output is required.",
   "pageNotFound": "This page is unavailable.",
   "deviceFiles": "Device files",
+  "addFromICloud": "Add from iCloud",
+  "browseICloudFiles": "Browse iCloud files",
+  "addFromGoogleDrive": "Add from Google Drive",
+  "browseGoogleDriveFiles": "Browse files in your Google Drive",
+  "addFromDropbox": "Add from Dropbox",
+  "browseDropboxFiles": "Browse files in your Dropbox",
   "localCopyNotice": "Files are copied into this app. Originals remain unchanged.",
   "cloudUnavailable": "Cloud connection is unavailable. Use Device files to import from an installed provider.",
   "moveFile": "Move to folder",
@@ -114,6 +129,7 @@
   "lastWeek": "Last 7 days",
   "olderFiles": "Earlier",
   "conversionComplete": "Conversion complete",
+  "conversionSuccess": "Conversion successful!",
   "annotate": "Annotate",
   "sign": "Sign",
   "pdfTools": "PDF tools",
@@ -134,6 +150,23 @@
   "storeUnavailable": "No store listing is available for this build.",
   "shareAppUnavailable": "No public app link is available for this build.",
   "supportMessage": "Import a file from Files, or create one from Templates. Changes are stored on this device. Use the document menu to save, print or share.",
+  "supportIntro": "Use this guide to work offline, understand where files are stored, and troubleshoot common document tasks.",
+  "supportGettingStarted": "Getting started",
+  "supportGettingStartedBody": "Use Files to import DOCX, XLSX, PPTX, PDF, or images. Use Templates to create a starter document. Select a file to open it, then choose a mode from the colored header.",
+  "supportSaving": "Saving and recovery",
+  "supportSavingBody": "Tap Save or the check button after editing. Word documents also create local recovery drafts while you work. If a save fails, keep the document open and try again after checking available storage.",
+  "supportPdf": "PDF tools",
+  "supportPdfBody": "Select a page area before inserting text, links, stamps, notes, images, or signatures. Compose mode manages pages. Redaction must be applied and confirmed before the removed content is permanently deleted.",
+  "supportOffice": "Word, Excel, and PowerPoint",
+  "supportOfficeBody": "The editors work offline and preserve many original package parts. Review complex layouts, charts, diagrams, macros, and advanced formulas after export because those features may have limited editing support.",
+  "supportCloud": "Cloud and device features",
+  "supportCloudBody": "Cloud providers need owner-supplied OAuth configuration. Camera, OCR, printing, sharing, and provider sign-in require Android or iOS permissions and device testing.",
+  "supportTroubleshooting": "Troubleshooting",
+  "supportTroubleshootingBody": "If a file will not open, make a local copy and confirm its extension and password. If the screen is busy, wait for the current save or conversion to finish. Restart the app only after the recovery state has been saved.",
+  "supportContact": "When asking for help",
+  "supportContactBody": "Include the file type, device model, operating system version, app version, the action you selected, and the exact error message. Do not send a private document unless you have removed sensitive content.",
+  "supportDiagnostics": "Core editing and conversion run locally. Files leave the device only when you explicitly share, export, print, or connect a cloud provider.",
+  "shareAppDescriptionOnly": "Share DocumentApp with a description. A public store link will be added when this build is published.",
   "termsMessage": "Keep backups of important documents. Preview converted files before sharing. You retain ownership of your documents.",
   "englishLanguage": "English",
   "vietnameseLanguage": "Tiếng Việt",
@@ -424,6 +457,98 @@
   "wordDraftRetrying": "Could not create a draft. Retrying automatically; changes remain unsaved.",
   "wordDraftWriteFailed": "Could not write the draft file. Retrying automatically; changes remain unsaved.",
   "wordCopySaveDiagnostics": "Copy diagnostics",
+  "editorNumberRange": "Enter a number from {min} to {max}.",
+  "@editorNumberRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "editorSelectRange": "Select a range of cells first.",
+  "shapeDiamond": "Diamond",
+  "shapeRoundBubble": "Round speech bubble",
+  "shapeRectBubble": "Rectangle speech bubble",
+  "shapePentagon": "Pentagon",
+  "shapeStar": "Star",
+  "shapeCircle": "Circle",
+  "shapeTriangle": "Triangle",
+  "shapeArrow": "Arrow",
+  "shapeDoubleArrow": "Double arrow",
+  "shapeTextBox": "Text box",
+  "shapeLine": "Line",
+  "shapeArrowLine": "Arrow line",
+  "shapeSquare": "Square",
+  "shapeRoundRect": "Rounded rectangle",
+  "editorSelectObject": "Select an editable object first.",
+  "editorObjectHelp": "Tap an object to select it. Double-tap text to edit.",
+  "pdfMovePageEarlier": "Move page earlier",
+  "pdfMovePageLater": "Move page later",
+  "pdfPreviousMatch": "Previous match",
+  "pdfNextMatch": "Next match",
+  "pdfRedactionWarning": "Remove content in all marked redaction areas. Saved output will no longer contain that content. You can undo during this editing session.",
+  "pdfFlattenWarning": "Merge supported annotations into page content. They will no longer be editable annotations after reopening. You can undo during this editing session.",
+  "pdfDeletePageWarning": "Delete the current page and its contents? You can undo during this editing session.",
+  "pdfDeleteItemWarning": "Delete the selected annotation? You can undo during this editing session.",
+  "pdfHorizontalPoints": "Horizontal offset (pt)",
+  "pdfVerticalPoints": "Vertical offset (pt)",
+  "pdfWidthPoints": "Width (pt)",
+  "pdfHeightPoints": "Height (pt)",
+  "pdfAreaSelected": "Area selected",
+  "pdfPageStatus": "Page {page} / {total} ? {zoom}%",
+  "pdfSearchStatus": "{count} matches",
+  "@pdfPageStatus": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "zoom": {
+        "type": "int"
+      }
+    }
+  },
+  "@pdfSearchStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiContinue": "Continue",
+  "uiSelectedFileCount": "{count} files selected",
+  "@uiSelectedFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiSelectMinimumFiles": "Select at least {count} compatible files.",
+  "@uiSelectMinimumFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiSelectOneFile": "Select a compatible local file to continue.",
+  "uiNameRequired": "Enter a file name.",
+  "uiCancelProcessing": "Cancel processing",
+  "pdfDrawTitle": "Draw on PDF",
+  "clearDrawing": "Clear",
+  "pdfMoveItem": "Move item",
+  "pdfEraseItem": "Erase item",
+  "pdfMarkRedactionFirst": "Mark a PDF area for redaction first.",
+  "pdfSelectItemFirst": "Select an inserted PDF item first.",
+  "pdfNoSignatures": "No saved signatures are available offline.",
+  "pdfSavedSignatures": "Saved signatures",
+  "deviceFilesHelp": "Choose a file in the system picker. Use Android Back or Cancel to return without importing.",
   "wordView": "View",
   "wordEdit": "Edit",
   "wordDone": "Done",

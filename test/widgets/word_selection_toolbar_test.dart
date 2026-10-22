@@ -187,7 +187,7 @@ void main() {
       );
       toolbar().onFontColorTap();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('word-color-Đỏ')));
+      await tester.tap(find.byKey(const ValueKey('word-color-Red')));
       await tester.pumpAndSettle();
       expect(
         controller.selection,
@@ -201,7 +201,7 @@ void main() {
         greaterThanOrEqualTo(toolbarBottom),
       );
       expect(find.byType(BottomSheet), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('word-color-Xanh lơ')));
+      await tester.tap(find.byKey(const ValueKey('word-color-Cyan')));
       await tester.pumpAndSettle();
       expect(toolbar().highlightColor, const Color(0xFF00FFFF));
       final context = tester.element(field);
@@ -243,7 +243,7 @@ void main() {
       expect(toolbar().highlightColor, const Color(0xFF00FFFF));
       toolbar().onHighlightColorTap();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('word-color-Không màu')));
+      await tester.tap(find.byKey(const ValueKey('word-color-No color')));
       await tester.pumpAndSettle();
       expect(toolbar().highlightColor, Colors.transparent);
 

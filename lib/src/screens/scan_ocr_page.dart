@@ -169,7 +169,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
           if (!_busy)
             IconButton(
               onPressed: _copyAll,
-              icon: const Icon(Icons.copy_outlined),
+              icon: const AppIconifyMaterial(Icons.copy_outlined),
               tooltip: AppLocalizations.of(context).uiCopyAllText,
             ),
         ],
@@ -271,7 +271,9 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                                   );
                                   if (mounted) _message('Page text copied.');
                                 },
-                                icon: const Icon(Icons.copy_outlined),
+                                icon: const AppIconifyMaterial(
+                                  Icons.copy_outlined,
+                                ),
                               ),
                             ),
                           ),
@@ -295,7 +297,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                 : canRetry
                 ? _runOcr
                 : null,
-            icon: Icon(
+            icon: AppIconifyMaterial(
               _busy
                   ? Icons.stop_circle_outlined
                   : Icons.picture_as_pdf_outlined,

@@ -9,7 +9,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     final l = AppLocalizations.of(context);
     switch (action) {
       case 'Text':
-        final value = await _promptPdfText('Insert text');
+        final value = await _promptPdfText(l.editorText);
         if (value != null) adapter.addFreeText(value);
       case 'Image':
         final image = await _pickPdfFile(
@@ -18,10 +18,10 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         );
         if (image != null) adapter.addImage(image.bytes);
       case 'Link':
-        final value = await _promptPdfText('Insert link URL');
+        final value = await _promptPdfText(l.editorLink);
         if (value != null) adapter.addLink(value);
       case 'Stamp':
-        final value = await _promptPdfText('Insert stamp text');
+        final value = await _promptPdfText(l.editorStamp);
         if (value != null) adapter.addStamp(value);
       case 'Attachment':
         final attachment = await _pickPdfFile(type: FileType.any);
@@ -33,10 +33,14 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         }
       case 'Note':
       case 'Comment':
-        final value = await _promptPdfText('Insert note');
+        final value = await _promptPdfText(l.editorNote);
         if (value != null) adapter.addNote(value);
       case 'Pen':
-        final strokes = await showInkCaptureDialog(context);
+        final strokes = await showInkCaptureDialog(
+          context,
+          color: adapter.color,
+          strokeWidth: adapter.strokeWidth,
+        );
         if (strokes != null) {
           final page = adapter.pageCropBox();
           final target =
@@ -64,18 +68,34 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           );
         }
       case 'Color':
-        final color = await showDocumentColorPicker(context);
+        final color = await showDocumentColorPicker(
+          context,
+          current: adapter.color,
+        );
         if (color == null) return;
         adapter.setColor(color);
+        _transientActionApplied = true;
       case 'Thickness':
-        final value = await _promptPdfText(l.editorThickness);
-        if (value == null) return;
-        final width = double.tryParse(value);
-        if (width == null || !width.isFinite || width < 1 || width > 24) {
-          throw ArgumentError('Width');
-        }
+        final width = await showEditorNumberDialog(
+          context,
+          title: l.editorThickness,
+          initialValue: adapter.strokeWidth,
+          min: 1,
+          max: 24,
+          errorLabel: l.editorNumberRange('1', '24'),
+          cancelLabel: l.cancel,
+          applyLabel: l.editorApply,
+        );
+        if (width == null || !mounted) return;
         adapter.setStrokeWidth(width);
+        _transientActionApplied = true;
       case 'Erase':
+        if (!await _confirmPdfOperation(
+          l.editorErase,
+          l.pdfDeleteItemWarning,
+        )) {
+          return;
+        }
         adapter.deleteSelected();
       case 'Highlight':
         adapter.addMarkup(PdfMarkupKind.highlight);
@@ -86,21 +106,25 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
       case 'Redact':
         adapter.addRedaction();
       case 'Apply':
-        if (!await _confirmPdfOperation(l.editorApply)) {
+        if (!await _confirmPdfOperation(l.editorApply, l.pdfRedactionWarning)) {
           return;
         }
         if (!adapter.applyRedactions()) {
-          _showCapability('Mark a PDF area for redaction first.');
+          _showCapability(l.pdfMarkRedactionFirst);
         }
       case 'Delete':
+        if (!await _confirmPdfOperation(l.delete, l.pdfDeleteItemWarning)) {
+          return;
+        }
         adapter.deleteSelected();
       case 'New signature':
         final bytes = await showSignatureCaptureDialog(context);
         if (bytes != null) {
           final name = await _promptPdfText(
-            'Save signature as',
-            confirmLabel: 'Save and insert',
+            l.editorNewSignature,
+            confirmLabel: l.save,
           );
+          if (name == null || !mounted) return;
           final signature = await _signatureRepository.save(bytes, name: name);
           _savedPdfSignatures = [signature, ..._savedPdfSignatures];
           adapter.addImage(signature.bytes);
@@ -109,52 +133,60 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         await _showSignatureHistory(adapter);
       case 'Move signature':
         final offset = await _promptPdfPair(
-          'Move selected annotation',
-          firstLabel: 'Horizontal points',
-          secondLabel: 'Vertical points',
+          l.editorMoveSignature,
+          firstLabel: l.pdfHorizontalPoints,
+          secondLabel: l.pdfVerticalPoints,
           firstHint: '20',
           secondHint: '0',
         );
-        if (offset == null ||
-            !adapter.moveSelected(dx: offset.first, dy: offset.second)) {
-          _showCapability('Select an inserted PDF item before moving it.');
+        if (offset == null) return;
+        if (!adapter.moveSelected(dx: offset.first, dy: offset.second)) {
+          _showCapability(l.pdfSelectItemFirst);
         }
       case 'Resize signature':
         final size = await _promptPdfPair(
-          'Resize selected annotation',
-          firstLabel: 'Width in points',
-          secondLabel: 'Height in points',
-          firstHint: '180',
-          secondHint: '70',
+          l.editorResizeSignature,
+          firstLabel: l.pdfWidthPoints,
+          secondLabel: l.pdfHeightPoints,
+          firstHint: '${adapter.selectedAnnotationRect?.width ?? 180}',
+          secondHint: '${adapter.selectedAnnotationRect?.height ?? 70}',
+          positive: true,
         );
-        if (size == null ||
-            !adapter.resizeSelected(width: size.first, height: size.second)) {
-          _showCapability('Select an inserted PDF item before resizing it.');
+        if (size == null) return;
+        if (!adapter.resizeSelected(width: size.first, height: size.second)) {
+          _showCapability(l.pdfSelectItemFirst);
         }
       case 'Search':
         final value = await _promptPdfText(
-          'Search PDF',
-          confirmLabel: 'Search',
+          l.editorSearch,
+          confirmLabel: l.editorSearch,
         );
-        if (value != null) source.search(value);
+        if (value != null) {
+          source.search(value);
+          _transientActionApplied = true;
+        }
       case 'Zoom in':
         await source.viewer.zoomUp();
+        _transientActionApplied = true;
       case 'Zoom out':
         await source.viewer.zoomDown();
+        _transientActionApplied = true;
       case 'Previous':
         if (_mode == 'Compose') {
           adapter.moveCurrentPage(adapter.activePageIndex - 1);
         } else {
           await source.previousMatch();
+          _transientActionApplied = true;
         }
       case 'Next':
         if (_mode == 'Compose') {
           adapter.moveCurrentPage(adapter.activePageIndex + 1);
         } else {
           await source.nextMatch();
+          _transientActionApplied = true;
         }
       case 'Accept':
-        if (!await _confirmPdfOperation(l.editorFlatten)) {
+        if (!await _confirmPdfOperation(l.editorFlatten, l.pdfFlattenWarning)) {
           return;
         }
         adapter.flattenAnnotations();
@@ -163,7 +195,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
       case 'Insert page':
         adapter.insertBlankPage();
       case 'Delete page':
-        if (!await _confirmPdfOperation(l.delete)) {
+        if (!await _confirmPdfOperation(l.delete, l.pdfDeletePageWarning)) {
           return;
         }
         adapter.deleteCurrentPage();
@@ -176,12 +208,14 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     }
   }
 
-  Future<bool> _confirmPdfOperation(String title) async {
+  Future<bool> _confirmPdfOperation(String title, String message) async {
     final l = AppLocalizations.of(context);
     return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
             title: Text(title),
+            scrollable: true,
+            content: Text(message),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
@@ -199,7 +233,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
 
   Future<void> _showSignatureHistory(PdfEditingMutationAdapter adapter) async {
     if (_savedPdfSignatures.isEmpty) {
-      _showCapability('No saved signatures are available offline.');
+      _showCapability(AppLocalizations.of(context).pdfNoSignatures);
       return;
     }
     final signature = await showModalBottomSheet<SavedSignature>(
@@ -210,13 +244,13 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           shrinkWrap: true,
           padding: const EdgeInsets.all(AppSpacing.md),
           children: [
-            const ListTile(
-              leading: Icon(Icons.draw_outlined),
-              title: Text('Saved signatures'),
+            ListTile(
+              leading: const AppIconifyMaterial(Icons.draw_outlined),
+              title: Text(AppLocalizations.of(context).pdfSavedSignatures),
             ),
             for (final value in _savedPdfSignatures)
               ListTile(
-                leading: const Icon(Icons.draw_outlined),
+                leading: const AppIconifyMaterial(Icons.draw_outlined),
                 title: Text(value.name),
                 onTap: () => Navigator.pop(context, value),
               ),
@@ -234,49 +268,74 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     required String secondLabel,
     required String firstHint,
     required String secondHint,
+    bool positive = false,
   }) async {
+    var invalid = false;
     final first = TextEditingController(text: firstHint);
     final second = TextEditingController(text: secondHint);
     final route = DialogRoute<({double first, double second})>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: first,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          title: Text(title),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: first,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: InputDecoration(
+                  labelText: firstLabel,
+                  errorText: invalid
+                      ? AppLocalizations.of(context).editorNumberRange(
+                          positive ? '0.01' : '-1000000',
+                          '1000000',
+                        )
+                      : null,
+                ),
               ),
-              decoration: InputDecoration(labelText: firstLabel),
+              TextField(
+                controller: second,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                  signed: true,
+                ),
+                decoration: InputDecoration(labelText: secondLabel),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(AppLocalizations.of(context).cancel),
             ),
-            TextField(
-              controller: second,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-                signed: true,
-              ),
-              decoration: InputDecoration(labelText: secondLabel),
+            FilledButton(
+              onPressed: () {
+                final firstValue = double.tryParse(first.text.trim());
+                final secondValue = double.tryParse(second.text.trim());
+                if (firstValue == null ||
+                    secondValue == null ||
+                    !firstValue.isFinite ||
+                    !secondValue.isFinite ||
+                    firstValue.abs() > 1000000 ||
+                    secondValue.abs() > 1000000 ||
+                    (positive && (firstValue < .01 || secondValue < .01))) {
+                  update(() => invalid = true);
+                  return;
+                }
+                Navigator.pop(context, (
+                  first: firstValue,
+                  second: secondValue,
+                ));
+              },
+              child: Text(AppLocalizations.of(context).editorApply),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final firstValue = double.tryParse(first.text.trim());
-              final secondValue = double.tryParse(second.text.trim());
-              if (firstValue == null || secondValue == null) return;
-              Navigator.pop(context, (first: firstValue, second: secondValue));
-            },
-            child: Text(AppLocalizations.of(context).editorApply),
-          ),
-        ],
       ),
     );
     final result = await Navigator.of(context).push(route);
@@ -301,10 +360,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     return (name: file.name, bytes: Uint8List.fromList(bytes));
   }
 
-  Future<String?> _promptPdfText(
-    String title, {
-    String confirmLabel = 'Insert',
-  }) async {
+  Future<String?> _promptPdfText(String title, {String? confirmLabel}) async {
     final controller = TextEditingController();
     final route = DialogRoute<String>(
       context: context,
@@ -326,7 +382,9 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(confirmLabel),
+            child: Text(
+              confirmLabel ?? AppLocalizations.of(context).editorApply,
+            ),
           ),
         ],
       ),

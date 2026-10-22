@@ -486,11 +486,11 @@ final class LocalDocumentFactory {
     final slides = switch (id) {
       'business-presentation' => const [
         (
-          title: 'Business update',
+          title: 'Science Lesson',
           bullets: [
-            'Highlights from the quarter',
-            'What changed and why',
-            'Next steps for the team',
+            'Here is where your presentation begins',
+            'Education',
+            'Lesson overview',
           ],
         ),
         (
@@ -512,11 +512,11 @@ final class LocalDocumentFactory {
       ],
       'project-proposal-pptx' => const [
         (
-          title: 'Project proposal',
+          title: 'Research Report',
           bullets: [
-            'Customer onboarding improvement program',
-            'Prepared for Harbor Group',
-            'October 2026',
+            'Findings and recommendations',
+            'Prepared for the classroom',
+            'Education',
           ],
         ),
         (
@@ -538,11 +538,8 @@ final class LocalDocumentFactory {
       ],
       'company-profile' => const [
         (
-          title: 'Northstar Labs',
-          bullets: [
-            'Practical operations for growing teams',
-            'Clear systems. Better customer outcomes.',
-          ],
+          title: 'SKETCHNOTES LESSON',
+          bullets: ['Here is where your presentation begins', 'Education'],
         ),
         (
           title: 'Who we are',
@@ -563,8 +560,8 @@ final class LocalDocumentFactory {
       ],
       'quarterly-report' => const [
         (
-          title: 'Q3 business review',
-          bullets: ['Performance, learnings, and priorities', 'October 2026'],
+          title: 'Floral Wedding',
+          bullets: ['Here is where your presentation begins', 'Event'],
         ),
         (
           title: 'Performance snapshot',
@@ -585,11 +582,8 @@ final class LocalDocumentFactory {
       ],
       'pitch-deck' => const [
         (
-          title: 'The next big idea',
-          bullets: [
-            'A simpler way to turn customer intent into action',
-            'Northstar Labs  |  2026',
-          ],
+          title: 'Holy',
+          bullets: ['Here is where your presentation begins', 'Event'],
         ),
         (
           title: 'Market and solution',

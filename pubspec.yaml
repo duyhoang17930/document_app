@@ -21,23 +21,29 @@ dependencies:
   file_picker: ^11.0.3
   go_router: ^16.3.0
   image: ^4.10.1
-  pdfrx: ^2.4.5
+  # 2.3+ requires Dart 3.10; 2.2.24 supports the Flutter 3.35 baseline.
+  pdfrx: ^2.2.24
   pdf: ^3.11.3
   printing: ^5.14.2
   syncfusion_flutter_pdf: ^33.2.13
   flutter_tesseract_ocr: ^0.4.31
   path_provider: ^2.1.5
   xml: ^6.6.1
-  webview_flutter: ^4.14.1
+  # 4.14.x requires Dart 3.10+, while the supported Flutter 3.35 baseline
+  # ships Dart 3.9. Keep the editor WebView on a compatible release until the
+  # project baseline is upgraded.
+  webview_flutter: ^4.10.0
   url_launcher: ^6.3.2
   share_plus: 11.1.0
+  cupertino_icons: ^1.0.8
+  flutter_svg: ^2.3.0
   google_sign_in: 6.3.0
   flutter_web_auth_2: 4.1.0
   flutter_secure_storage: 9.2.4
   crypto: ^3.0.7
+  iconify_flutter: ^0.0.7
 
-  intl: 0.20.3
-  flutter_svg: ^2.3.0
+  intl: ^0.20.2
 
 dev_dependencies:
   integration_test:
@@ -61,12 +67,54 @@ flutter:
     - assets/word_editor/
     - assets/tessdata/
     - assets/tessdata_config.json
+    - assets/icons/word_office_transparent/
+    - assets/icons/home/
+    - assets/icons/settings/
+    - assets/icons/word_editor/menu/
+    - assets/icons/word_editor/toolbar/
+    - assets/icons/pptx_editor/menu/
+    - assets/icons/pptx_editor/toolbar/
+    - assets/icons/excel_editor/menu/
+    - assets/icons/excel_editor/toolbar/
+    - assets/images/
+    - assets/templates/raw/pptx/
+    - assets/templates/raw/docx/
+    - assets/templates/raw/xlsx/
+    - assets/templates/previews/
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSans-Bold.ttf
     - assets/fonts/NotoSans-Italic.ttf
     - assets/fonts/NotoSans-BoldItalic.ttf
-
   fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSans-Italic.ttf
+          style: italic
+          weight: 400
+        - asset: assets/fonts/NotoSans-BoldItalic.ttf
+          style: italic
+          weight: 700
+    - family: SF Pro Display
+      fonts:
+        - asset: assets/fonts/sf_pro/SF-Pro-Display-Regular.otf
+          weight: 400
+        - asset: assets/fonts/sf_pro/SF-Pro-Display-Semibold.otf
+          weight: 600
+        - asset: assets/fonts/sf_pro/SF-Pro-Display-Bold.otf
+          weight: 700
+    - family: SF Pro Text
+      fonts:
+        - asset: assets/fonts/sf_pro/SF-Pro-Text-Regular.otf
+          weight: 400
+        - asset: assets/fonts/sf_pro/SF-Pro-Text-Semibold.otf
+          weight: 600
+        - asset: assets/fonts/sf_pro/SF-Pro-Text-Bold.otf
+          weight: 700
+
     - family: SFProText
       fonts:
         - asset: assets/fonts/sf_pro/SF-Pro-Text-Regular.otf

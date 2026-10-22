@@ -101,6 +101,35 @@ void main() {
     );
   });
 
+  test('lists newly modified unopened files before older files', () async {
+    final database = DocumentAppDatabase.memory();
+    addTearDown(database.close);
+    final repository = DriftFileRepository(database);
+    final old = FileItem(
+      id: 'old',
+      name: 'old.pdf',
+      type: DocumentFileType.pdf,
+      location: const MissingLocation('old'),
+      sizeBytes: 1,
+      modifiedAt: DateTime(2026, 1, 1),
+    );
+    final imported = FileItem(
+      id: 'imported',
+      name: 'imported.pdf',
+      type: DocumentFileType.pdf,
+      location: const MissingLocation('imported'),
+      sizeBytes: 1,
+      modifiedAt: DateTime(2026, 1, 2),
+    );
+    await repository.save(old);
+    await repository.save(imported);
+
+    expect((await repository.list()).map((item) => item.id), [
+      'imported',
+      'old',
+    ]);
+  });
+
   test('upgrades schema version 1 by adding deletion state', () async {
     final directory = await Directory.systemTemp.createTemp(
       'document-app-migration-',

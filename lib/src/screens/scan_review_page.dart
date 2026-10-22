@@ -113,7 +113,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.crop_outlined),
+              leading: const AppIconifyMaterial(Icons.crop_outlined),
               title: Text(AppLocalizations.of(context).uiCrop),
               onTap: () {
                 Navigator.pop(context);
@@ -121,7 +121,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.tune_outlined),
+              leading: const AppIconifyMaterial(Icons.tune_outlined),
               title: Text(AppLocalizations.of(context).uiColorFilter),
               onTap: () {
                 Navigator.pop(context);
@@ -129,7 +129,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.rotate_right_outlined),
+              leading: const AppIconifyMaterial(Icons.rotate_right_outlined),
               title: Text(AppLocalizations.of(context).uiRotate),
               onTap: () {
                 Navigator.pop(context);
@@ -141,7 +141,10 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline, color: Colors.red),
+              leading: const AppIconifyMaterial(
+                Icons.delete_outline,
+                color: Colors.red,
+              ),
               title: Text(
                 AppLocalizations.of(context).editorDelete,
                 style: TextStyle(color: Colors.red),
@@ -178,7 +181,8 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
           : ReorderableListView.builder(
               padding: const EdgeInsets.all(AppSpacing.lg),
               itemCount: _pages.length,
-              onReorderItem: (oldIndex, newIndex) => setState(() {
+              onReorder: (oldIndex, newIndex) => setState(() {
+                if (oldIndex < newIndex) newIndex -= 1;
                 final page = _pages.removeAt(oldIndex);
                 _pages.insert(newIndex, page);
               }),
@@ -193,7 +197,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
                       AppLocalizations.of(context).uiDragToReorder,
                     ),
                     trailing: IconButton(
-                      icon: const Icon(Icons.more_horiz),
+                      icon: const AppIconifyMaterial(Icons.more_horiz),
                       onPressed: () => _showPageActions(index),
                     ),
                   ),
@@ -208,7 +212,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _exporting || _pages.isEmpty ? null : _runOcr,
-                  icon: const Icon(Icons.text_snippet_outlined),
+                  icon: const AppIconifyMaterial(Icons.text_snippet_outlined),
                   label: Text(AppLocalizations.of(context).uiRunOCR),
                 ),
               ),
@@ -221,7 +225,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
                           dimension: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.picture_as_pdf_outlined),
+                      : const AppIconifyMaterial(Icons.picture_as_pdf_outlined),
                   label: Text(AppLocalizations.of(context).uiExportPDF),
                 ),
               ),
@@ -290,7 +294,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
         future: future,
         builder: (context, snapshot) => snapshot.hasData
             ? Image.memory(snapshot.data!, fit: BoxFit.contain)
-            : const Icon(Icons.image_outlined),
+            : const AppIconifyMaterial(Icons.image_outlined),
       ),
     );
   }

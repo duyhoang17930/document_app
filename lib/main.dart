@@ -7,6 +7,7 @@ export 'src/app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  WidgetsFlutterBinding.ensureInitialized();
   await pdfrxFlutterInitialize();
   runApp(const MainApp());
 }

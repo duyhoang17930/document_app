@@ -53,5 +53,4 @@ app.*.map.json
 /tools/word_editor/node_modules/
 /tools/word_editor/test-results/
 /tools/word_editor/playwright-report/
-/tools/word_editor/tests/fixture.docx
 .claude-local/

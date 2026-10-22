@@ -143,3 +143,41 @@ Acceptance remains partial, rather than claiming every plan exit criterion:
 
 The implementation and automated-validation commits are ready for native-device
 acceptance; phase 10 is not a claim of completed platform certification.
+
+
+## October 20 refinement ? phases 1?9
+
+The separate `plans/2026-10-20-ui-ux-refinement` plan is implemented with one commit per phase. This section supersedes earlier automated counts, not the retained platform limitations above.
+
+Shared editor chrome, in-editor rounded icons, adaptive layouts, reduced motion, Excel range/current-value controls, PowerPoint shape/background/selection flows, PDF state/validation/confirmations, and creation/tool flow fixes are delivered. The launcher icon is explicitly unchanged. A separate refactor commit splits oversized handwritten Dart files; every handwritten Dart source/test file is <=1,000 lines (largest source 966), with generated localization and Drift files excluded.
+
+Final verification on Windows with Flutter 3.35.1 / Dart 3.9.0:
+- `flutter analyze`: no issues.
+- `flutter test`: 473 passed, 22 existing skips, zero failures.
+- Android 16 API 36 emulator integration: one synthetic sandbox/import/copy/edit/save/reopen/output journey passed in the isolated acceptance app.
+- Final Word Draw/Review accessibility and mode tests: seven passed.
+- No PNG baseline regeneration; no Android/iOS launcher changes.
+
+Physical Android profile timings, iOS/macOS, system picker/print/share/camera interaction and native PDF/WebView visual acceptance remain pending. The emulator integration test is storage/engine evidence, not full native UI certification. See `plans/2026-10-20-ui-ux-refinement/reports/acceptance.md` and `reports/flow-matrix.md` for requirement coverage and limitations.
+
+### PDF loading crash follow-up
+
+The PDF status used `ValueListenableBuilder`, which read `PdfViewerController.value` before the native viewer attached, causing a null-check exception. It now uses `ListenableBuilder` and retains the readiness check before reading zoom. A real Android viewer regression reproduced the exception before the fix and passed afterward, covering initial loading, revision reload, page/zoom status, and removal. This adds lifecycle coverage beyond the earlier storage/engine journey.
+
+Verification: `flutter analyze` clean; 21 PDF unit/widget tests passed; `integration_test/pdf_viewer_lifecycle_test.dart` passed on emulator-5554 using the isolated acceptance app. Launcher icons remain unchanged.
+
+### Test-report follow-up (working tree, not committed)
+
+Reviewed all notes and four screenshots in `Test app document (1).docx`.
+
+- Localized the Word selection menu and PDF drawing/signature-history/capability dialogs. The previously inert Format selection-menu button now performs Select all.
+- PDF ink preview uses the selected color and thickness. Added direct dragging and tap-to-erase for inserted annotations, with undo and search reconnection after local viewer reloads. Erase item removes an annotation; it does not erase underlying page content.
+- PowerPoint visual parsing is cached by package identity, revision, and slide, with a bounded cache. Excel measures row offsets lazily rather than eagerly scanning up to 1,048,576 rows on opening a sparse sheet.
+- Device file entry points explain how to cancel the system picker and return.
+- All four Settings actions pass a test through the actual app router; links are mocked in that test, including browser-launch failure. Support and licenses also passed Android test assertions. The reported Settings crashes have not been reproduced, so no speculative Settings production changes were made. External browser verification was blocked by automatic approval review.
+
+The startup screenshot contains debugger pauses and a PDFium debug warning, not an app exception trace. Real-device performance and the reported Settings crash remain subject to runtime evidence. No launcher assets changed.
+
+Verification for this follow-up: `flutter analyze` reports no issues; the full `flutter test` suite passes with 478 tests and 22 existing skips. Handwritten Dart files remain at or below 1,000 lines.
+
+The extended Android PDF lifecycle regression also passed: initial loading, direct-edit reload, successful text search afterward, another document reload, and closing the viewer. The isolated PDF acceptance app was removed successfully by test cleanup.

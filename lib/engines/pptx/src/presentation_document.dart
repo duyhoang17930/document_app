@@ -128,6 +128,8 @@ class PresentationDocument {
   PresentationDocument(this.package);
 
   OoxmlPackage package;
+  Object? _visualCacheKey;
+  final Map<String, List<PresentationVisual>> _visualCache = {};
   final Map<String, PresentationTextStyle> _textStyles = {};
   final Map<String, PresentationSlideFormat> _slideFormats = {};
   String? selectedObjectId;
@@ -168,6 +170,23 @@ class PresentationDocument {
   }
 
   List<PresentationVisual> visualObjects(String part) {
+    final key = (package, package.revision);
+    if (_visualCacheKey != key) {
+      _visualCache.clear();
+      _visualCacheKey = key;
+    }
+    final cached = _visualCache[part];
+    if (cached != null) return cached;
+    final result = List<PresentationVisual>.unmodifiable(
+      _readVisualObjects(part),
+    );
+    // Bound retained image data while navigating large presentations.
+    if (_visualCache.length >= 8) _visualCache.remove(_visualCache.keys.first);
+    _visualCache[part] = result;
+    return result;
+  }
+
+  List<PresentationVisual> _readVisualObjects(String part) {
     final document = package.readXml(part);
     final tree = document.descendants
         .whereType<XmlElement>()

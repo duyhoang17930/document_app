@@ -193,6 +193,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Personalize the workspace and privacy choices.';
 
   @override
+  String get vipMember => 'VIP member';
+
+  @override
+  String get vipMemberDescription => 'Enjoy all premium features!';
+
+  @override
   String get language => 'Language';
 
   @override
@@ -236,6 +242,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createDocument => 'Create document';
+
+  @override
+  String get newDocument => 'New document';
+
+  @override
+  String get newSpreadsheet => 'New spreadsheet';
+
+  @override
+  String get newPresentation => 'New presentation';
+
+  @override
+  String get openFileAction => 'Open file';
+
+  @override
+  String get editDirectly => 'Edit directly';
+
+  @override
+  String get editInApp => 'Edit in app';
+
+  @override
+  String get addTool => 'Add tool';
 
   @override
   String get scanDocument => 'Scan document';
@@ -320,6 +347,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deviceFiles => 'Device files';
 
   @override
+  String get addFromICloud => 'Add from iCloud';
+
+  @override
+  String get browseICloudFiles => 'Browse iCloud files';
+
+  @override
+  String get addFromGoogleDrive => 'Add from Google Drive';
+
+  @override
+  String get browseGoogleDriveFiles => 'Browse files in your Google Drive';
+
+  @override
+  String get addFromDropbox => 'Add from Dropbox';
+
+  @override
+  String get browseDropboxFiles => 'Browse files in your Dropbox';
+
+  @override
   String get localCopyNotice =>
       'Files are copied into this app. Originals remain unchanged.';
 
@@ -363,6 +408,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get conversionComplete => 'Conversion complete';
+
+  @override
+  String get conversionSuccess => 'Conversion successful!';
 
   @override
   String get annotate => 'Annotate';
@@ -427,6 +475,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get supportMessage =>
       'Import a file from Files, or create one from Templates. Changes are stored on this device. Use the document menu to save, print or share.';
+
+  @override
+  String get supportIntro =>
+      'Use this guide to work offline, understand where files are stored, and troubleshoot common document tasks.';
+
+  @override
+  String get supportGettingStarted => 'Getting started';
+
+  @override
+  String get supportGettingStartedBody =>
+      'Use Files to import DOCX, XLSX, PPTX, PDF, or images. Use Templates to create a starter document. Select a file to open it, then choose a mode from the colored header.';
+
+  @override
+  String get supportSaving => 'Saving and recovery';
+
+  @override
+  String get supportSavingBody =>
+      'Tap Save or the check button after editing. Word documents also create local recovery drafts while you work. If a save fails, keep the document open and try again after checking available storage.';
+
+  @override
+  String get supportPdf => 'PDF tools';
+
+  @override
+  String get supportPdfBody =>
+      'Select a page area before inserting text, links, stamps, notes, images, or signatures. Compose mode manages pages. Redaction must be applied and confirmed before the removed content is permanently deleted.';
+
+  @override
+  String get supportOffice => 'Word, Excel, and PowerPoint';
+
+  @override
+  String get supportOfficeBody =>
+      'The editors work offline and preserve many original package parts. Review complex layouts, charts, diagrams, macros, and advanced formulas after export because those features may have limited editing support.';
+
+  @override
+  String get supportCloud => 'Cloud and device features';
+
+  @override
+  String get supportCloudBody =>
+      'Cloud providers need owner-supplied OAuth configuration. Camera, OCR, printing, sharing, and provider sign-in require Android or iOS permissions and device testing.';
+
+  @override
+  String get supportTroubleshooting => 'Troubleshooting';
+
+  @override
+  String get supportTroubleshootingBody =>
+      'If a file will not open, make a local copy and confirm its extension and password. If the screen is busy, wait for the current save or conversion to finish. Restart the app only after the recovery state has been saved.';
+
+  @override
+  String get supportContact => 'When asking for help';
+
+  @override
+  String get supportContactBody =>
+      'Include the file type, device model, operating system version, app version, the action you selected, and the exact error message. Do not send a private document unless you have removed sensitive content.';
+
+  @override
+  String get supportDiagnostics =>
+      'Core editing and conversion run locally. Files leave the device only when you explicitly share, export, print, or connect a cloud provider.';
+
+  @override
+  String get shareAppDescriptionOnly =>
+      'Share DocumentApp with a description. A public store link will be added when this build is published.';
 
   @override
   String get termsMessage =>
@@ -1241,6 +1350,166 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wordCopySaveDiagnostics => 'Copy diagnostics';
+
+  @override
+  String editorNumberRange(String min, String max) {
+    return 'Enter a number from $min to $max.';
+  }
+
+  @override
+  String get editorSelectRange => 'Select a range of cells first.';
+
+  @override
+  String get shapeDiamond => 'Diamond';
+
+  @override
+  String get shapeRoundBubble => 'Round speech bubble';
+
+  @override
+  String get shapeRectBubble => 'Rectangle speech bubble';
+
+  @override
+  String get shapePentagon => 'Pentagon';
+
+  @override
+  String get shapeStar => 'Star';
+
+  @override
+  String get shapeCircle => 'Circle';
+
+  @override
+  String get shapeTriangle => 'Triangle';
+
+  @override
+  String get shapeArrow => 'Arrow';
+
+  @override
+  String get shapeDoubleArrow => 'Double arrow';
+
+  @override
+  String get shapeTextBox => 'Text box';
+
+  @override
+  String get shapeLine => 'Line';
+
+  @override
+  String get shapeArrowLine => 'Arrow line';
+
+  @override
+  String get shapeSquare => 'Square';
+
+  @override
+  String get shapeRoundRect => 'Rounded rectangle';
+
+  @override
+  String get editorSelectObject => 'Select an editable object first.';
+
+  @override
+  String get editorObjectHelp =>
+      'Tap an object to select it. Double-tap text to edit.';
+
+  @override
+  String get pdfMovePageEarlier => 'Move page earlier';
+
+  @override
+  String get pdfMovePageLater => 'Move page later';
+
+  @override
+  String get pdfPreviousMatch => 'Previous match';
+
+  @override
+  String get pdfNextMatch => 'Next match';
+
+  @override
+  String get pdfRedactionWarning =>
+      'Remove content in all marked redaction areas. Saved output will no longer contain that content. You can undo during this editing session.';
+
+  @override
+  String get pdfFlattenWarning =>
+      'Merge supported annotations into page content. They will no longer be editable annotations after reopening. You can undo during this editing session.';
+
+  @override
+  String get pdfDeletePageWarning =>
+      'Delete the current page and its contents? You can undo during this editing session.';
+
+  @override
+  String get pdfDeleteItemWarning =>
+      'Delete the selected annotation? You can undo during this editing session.';
+
+  @override
+  String get pdfHorizontalPoints => 'Horizontal offset (pt)';
+
+  @override
+  String get pdfVerticalPoints => 'Vertical offset (pt)';
+
+  @override
+  String get pdfWidthPoints => 'Width (pt)';
+
+  @override
+  String get pdfHeightPoints => 'Height (pt)';
+
+  @override
+  String get pdfAreaSelected => 'Area selected';
+
+  @override
+  String pdfPageStatus(int page, int total, int zoom) {
+    return 'Page $page / $total ? $zoom%';
+  }
+
+  @override
+  String pdfSearchStatus(int count) {
+    return '$count matches';
+  }
+
+  @override
+  String get uiContinue => 'Continue';
+
+  @override
+  String uiSelectedFileCount(int count) {
+    return '$count files selected';
+  }
+
+  @override
+  String uiSelectMinimumFiles(int count) {
+    return 'Select at least $count compatible files.';
+  }
+
+  @override
+  String get uiSelectOneFile => 'Select a compatible local file to continue.';
+
+  @override
+  String get uiNameRequired => 'Enter a file name.';
+
+  @override
+  String get uiCancelProcessing => 'Cancel processing';
+
+  @override
+  String get pdfDrawTitle => 'Draw on PDF';
+
+  @override
+  String get clearDrawing => 'Clear';
+
+  @override
+  String get pdfMoveItem => 'Move item';
+
+  @override
+  String get pdfEraseItem => 'Erase item';
+
+  @override
+  String get pdfMarkRedactionFirst => 'Mark a PDF area for redaction first.';
+
+  @override
+  String get pdfSelectItemFirst => 'Select an inserted PDF item first.';
+
+  @override
+  String get pdfNoSignatures => 'No saved signatures are available offline.';
+
+  @override
+  String get pdfSavedSignatures => 'Saved signatures';
+
+  @override
+  String get deviceFilesHelp =>
+      'Choose a file in the system picker. Use Android Back or Cancel to return without importing.';
 
   @override
   String get wordView => 'View';

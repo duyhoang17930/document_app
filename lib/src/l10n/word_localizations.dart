@@ -97,6 +97,96 @@ class WordLocalizations {
       ? "Không thể di chuyển đến trang đã chọn."
       : "Could not navigate to the requested page.";
 
+  String wordMode(String mode) => _isVietnamese
+      ? {
+          'Edit': 'Chỉnh sửa',
+          'Insert': 'Chèn',
+          'Draw': 'Vẽ',
+          'Review': 'Đánh giá',
+        }[mode] ?? mode
+      : mode;
+
+  String wordUi(String key) => (_isVietnamese
+          ? {
+              'chooseMode': 'Chọn chế độ',
+              'viewMode': 'Chế độ xem',
+              'save': 'Lưu',
+              'saveAs': 'Lưu thành',
+              'convertPdf': 'Chuyển đổi sang PDF',
+              'goToPage': 'Đi đến trang',
+              'print': 'In',
+              'share': 'Chia sẻ',
+              'fileInfo': 'Thông tin tệp',
+              'delete': 'Xóa',
+              'cut': 'Cắt',
+              'paste': 'Dán',
+              'copy': 'Sao chép',
+              'bulletList': 'Danh sách dấu đầu dòng',
+              'numberedList': 'Danh sách đánh số',
+              'decreaseIndent': 'Giảm thụt lề',
+              'increaseIndent': 'Tăng thụt lề',
+              'draw': 'Vẽ',
+              'color': 'Màu sắc',
+              'thickness': 'Độ dày',
+              'fontColor': 'Màu chữ',
+              'highlightColor': 'Màu tô sáng',
+              'noColor': 'Không màu',
+              'black': 'Đen',
+              'darkGray': 'Xám đậm',
+              'red': 'Đỏ',
+              'blue': 'Xanh lam',
+              'green': 'Xanh lục',
+              'orange': 'Cam',
+              'purple': 'Tím',
+              'yellow': 'Vàng',
+              'brightGreen': 'Xanh lá sáng',
+              'cyan': 'Xanh lơ',
+              'pink': 'Hồng',
+              'darkYellow': 'Vàng đậm',
+              'drawColor': 'Màu vẽ',
+              'fitEnabled': 'View fitted to screen',
+            }
+          : {
+              'chooseMode': 'Choose mode',
+              'viewMode': 'View mode',
+              'save': 'Save',
+              'saveAs': 'Save as',
+              'convertPdf': 'Convert to PDF',
+              'goToPage': 'Go to page',
+              'print': 'Print',
+              'share': 'Share',
+              'fileInfo': 'File information',
+              'delete': 'Delete',
+              'cut': 'Cut',
+              'paste': 'Paste',
+              'copy': 'Copy',
+              'bulletList': 'Bulleted list',
+              'numberedList': 'Numbered list',
+              'decreaseIndent': 'Decrease indent',
+              'increaseIndent': 'Increase indent',
+              'draw': 'Draw',
+              'color': 'Color',
+              'thickness': 'Thickness',
+              'fontColor': 'Font color',
+              'highlightColor': 'Highlight color',
+              'noColor': 'No color',
+              'black': 'Black',
+              'darkGray': 'Dark gray',
+              'red': 'Red',
+              'blue': 'Blue',
+              'green': 'Green',
+              'orange': 'Orange',
+              'purple': 'Purple',
+              'yellow': 'Yellow',
+              'brightGreen': 'Bright green',
+              'cyan': 'Cyan',
+              'pink': 'Pink',
+              'darkYellow': 'Dark yellow',
+              'drawColor': 'Drawing color',
+              'fitEnabled': 'View fitted to screen',
+            })[key] ??
+      key;
+
   String wordMedia(String key) =>
       (_isVietnamese
           ? {

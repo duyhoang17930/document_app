@@ -11,3 +11,18 @@ export 'src/widgets/app_action_sheet.dart';
 export 'src/widgets/app_empty_state.dart';
 export 'src/widgets/app_surface.dart';
 export 'src/widgets/text_input_dialog.dart';
+export 'src/widgets/app_password_dialog.dart';
+export 'src/widgets/app_search_field.dart';
+
+export 'src/widgets/editor/editor_header.dart';
+export 'src/widgets/editor/editor_mode_picker.dart';
+export 'src/widgets/editor/editor_action_button.dart';
+export 'src/widgets/editor/editor_action_group.dart';
+export 'src/widgets/editor/editor_ribbon.dart';
+export 'src/widgets/editor/editor_menu_row.dart';
+export 'src/widgets/editor/editor_color_picker.dart';
+export 'src/widgets/app_icon.dart';
+export 'src/widgets/app_iconify.dart';
+export 'src/widgets/tool_icon_badge.dart';
+export 'src/theme/app_motion.dart';
+export 'src/widgets/editor/editor_number_dialog.dart';

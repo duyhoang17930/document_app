@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
@@ -103,7 +104,7 @@ class _ScanCropPageState extends State<ScanCropPage> {
                               width: 48,
                               height: 48,
                               child: Center(
-                                child: Icon(
+                                child: AppIconifyMaterial(
                                   Icons.crop_free,
                                   color: Colors.blue,
                                 ),

@@ -60,6 +60,8 @@
   "budgetSheet": "Bảng ngân sách",
   "projectSlides": "Trang trình bày dự án",
   "settingsMessage": "Cá nhân hóa không gian làm việc và quyền riêng tư.",
+  "vipMember": "Thành viên VIP",
+  "vipMemberDescription": "Tận hưởng tất cả các tính năng cao cấp!",
   "language": "Ngôn ngữ",
   "theme": "Giao diện",
   "systemTheme": "Theo hệ thống",
@@ -74,6 +76,13 @@
   "close": "Đóng",
   "comingSoon": "Không gian này sẵn sàng cho tính năng tiếp theo.",
   "createDocument": "Tạo tài liệu",
+  "newDocument": "Tạo tài liệu mới",
+  "newSpreadsheet": "Trang tính mới",
+  "newPresentation": "Trang chiếu mới",
+  "openFileAction": "Mở tệp",
+  "editDirectly": "Chỉnh sửa trực tiếp",
+  "editInApp": "Chỉnh sửa trong ứng dụng",
+  "addTool": "Thêm công cụ",
   "scanDocument": "Quét tài liệu",
   "pdfTool": "PDF",
   "printTool": "In",
@@ -100,6 +109,12 @@
   "toolOutputRequired": "Cần có kết quả từ công cụ.",
   "pageNotFound": "Trang này không khả dụng.",
   "deviceFiles": "Tệp trên thiết bị",
+  "addFromICloud": "Thêm từ iCloud",
+  "browseICloudFiles": "Duyệt tệp iCloud",
+  "addFromGoogleDrive": "Thêm từ Google Drive",
+  "browseGoogleDriveFiles": "Duyệt tệp trong Google Drive của bạn",
+  "addFromDropbox": "Thêm từ Dropbox",
+  "browseDropboxFiles": "Duyệt tệp trong Dropbox của bạn",
   "localCopyNotice": "Tệp được sao chép vào ứng dụng. Tệp gốc không thay đổi.",
   "cloudUnavailable": "Chưa hỗ trợ kết nối đám mây. Dùng Tệp trên thiết bị để nhập từ nhà cung cấp đã cài đặt.",
   "moveFile": "Chuyển vào thư mục",
@@ -114,6 +129,7 @@
   "lastWeek": "7 ngày qua",
   "olderFiles": "Trước đó",
   "conversionComplete": "Đã chuyển đổi",
+  "conversionSuccess": "Chuyển đổi thành công!",
   "annotate": "Chú thích",
   "sign": "Ký tên",
   "pdfTools": "Công cụ PDF",
@@ -134,6 +150,23 @@
   "storeUnavailable": "Bản này chưa có trang trên cửa hàng ứng dụng.",
   "shareAppUnavailable": "Bản này chưa có liên kết ứng dụng công khai.",
   "supportMessage": "Nhập tệp từ mục Tệp hoặc tạo tài liệu từ mục Mẫu. Thay đổi được lưu trên thiết bị. Dùng trình đơn tài liệu để lưu, in hoặc chia sẻ.",
+  "supportIntro": "Dùng hướng dẫn này để làm việc ngoại tuyến, biết nơi lưu tệp và xử lý các tác vụ tài liệu thường gặp.",
+  "supportGettingStarted": "Bắt đầu",
+  "supportGettingStartedBody": "Dùng mục Tệp để nhập DOCX, XLSX, PPTX, PDF hoặc hình ảnh. Dùng mục Mẫu để tạo tài liệu ban đầu. Chọn tệp để mở rồi chọn chế độ trong thanh màu phía trên.",
+  "supportSaving": "Lưu và khôi phục",
+  "supportSavingBody": "Nhấn Lưu hoặc nút dấu kiểm sau khi chỉnh sửa. Tài liệu Word cũng tạo bản nháp khôi phục cục bộ trong lúc bạn làm việc. Nếu lưu lỗi, giữ tài liệu mở và thử lại sau khi kiểm tra dung lượng.",
+  "supportPdf": "Công cụ PDF",
+  "supportPdfBody": "Chọn vùng trên trang trước khi chèn chữ, liên kết, dấu, ghi chú, hình ảnh hoặc chữ ký. Chế độ Soạn thảo dùng để quản lý trang. Phải áp dụng và xác nhận che nội dung trước khi dữ liệu bị xóa vĩnh viễn.",
+  "supportOffice": "Word, Excel và PowerPoint",
+  "supportOfficeBody": "Các trình chỉnh sửa hoạt động ngoại tuyến và giữ lại nhiều phần của gói tệp gốc. Hãy kiểm tra bố cục phức tạp, biểu đồ, sơ đồ, macro và công thức nâng cao sau khi xuất vì các tính năng này có thể bị giới hạn khi chỉnh sửa.",
+  "supportCloud": "Đám mây và tính năng thiết bị",
+  "supportCloudBody": "Nhà cung cấp đám mây cần cấu hình OAuth của chủ ứng dụng. Camera, OCR, in, chia sẻ và đăng nhập nhà cung cấp cần quyền Android hoặc iOS và kiểm thử trên thiết bị.",
+  "supportTroubleshooting": "Xử lý sự cố",
+  "supportTroubleshootingBody": "Nếu không mở được tệp, hãy tạo bản sao cục bộ và kiểm tra phần mở rộng cùng mật khẩu. Nếu màn hình đang bận, chờ lần lưu hoặc chuyển đổi hiện tại hoàn tất. Chỉ khởi động lại ứng dụng sau khi trạng thái khôi phục đã được lưu.",
+  "supportContact": "Thông tin khi cần hỗ trợ",
+  "supportContactBody": "Gửi loại tệp, mẫu thiết bị, phiên bản hệ điều hành, phiên bản ứng dụng, thao tác đã chọn và thông báo lỗi chính xác. Không gửi tài liệu riêng tư nếu chưa xóa dữ liệu nhạy cảm.",
+  "supportDiagnostics": "Chỉnh sửa và chuyển đổi chính chạy cục bộ. Tệp chỉ rời khỏi thiết bị khi bạn chủ động chia sẻ, xuất, in hoặc kết nối nhà cung cấp đám mây.",
+  "shareAppDescriptionOnly": "Chia sẻ DocumentApp kèm mô tả. Liên kết cửa hàng công khai sẽ được thêm khi bản này được phát hành.",
   "termsMessage": "Sao lưu tài liệu quan trọng. Kiểm tra tệp đã chuyển đổi trước khi chia sẻ. Bạn giữ quyền sở hữu tài liệu của mình.",
   "englishLanguage": "English",
   "vietnameseLanguage": "Tiếng Việt",
@@ -424,6 +457,98 @@
   "wordDraftRetrying": "Chưa tạo được bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.",
   "wordDraftWriteFailed": "Chưa ghi được tệp bản nháp. Sẽ tự thử lại; các thay đổi vẫn chưa được lưu.",
   "wordCopySaveDiagnostics": "Sao chép chẩn đoán",
+  "editorNumberRange": "Nhập số từ {min} đến {max}.",
+  "@editorNumberRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "editorSelectRange": "Hãy chọn một vùng ô trước.",
+  "shapeDiamond": "Hình thoi",
+  "shapeRoundBubble": "Bong bóng tròn",
+  "shapeRectBubble": "Bong bóng chữ nhật",
+  "shapePentagon": "Ngũ giác",
+  "shapeStar": "Ngôi sao",
+  "shapeCircle": "Hình tròn",
+  "shapeTriangle": "Tam giác",
+  "shapeArrow": "Mũi tên",
+  "shapeDoubleArrow": "Mũi tên hai chiều",
+  "shapeTextBox": "Hộp văn bản",
+  "shapeLine": "Đường thẳng",
+  "shapeArrowLine": "Đường mũi tên",
+  "shapeSquare": "Hình vuông",
+  "shapeRoundRect": "Chữ nhật bo góc",
+  "editorSelectObject": "Hãy chọn đối tượng có thể chỉnh sửa.",
+  "editorObjectHelp": "Chạm để chọn đối tượng. Chạm hai lần để sửa văn bản.",
+  "pdfMovePageEarlier": "Chuyển trang lên trước",
+  "pdfMovePageLater": "Chuyển trang về sau",
+  "pdfPreviousMatch": "Kết quả trước",
+  "pdfNextMatch": "Kết quả tiếp",
+  "pdfRedactionWarning": "Xóa nội dung trong tất cả vùng đã đánh dấu. Tệp lưu sẽ không còn nội dung đó. Bạn có thể hoàn tác trong phiên chỉnh sửa này.",
+  "pdfFlattenWarning": "Gộp chú thích được hỗ trợ vào nội dung trang. Sau khi mở lại, bạn không thể sửa chúng như chú thích. Có thể hoàn tác trong phiên này.",
+  "pdfDeletePageWarning": "Xóa trang hiện tại và nội dung? Bạn có thể hoàn tác trong phiên này.",
+  "pdfDeleteItemWarning": "Xóa chú thích đã chọn? Bạn có thể hoàn tác trong phiên này.",
+  "pdfHorizontalPoints": "Dịch ngang (pt)",
+  "pdfVerticalPoints": "Dịch dọc (pt)",
+  "pdfWidthPoints": "Chiều rộng (pt)",
+  "pdfHeightPoints": "Chiều cao (pt)",
+  "pdfAreaSelected": "Đã chọn vùng",
+  "pdfPageStatus": "Trang {page} / {total} ? {zoom}%",
+  "pdfSearchStatus": "{count} kết quả",
+  "@pdfPageStatus": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "zoom": {
+        "type": "int"
+      }
+    }
+  },
+  "@pdfSearchStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiContinue": "Tiếp tục",
+  "uiSelectedFileCount": "Đã chọn {count} tệp",
+  "@uiSelectedFileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiSelectMinimumFiles": "Chọn ít nhất {count} tệp phù hợp.",
+  "@uiSelectMinimumFiles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "uiSelectOneFile": "Chọn một tệp cục bộ phù hợp để tiếp tục.",
+  "uiNameRequired": "Nhập tên tệp.",
+  "uiCancelProcessing": "Hủy xử lý",
+  "pdfDrawTitle": "Vẽ trên PDF",
+  "clearDrawing": "Xóa hết",
+  "pdfMoveItem": "Di chuyển mục",
+  "pdfEraseItem": "Xóa mục",
+  "pdfMarkRedactionFirst": "Hãy chọn vùng PDF cần che trước.",
+  "pdfSelectItemFirst": "Hãy chọn một mục đã chèn vào PDF trước.",
+  "pdfNoSignatures": "Chưa có chữ ký đã lưu ngoại tuyến.",
+  "pdfSavedSignatures": "Chữ ký đã lưu",
+  "deviceFilesHelp": "Chọn tệp trong trình chọn của hệ thống. Dùng Quay lại trên Android hoặc Hủy để trở về mà không nhập tệp.",
   "wordView": "Xem",
   "wordEdit": "Sửa",
   "wordDone": "Xong",

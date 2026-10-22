@@ -1,0 +1,39 @@
+import 'package:flutter/material.dart';
+
+/// Motion for app-owned chrome. Native routes retain platform back gestures.
+abstract final class AppMotion {
+  static const press = Duration(milliseconds: 120);
+  static const ribbon = Duration(milliseconds: 180);
+  static const enter = Duration(milliseconds: 240);
+  static const exit = Duration(milliseconds: 180);
+  static const curve = Cubic(.2, 0, 0, 1);
+
+  static Duration resolve(BuildContext context, Duration duration) =>
+      MediaQuery.disableAnimationsOf(context) ||
+          MediaQuery.accessibleNavigationOf(context)
+      ? Duration.zero
+      : duration;
+
+  static AnimationStyle sheet(BuildContext context) => AnimationStyle(
+    duration: resolve(context, enter),
+    reverseDuration: resolve(context, exit),
+    curve: curve,
+  );
+}
+
+/// Only wraps toolbar chrome; never wrap a document canvas with this widget.
+class EditorChromeTransition extends StatelessWidget {
+  const EditorChromeTransition({required this.child, super.key});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) =>
+      AppMotion.resolve(context, AppMotion.ribbon) == Duration.zero
+      ? child
+      : AnimatedSize(
+          duration: AppMotion.resolve(context, AppMotion.ribbon),
+          reverseDuration: AppMotion.resolve(context, AppMotion.ribbon),
+          curve: AppMotion.curve,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}

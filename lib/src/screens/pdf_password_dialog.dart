@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:pdf_cos/pdf_cos.dart' show CosPasswordException;
 import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
 import '../services/offline_document_tool_service.dart';
 
 Future<String?> promptPdfPassword(
@@ -12,34 +13,20 @@ Future<String?> promptPdfPassword(
   var failed = false;
   while (true) {
     if (!context.mounted) return null;
-    final controller = TextEditingController();
     final route = DialogRoute<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Password for ${item.name}'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          obscureText: true,
-          decoration: InputDecoration(
-            errorText: failed ? 'Incorrect password. Try again.' : null,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Open'),
-          ),
-        ],
+      barrierColor: Colors.black.withValues(alpha: .5),
+      builder: (dialogContext) => AppPasswordDialog(
+        title: 'Input password to open PDF',
+        errorText: failed ? 'Incorrect password. Try again.' : null,
+        cancelLabel: 'Cancel',
+        submitLabel: 'Open',
+        onCancel: () => Navigator.pop(dialogContext),
+        onSubmit: (password) => Navigator.pop(dialogContext, password),
       ),
     );
     final password = await Navigator.of(context).push(route);
     await route.completed;
-    controller.dispose();
     if (password == null) return null;
     try {
       await tool.validateInput(

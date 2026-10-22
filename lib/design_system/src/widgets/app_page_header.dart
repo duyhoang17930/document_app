@@ -1,3 +1,4 @@
+import 'app_iconify.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -66,6 +67,6 @@ class AppSettingsButton extends StatelessWidget {
       height: AppLayout.minHitTarget,
     ),
     onPressed: onPressed,
-    icon: const Icon(Icons.settings_outlined),
+    icon: const AppIconifyMaterial(Icons.settings_outlined),
   );
 }

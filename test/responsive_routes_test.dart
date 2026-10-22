@@ -7,7 +7,8 @@ void main() {
   for (final size in [
     const Size(320, 850),
     const Size(844, 390),
-    const Size(834, 1194),
+    const Size(600, 960),
+    const Size(1024, 768),
   ]) {
     for (final language in ['en', 'vi']) {
       for (final theme in [ThemeMode.light, ThemeMode.dark]) {
@@ -16,7 +17,7 @@ void main() {
         ) async {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
-          tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+          tester.platformDispatcher.textScaleFactorTestValue = 2;
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

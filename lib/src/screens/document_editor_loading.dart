@@ -108,7 +108,8 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           Widget rebuild() => SpreadsheetGrid(
             document: model,
             session: session,
-            onSelectionChanged: (address) => _selectedSpreadsheetCell = address,
+            onSelectionChanged: (address) =>
+                _updateState(() => _selectedSpreadsheetCell = address),
           );
           _undo = () {
             session.commit();
@@ -135,6 +136,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           late Widget Function() rebuild;
           rebuild = () => SlideCanvas(
             document: model,
+            selectedSlide: _selectedPresentationSlide,
             onSelectionChanged: (part) =>
                 _updateState(() => _selectedPresentationSlide = part),
             onEdit: (before, after) {
@@ -214,7 +216,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
   }
 
   Future<PdfSource> _openPdf(String path) async {
-    String? password;
+    String? password = widget.initialPdfPassword;
     while (mounted) {
       try {
         return await const PdfEngine().open(Uri.file(path), password: password);
@@ -222,30 +224,172 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
         if (!mounted) rethrow;
         final l = AppLocalizations.of(context);
         final controller = TextEditingController();
+        var obscure = true;
         final route = DialogRoute<String>(
           context: context,
-          builder: (context) => AlertDialog(
-            title: Text(l.pdfPassword),
-            content: TextField(
-              controller: controller,
-              obscureText: true,
-              autofocus: true,
-              enableSuggestions: false,
-              autocorrect: false,
-              decoration: InputDecoration(
-                errorText: password == null ? null : l.pdfPasswordIncorrect,
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.cancel),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, controller.text),
-                child: Text(l.openFiles),
-              ),
-            ],
+          barrierColor: Colors.black.withValues(alpha: .5),
+          builder: (dialogContext) => StatefulBuilder(
+            builder: (context, setDialogState) {
+              final scheme = Theme.of(context).colorScheme;
+              final canSubmit = controller.text.trim().isNotEmpty;
+              return Dialog(
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 24,
+                ),
+                backgroundColor: scheme.surface,
+                surfaceTintColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(26),
+                ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(32, 30, 32, 30),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        l.pdfPassword,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontSize: 27,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                      ),
+                      const SizedBox(height: 28),
+                      TextField(
+                        controller: controller,
+                        obscureText: obscure,
+                        autofocus: true,
+                        textInputAction: TextInputAction.done,
+                        enableSuggestions: false,
+                        autocorrect: false,
+                        onChanged: (_) => setDialogState(() {}),
+                        onSubmitted: canSubmit
+                            ? (_) =>
+                                  Navigator.pop(dialogContext, controller.text)
+                            : null,
+                        style: TextStyle(
+                          color: scheme.onSurface,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Nhập mật khẩu',
+                          hintStyle: TextStyle(
+                            color: scheme.onSurfaceVariant.withValues(
+                              alpha: .42,
+                            ),
+                            fontSize: 21,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          errorText: password == null
+                              ? null
+                              : l.pdfPasswordIncorrect,
+                          filled: true,
+                          fillColor: scheme.surfaceContainerLowest,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide.none,
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            borderSide: BorderSide(
+                              color: scheme.primary,
+                              width: 1,
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 20,
+                          ),
+                          suffixIcon: IconButton(
+                            tooltip: obscure
+                                ? 'Show password'
+                                : 'Hide password',
+                            onPressed: () =>
+                                setDialogState(() => obscure = !obscure),
+                            icon: AppIconifyMaterial(
+                              obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              size: 28,
+                              color: scheme.onSurfaceVariant.withValues(
+                                alpha: .5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 32),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SizedBox(
+                              height: 72,
+                              child: FilledButton(
+                                onPressed: () => Navigator.pop(dialogContext),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor:
+                                      scheme.surfaceContainerHighest,
+                                  foregroundColor: scheme.onSurfaceVariant,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                ),
+                                child: Text(
+                                  l.cancel,
+                                  style: const TextStyle(
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: SizedBox(
+                              height: 72,
+                              child: FilledButton(
+                                onPressed: canSubmit
+                                    ? () => Navigator.pop(
+                                        dialogContext,
+                                        controller.text,
+                                      )
+                                    : null,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: scheme.primary,
+                                  disabledBackgroundColor: scheme.primary
+                                      .withValues(alpha: .45),
+                                  foregroundColor: Colors.white,
+                                  disabledForegroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                ),
+                                child: Text(
+                                  l.openFiles,
+                                  style: const TextStyle(
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
         );
         password = await Navigator.of(context).push(route);

@@ -185,6 +185,11 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
 
   void arm(PdfEditTool tool) => _armedTool = tool;
 
+  Color get color => Color(0xff000000 | _color);
+  double get strokeWidth => _strokeWidth;
+  bool get hasAnnotations =>
+      _document.pages.any((page) => page.annotations.isNotEmpty);
+
   void setColor(Color color) => _color = color.toARGB32() & 0x00FFFFFF;
 
   void setStrokeWidth(double width) => _strokeWidth = width.clamp(1, 24);

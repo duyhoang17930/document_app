@@ -193,6 +193,12 @@ class AppLocalizationsVi extends AppLocalizations {
       'Cá nhân hóa không gian làm việc và quyền riêng tư.';
 
   @override
+  String get vipMember => 'Thành viên VIP';
+
+  @override
+  String get vipMemberDescription => 'Tận hưởng tất cả các tính năng cao cấp!';
+
+  @override
   String get language => 'Ngôn ngữ';
 
   @override
@@ -236,6 +242,27 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get createDocument => 'Tạo tài liệu';
+
+  @override
+  String get newDocument => 'Tạo tài liệu mới';
+
+  @override
+  String get newSpreadsheet => 'Trang tính mới';
+
+  @override
+  String get newPresentation => 'Trang chiếu mới';
+
+  @override
+  String get openFileAction => 'Mở tệp';
+
+  @override
+  String get editDirectly => 'Chỉnh sửa trực tiếp';
+
+  @override
+  String get editInApp => 'Chỉnh sửa trong ứng dụng';
+
+  @override
+  String get addTool => 'Thêm công cụ';
 
   @override
   String get scanDocument => 'Quét tài liệu';
@@ -321,6 +348,24 @@ class AppLocalizationsVi extends AppLocalizations {
   String get deviceFiles => 'Tệp trên thiết bị';
 
   @override
+  String get addFromICloud => 'Thêm từ iCloud';
+
+  @override
+  String get browseICloudFiles => 'Duyệt tệp iCloud';
+
+  @override
+  String get addFromGoogleDrive => 'Thêm từ Google Drive';
+
+  @override
+  String get browseGoogleDriveFiles => 'Duyệt tệp trong Google Drive của bạn';
+
+  @override
+  String get addFromDropbox => 'Thêm từ Dropbox';
+
+  @override
+  String get browseDropboxFiles => 'Duyệt tệp trong Dropbox của bạn';
+
+  @override
   String get localCopyNotice =>
       'Tệp được sao chép vào ứng dụng. Tệp gốc không thay đổi.';
 
@@ -364,6 +409,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get conversionComplete => 'Đã chuyển đổi';
+
+  @override
+  String get conversionSuccess => 'Chuyển đổi thành công!';
 
   @override
   String get annotate => 'Chú thích';
@@ -428,6 +476,67 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get supportMessage =>
       'Nhập tệp từ mục Tệp hoặc tạo tài liệu từ mục Mẫu. Thay đổi được lưu trên thiết bị. Dùng trình đơn tài liệu để lưu, in hoặc chia sẻ.';
+
+  @override
+  String get supportIntro =>
+      'Dùng hướng dẫn này để làm việc ngoại tuyến, biết nơi lưu tệp và xử lý các tác vụ tài liệu thường gặp.';
+
+  @override
+  String get supportGettingStarted => 'Bắt đầu';
+
+  @override
+  String get supportGettingStartedBody =>
+      'Dùng mục Tệp để nhập DOCX, XLSX, PPTX, PDF hoặc hình ảnh. Dùng mục Mẫu để tạo tài liệu ban đầu. Chọn tệp để mở rồi chọn chế độ trong thanh màu phía trên.';
+
+  @override
+  String get supportSaving => 'Lưu và khôi phục';
+
+  @override
+  String get supportSavingBody =>
+      'Nhấn Lưu hoặc nút dấu kiểm sau khi chỉnh sửa. Tài liệu Word cũng tạo bản nháp khôi phục cục bộ trong lúc bạn làm việc. Nếu lưu lỗi, giữ tài liệu mở và thử lại sau khi kiểm tra dung lượng.';
+
+  @override
+  String get supportPdf => 'Công cụ PDF';
+
+  @override
+  String get supportPdfBody =>
+      'Chọn vùng trên trang trước khi chèn chữ, liên kết, dấu, ghi chú, hình ảnh hoặc chữ ký. Chế độ Soạn thảo dùng để quản lý trang. Phải áp dụng và xác nhận che nội dung trước khi dữ liệu bị xóa vĩnh viễn.';
+
+  @override
+  String get supportOffice => 'Word, Excel và PowerPoint';
+
+  @override
+  String get supportOfficeBody =>
+      'Các trình chỉnh sửa hoạt động ngoại tuyến và giữ lại nhiều phần của gói tệp gốc. Hãy kiểm tra bố cục phức tạp, biểu đồ, sơ đồ, macro và công thức nâng cao sau khi xuất vì các tính năng này có thể bị giới hạn khi chỉnh sửa.';
+
+  @override
+  String get supportCloud => 'Đám mây và tính năng thiết bị';
+
+  @override
+  String get supportCloudBody =>
+      'Nhà cung cấp đám mây cần cấu hình OAuth của chủ ứng dụng. Camera, OCR, in, chia sẻ và đăng nhập nhà cung cấp cần quyền Android hoặc iOS và kiểm thử trên thiết bị.';
+
+  @override
+  String get supportTroubleshooting => 'Xử lý sự cố';
+
+  @override
+  String get supportTroubleshootingBody =>
+      'Nếu không mở được tệp, hãy tạo bản sao cục bộ và kiểm tra phần mở rộng cùng mật khẩu. Nếu màn hình đang bận, chờ lần lưu hoặc chuyển đổi hiện tại hoàn tất. Chỉ khởi động lại ứng dụng sau khi trạng thái khôi phục đã được lưu.';
+
+  @override
+  String get supportContact => 'Thông tin khi cần hỗ trợ';
+
+  @override
+  String get supportContactBody =>
+      'Gửi loại tệp, mẫu thiết bị, phiên bản hệ điều hành, phiên bản ứng dụng, thao tác đã chọn và thông báo lỗi chính xác. Không gửi tài liệu riêng tư nếu chưa xóa dữ liệu nhạy cảm.';
+
+  @override
+  String get supportDiagnostics =>
+      'Chỉnh sửa và chuyển đổi chính chạy cục bộ. Tệp chỉ rời khỏi thiết bị khi bạn chủ động chia sẻ, xuất, in hoặc kết nối nhà cung cấp đám mây.';
+
+  @override
+  String get shareAppDescriptionOnly =>
+      'Chia sẻ DocumentApp kèm mô tả. Liên kết cửa hàng công khai sẽ được thêm khi bản này được phát hành.';
 
   @override
   String get termsMessage =>
@@ -1244,6 +1353,166 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get wordCopySaveDiagnostics => 'Sao chép chẩn đoán';
+
+  @override
+  String editorNumberRange(String min, String max) {
+    return 'Nhập số từ $min đến $max.';
+  }
+
+  @override
+  String get editorSelectRange => 'Hãy chọn một vùng ô trước.';
+
+  @override
+  String get shapeDiamond => 'Hình thoi';
+
+  @override
+  String get shapeRoundBubble => 'Bong bóng tròn';
+
+  @override
+  String get shapeRectBubble => 'Bong bóng chữ nhật';
+
+  @override
+  String get shapePentagon => 'Ngũ giác';
+
+  @override
+  String get shapeStar => 'Ngôi sao';
+
+  @override
+  String get shapeCircle => 'Hình tròn';
+
+  @override
+  String get shapeTriangle => 'Tam giác';
+
+  @override
+  String get shapeArrow => 'Mũi tên';
+
+  @override
+  String get shapeDoubleArrow => 'Mũi tên hai chiều';
+
+  @override
+  String get shapeTextBox => 'Hộp văn bản';
+
+  @override
+  String get shapeLine => 'Đường thẳng';
+
+  @override
+  String get shapeArrowLine => 'Đường mũi tên';
+
+  @override
+  String get shapeSquare => 'Hình vuông';
+
+  @override
+  String get shapeRoundRect => 'Chữ nhật bo góc';
+
+  @override
+  String get editorSelectObject => 'Hãy chọn đối tượng có thể chỉnh sửa.';
+
+  @override
+  String get editorObjectHelp =>
+      'Chạm để chọn đối tượng. Chạm hai lần để sửa văn bản.';
+
+  @override
+  String get pdfMovePageEarlier => 'Chuyển trang lên trước';
+
+  @override
+  String get pdfMovePageLater => 'Chuyển trang về sau';
+
+  @override
+  String get pdfPreviousMatch => 'Kết quả trước';
+
+  @override
+  String get pdfNextMatch => 'Kết quả tiếp';
+
+  @override
+  String get pdfRedactionWarning =>
+      'Xóa nội dung trong tất cả vùng đã đánh dấu. Tệp lưu sẽ không còn nội dung đó. Bạn có thể hoàn tác trong phiên chỉnh sửa này.';
+
+  @override
+  String get pdfFlattenWarning =>
+      'Gộp chú thích được hỗ trợ vào nội dung trang. Sau khi mở lại, bạn không thể sửa chúng như chú thích. Có thể hoàn tác trong phiên này.';
+
+  @override
+  String get pdfDeletePageWarning =>
+      'Xóa trang hiện tại và nội dung? Bạn có thể hoàn tác trong phiên này.';
+
+  @override
+  String get pdfDeleteItemWarning =>
+      'Xóa chú thích đã chọn? Bạn có thể hoàn tác trong phiên này.';
+
+  @override
+  String get pdfHorizontalPoints => 'Dịch ngang (pt)';
+
+  @override
+  String get pdfVerticalPoints => 'Dịch dọc (pt)';
+
+  @override
+  String get pdfWidthPoints => 'Chiều rộng (pt)';
+
+  @override
+  String get pdfHeightPoints => 'Chiều cao (pt)';
+
+  @override
+  String get pdfAreaSelected => 'Đã chọn vùng';
+
+  @override
+  String pdfPageStatus(int page, int total, int zoom) {
+    return 'Trang $page / $total ? $zoom%';
+  }
+
+  @override
+  String pdfSearchStatus(int count) {
+    return '$count kết quả';
+  }
+
+  @override
+  String get uiContinue => 'Tiếp tục';
+
+  @override
+  String uiSelectedFileCount(int count) {
+    return 'Đã chọn $count tệp';
+  }
+
+  @override
+  String uiSelectMinimumFiles(int count) {
+    return 'Chọn ít nhất $count tệp phù hợp.';
+  }
+
+  @override
+  String get uiSelectOneFile => 'Chọn một tệp cục bộ phù hợp để tiếp tục.';
+
+  @override
+  String get uiNameRequired => 'Nhập tên tệp.';
+
+  @override
+  String get uiCancelProcessing => 'Hủy xử lý';
+
+  @override
+  String get pdfDrawTitle => 'Vẽ trên PDF';
+
+  @override
+  String get clearDrawing => 'Xóa hết';
+
+  @override
+  String get pdfMoveItem => 'Di chuyển mục';
+
+  @override
+  String get pdfEraseItem => 'Xóa mục';
+
+  @override
+  String get pdfMarkRedactionFirst => 'Hãy chọn vùng PDF cần che trước.';
+
+  @override
+  String get pdfSelectItemFirst => 'Hãy chọn một mục đã chèn vào PDF trước.';
+
+  @override
+  String get pdfNoSignatures => 'Chưa có chữ ký đã lưu ngoại tuyến.';
+
+  @override
+  String get pdfSavedSignatures => 'Chữ ký đã lưu';
+
+  @override
+  String get deviceFilesHelp =>
+      'Chọn tệp trong trình chọn của hệ thống. Dùng Quay lại trên Android hoặc Hủy để trở về mà không nhập tệp.';
 
   @override
   String get wordView => 'Xem';

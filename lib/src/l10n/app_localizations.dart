@@ -458,6 +458,18 @@ abstract class AppLocalizations {
   /// **'Personalize the workspace and privacy choices.'**
   String get settingsMessage;
 
+  /// No description provided for @vipMember.
+  ///
+  /// In en, this message translates to:
+  /// **'VIP member'**
+  String get vipMember;
+
+  /// No description provided for @vipMemberDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Enjoy all premium features!'**
+  String get vipMemberDescription;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:
@@ -541,6 +553,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create document'**
   String get createDocument;
+
+  /// No description provided for @newDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'New document'**
+  String get newDocument;
+
+  /// No description provided for @newSpreadsheet.
+  ///
+  /// In en, this message translates to:
+  /// **'New spreadsheet'**
+  String get newSpreadsheet;
+
+  /// No description provided for @newPresentation.
+  ///
+  /// In en, this message translates to:
+  /// **'New presentation'**
+  String get newPresentation;
+
+  /// No description provided for @openFileAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get openFileAction;
+
+  /// No description provided for @editDirectly.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit directly'**
+  String get editDirectly;
+
+  /// No description provided for @editInApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit in app'**
+  String get editInApp;
+
+  /// No description provided for @addTool.
+  ///
+  /// In en, this message translates to:
+  /// **'Add tool'**
+  String get addTool;
 
   /// No description provided for @scanDocument.
   ///
@@ -698,6 +752,42 @@ abstract class AppLocalizations {
   /// **'Device files'**
   String get deviceFiles;
 
+  /// No description provided for @addFromICloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from iCloud'**
+  String get addFromICloud;
+
+  /// No description provided for @browseICloudFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse iCloud files'**
+  String get browseICloudFiles;
+
+  /// No description provided for @addFromGoogleDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from Google Drive'**
+  String get addFromGoogleDrive;
+
+  /// No description provided for @browseGoogleDriveFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files in your Google Drive'**
+  String get browseGoogleDriveFiles;
+
+  /// No description provided for @addFromDropbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from Dropbox'**
+  String get addFromDropbox;
+
+  /// No description provided for @browseDropboxFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files in your Dropbox'**
+  String get browseDropboxFiles;
+
   /// No description provided for @localCopyNotice.
   ///
   /// In en, this message translates to:
@@ -781,6 +871,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Conversion complete'**
   String get conversionComplete;
+
+  /// No description provided for @conversionSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversion successful!'**
+  String get conversionSuccess;
 
   /// No description provided for @annotate.
   ///
@@ -901,6 +997,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import a file from Files, or create one from Templates. Changes are stored on this device. Use the document menu to save, print or share.'**
   String get supportMessage;
+
+  /// No description provided for @supportIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this guide to work offline, understand where files are stored, and troubleshoot common document tasks.'**
+  String get supportIntro;
+
+  /// No description provided for @supportGettingStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting started'**
+  String get supportGettingStarted;
+
+  /// No description provided for @supportGettingStartedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Files to import DOCX, XLSX, PPTX, PDF, or images. Use Templates to create a starter document. Select a file to open it, then choose a mode from the colored header.'**
+  String get supportGettingStartedBody;
+
+  /// No description provided for @supportSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving and recovery'**
+  String get supportSaving;
+
+  /// No description provided for @supportSavingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Save or the check button after editing. Word documents also create local recovery drafts while you work. If a save fails, keep the document open and try again after checking available storage.'**
+  String get supportSavingBody;
+
+  /// No description provided for @supportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF tools'**
+  String get supportPdf;
+
+  /// No description provided for @supportPdfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a page area before inserting text, links, stamps, notes, images, or signatures. Compose mode manages pages. Redaction must be applied and confirmed before the removed content is permanently deleted.'**
+  String get supportPdfBody;
+
+  /// No description provided for @supportOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Word, Excel, and PowerPoint'**
+  String get supportOffice;
+
+  /// No description provided for @supportOfficeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The editors work offline and preserve many original package parts. Review complex layouts, charts, diagrams, macros, and advanced formulas after export because those features may have limited editing support.'**
+  String get supportOfficeBody;
+
+  /// No description provided for @supportCloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud and device features'**
+  String get supportCloud;
+
+  /// No description provided for @supportCloudBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud providers need owner-supplied OAuth configuration. Camera, OCR, printing, sharing, and provider sign-in require Android or iOS permissions and device testing.'**
+  String get supportCloudBody;
+
+  /// No description provided for @supportTroubleshooting.
+  ///
+  /// In en, this message translates to:
+  /// **'Troubleshooting'**
+  String get supportTroubleshooting;
+
+  /// No description provided for @supportTroubleshootingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If a file will not open, make a local copy and confirm its extension and password. If the screen is busy, wait for the current save or conversion to finish. Restart the app only after the recovery state has been saved.'**
+  String get supportTroubleshootingBody;
+
+  /// No description provided for @supportContact.
+  ///
+  /// In en, this message translates to:
+  /// **'When asking for help'**
+  String get supportContact;
+
+  /// No description provided for @supportContactBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Include the file type, device model, operating system version, app version, the action you selected, and the exact error message. Do not send a private document unless you have removed sensitive content.'**
+  String get supportContactBody;
+
+  /// No description provided for @supportDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Core editing and conversion run locally. Files leave the device only when you explicitly share, export, print, or connect a cloud provider.'**
+  String get supportDiagnostics;
+
+  /// No description provided for @shareAppDescriptionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Share DocumentApp with a description. A public store link will be added when this build is published.'**
+  String get shareAppDescriptionOnly;
 
   /// No description provided for @termsMessage.
   ///
@@ -2455,6 +2653,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy diagnostics'**
   String get wordCopySaveDiagnostics;
+
+  /// No description provided for @editorNumberRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from {min} to {max}.'**
+  String editorNumberRange(String min, String max);
+
+  /// No description provided for @editorSelectRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a range of cells first.'**
+  String get editorSelectRange;
+
+  /// No description provided for @shapeDiamond.
+  ///
+  /// In en, this message translates to:
+  /// **'Diamond'**
+  String get shapeDiamond;
+
+  /// No description provided for @shapeRoundBubble.
+  ///
+  /// In en, this message translates to:
+  /// **'Round speech bubble'**
+  String get shapeRoundBubble;
+
+  /// No description provided for @shapeRectBubble.
+  ///
+  /// In en, this message translates to:
+  /// **'Rectangle speech bubble'**
+  String get shapeRectBubble;
+
+  /// No description provided for @shapePentagon.
+  ///
+  /// In en, this message translates to:
+  /// **'Pentagon'**
+  String get shapePentagon;
+
+  /// No description provided for @shapeStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star'**
+  String get shapeStar;
+
+  /// No description provided for @shapeCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle'**
+  String get shapeCircle;
+
+  /// No description provided for @shapeTriangle.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangle'**
+  String get shapeTriangle;
+
+  /// No description provided for @shapeArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get shapeArrow;
+
+  /// No description provided for @shapeDoubleArrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Double arrow'**
+  String get shapeDoubleArrow;
+
+  /// No description provided for @shapeTextBox.
+  ///
+  /// In en, this message translates to:
+  /// **'Text box'**
+  String get shapeTextBox;
+
+  /// No description provided for @shapeLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get shapeLine;
+
+  /// No description provided for @shapeArrowLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow line'**
+  String get shapeArrowLine;
+
+  /// No description provided for @shapeSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get shapeSquare;
+
+  /// No description provided for @shapeRoundRect.
+  ///
+  /// In en, this message translates to:
+  /// **'Rounded rectangle'**
+  String get shapeRoundRect;
+
+  /// No description provided for @editorSelectObject.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an editable object first.'**
+  String get editorSelectObject;
+
+  /// No description provided for @editorObjectHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an object to select it. Double-tap text to edit.'**
+  String get editorObjectHelp;
+
+  /// No description provided for @pdfMovePageEarlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page earlier'**
+  String get pdfMovePageEarlier;
+
+  /// No description provided for @pdfMovePageLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Move page later'**
+  String get pdfMovePageLater;
+
+  /// No description provided for @pdfPreviousMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get pdfPreviousMatch;
+
+  /// No description provided for @pdfNextMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get pdfNextMatch;
+
+  /// No description provided for @pdfRedactionWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove content in all marked redaction areas. Saved output will no longer contain that content. You can undo during this editing session.'**
+  String get pdfRedactionWarning;
+
+  /// No description provided for @pdfFlattenWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge supported annotations into page content. They will no longer be editable annotations after reopening. You can undo during this editing session.'**
+  String get pdfFlattenWarning;
+
+  /// No description provided for @pdfDeletePageWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the current page and its contents? You can undo during this editing session.'**
+  String get pdfDeletePageWarning;
+
+  /// No description provided for @pdfDeleteItemWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the selected annotation? You can undo during this editing session.'**
+  String get pdfDeleteItemWarning;
+
+  /// No description provided for @pdfHorizontalPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Horizontal offset (pt)'**
+  String get pdfHorizontalPoints;
+
+  /// No description provided for @pdfVerticalPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Vertical offset (pt)'**
+  String get pdfVerticalPoints;
+
+  /// No description provided for @pdfWidthPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Width (pt)'**
+  String get pdfWidthPoints;
+
+  /// No description provided for @pdfHeightPoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (pt)'**
+  String get pdfHeightPoints;
+
+  /// No description provided for @pdfAreaSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Area selected'**
+  String get pdfAreaSelected;
+
+  /// No description provided for @pdfPageStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} / {total} ? {zoom}%'**
+  String pdfPageStatus(int page, int total, int zoom);
+
+  /// No description provided for @pdfSearchStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} matches'**
+  String pdfSearchStatus(int count);
+
+  /// No description provided for @uiContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get uiContinue;
+
+  /// No description provided for @uiSelectedFileCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files selected'**
+  String uiSelectedFileCount(int count);
+
+  /// No description provided for @uiSelectMinimumFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least {count} compatible files.'**
+  String uiSelectMinimumFiles(int count);
+
+  /// No description provided for @uiSelectOneFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a compatible local file to continue.'**
+  String get uiSelectOneFile;
+
+  /// No description provided for @uiNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a file name.'**
+  String get uiNameRequired;
+
+  /// No description provided for @uiCancelProcessing.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel processing'**
+  String get uiCancelProcessing;
+
+  /// No description provided for @pdfDrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw on PDF'**
+  String get pdfDrawTitle;
+
+  /// No description provided for @clearDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearDrawing;
+
+  /// No description provided for @pdfMoveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Move item'**
+  String get pdfMoveItem;
+
+  /// No description provided for @pdfEraseItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase item'**
+  String get pdfEraseItem;
+
+  /// No description provided for @pdfMarkRedactionFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark a PDF area for redaction first.'**
+  String get pdfMarkRedactionFirst;
+
+  /// No description provided for @pdfSelectItemFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an inserted PDF item first.'**
+  String get pdfSelectItemFirst;
+
+  /// No description provided for @pdfNoSignatures.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved signatures are available offline.'**
+  String get pdfNoSignatures;
+
+  /// No description provided for @pdfSavedSignatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved signatures'**
+  String get pdfSavedSignatures;
+
+  /// No description provided for @deviceFilesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file in the system picker. Use Android Back or Cancel to return without importing.'**
+  String get deviceFilesHelp;
 
   /// No description provided for @wordView.
   ///

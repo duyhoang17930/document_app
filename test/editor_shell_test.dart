@@ -1,4 +1,4 @@
-import 'package:document_app/src/editing/editor_action.dart';
+﻿import 'package:document_app/src/editing/editor_action.dart';
 import 'package:document_app/src/editing/editor_shell.dart';
 import 'package:document_app/src/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -39,11 +39,11 @@ void main() {
     }
     expect(
       tester
-          .widget<DropdownButton<EditorMode>>(
-            find.byType(DropdownButton<EditorMode>),
+          .widget<PopupMenuButton<EditorMode>>(
+            find.byType(PopupMenuButton<EditorMode>),
           )
-          .onChanged,
-      isNull,
+          .enabled,
+      isFalse,
     );
     expect(calls, 0);
   });
@@ -109,7 +109,7 @@ void main() {
         );
         expect(
           tester
-              .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.undo))
+              .widget<IconButton>(find.byKey(const ValueKey('editor-undo')))
               .onPressed,
           isNull,
         );
@@ -117,3 +117,4 @@ void main() {
     }
   }
 }
+

@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -23,6 +24,13 @@ class PdfSource {
   final PdfViewerController viewer;
   PdfTextSearcher? _searcher;
   bool _disposed = false;
+  final searchState = ValueNotifier<int>(0);
+  bool hasSearch = false;
+  bool get hasSearchMatches => _searcher?.hasMatches ?? false;
+  int get searchMatchCount => _searcher?.matches.length ?? 0;
+  void _notifySearchState() {
+    if (!_disposed) searchState.value++;
+  }
 
   Uint8List get bytes => adapter.bytes;
 
@@ -43,7 +51,8 @@ class PdfSource {
   void attachSearcher() {
     if (_disposed || _searcher != null) return;
     if (viewer.isReady) {
-      _searcher = PdfTextSearcher(viewer);
+      _searcher = PdfTextSearcher(viewer)..addListener(_notifySearchState);
+      _notifySearchState();
       return;
     }
     // pdfrx 2.2.24's notifyFirstChange removes its listener from inside
@@ -54,6 +63,7 @@ class PdfSource {
   }
 
   void search(String query) {
+    hasSearch = true;
     _searcher?.startTextSearch(query, searchImmediately: true);
   }
 
@@ -68,6 +78,7 @@ class PdfSource {
   void dispose() {
     _disposed = true;
     _searcher?.dispose();
+    searchState.dispose();
   }
 }
 
@@ -129,10 +140,33 @@ class PdfEditorViewer extends StatefulWidget {
 class _PdfEditorViewerState extends State<PdfEditorViewer> {
   int _pageNumber = 1;
   bool _placing = false;
+  PdfPointerMode _pointerMode = PdfPointerMode.select;
+  bool _statusScheduled = false;
+  void _searchChanged() {
+    if (_statusScheduled) return;
+    _statusScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _statusScheduled = false;
+      if (!mounted) return;
+      setState(() {});
+      widget.onSelectionChanged?.call();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  @override
+  void dispose() {
+    widget.source.searchState.removeListener(_searchChanged);
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant PdfEditorViewer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.source != widget.source) {
+      oldWidget.source.searchState.removeListener(_searchChanged);
+      widget.source.searchState.addListener(_searchChanged);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.source.attachSearcher();
     });
@@ -141,6 +175,8 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
   @override
   void initState() {
     super.initState();
+    _pageNumber = widget.source.adapter.activePageIndex + 1;
+    widget.source.searchState.addListener(_searchChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.source.attachSearcher();
     });
@@ -164,8 +200,19 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
                   child: PdfPlacementOverlay(
                     adapter: widget.source.adapter,
                     pageIndex: page.pageNumber - 1,
+                    mode: _pointerMode,
+                    onChanged: () {
+                      widget.source.markViewerDirty();
+                      setState(() {});
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) widget.source.attachSearcher();
+                      });
+                      widget.onSelectionChanged?.call();
+                    },
                     onSelected: () {
-                      setState(() => _placing = false);
+                      if (_pointerMode == PdfPointerMode.select) {
+                        setState(() => _placing = false);
+                      }
                       widget.onSelectionChanged?.call();
                     },
                   ),
@@ -184,33 +231,79 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
         ),
         Positioned(
           left: 8,
+          right: 8,
           bottom: 8,
-          child: FilledButton.tonalIcon(
-            onPressed: () => setState(() => _placing = !_placing),
-            icon: Icon(_placing ? Icons.close : Icons.crop_free),
-            label: Text(
-              _placing
-                  ? AppLocalizations.of(context).done
-                  : AppLocalizations.of(context).select,
-            ),
-          ),
-        ),
-        Positioned(
-          right: 12,
-          bottom: 12,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Theme.of(
-                context,
-              ).colorScheme.surface.withValues(alpha: .92),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
-                BoxShadow(color: Color(0x22000000), blurRadius: 8),
-              ],
-            ),
+          child: Material(
+            color: Theme.of(context).colorScheme.surface.withValues(alpha: .95),
+            borderRadius: BorderRadius.circular(16),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Text('Page $_pageNumber'),
+              padding: const EdgeInsets.all(8),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton.tonalIcon(
+                    onPressed: () => setState(() {
+                      _placing = !_placing;
+                      _pointerMode = PdfPointerMode.select;
+                    }),
+                    icon: AppIconifyMaterial(
+                      _placing ? Icons.close_rounded : Icons.crop_free_rounded,
+                    ),
+                    label: Text(
+                      _placing
+                          ? AppLocalizations.of(context).done
+                          : AppLocalizations.of(context).select,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: AppLocalizations.of(context).pdfMoveItem,
+                    isSelected: _placing && _pointerMode == PdfPointerMode.move,
+                    icon: const AppIconifyMaterial(Icons.open_with_rounded),
+                    onPressed: () => setState(() {
+                      _placing =
+                          !(_placing && _pointerMode == PdfPointerMode.move);
+                      _pointerMode = PdfPointerMode.move;
+                    }),
+                  ),
+                  IconButton(
+                    tooltip: AppLocalizations.of(context).pdfEraseItem,
+                    isSelected:
+                        _placing && _pointerMode == PdfPointerMode.erase,
+                    icon: const AppIconifyMaterial(
+                      Icons.auto_fix_normal_rounded,
+                    ),
+                    onPressed: () => setState(() {
+                      _placing =
+                          !(_placing && _pointerMode == PdfPointerMode.erase);
+                      _pointerMode = PdfPointerMode.erase;
+                    }),
+                  ),
+                  // The controller's value is unavailable until pdfrx attaches
+                  // its viewer state, including while reloading the document.
+                  ListenableBuilder(
+                    listenable: widget.source.viewer,
+                    builder: (context, child) => Text(
+                      AppLocalizations.of(context).pdfPageStatus(
+                        _pageNumber.clamp(1, widget.source.adapter.pageCount),
+                        widget.source.adapter.pageCount,
+                        widget.source.viewer.isReady
+                            ? (widget.source.viewer.currentZoom * 100).round()
+                            : 100,
+                      ),
+                    ),
+                  ),
+                  if (widget.source.adapter.placement != null)
+                    Text(AppLocalizations.of(context).pdfAreaSelected),
+                  if (widget.source.hasSearch)
+                    Text(
+                      AppLocalizations.of(
+                        context,
+                      ).pdfSearchStatus(widget.source.searchMatchCount),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

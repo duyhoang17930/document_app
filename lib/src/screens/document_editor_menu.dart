@@ -16,23 +16,60 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
           child: ListView(
             shrinkWrap: true,
             children: [
-              _menuItem(l.save, Icons.save_outlined, 'save'),
-              _menuItem(l.saveAs, Icons.save_alt_outlined, 'saveAs'),
+              _menuItem(
+                l.save,
+                Icons.save_outlined,
+                'save',
+                assetPath: _officeMenuAsset('save'),
+              ),
+              _menuItem(
+                l.saveAs,
+                Icons.save_alt_outlined,
+                'saveAs',
+                assetPath: _officeMenuAsset('saveAs'),
+              ),
               _menuItem(
                 'Convert to PDF',
                 Icons.picture_as_pdf_outlined,
                 'convert',
+                assetPath: _officeMenuAsset('convert'),
               ),
               if (widget.item.type == DocumentFileType.xlsx)
-                _menuItem('Save to App', Icons.file_download_outlined, 'save'),
-              _menuItem(l.goToPage, Icons.find_in_page_outlined, 'page'),
-              _menuItem(l.printTool, Icons.print_outlined, 'print'),
-              _menuItem(l.shareTool, Icons.ios_share_outlined, 'share'),
-              _menuItem(l.fileInfo, Icons.info_outline, 'info'),
+                _menuItem(
+                  'Save to App',
+                  Icons.file_download_outlined,
+                  'save',
+                  assetPath: ExcelEditorAssets.menuFor('saveToApp'),
+                ),
+              _menuItem(
+                l.goToPage,
+                Icons.find_in_page_outlined,
+                'page',
+                assetPath: _officeMenuAsset('page'),
+              ),
+              _menuItem(
+                l.printTool,
+                Icons.print_outlined,
+                'print',
+                assetPath: _officeMenuAsset('print'),
+              ),
+              _menuItem(
+                l.shareTool,
+                Icons.ios_share_outlined,
+                'share',
+                assetPath: _officeMenuAsset('share'),
+              ),
+              _menuItem(
+                l.fileInfo,
+                Icons.info_outline,
+                'info',
+                assetPath: _officeMenuAsset('info'),
+              ),
               _menuItem(
                 l.delete,
                 Icons.delete_outline,
                 'delete',
+                assetPath: _officeMenuAsset('delete'),
                 destructive: true,
               ),
             ],
@@ -68,10 +105,11 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     }
   }
 
-  ListTile _menuItem(
+  Widget _menuItem(
     String label,
     IconData icon,
     String value, {
+    String? assetPath,
     bool destructive = false,
   }) {
     final enabled =
@@ -89,19 +127,21 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
                 _wordDocument != null,
           _ => true,
         };
-    return ListTile(
-      enabled: enabled,
-      subtitle: enabled
-          ? null
-          : Text(AppLocalizations.of(context).unsupportedMessage),
-      leading: Icon(icon, color: destructive ? Colors.red : null),
-      title: Text(
-        label,
-        style: destructive ? const TextStyle(color: Colors.red) : null,
-      ),
+    return EditorMenuRow(
+      label: label,
+      icon: icon,
+      assetPath: assetPath,
+      destructive: destructive,
+      disabledReason: AppLocalizations.of(context).unsupportedMessage,
       onTap: enabled ? () => Navigator.pop(context, value) : null,
     );
   }
+
+  String? _officeMenuAsset(String value) => switch (widget.item.type) {
+    DocumentFileType.pptx => PptxEditorAssets.menuFor(value),
+    DocumentFileType.xlsx => ExcelEditorAssets.menuFor(value),
+    _ => null,
+  };
 
   Future<void> _saveAs() async {
     _spreadsheetSession?.commit();
@@ -176,7 +216,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         password: password,
       );
     }
-    await Printing.layoutPdf(onLayout: (_) async => bytes);
+    await printPdfBytes(bytes, name: widget.item.name);
   }
 
   Future<void> _convertToPdf() async {

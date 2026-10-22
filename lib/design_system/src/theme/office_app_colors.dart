@@ -6,6 +6,7 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
   const OfficeAppColors({
     required this.backgroundStart,
     required this.backgroundEnd,
+    required this.accentBorder,
     required this.card,
     required this.divider,
     required this.shadow,
@@ -13,13 +14,21 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
     required this.onChipSelected,
     required this.chipIdle,
     required this.editorCanvas,
+    required this.editorChrome,
+    required this.onEditorChrome,
+    required this.editorDivider,
+    required this.editorSelection,
+    required this.onEditorSelection,
   });
 
   factory OfficeAppColors.fromScheme(ColorScheme scheme) {
     final dark = scheme.brightness == Brightness.dark;
     return OfficeAppColors(
       backgroundStart: dark ? const Color(0xFF0D2138) : const Color(0xFFEAF2FF),
-      backgroundEnd: dark ? const Color(0xFF111827) : const Color(0xFFF3FBF7),
+      backgroundEnd: dark ? const Color(0xFF10233B) : const Color(0xFFEBF3FE),
+      accentBorder: dark
+          ? scheme.primary.withValues(alpha: .34)
+          : scheme.primary.withValues(alpha: .20),
       card: dark ? scheme.surfaceContainer : Colors.white,
       divider: scheme.outlineVariant.withValues(alpha: .35),
       shadow: dark ? const Color(0x33000000) : const Color(0x120B2447),
@@ -27,6 +36,11 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
       onChipSelected: scheme.onPrimaryContainer,
       chipIdle: scheme.surfaceContainerLow,
       editorCanvas: scheme.surfaceContainerLow,
+      editorChrome: dark ? scheme.surfaceContainer : Colors.white,
+      onEditorChrome: scheme.onSurface,
+      editorDivider: scheme.outlineVariant,
+      editorSelection: scheme.primaryContainer,
+      onEditorSelection: scheme.onPrimaryContainer,
     );
   }
 
@@ -36,6 +50,7 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
 
   final Color backgroundStart;
   final Color backgroundEnd;
+  final Color accentBorder;
   final Color card;
   final Color divider;
   final Color shadow;
@@ -43,11 +58,17 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
   final Color onChipSelected;
   final Color chipIdle;
   final Color editorCanvas;
+  final Color editorChrome;
+  final Color onEditorChrome;
+  final Color editorDivider;
+  final Color editorSelection;
+  final Color onEditorSelection;
 
   @override
   OfficeAppColors copyWith({
     Color? backgroundStart,
     Color? backgroundEnd,
+    Color? accentBorder,
     Color? card,
     Color? divider,
     Color? shadow,
@@ -55,9 +76,15 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
     Color? onChipSelected,
     Color? chipIdle,
     Color? editorCanvas,
+    Color? editorChrome,
+    Color? onEditorChrome,
+    Color? editorDivider,
+    Color? editorSelection,
+    Color? onEditorSelection,
   }) => OfficeAppColors(
     backgroundStart: backgroundStart ?? this.backgroundStart,
     backgroundEnd: backgroundEnd ?? this.backgroundEnd,
+    accentBorder: accentBorder ?? this.accentBorder,
     card: card ?? this.card,
     divider: divider ?? this.divider,
     shadow: shadow ?? this.shadow,
@@ -65,6 +92,11 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
     onChipSelected: onChipSelected ?? this.onChipSelected,
     chipIdle: chipIdle ?? this.chipIdle,
     editorCanvas: editorCanvas ?? this.editorCanvas,
+    editorChrome: editorChrome ?? this.editorChrome,
+    onEditorChrome: onEditorChrome ?? this.onEditorChrome,
+    editorDivider: editorDivider ?? this.editorDivider,
+    editorSelection: editorSelection ?? this.editorSelection,
+    onEditorSelection: onEditorSelection ?? this.onEditorSelection,
   );
 
   @override
@@ -73,6 +105,7 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
     return OfficeAppColors(
       backgroundStart: Color.lerp(backgroundStart, other.backgroundStart, t)!,
       backgroundEnd: Color.lerp(backgroundEnd, other.backgroundEnd, t)!,
+      accentBorder: Color.lerp(accentBorder, other.accentBorder, t)!,
       card: Color.lerp(card, other.card, t)!,
       divider: Color.lerp(divider, other.divider, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,
@@ -80,6 +113,15 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
       onChipSelected: Color.lerp(onChipSelected, other.onChipSelected, t)!,
       chipIdle: Color.lerp(chipIdle, other.chipIdle, t)!,
       editorCanvas: Color.lerp(editorCanvas, other.editorCanvas, t)!,
+      editorChrome: Color.lerp(editorChrome, other.editorChrome, t)!,
+      onEditorChrome: Color.lerp(onEditorChrome, other.onEditorChrome, t)!,
+      editorDivider: Color.lerp(editorDivider, other.editorDivider, t)!,
+      editorSelection: Color.lerp(editorSelection, other.editorSelection, t)!,
+      onEditorSelection: Color.lerp(
+        onEditorSelection,
+        other.onEditorSelection,
+        t,
+      )!,
     );
   }
 }

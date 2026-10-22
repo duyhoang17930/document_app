@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
-Future<List<List<Offset>>?> showInkCaptureDialog(BuildContext context) {
+Future<List<List<Offset>>?> showInkCaptureDialog(
+  BuildContext context, {
+  Color color = Colors.red,
+  double strokeWidth = 2,
+}) {
   return showDialog<List<List<Offset>>>(
     context: context,
-    builder: (context) => const InkCaptureDialog(),
+    builder: (context) =>
+        InkCaptureDialog(color: color, strokeWidth: strokeWidth),
   );
 }
 
 final class InkCaptureDialog extends StatefulWidget {
-  const InkCaptureDialog({super.key});
+  const InkCaptureDialog({
+    this.color = Colors.red,
+    this.strokeWidth = 2,
+    super.key,
+  });
+  final Color color;
+  final double strokeWidth;
 
   @override
   State<InkCaptureDialog> createState() => _InkCaptureDialogState();
@@ -23,8 +35,9 @@ final class _InkCaptureDialogState extends State<InkCaptureDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return AlertDialog(
-      title: const Text('Draw on PDF'),
+      title: Text(l.pdfDrawTitle),
       content: SizedBox(
         width: 640,
         child: AspectRatio(
@@ -50,9 +63,11 @@ final class _InkCaptureDialogState extends State<InkCaptureDialog> {
                       setState(() => _activeStroke?.add(details.localPosition)),
                   onPanEnd: (_) => _activeStroke = null,
                   child: CustomPaint(
-                    painter: _InkPainter([
-                      for (final stroke in _strokes) List.of(stroke),
-                    ]),
+                    painter: _InkPainter(
+                      [for (final stroke in _strokes) List.of(stroke)],
+                      widget.color,
+                      widget.strokeWidth,
+                    ),
                   ),
                 );
               },
@@ -63,11 +78,11 @@ final class _InkCaptureDialogState extends State<InkCaptureDialog> {
       actions: [
         TextButton(
           onPressed: () => setState(_strokes.clear),
-          child: const Text('Clear'),
+          child: Text(l.clearDrawing),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l.cancel),
         ),
         FilledButton(
           onPressed: _hasInk
@@ -82,7 +97,7 @@ final class _InkCaptureDialogState extends State<InkCaptureDialog> {
                     ],
                 ])
               : null,
-          child: const Text('Apply'),
+          child: Text(l.editorApply),
         ),
       ],
     );
@@ -90,18 +105,20 @@ final class _InkCaptureDialogState extends State<InkCaptureDialog> {
 }
 
 final class _InkPainter extends CustomPainter {
-  const _InkPainter(this.strokes);
+  const _InkPainter(this.strokes, this.color, this.strokeWidth);
 
   final List<List<Offset>> strokes;
+  final Color color;
+  final double strokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.red
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..strokeWidth = 3;
+      ..strokeWidth = strokeWidth;
     for (final stroke in strokes) {
       if (stroke.length < 2) continue;
       final path = Path()..moveTo(stroke.first.dx, stroke.first.dy);
@@ -114,5 +131,7 @@ final class _InkPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _InkPainter oldDelegate) =>
-      !identical(oldDelegate.strokes, strokes);
+      !identical(oldDelegate.strokes, strokes) ||
+      oldDelegate.color != color ||
+      oldDelegate.strokeWidth != strokeWidth;
 }

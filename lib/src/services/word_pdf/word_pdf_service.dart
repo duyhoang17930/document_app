@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:document_app/engines/docx/src/web/offline_word_server.dart';
+import 'package:document_app/engines/docx/engine_docx.dart';
+import 'package:document_app/engines/ooxml/engine_ooxml.dart';
+import '../office_pdf_exporter.dart';
 
 import 'word_pdf_cancel.dart';
 import 'word_pdf_codec.dart';
@@ -37,7 +40,7 @@ class WordPdfService {
       onProgress?.call(const WordPdfProgress(WordPdfStage.preparing));
       await compute(validateWordPdfInput, bytes);
       cancel.check();
-      final Uint8List output;
+      Uint8List output;
       if (Platform.isAndroid || Platform.isIOS) {
         output = await _native(bytes, cancel, onMetrics, onProgress);
       } else {
@@ -46,7 +49,17 @@ class WordPdfService {
         final watch = Stopwatch()..start();
         final renderBytes = await compute(prepareWordPdfReview, bytes);
         cancel.check();
-        output = await renderWordPdfDesktop(renderBytes, cancel);
+        try {
+          output = await renderWordPdfDesktop(renderBytes, cancel);
+        } on UnsupportedError {
+          // LibreOffice is optional on desktop. Keep DOCX to PDF usable on
+          // Windows and clean desktop environments through the bundled
+          // exporter when the external renderer is unavailable.
+          cancel.check();
+          output = await OfficePdfExporter.word(
+            DocxDocument(OoxmlPackage.open(renderBytes)),
+          );
+        }
         onMetrics?.call({'renderMs': watch.elapsedMilliseconds});
       }
       cancel.check();

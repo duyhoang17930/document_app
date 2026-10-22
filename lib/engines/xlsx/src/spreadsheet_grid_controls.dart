@@ -147,7 +147,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
     children: [
       IconButton(
         onPressed: () => _mutate(() => widget.document.addSheet()),
-        icon: const Icon(Icons.add),
+        icon: const AppIconifyMaterial(Icons.add),
         tooltip: AppLocalizations.of(context).uiAddSheet,
       ),
       Expanded(
@@ -200,22 +200,22 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
         child: Wrap(
           children: [
             ListTile(
-              leading: const Icon(Icons.edit_outlined),
+              leading: const AppIconifyMaterial(Icons.edit_outlined),
               title: Text(AppLocalizations.of(context).uiRenameSheet),
               onTap: () => Navigator.pop(context, 'rename'),
             ),
             ListTile(
-              leading: const Icon(Icons.arrow_back),
+              leading: const AppIconifyMaterial(Icons.arrow_back),
               title: Text(AppLocalizations.of(context).uiMoveLeft),
               onTap: () => Navigator.pop(context, 'left'),
             ),
             ListTile(
-              leading: const Icon(Icons.arrow_forward),
+              leading: const AppIconifyMaterial(Icons.arrow_forward),
               title: Text(AppLocalizations.of(context).uiMoveRight),
               onTap: () => Navigator.pop(context, 'right'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_outline),
+              leading: const AppIconifyMaterial(Icons.delete_outline),
               title: Text(AppLocalizations.of(context).uiDeleteSheet),
               onTap: () => Navigator.pop(context, 'delete'),
             ),

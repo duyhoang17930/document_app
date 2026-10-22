@@ -39,4 +39,10 @@ class DocumentHandoff {
       ShareParams(text: url, sharePositionOrigin: origin(context)),
     );
   }
+
+  static Future<void> shareText(BuildContext context, String text) async {
+    await SharePlus.instance.share(
+      ShareParams(text: text, sharePositionOrigin: origin(context)),
+    );
+  }
 }
