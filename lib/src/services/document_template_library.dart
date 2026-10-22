@@ -1,7 +1,6 @@
 import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:archive/archive.dart';
+import 'package:flutter/services.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 
@@ -17,6 +16,8 @@ final class LocalTemplateDefinition {
     required this.type,
     required this.description,
     required this.previewLines,
+    this.sourceAsset,
+    this.previewAsset,
   });
 
   final String id;
@@ -26,6 +27,8 @@ final class LocalTemplateDefinition {
   final DocumentFileType type;
   final String description;
   final List<String> previewLines;
+  final String? sourceAsset;
+  final String? previewAsset;
 
   String get extension => type.extension;
 }
@@ -47,6 +50,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.docx,
       description:
           'A polished one-page resume with profile, experience, and skills.',
+      sourceAsset: 'assets/templates/raw/docx/resume-cv.docx',
+      previewAsset: 'assets/templates/previews/resume-cv.png',
       previewLines: [
         'Alex Morgan',
         'Professional summary',
@@ -61,6 +66,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.docx,
       description:
           'A formal letter layout with date, recipient, subject, and signature.',
+      sourceAsset: 'assets/templates/raw/docx/business-letter.docx',
+      previewAsset: 'assets/templates/previews/business-letter.png',
       previewLines: [
         'Northstar Labs',
         'Subject: Partnership update',
@@ -75,11 +82,37 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.docx,
       description:
           'A client-ready invoice with line items, totals, and payment terms.',
+      sourceAsset: 'assets/templates/raw/docx/invoice.docx',
+      previewAsset: 'assets/templates/previews/docx-invoice.png',
       previewLines: [
         'INVOICE',
         'Consulting services',
         'Subtotal  •  Total due',
       ],
+    ),
+    LocalTemplateDefinition(
+      id: 'financial-summary',
+      title: 'Financial summary',
+      fileName: 'Financial Summary',
+      category: 'Finance',
+      type: DocumentFileType.docx,
+      description:
+          'A concise financial report for sharing key figures and notes.',
+      sourceAsset: 'assets/templates/raw/docx/financial-summary.docx',
+      previewAsset: 'assets/templates/previews/financial-summary.png',
+      previewLines: ['BUSINESS REPORT', 'DATE', 'COURSE TITLE'],
+    ),
+    LocalTemplateDefinition(
+      id: 'financial-plan',
+      title: 'Financial plan',
+      fileName: 'Financial Plan',
+      category: 'Finance',
+      type: DocumentFileType.docx,
+      description:
+          'A structured plan for budgets, milestones, and financial decisions.',
+      sourceAsset: 'assets/templates/raw/docx/financial-plan.docx',
+      previewAsset: 'assets/templates/previews/financial-plan.png',
+      previewLines: ['PROJECT PROPOSAL', 'Date', 'Report Title'],
     ),
     LocalTemplateDefinition(
       id: 'meeting-notes',
@@ -89,7 +122,32 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.docx,
       description:
           'Structured notes with agenda, decisions, action items, and owners.',
+      sourceAsset: 'assets/templates/raw/docx/meeting-notes.docx',
+      previewAsset: 'assets/templates/previews/meeting-notes.png',
       previewLines: ['MEETING NOTES', 'Agenda', 'Decisions  •  Action items'],
+    ),
+    LocalTemplateDefinition(
+      id: 'team-agenda',
+      title: 'Team agenda',
+      fileName: 'Team Agenda',
+      category: 'Productivity',
+      type: DocumentFileType.docx,
+      description: 'A reusable agenda for team meetings and follow-up actions.',
+      sourceAsset: 'assets/templates/raw/docx/team-agenda.docx',
+      previewAsset: 'assets/templates/previews/team-agenda.png',
+      previewLines: ['MEETING NOTES', 'Agenda', 'Decisions'],
+    ),
+    LocalTemplateDefinition(
+      id: 'project-agenda',
+      title: 'Project agenda',
+      fileName: 'Project Agenda',
+      category: 'Productivity',
+      type: DocumentFileType.docx,
+      description:
+          'Keep project meetings focused with topics, owners, and next steps.',
+      sourceAsset: 'assets/templates/raw/docx/project-agenda.docx',
+      previewAsset: 'assets/templates/previews/project-agenda.png',
+      previewLines: ['MEETING NOTES', 'Agenda', 'Decisions'],
     ),
     LocalTemplateDefinition(
       id: 'project-proposal-docx',
@@ -99,6 +157,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.docx,
       description:
           'A concise proposal with objectives, scope, timeline, and investment.',
+      sourceAsset: 'assets/templates/raw/docx/project-proposal.docx',
+      previewAsset: 'assets/templates/previews/project-proposal-docx.png',
       previewLines: [
         'PROJECT PROPOSAL',
         'Objectives and scope',
@@ -109,15 +169,29 @@ final class LocalDocumentTemplateLibrary {
       id: 'report-docx',
       title: 'Report',
       fileName: 'Business Report',
-      category: 'Reporting',
+      category: 'Business',
       type: DocumentFileType.docx,
       description:
           'A professional report structure with executive summary and findings.',
+      sourceAsset: 'assets/templates/raw/docx/report.docx',
+      previewAsset: 'assets/templates/previews/report-docx.png',
       previewLines: [
         'BUSINESS REPORT',
         'Executive summary',
         'Findings  •  Recommendations',
       ],
+    ),
+    LocalTemplateDefinition(
+      id: 'modern-resume',
+      title: 'Modern resume',
+      fileName: 'Modern Resume',
+      category: 'Career',
+      type: DocumentFileType.docx,
+      description:
+          'A clean resume layout for highlighting experience and achievements.',
+      sourceAsset: 'assets/templates/raw/docx/modern-resume.docx',
+      previewAsset: 'assets/templates/previews/modern-resume.png',
+      previewLines: ['Alex Morgan', 'OFFICE MANAGER', 'Experience'],
     ),
     LocalTemplateDefinition(
       id: 'cover-letter',
@@ -127,6 +201,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.docx,
       description:
           'A tailored job application letter with a clear, confident structure.',
+      sourceAsset: 'assets/templates/raw/docx/cover-letter.docx',
+      previewAsset: 'assets/templates/previews/cover-letter.png',
       previewLines: [
         'Alex Morgan',
         'Dear Hiring Manager,',
@@ -141,6 +217,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.xlsx,
       description:
           'Plan and compare monthly household income, spending, and variance.',
+      sourceAsset: 'assets/templates/raw/xlsx/personal-budget.xlsx',
+      previewAsset: 'assets/templates/previews/personal-budget.png',
       previewLines: [
         'Category  Planned  Actual',
         'Housing  •  Food  •  Transport',
@@ -155,6 +233,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.xlsx,
       description:
           'Track department budgets, actual spend, and remaining allocation.',
+      sourceAsset: 'assets/templates/raw/xlsx/business-budget.xlsx',
+      previewAsset: 'assets/templates/previews/business-budget.png',
       previewLines: [
         'Department  Budget  Actual',
         'Operations  •  Marketing',
@@ -169,6 +249,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.xlsx,
       description:
           'Log expenses by date, category, payment method, and amount.',
+      sourceAsset: 'assets/templates/raw/xlsx/expense-tracker.xlsx',
+      previewAsset: 'assets/templates/previews/expense-tracker.png',
       previewLines: [
         'Date  Category  Amount',
         'Travel  •  Meals  •  Software',
@@ -183,6 +265,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.xlsx,
       description:
           'A formula-driven invoice with quantity, price, tax, and total.',
+      sourceAsset: 'assets/templates/raw/xlsx/invoice.xlsx',
+      previewAsset: 'assets/templates/previews/xlsx-invoice.png',
       previewLines: [
         'Item  Qty  Unit price',
         'Service line items',
@@ -197,10 +281,28 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.xlsx,
       description:
           'Monitor customers, products, quantity, revenue, and sales status.',
+      sourceAsset: 'assets/templates/raw/xlsx/sales-tracker.xlsx',
+      previewAsset: 'assets/templates/previews/sales-tracker.png',
       previewLines: [
         'Customer  Product  Revenue',
         'Pipeline and closed sales',
         'Revenue formulas',
+      ],
+    ),
+    LocalTemplateDefinition(
+      id: 'weekly-planner',
+      title: 'Weekly planner',
+      fileName: 'Weekly Planner',
+      category: 'Operations',
+      type: DocumentFileType.xlsx,
+      description:
+          'Plan weekly tasks, priorities, owners, and completion status.',
+      sourceAsset: 'assets/templates/raw/xlsx/weekly-planner.xlsx',
+      previewAsset: 'assets/templates/previews/weekly-planner.png',
+      previewLines: [
+        'Task  Owner  Status',
+        'Milestones and due dates',
+        'Progress percentage',
       ],
     ),
     LocalTemplateDefinition(
@@ -210,10 +312,28 @@ final class LocalDocumentTemplateLibrary {
       category: 'Operations',
       type: DocumentFileType.xlsx,
       description: 'Manage tasks, owners, due dates, status, and progress.',
+      sourceAsset: 'assets/templates/raw/xlsx/project-tracker.xlsx',
+      previewAsset: 'assets/templates/previews/project-tracker.png',
       previewLines: [
         'Task  Owner  Status',
         'Milestones and due dates',
         'Progress percentage',
+      ],
+    ),
+    LocalTemplateDefinition(
+      id: 'sales-dashboard',
+      title: 'Sales dashboard',
+      fileName: 'Sales Dashboard',
+      category: 'Sales',
+      type: DocumentFileType.xlsx,
+      description:
+          'Summarize sales performance with tables, totals, and charts.',
+      sourceAsset: 'assets/templates/raw/xlsx/sales-dashboard.xlsx',
+      previewAsset: 'assets/templates/previews/sales-dashboard.png',
+      previewLines: [
+        'Customer  Product  Revenue',
+        'Pipeline and closed sales',
+        'Revenue formulas',
       ],
     ),
     LocalTemplateDefinition(
@@ -224,6 +344,8 @@ final class LocalDocumentTemplateLibrary {
       type: DocumentFileType.xlsx,
       description:
           'Track stock levels, reorder points, unit costs, and inventory value.',
+      sourceAsset: 'assets/templates/raw/xlsx/inventory-tracker.xlsx',
+      previewAsset: 'assets/templates/previews/inventory-tracker.png',
       previewLines: [
         'SKU  Item  Stock',
         'Reorder level and unit cost',
@@ -232,69 +354,91 @@ final class LocalDocumentTemplateLibrary {
     ),
     LocalTemplateDefinition(
       id: 'business-presentation',
-      title: 'Business presentation',
-      fileName: 'Business Presentation',
-      category: 'Presentation',
+      title: 'Education - Lecture',
+      fileName: 'Education - Lecture',
+      category: 'Education',
       type: DocumentFileType.pptx,
       description:
-          'A focused presentation for business updates and stakeholder meetings.',
+          'A lecture presentation selected from the bundled raw slide templates.',
+      sourceAsset: 'assets/templates/raw/pptx/education-lecture.pptx',
+      previewAsset: 'assets/templates/previews/business-presentation.png',
       previewLines: [
-        'Business update',
-        'Highlights and priorities',
-        'Next steps',
+        'Science Lesson',
+        'Here is where your presentation begins',
+        'Education',
       ],
     ),
     LocalTemplateDefinition(
       id: 'project-proposal-pptx',
-      title: 'Project proposal',
-      fileName: 'Project Proposal Deck',
-      category: 'Presentation',
+      title: 'Education - Research',
+      fileName: 'Education - Research',
+      category: 'Education',
       type: DocumentFileType.pptx,
       description:
-          'A persuasive project deck with problem, approach, plan, and ask.',
+          'A research presentation selected from the bundled raw slide templates.',
+      sourceAsset: 'assets/templates/raw/pptx/education-research.pptx',
+      previewAsset: 'assets/templates/previews/project-proposal-pptx.png',
       previewLines: [
-        'Project proposal',
-        'The opportunity',
-        'Plan and investment',
+        'Research Report',
+        'Findings and recommendations',
+        'Education',
       ],
     ),
     LocalTemplateDefinition(
       id: 'company-profile',
-      title: 'Company profile',
-      fileName: 'Company Profile',
-      category: 'Presentation',
+      title: 'Education - School',
+      fileName: 'Education - School',
+      category: 'Education',
       type: DocumentFileType.pptx,
       description:
-          'Introduce a company with mission, capabilities, proof, and contact.',
-      previewLines: ['Northstar Labs', 'Who we are', 'Capabilities and proof'],
+          'A school presentation selected from the bundled raw slide templates.',
+      sourceAsset: 'assets/templates/raw/pptx/education-school.pptx',
+      previewAsset: 'assets/templates/previews/company-profile.png',
+      previewLines: [
+        'SKETCHNOTES LESSON',
+        'Here is where your presentation begins',
+        'Education',
+      ],
     ),
     LocalTemplateDefinition(
       id: 'quarterly-report',
-      title: 'Quarterly report',
-      fileName: 'Quarterly Report',
-      category: 'Reporting',
+      title: 'Event - Wedding',
+      fileName: 'Event - Wedding',
+      category: 'Event',
       type: DocumentFileType.pptx,
       description:
-          'A quarterly business review with performance and priorities.',
+          'A floral wedding presentation selected from the bundled raw slide templates.',
+      sourceAsset: 'assets/templates/raw/pptx/event-wedding.pptx',
+      previewAsset: 'assets/templates/previews/quarterly-report.png',
       previewLines: [
-        'Q3 business review',
-        'Performance snapshot',
-        'Priorities for Q4',
+        'Floral Wedding',
+        'Here is where your presentation begins',
+        'Event',
       ],
     ),
     LocalTemplateDefinition(
       id: 'pitch-deck',
-      title: 'Pitch deck',
-      fileName: 'Pitch Deck',
-      category: 'Presentation',
+      title: 'Event - Holy',
+      fileName: 'Event - Holy',
+      category: 'Event',
       type: DocumentFileType.pptx,
       description:
-          'A clean investor or partner pitch structure with a clear narrative.',
-      previewLines: [
-        'The next big idea',
-        'Market and solution',
-        'Traction and ask',
-      ],
+          'A celebration presentation selected from the bundled raw slide templates.',
+      sourceAsset: 'assets/templates/raw/pptx/event-holy.pptx',
+      previewAsset: 'assets/templates/previews/pitch-deck.png',
+      previewLines: ['Holy', 'Here is where your presentation begins', 'Event'],
+    ),
+    LocalTemplateDefinition(
+      id: 'event-celebration',
+      title: 'Event - Celebration',
+      fileName: 'Event - Celebration',
+      category: 'Event',
+      type: DocumentFileType.pptx,
+      description:
+          'A polished event presentation for planning and announcements.',
+      sourceAsset: 'assets/templates/raw/pptx/event-celebration.pptx',
+      previewAsset: 'assets/templates/previews/event-celebration.png',
+      previewLines: ['Holy', 'Presenter Name', 'Event'],
     ),
   ];
 
@@ -309,24 +453,45 @@ final class LocalDocumentTemplateLibrary {
       'resume-cv' => LocalDocumentFactory.docxTemplate(id),
       'business-letter' => LocalDocumentFactory.docxTemplate(id),
       'docx-invoice' => LocalDocumentFactory.docxTemplate(id),
+      'financial-summary' => LocalDocumentFactory.docxTemplate('report-docx'),
+      'financial-plan' => LocalDocumentFactory.docxTemplate(
+        'project-proposal-docx',
+      ),
       'meeting-notes' => LocalDocumentFactory.docxTemplate(id),
+      'team-agenda' ||
+      'project-agenda' => LocalDocumentFactory.docxTemplate('meeting-notes'),
       'project-proposal-docx' => LocalDocumentFactory.docxTemplate(id),
       'report-docx' => LocalDocumentFactory.docxTemplate(id),
       'cover-letter' => LocalDocumentFactory.docxTemplate(id),
+      'modern-resume' => LocalDocumentFactory.docxTemplate('resume-cv'),
       'personal-budget' ||
       'business-budget' ||
       'expense-tracker' ||
       'xlsx-invoice' ||
       'sales-tracker' ||
+      'sales-dashboard' ||
       'project-tracker' ||
-      'inventory-tracker' => LocalDocumentFactory.xlsxTemplate(id),
+      'inventory-tracker' ||
+      'weekly-planner' => LocalDocumentFactory.xlsxTemplate('sales-tracker'),
       'business-presentation' ||
       'project-proposal-pptx' ||
       'company-profile' ||
       'quarterly-report' ||
       'pitch-deck' => LocalDocumentFactory.pptxTemplate(id),
+      'event-celebration' => LocalDocumentFactory.pptxTemplate('pitch-deck'),
       _ => throw ArgumentError.value(id, 'id', 'Unknown template'),
     };
+  }
+
+  static Future<Uint8List?> assetBytes(String id) async {
+    final asset = definition(id).sourceAsset;
+    if (asset == null) return null;
+    try {
+      final data = await rootBundle.load(asset);
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    } on Object {
+      return null;
+    }
   }
 }
 

@@ -70,6 +70,10 @@ flutter:
     - assets/icons/excel_editor/menu/
     - assets/icons/excel_editor/toolbar/
     - assets/images/
+    - assets/templates/raw/pptx/
+    - assets/templates/raw/docx/
+    - assets/templates/raw/xlsx/
+    - assets/templates/previews/
     - assets/fonts/NotoSans-Regular.ttf
     - assets/fonts/NotoSans-Bold.ttf
     - assets/fonts/NotoSans-Italic.ttf

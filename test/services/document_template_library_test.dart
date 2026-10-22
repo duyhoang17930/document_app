@@ -11,19 +11,19 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('discovers the complete offline template catalog', () {
     final definitions = LocalDocumentTemplateLibrary.definitions;
-    expect(definitions, hasLength(19));
-    expect(definitions.map((item) => item.id).toSet(), hasLength(19));
+    expect(definitions, hasLength(27));
+    expect(definitions.map((item) => item.id).toSet(), hasLength(27));
     expect(
       definitions.where((item) => item.type == DocumentFileType.docx),
-      hasLength(7),
+      hasLength(12),
     );
     expect(
       definitions.where((item) => item.type == DocumentFileType.xlsx),
-      hasLength(7),
+      hasLength(9),
     );
     expect(
       definitions.where((item) => item.type == DocumentFileType.pptx),
-      hasLength(5),
+      hasLength(6),
     );
   });
 

@@ -40,6 +40,7 @@ class AppShell extends StatelessWidget {
     final isFiles = location == '/files';
     final isTools = location == '/tools';
     final isSettings = location == '/settings';
+    final isTemplates = location.startsWith('/templates');
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -100,7 +101,11 @@ class AppShell extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      if (!isHome && !isFiles && !isTools && !isSettings)
+                      if (!isHome &&
+                          !isFiles &&
+                          !isTools &&
+                          !isSettings &&
+                          !isTemplates)
                         _AppHeader(title: _title(l10n), l10n: l10n),
                       Expanded(child: content),
                     ],
@@ -118,7 +123,7 @@ class AppShell extends StatelessWidget {
           builder: (context, selectingHomeFiles, _) => Scaffold(
             backgroundColor: Colors.transparent,
             extendBodyBehindAppBar: true,
-            appBar: isHome || isFiles || isTools || isSettings
+            appBar: isHome || isFiles || isTools || isSettings || isTemplates
                 ? null
                 : _AppHeader(title: _title(l10n), l10n: l10n),
             body: isSettings ? content : AppGradientBackground(child: content),
