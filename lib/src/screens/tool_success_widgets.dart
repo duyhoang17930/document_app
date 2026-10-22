@@ -321,10 +321,10 @@ class _ToolSuccessActionIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (action == 'home') {
-      return const AppIconifyMaterial(
-        Icons.home_outlined,
+      return const Icon(
+        Icons.home,
         size: 32,
-        assetPath: 'assets/icons/home/home-active.svg',
+        color: Color(0xFF2588F8),
       );
     }
     final asset = switch (action) {

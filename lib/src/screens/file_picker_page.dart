@@ -187,6 +187,8 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
                       ? null
                       : () => context.pop(_selectedFile),
                   style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.blue,
+                    foregroundColor: Colors.white,
                     minimumSize: const Size.fromHeight(48),
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     shape: const RoundedRectangleBorder(
@@ -199,6 +201,7 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
                   icon: const AppIconifyMaterial(
                     Icons.arrow_forward_rounded,
                     size: 18,
+                    color: Colors.white,
                   ),
                   label: Text(l.uiContinue),
                 ),

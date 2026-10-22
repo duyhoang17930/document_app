@@ -1,5 +1,4 @@
 import 'package:document_app/core/document_app_core.dart';
-import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
@@ -9,18 +8,12 @@ import '../services/document_handoff.dart';
 import '../services/document_printing.dart';
 import '../services/offline_document_tool_service.dart';
 import 'app_pages.dart';
-import 'pdf_word_strings.dart';
 import 'tool_success_widgets.dart';
 
 class ConversionResultPage extends StatefulWidget {
-  const ConversionResultPage({
-    required this.item,
-    this.warnings = const [],
-    super.key,
-  });
+  const ConversionResultPage({required this.item, super.key});
 
   final FileItem item;
-  final List<String> warnings;
 
   @override
   State<ConversionResultPage> createState() => _ConversionResultPageState();
@@ -68,27 +61,6 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
     ),
   );
 
-  Widget? _warnings(BuildContext context) {
-    if (widget.warnings.isEmpty) return null;
-    final strings = PdfWordStrings(context);
-    return AppSurface(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            strings.limits,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          for (final warning in widget.warnings)
-            Padding(
-              padding: const EdgeInsets.only(top: AppSpacing.sm),
-              child: Text('\u2022 ${strings.warning(warning)}'),
-            ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -103,7 +75,6 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
           fit: BoxFit.cover,
         ),
       ),
-      notice: _warnings(context),
       primaryLabel: l.open,
       primaryAction: item.type == DocumentFileType.unknown
           ? null

@@ -68,68 +68,206 @@ class PdfWordProgressDialog<T> extends StatelessWidget {
       builder: (context, p, _) {
         final failed = p.stage == PdfWordStage.failed,
             cancelling = p.stage == PdfWordStage.cancelling;
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        final fraction = p.totalPages == null || p.totalPages == 0
+            ? null
+            : p.completedPages / p.totalPages!;
         return PopScope(
           canPop: false,
-          child: AlertDialog(
-            title: Text(failed ? s.stage(PdfWordStage.failed) : s.title),
-            content: SingleChildScrollView(
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              if (failed) {
+                onClose();
+              } else {
+                task.cancel();
+              }
+            }
+          },
+          child: Dialog(
+            backgroundColor: theme.brightness == Brightness.light
+                ? colors.surfaceContainerLowest
+                : colors.surface,
+            surfaceTintColor: Colors.transparent,
+            insetPadding: const EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 16,
+            ),
+            constraints: const BoxConstraints(maxWidth: 360),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.picture_as_pdf_outlined, size: 40),
-                      Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Icon(Icons.arrow_forward),
-                      ),
-                      Icon(Icons.description_outlined, size: 40),
-                    ],
+                  ExcludeSemantics(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _PdfWordDocumentSymbol(
+                          label: 'PDF',
+                          color: colors.error,
+                          background: theme.brightness == Brightness.dark
+                              ? colors.errorContainer
+                              : const Color(0xFFFFEEEE),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          child: Icon(
+                            Icons.arrow_forward,
+                            size: 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        _PdfWordDocumentSymbol(
+                          label: 'DOCX',
+                          color: theme.brightness == Brightness.dark
+                              ? colors.primary
+                              : const Color(0xFF1D4ED8),
+                          background: theme.brightness == Brightness.dark
+                              ? colors.primaryContainer
+                              : const Color(0xFFE8F0FF),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    s.policy,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),
-                  Text(fileName, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 16),
                   Text(
-                    s.stage(
-                      failed
-                          ? (task.failedStage ?? PdfWordStage.analyzing)
-                          : p.stage,
+                    failed
+                        ? s.stage(PdfWordStage.failed)
+                        : cancelling
+                        ? s.stage(PdfWordStage.cancelling)
+                        : s.title,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  if (failed)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(s.failure(task.error)),
+                  const SizedBox(height: 8),
+                  Text(
+                    fileName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
                     ),
-                  if (!failed) ...[
-                    const SizedBox(height: 16),
-                    const LinearProgressIndicator(),
+                  ),
+                  if (failed) ...[
+                    const SizedBox(height: 24),
+                    Text(
+                      s.failure(task.error),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 12,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton(
+                          onPressed: onClose,
+                          child: Text(s.close),
+                        ),
+                        FilledButton(
+                          onPressed: task.start,
+                          child: Text(s.retry),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    const SizedBox(height: 28),
+                    Text(
+                      s.stage(p.stage),
+                      textAlign: TextAlign.left,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: cancelling ? null : fraction,
+                      minHeight: 7,
+                      borderRadius: BorderRadius.circular(8),
+                      color: theme.brightness == Brightness.dark
+                          ? colors.primary
+                          : const Color(0xFF1D4ED8),
+                      backgroundColor: colors.surfaceContainerHighest,
+                    ),
                     if (p.totalPages != null && !cancelling)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
-                        child: Text(s.pages(p.completedPages, p.totalPages!)),
+                        child: Text(
+                          s.pages(p.completedPages, p.totalPages!),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                       ),
+                    const SizedBox(height: 24),
+                    OutlinedButton(
+                      onPressed: cancelling ? null : task.cancel,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colors.onSurface,
+                        minimumSize: const Size.fromHeight(48),
+                        side: BorderSide(color: colors.outlineVariant),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(s.cancel),
+                    ),
                   ],
-                  const SizedBox(height: 16),
-                  Text(s.policy, style: Theme.of(context).textTheme.bodySmall),
                 ],
               ),
             ),
-            actions: failed
-                ? [
-                    TextButton(onPressed: onClose, child: Text(s.close)),
-                    FilledButton(onPressed: task.start, child: Text(s.retry)),
-                  ]
-                : [
-                    TextButton(
-                      onPressed: cancelling ? null : task.cancel,
-                      child: Text(cancelling ? s.stage(p.stage) : s.cancel),
-                    ),
-                  ],
           ),
         );
       },
     );
   }
+}
+
+class _PdfWordDocumentSymbol extends StatelessWidget {
+  const _PdfWordDocumentSymbol({
+    required this.label,
+    required this.color,
+    required this.background,
+  });
+
+  final String label;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 52,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        color: color,
+        fontSize: label == 'PDF' ? 13 : 12,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 }

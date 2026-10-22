@@ -821,55 +821,64 @@ class _ToolInputPageState extends State<ToolInputPage> {
                                   ? () {}
                                   : () => _selectAndContinue(item),
                             ),
-                        if (_multiSelect) ...[
-                          const SizedBox(height: 14),
-                          FilledButton.icon(
-                            onPressed: _busy
-                                ? () {
-                                    _wordPdfDialog?.task.cancel();
-                                    setState(() => _cancelRequested = true);
-                                  }
-                                : !_contract.acceptsSelection(
-                                    _available
-                                        .where((f) => _selected.contains(f.id))
-                                        .toList(),
-                                  )
-                                ? null
-                                : _execute,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(48),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                              ),
-                              shape: const RoundedRectangleBorder(
-                                borderRadius: AppRadius.button,
-                              ),
-                              textStyle: AppTypography.textSemibold,
-                              disabledBackgroundColor:
-                                  scheme.surfaceContainerHighest,
-                              disabledForegroundColor:
-                                  scheme.onSurfaceVariant,
-                            ),
-                            icon: _busy
-                                ? const SizedBox.square(
-                                    dimension: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const AppIconifyMaterial(
-                                    Icons.arrow_forward_rounded,
-                                  ),
-                            label: Text(
-                              _busy
-                                  ? '${_progressLabel ?? l.wordPdfPreparing} • ${l.uiCancelProcessing}'
-                                  : l.uiContinue,
-                            ),
-                          ),
-                        ],
                       ],
                     ),
             ),
+            if (_multiSelect)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _busy
+                        ? () {
+                            _wordPdfDialog?.task.cancel();
+                            setState(() => _cancelRequested = true);
+                          }
+                        : !_contract.acceptsSelection(
+                            _available
+                                .where((f) => _selected.contains(f.id))
+                                .toList(),
+                          )
+                        ? null
+                        : _execute,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppTheme.blue,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(48),
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: AppRadius.button,
+                      ),
+                      textStyle: AppTypography.textSemibold,
+                      disabledBackgroundColor: scheme.surfaceContainerHighest,
+                      disabledForegroundColor: scheme.onSurfaceVariant,
+                    ),
+                    icon: _busy
+                        ? const SizedBox.square(
+                            dimension: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const AppIconifyMaterial(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                          ),
+                    label: Text(
+                      _busy
+                          ? '${_progressLabel ?? l.wordPdfPreparing} • ${l.uiCancelProcessing}'
+                          : l.uiContinue,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

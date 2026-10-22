@@ -230,6 +230,7 @@ final Map<int, IconData> _cupertinoByCodePoint = <int, IconData>{
   Icons.highlight.codePoint: CupertinoIcons.circle,
   Icons.highlight_rounded.codePoint: CupertinoIcons.circle,
   Icons.history_rounded.codePoint: CupertinoIcons.arrow_2_circlepath,
+  Icons.home.codePoint: CupertinoIcons.house_fill,
   Icons.home_outlined.codePoint: CupertinoIcons.house,
   Icons.home_rounded.codePoint: CupertinoIcons.house,
   Icons.horizontal_rule_rounded.codePoint: CupertinoIcons.minus,
