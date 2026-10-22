@@ -14,8 +14,10 @@ class OfflineWordServer {
     this.document, {
     this.ink,
     this.author = 'User',
+    this.initiallyEditing = true,
     this.exports,
   });
+  final bool initiallyEditing;
   final WordExportInbox? exports;
   final String author;
   final String? ink;
@@ -24,7 +26,7 @@ class OfflineWordServer {
   late final String _token;
   bool _tracking = false;
   Uri get uri => Uri.parse(
-    'http://127.0.0.1:${_server!.port}/$_token/index.html?tracking=${_tracking ? 1 : 0}&author=${Uri.encodeQueryComponent(author)}',
+    'http://127.0.0.1:${_server!.port}/$_token/index.html?mode=${initiallyEditing ? 'editing' : 'viewing'}&tracking=${_tracking ? 1 : 0}&author=${Uri.encodeQueryComponent(author)}',
   );
 
   Future<void> start() async {

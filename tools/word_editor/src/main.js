@@ -1,3 +1,4 @@
+import { createEditorSession, findDocumentText } from './editor-session.js';
 import { installDrawingLayout } from './drawing-layout.js';
 import { SuperDoc } from 'superdoc';
 import { createHeadlessToolbar } from 'superdoc/headless-toolbar';
@@ -80,6 +81,7 @@ const getSelectionState = () => {
     fontSize: parseFloat(cmds['font-size']?.value || font.fontSize) || 12,
     fontColor: cmds['text-color']?.value || font.color || '#000000',
     highlightColor: cmds['highlight-color']?.value || highlight.color || '',
+    canUndo: cmds.undo ? !cmds.undo.disabled : Boolean(active.can?.().undo?.()), canRedo: cmds.redo ? !cmds.redo.disabled : Boolean(active.can?.().redo?.()),
     textAlign: align === 'justify' ? 'both' : align === 'start' ? 'left' : align === 'end' ? 'right' : align,
   };
 };
@@ -90,15 +92,20 @@ const sendSelectionState = () => {
   if (state) send({ type: 'selectionState', state });
 };
 
-const changed = () => {
+let lastChangedDoc = null;
+const changed = (force = false) => {
   if (!ready) return;
+  const doc = getActive()?.state?.doc;
+  if (force !== true && doc === lastChangedDoc) return;
+  lastChangedDoc = doc;
   revision++;
   scheduleDrawingLayout();
   send({ type: 'changed', revision });
   sendSelectionState();
   review.publish();
 };
-const review = createReview({ getEditor: () => editor, getActive, send, changed });
+const review = createReview({ getEditor: () => editor, getActive, send, changed: () => changed(true) });
+const session = createEditorSession({ getEditor: () => editor, getActive, send, selectionState: sendSelectionState });
 
 window.addEventListener('error', (event) => fail(event.error || event.message));
 window.addEventListener('unhandledrejection', (event) => fail(event.reason));
@@ -247,6 +254,14 @@ function alignPageElementToTop(pageEl, topMargin = 8) {
 }
 
 window.wordEditor = {
+  setEditing(id, value, epoch) { session.setMode(id, value, epoch, review.state().tracking); },
+  mutate(epoch, command, args = []) {
+    if (session.canEdit(epoch)) return window.wordEditor[command]?.(...args);
+  },
+  async findText(id, query, index = 0) {
+    try { send({ type: 'searchResult', id, ...await findDocumentText(editor, getActive(), query, index) }); }
+    catch (_) { send({ type: 'searchResult', id, count: 0, index: -1 }); }
+  },
   setDrawingInk(ink) { scheduleDrawingLayout.setInk(ink); },
   pageInfo(id) {
     const { currentPage, pageCount } = readPageMetrics();
@@ -328,9 +343,9 @@ window.wordEditor = {
       send({ type: 'pageNavResult', id, success: false, ...readPageMetrics() });
     }
   },
-  mediaAction(id, action, payload) {
+  mediaAction(id, action, payload, epoch) {
     try {
-      if (!ready || exporting) throw new Error('editorNotReady');
+      if (!ready || exporting || !session.canEdit(epoch)) throw new Error('editorNotReady');
       restoreSelection();
       const success = action === 'insertPageBreak' ? mobileInput.pageBreak(false)
         : Boolean(runMediaAction(getActive(), action, payload));
@@ -340,9 +355,9 @@ window.wordEditor = {
       send({ type: 'mediaResult', id, success: false });
     }
   },
-  async reviewAction(id, action, payload) {
+  async reviewAction(id, action, payload, epoch) {
     try {
-      if (!ready || exporting) throw new Error('reviewNotReady');
+      if (!ready || exporting || (!session.canEdit(epoch) && !['refresh', 'showChanges', 'markupMode', 'selectChange', 'selectComment'].includes(action))) throw new Error('reviewNotReady');
       restoreSelection();
       await review.run(action, payload);
       send({ type: 'reviewResult', id, success: true });
@@ -373,6 +388,7 @@ window.wordEditor = {
       ? active.state.doc.textBetween(selection.from, selection.to, '\n') : '' });
   },
   toggleBold() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -382,6 +398,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleItalic() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -391,6 +408,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleUnderline() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -400,6 +418,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleStrike() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -409,6 +428,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   setFontFamily(family) {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -418,6 +438,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   setFontSize(size) {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -427,11 +448,13 @@ window.wordEditor = {
     sendSelectionState();
   },
   setFontColor(color) {
+    if (!session.canEdit()) return;
     restoreSelection();
     getActive()?.commands?.setColor?.(color);
     sendSelectionState();
   },
   setHighlight(color) {
+    if (!session.canEdit()) return;
     restoreSelection();
     // SuperDoc 1.47.2 accepts a color string, not { color }. Its headless
     // highlight action also shades cells; native toolbar only formats text.
@@ -439,6 +462,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   setTextAlign(align) {
+    if (!session.canEdit()) return;
     restoreSelection();
     const a = align === 'both' ? 'justify' : align;
     let handled = false;
@@ -451,6 +475,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleBulletList() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -467,6 +492,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleOrderedList() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -483,6 +509,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   decreaseIndent() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -501,6 +528,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   increaseIndent() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -519,6 +547,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   undo() {
+    if (!session.canEdit()) return;
     let handled = false;
     if (headlessToolbar) {
       try { handled = Boolean(headlessToolbar.execute('undo')); } catch (_) {}
@@ -527,6 +556,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   redo() {
+    if (!session.canEdit()) return;
     let handled = false;
     if (headlessToolbar) {
       try { handled = Boolean(headlessToolbar.execute('redo')); } catch (_) {}
@@ -535,12 +565,14 @@ window.wordEditor = {
     sendSelectionState();
   },
   deleteSelection() {
+    if (!session.canEdit()) return;
     restoreSelection();
     mobileInput.inputStarted();
     getActive()?.commands?.deleteSelection?.();
     sendSelectionState();
   },
   cut() {
+    if (!session.canEdit()) return;
     document.execCommand('cut');
     sendSelectionState();
   },
@@ -548,6 +580,7 @@ window.wordEditor = {
     document.execCommand('copy');
   },
   paste(text) {
+    if (!session.canEdit()) return;
     restoreSelection();
     mobileInput.inputStarted();
     if (text) {
@@ -560,6 +593,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   insertText(text) {
+    if (!session.canEdit()) return;
     restoreSelection();
     mobileInput.inputStarted();
     getActive()?.commands?.insertContent?.(text.split('\n').flatMap((line, i) => [
@@ -656,11 +690,13 @@ try {
   });
   editor = new SuperDoc({
     selector: '#editor', toolbar: '#toolbar', document: file,
-    documentMode: 'editing', user: { name: 'User', email: 'local@document.invalid' },
+    documentMode: session.editable ? 'editing' : 'viewing', allowSelectionInViewMode: true, user: { name: 'User', email: 'local@document.invalid' },
     telemetry: { enabled: false }, rulers: false,
     zoom: { mode: 'fit-width' },
     onReady: () => {
       review.initialize();
+      session.initialize(review.state().tracking);
+      lastChangedDoc = getActive()?.state?.doc;
       ready = true;
       mobileInput.ready();
       status.hidden = true;
@@ -702,7 +738,7 @@ try {
       if (event?.comment?.trackedChange || ['selected', 'pending', 'comments-list'].includes(event?.type)) {
         review.publish();
       } else {
-        changed();
+        changed(true);
       }
     },
     onContentError: ({ error }) => fail(error),

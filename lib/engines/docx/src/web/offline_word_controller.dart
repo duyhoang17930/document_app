@@ -12,6 +12,7 @@ import '../word_review.dart';
 
 part 'offline_word_export_diagnostics.dart';
 part 'offline_word_review.dart';
+part 'offline_word_session.dart';
 
 class WordExport {
   const WordExport(this.bytes, this.revision, {this.path});
@@ -22,11 +23,27 @@ class WordExport {
 
 /// Transport contract between the bundled DOCX engine and native file storage.
 class OfflineWordController extends ChangeNotifier {
-  OfflineWordController({Uint8List? sourceBytes, this.initialAuthor = 'User'})
-    : _sourceBytes = sourceBytes == null
-          ? null
-          : Uint8List.fromList(sourceBytes);
+  OfflineWordController({
+    Uint8List? sourceBytes,
+    this.initialAuthor = 'User',
+    bool initiallyEditing = true,
+  }) : _editing = initiallyEditing,
+       _sourceBytes = sourceBytes == null
+           ? null
+           : Uint8List.fromList(sourceBytes);
 
+  bool _editing;
+  bool _modeChanging = false;
+  bool _modeCertain = true;
+  bool get modeCertain => _modeCertain;
+  void _notifySession() => notifyListeners();
+  bool get editing => _editing;
+  bool get canEdit =>
+      _modeCertain && _editing && !_modeChanging && !_disposed && ready;
+  bool canUndo = false, canRedo = false;
+  int _editEpoch = 0, _modeId = 0, _searchId = 0;
+  final Map<int, Completer<bool>> _modeRequests = {};
+  final Map<int, Completer<({int count, int index})>> _searchRequests = {};
   final String initialAuthor;
   Uint8List? _sourceBytes;
   String? _sourcePath;
@@ -149,6 +166,22 @@ class OfflineWordController extends ChangeNotifier {
     try {
       final data = jsonDecode(message) as Map<String, dynamic>;
       switch (data['type']) {
+        case 'modeResult':
+          if (data['id'] == 0 &&
+              data['epoch'] == _editEpoch &&
+              data['success'] == true) {
+            _modeCertain = true;
+            _editing = data['editable'] == true;
+            notifyListeners();
+          }
+          _modeRequests.remove(data['id'])?.complete(data['success'] == true);
+          return;
+        case 'searchResult':
+          _searchRequests.remove(data['id'])?.complete((
+            count: data['count'] as int,
+            index: data['index'] as int,
+          ));
+          return;
         case 'reviewState':
           reviewState = WordReviewState.fromJson(
             Map<String, dynamic>.from(data['state'] as Map),
@@ -311,6 +344,8 @@ class OfflineWordController extends ChangeNotifier {
           notifyListeners();
           return;
         case 'selectionState':
+          canUndo = data['state']['canUndo'] == true;
+          canRedo = data['state']['canRedo'] == true;
           final s = data['state'] as Map<String, dynamic>?;
           if (s != null) {
             isInTable = s['inTable'] as bool? ?? false;
@@ -462,6 +497,8 @@ class OfflineWordController extends ChangeNotifier {
     if (_disposed || !ready || _execute == null) {
       throw StateError('Word editor is not ready.');
     }
+    if (!canEdit) return false;
+    final epoch = _editEpoch;
     final id = ++_mediaRequestId;
     final pending = Completer<bool>();
     _mediaRequests[id] = pending;
@@ -471,7 +508,7 @@ class OfflineWordController extends ChangeNotifier {
         result,
         Future<void>.microtask(
           () => _execute!(
-            'window.wordEditor.mediaAction($id,${jsonEncode(action)},${jsonEncode(payload)})',
+            'window.wordEditor.mediaAction($id,${jsonEncode(action)},${jsonEncode(payload)},$epoch)',
           ),
         ),
       ], eagerError: true);
@@ -551,40 +588,27 @@ class OfflineWordController extends ChangeNotifier {
     }
   }
 
-  // Formatting and editing commands
-  void toggleBold() => _execute?.call('window.wordEditor.toggleBold()');
-  void toggleItalic() => _execute?.call('window.wordEditor.toggleItalic()');
-  void toggleUnderline() =>
-      _execute?.call('window.wordEditor.toggleUnderline()');
-  void toggleStrikethrough() =>
-      _execute?.call('window.wordEditor.toggleStrike()');
-  void setFontFamily(String family) =>
-      _execute?.call('window.wordEditor.setFontFamily(${jsonEncode(family)})');
-  void setFontSize(int size) =>
-      _execute?.call('window.wordEditor.setFontSize($size)');
-  void setFontColor(String hex) =>
-      _execute?.call('window.wordEditor.setFontColor(${jsonEncode(hex)})');
-  void setHighlightColor(String color) =>
-      _execute?.call('window.wordEditor.setHighlight(${jsonEncode(color)})');
-  void setAlignment(String align) =>
-      _execute?.call('window.wordEditor.setTextAlign(${jsonEncode(align)})');
-  void toggleBulletList() =>
-      _execute?.call('window.wordEditor.toggleBulletList()');
-  void toggleNumberedList() =>
-      _execute?.call('window.wordEditor.toggleOrderedList()');
-  void decreaseIndent() => _execute?.call('window.wordEditor.decreaseIndent()');
-  void increaseIndent() => _execute?.call('window.wordEditor.increaseIndent()');
-  void undo() => _execute?.call('window.wordEditor.undo()');
-  void redo() => _execute?.call('window.wordEditor.redo()');
-  void cut() => _execute?.call('window.wordEditor.cut()');
+  // All mutation commands carry the current edit-session epoch.
+  void toggleBold() => _editCommand('toggleBold');
+  void toggleItalic() => _editCommand('toggleItalic');
+  void toggleUnderline() => _editCommand('toggleUnderline');
+  void toggleStrikethrough() => _editCommand('toggleStrike');
+  void setFontFamily(String v) => _editCommand('setFontFamily', [v]);
+  void setFontSize(int v) => _editCommand('setFontSize', [v]);
+  void setFontColor(String v) => _editCommand('setFontColor', [v]);
+  void setHighlightColor(String v) => _editCommand('setHighlight', [v]);
+  void setAlignment(String v) => _editCommand('setTextAlign', [v]);
+  void toggleBulletList() => _editCommand('toggleBulletList');
+  void toggleNumberedList() => _editCommand('toggleOrderedList');
+  void decreaseIndent() => _editCommand('decreaseIndent');
+  void increaseIndent() => _editCommand('increaseIndent');
+  void undo() => _editCommand('undo');
+  void redo() => _editCommand('redo');
+  void cut() => _editCommand('cut');
   void copy() => _execute?.call('window.wordEditor.copy()');
-  void paste([String? text]) => _execute?.call(
-    'window.wordEditor.paste(${text != null ? jsonEncode(text) : ""})',
-  );
-  void deleteSelection() =>
-      _execute?.call('window.wordEditor.deleteSelection()');
-  void insertText(String text) =>
-      _execute?.call('window.wordEditor.insertText(${jsonEncode(text)})');
+  void paste([String? text]) => _editCommand('paste', [text]);
+  void deleteSelection() => _editCommand('deleteSelection');
+  void insertText(String text) => _editCommand('insertText', [text]);
 
   Future<WordExport> exportDocument({
     void Function(String)? onPhase,
@@ -727,6 +751,14 @@ class OfflineWordController extends ChangeNotifier {
       request.completeError(StateError('Word editor was closed.'));
     }
     _selectionRequests.clear();
+    for (final request in _modeRequests.values) {
+      request.complete(false);
+    }
+    _modeRequests.clear();
+    for (final request in _searchRequests.values) {
+      request.complete((count: 0, index: -1));
+    }
+    _searchRequests.clear();
     for (final request in _mediaRequests.values) {
       request.completeError(StateError('Word editor was closed.'));
     }

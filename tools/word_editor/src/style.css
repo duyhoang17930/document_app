@@ -40,3 +40,6 @@ body {
 .superdoc-page {
   border: none !important;
 }
+
+/* Viewing supports range selection/copy without painting an input caret. */
+body[data-word-editing="false"] .presentation-editor__selection-caret { display: none !important; }

@@ -22,7 +22,10 @@ class WordMediaActions {
     this.native,
     this.web,
     this.pickImage = pickWordImage,
+    this.isCurrent = _alwaysCurrent,
   });
+  final bool Function() isCurrent;
+  static bool _alwaysCurrent() => true;
   final BuildContext context;
   final DocxDocument? native;
   final OfflineWordController? web;
@@ -33,7 +36,7 @@ class WordMediaActions {
     await web?.preserveSelection();
     try {
       final bytes = await pickImage(camera);
-      if (!context.mounted || bytes == null) return;
+      if (!context.mounted || !isCurrent() || bytes == null) return;
       final data = await compute(prepareWordImage, bytes);
       if (!context.mounted) return;
       if (web != null) {
@@ -65,7 +68,7 @@ class WordMediaActions {
         first: selected?.width ?? web?.imageWidth ?? 100,
         second: selected?.height ?? web?.imageHeight ?? 100,
       );
-      if (!context.mounted || size == null) return;
+      if (!context.mounted || !isCurrent() || size == null) return;
       if (web != null) {
         await _run('resizeImage', {'width': size.$1, 'height': size.$2});
       } else {
@@ -81,7 +84,7 @@ class WordMediaActions {
     try {
       if (!context.mounted) return;
       final size = await WordDimensionsDialog.show(context);
-      if (!context.mounted || size == null) return;
+      if (!context.mounted || !isCurrent() || size == null) return;
       if (web != null) {
         await _run('insertTable', {
           'rows': size.$1.toInt(),
@@ -96,6 +99,7 @@ class WordMediaActions {
   }
 
   Future<void> tableAction(String action) async {
+    if (!isCurrent()) return;
     if (web != null) {
       await _run(action);
     } else {
@@ -107,6 +111,7 @@ class WordMediaActions {
     String action, [
     Map<String, Object?> payload = const {},
   ]) async {
+    if (!isCurrent()) return;
     if (!await web!.mediaAction(action, payload)) {
       throw StateError('Invalid selection.');
     }

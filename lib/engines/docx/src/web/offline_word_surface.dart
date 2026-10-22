@@ -35,6 +35,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
     _server = OfflineWordServer(
       widget.bytes,
       author: widget.controller.initialAuthor,
+      initiallyEditing: widget.controller.editing,
       exports: widget.controller.exportInbox,
     );
     widget.controller.addListener(_onControllerChanged);

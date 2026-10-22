@@ -32,7 +32,7 @@ test('edit, export and reopen retain table, image, breaks, stories and opaque en
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
   await page.evaluate(() => {
     const primary = window.wordEditor.editor.activeEditor;

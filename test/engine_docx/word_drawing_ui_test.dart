@@ -184,7 +184,7 @@ void main() {
       bar(t).onUndo!();
       await t.pumpAndSettle();
       expect(overlay(t).drawingModel.encode(), ink);
-      toolbar.onClear();
+      toolbar.onClear!();
       await t.pumpAndSettle();
       expect(overlay(t).drawingModel.strokes, isEmpty);
       bar(t).onUndo!();
@@ -264,10 +264,10 @@ void main() {
       final ink = overlay(t).drawingModel.encode();
       bar(t).onMore();
       await t.pumpAndSettle();
-      await t.tap(find.text('Lưu thành'));
+      await t.tap(find.text('Save as'));
       await t.pump(const Duration(milliseconds: 250));
       await t.enterText(find.byType(TextField).last, 'Drawing copy');
-      await t.tap(find.text('Save'));
+      await t.tap(find.widgetWithText(FilledButton, 'Save'));
       await waitForWordSave(t);
       expect(bar(t).hasUnsavedChanges, isTrue);
       await t.runAsync(() async {

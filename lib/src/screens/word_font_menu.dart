@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'word_popup_theme.dart';
+import 'word_workspace_chrome.dart';
 
 const _fonts = [
   'Aptos',
@@ -19,13 +20,12 @@ Future<String?> showWordFontMenu(
 }) {
   final box = anchorKey.currentContext!.findRenderObject()! as RenderBox;
   final origin = box.localToGlobal(Offset.zero);
-  final top = origin.dy + box.size.height + 4;
   return showGeneralDialog<String>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     barrierColor: Colors.transparent,
-    transitionDuration: const Duration(milliseconds: 150),
+    transitionDuration: WordUi.motion(context),
     pageBuilder: (context, animation, secondaryAnimation) {
       final media = MediaQuery.of(context);
       final width = (media.size.width - media.padding.horizontal - 24).clamp(
@@ -36,13 +36,17 @@ Future<String?> showWordFontMenu(
         media.padding.left + 12,
         media.size.width - media.padding.right - width - 12,
       );
+      final bottom =
+          media.size.height - media.viewInsets.bottom - media.padding.bottom;
+      final above = origin.dy > bottom / 2;
       final height =
-          (media.size.height -
-                  media.viewInsets.bottom -
-                  media.padding.bottom -
-                  top -
-                  12)
+          (above
+                  ? origin.dy - media.padding.top - 12
+                  : bottom - origin.dy - box.size.height - 12)
               .clamp(0.0, 280.0);
+      final top = above
+          ? origin.dy - height - 4
+          : origin.dy + box.size.height + 4;
       return wordPopupContent(
         context,
         (context) => Stack(

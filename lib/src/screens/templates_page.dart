@@ -95,7 +95,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           ].take(8).toList();
         });
       }
-      if (mounted) context.push('/editor', extra: item);
+      if (mounted) context.push('/editor?mode=Edit', extra: item);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -125,7 +125,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
         name: '${l.blankDocument}.$_kind',
       );
       await library.repository.save(item);
-      if (mounted) await context.push('/editor', extra: item);
+      if (mounted) await context.push('/editor?mode=Edit', extra: item);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(

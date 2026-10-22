@@ -26,7 +26,7 @@ test('save an external DOCX through the Android export bridge', async ({ page },
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
   await page.evaluate(() => window.wordEditor.insertText('Save regression '));
   await page.evaluate(() => window.wordEditor.exportDocument(1001));

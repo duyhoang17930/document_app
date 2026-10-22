@@ -1,7 +1,10 @@
 part of 'document_editor_page.dart';
 
 extension _WordPdfOutput on _DocumentEditorPageState {
-  Future<void> _convertWordToPdf({bool print = false}) async {
+  Future<void> _convertWordToPdf({
+    bool print = false,
+    bool share = false,
+  }) async {
     final saver = _wordSaver;
     if (_wordPdfDialog != null ||
         _saving ||
@@ -22,7 +25,7 @@ extension _WordPdfOutput on _DocumentEditorPageState {
           onProgress: report,
         );
         cancel.check();
-        if (print) return bytes;
+        if (print || share) return bytes;
         report(const WordPdfProgress(WordPdfStage.saving));
         final name =
             '${widget.item.name.replaceFirst(RegExp(r'\.[^.]+$'), '')}.pdf';
@@ -31,15 +34,42 @@ extension _WordPdfOutput on _DocumentEditorPageState {
     );
     _wordPdfDialog = session;
     try {
-      final output = await session.show(context, widget.item.name);
+      final output = await session.show(
+        context,
+        widget.item.name,
+        title: print ? wordStrings(context).wordPrint : null,
+        detail: print ? wordStrings(context).wordPrintPolicy : null,
+      );
       if (!mounted || output == null) return;
       if (print) {
-        await Printing.layoutPdf(onLayout: (_) async => output as Uint8List);
+        final sent = await widget.wordPrint.print(
+          output as Uint8List,
+          widget.item.name,
+        );
+        if (mounted) {
+          _showCapability(
+            sent
+                ? wordStrings(context).wordPrintSubmitted
+                : wordStrings(context).wordPrintCancelled,
+          );
+        }
+      } else if (share) {
+        await Printing.sharePdf(
+          bytes: output as Uint8List,
+          filename:
+              '${widget.item.name.replaceFirst(RegExp(r"\.[^.]+$"), "")}.pdf',
+        );
       } else {
         context.push('/result', extra: output as FileItem);
       }
     } catch (_) {
-      if (mounted) _showCapability(WordLocalizations.of(context).wordPdfFailed);
+      if (mounted) {
+        _showCapability(
+          print
+              ? wordStrings(context).wordPrintFailed
+              : WordLocalizations.of(context).wordPdfFailed,
+        );
+      }
     } finally {
       session.dispose();
       if (identical(_wordPdfDialog, session)) _wordPdfDialog = null;

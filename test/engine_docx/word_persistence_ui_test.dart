@@ -119,9 +119,15 @@ void main() {
   Future<void> saveAsDialog(WidgetTester tester) async {
     tester.widget<WordAppBar>(find.byType(WordAppBar)).onMore();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lưu thành'));
+    await tester.tap(find.text('Save as'));
     await tester.pump(const Duration(milliseconds: 250));
-    expect(find.text('Save as'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Save as'),
+      ),
+      findsOneWidget,
+    );
   }
 
   testWidgets('failed Save and exit keeps editor open and original intact', (

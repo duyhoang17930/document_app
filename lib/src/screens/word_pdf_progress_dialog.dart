@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../l10n/word_localizations.dart';
+import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
 import '../services/word_pdf/word_pdf_progress.dart';
 import '../services/word_pdf/word_pdf_task.dart';
 import 'word_pdf_dialog_progress.dart';
@@ -10,7 +12,10 @@ class WordPdfProgressDialog<T> extends StatelessWidget {
     required this.fileName,
     required this.task,
     required this.onClose,
+    this.title,
+    this.detail,
   });
+  final String? title, detail;
   final String fileName;
   final WordPdfTask<T> task;
   final VoidCallback onClose;
@@ -99,7 +104,7 @@ class WordPdfProgressDialog<T> extends StatelessWidget {
                         ? l.wordPdfFailedTitle
                         : cancelling
                         ? l.wordPdfCancelling
-                        : l.wordPdfTitle,
+                        : title ?? l.wordPdfTitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w600,
@@ -115,6 +120,15 @@ class WordPdfProgressDialog<T> extends StatelessWidget {
                       color: colors.onSurfaceVariant,
                     ),
                   ),
+                  if (detail != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        detail!,
+                        style: theme.textTheme.bodySmall,
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
                   const SizedBox(height: 28),
                   if (failed) ...[
                     Semantics(
@@ -127,6 +141,16 @@ class WordPdfProgressDialog<T> extends StatelessWidget {
                         style: theme.textTheme.bodyMedium,
                       ),
                     ),
+                    if (task.error case WordSnapshotFailure(:final phase))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          WordLocalizations.of(
+                            context,
+                          ).wordSaveFailureCode(phase),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     const SizedBox(height: 24),
                     Wrap(
                       alignment: WrapAlignment.end,

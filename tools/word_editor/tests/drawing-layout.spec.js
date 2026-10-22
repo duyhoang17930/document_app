@@ -11,7 +11,7 @@ test('finished drawing becomes a real image node, with undo/redo and DOCX anchor
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'drawingLayout' && m.anchors.length));
   const result = await page.evaluate(async () => {
     const anchors = window.bridgeMessages.filter(m => m.type === 'drawingLayout').at(-1).anchors;
@@ -74,7 +74,7 @@ test('finished ink is inside the Word page and scrolls before a bridge/frame upd
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'drawingLayout' && m.anchors.length));
   const text = page.locator('[data-page-number]').first().getByText('Editable body text', { exact: true }).last();
   const box = await text.boundingBox();
@@ -113,7 +113,7 @@ test('drawing origins follow painted paragraphs through scroll and resize', asyn
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'drawingLayout' && m.anchors.length));
   const text = page.locator('[data-page-number]').first().getByText('Editable body text', { exact: true }).last();
   const origins = () => page.evaluate(() => window.bridgeMessages.filter(m => m.type === 'drawingLayout').at(-1).anchors);
@@ -149,7 +149,7 @@ test('native paragraph identities survive the real mobile import/export bridge',
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'drawingLayout' && m.anchors.some(a => a.id === '00000002')));
   // A supported paragraph deletion must not be rejected as unknown XML just
   // because the source now carries identities used by drawing anchors.
@@ -186,7 +186,7 @@ sys.stdout.buffer.write(out.getvalue())
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'drawingLayout' && new Set(m.anchors.map(a => a.page)).size >= 3));
   const origins = () => page.evaluate(() => window.bridgeMessages.filter(m => m.type === 'drawingLayout').at(-1).anchors);
   const initial = await origins();

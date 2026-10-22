@@ -16,7 +16,7 @@ test('offline document opens with image, table, pages and exports DOCX', async (
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(message => message.type === 'ready'));
   await expect(page.locator('#editor')).toContainText('Quarterly report');
   await expect(page.locator('#editor')).toContainText('Product');

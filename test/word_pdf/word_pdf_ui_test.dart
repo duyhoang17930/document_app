@@ -174,7 +174,9 @@ void main() {
   Future<void> convert(WidgetTester t) async {
     bar(t).onMore();
     await t.pumpAndSettle();
-    await t.tap(find.text('Chuyển đổi sang PDF'));
+    await t.tap(
+      find.text(wordStrings(t.element(find.byType(WordMoreMenu))).wordConvert),
+    );
     await t.pump();
     await t.pump(const Duration(milliseconds: 350));
   }

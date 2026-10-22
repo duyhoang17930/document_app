@@ -66,9 +66,11 @@ class WordEditorSurface extends StatefulWidget {
     this.drawingModel,
     this.onDrawingObjectMove,
     this.onInsertPageBreak,
+    this.readOnly = false,
     super.key,
   });
 
+  final bool readOnly;
   final VoidCallback? onInsertPageBreak;
   final DocxDocument document;
   final void Function(String before, String after)? onEdit;
@@ -220,6 +222,31 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
     return pageNumber == 1;
   }
 
+  Future<({int count, int index})> findText(String query, int index) async {
+    if (query.isEmpty || query.length > 256) return (count: 0, index: -1);
+    final hits = <(int, int)>[];
+    final paragraphs = _paragraphs;
+    for (var i = 0; i < paragraphs.length; i++) {
+      final text = DocxDocument.paragraphText(paragraphs[i]).toLowerCase();
+      final needle = query.toLowerCase();
+      for (
+        var at = text.indexOf(needle);
+        at >= 0;
+        at = text.indexOf(needle, at + needle.length)
+      ) {
+        hits.add((i, at));
+      }
+    }
+    if (hits.isEmpty) return (count: 0, index: -1);
+    final selected = index % hits.length;
+    final hit = hits[selected];
+    widget.document.selectText(hit.$1, hit.$2, hit.$2 + query.length);
+    setState(() {});
+    widget.onSelectionChanged?.call();
+    await revealReviewSelection();
+    return (count: hits.length, index: selected);
+  }
+
   bool get isComposing {
     var composing = false;
     void visit(Element element) {
@@ -239,6 +266,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
   }
 
   void _insertPageBreak() {
+    if (widget.readOnly) return;
     if (isComposing) return;
     if (widget.onInsertPageBreak != null) {
       widget.onInsertPageBreak!();
@@ -395,7 +423,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
           setState(() {});
           widget.onSelectionChanged?.call();
         },
-        onMove: widget.onDrawingObjectMove == null
+        onMove: widget.readOnly || widget.onDrawingObjectMove == null
             ? null
             : (delta) =>
                   widget.onDrawingObjectMove!(image.id, delta / anchor.scale),
@@ -444,6 +472,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
             _ParagraphEditor(
               key: ValueKey(index),
               paragraph: element,
+              readOnly: widget.readOnly,
               onInsertPageBreak: _insertPageBreak,
               listLabel: widget.document.listLabel(index),
               initialSelection:
@@ -470,6 +499,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
                 widget.onSelectionChanged?.call();
               },
               onChanged: (value) {
+                if (widget.readOnly) return;
                 widget.document.selectedParagraphIndex = index;
                 final before = widget.document.documentXml;
                 widget.document.replaceParagraphText(index, value);
@@ -577,7 +607,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 800),
               child: Material(
-                color: Theme.of(context).colorScheme.surface,
+                color: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Stack(
@@ -642,6 +672,7 @@ class _ParagraphEditor extends StatefulWidget {
   const _ParagraphEditor({
     super.key,
     required this.paragraph,
+    this.readOnly = false,
     required this.onChanged,
     this.onFocused,
     this.initialSelection,
@@ -649,6 +680,7 @@ class _ParagraphEditor extends StatefulWidget {
     required this.onSelection,
     required this.onInsertPageBreak,
   });
+  final bool readOnly;
   final VoidCallback onInsertPageBreak;
   final XmlElement paragraph;
   final ValueChanged<String> onChanged;
@@ -671,6 +703,7 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
     super.initState();
     _focusNode = FocusNode(
       onKeyEvent: (_, event) {
+        if (widget.readOnly) return KeyEventResult.ignored;
         final keyboard = HardwareKeyboard.instance;
         final composing = controller.value.composing;
         if ((event.logicalKey == LogicalKeyboardKey.enter ||
@@ -758,17 +791,22 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
         .where((node) => node.name.local == 'jc')
         .firstOrNull;
     return TextField(
+      readOnly: widget.readOnly,
+      showCursor: !widget.readOnly,
+      keyboardType: widget.readOnly
+          ? TextInputType.none
+          : TextInputType.multiline,
       focusNode: _focusNode,
       onTap: () {
         widget.onFocused?.call();
         widget.onSelection(controller.selection, false);
       },
       controller: controller,
-      contextMenuBuilder: (context, state) =>
-          _buildWordContextMenu(context, state),
+      contextMenuBuilder: (context, state) => widget.readOnly
+          ? AdaptiveTextSelectionToolbar.editableText(editableTextState: state)
+          : _buildWordContextMenu(context, state),
       minLines: 1,
       maxLines: null,
-      keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
       textAlign: switch (alignment == null
           ? null
@@ -792,6 +830,7 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
         contentPadding: EdgeInsets.symmetric(vertical: 4),
       ),
       onChanged: (value) {
+        if (widget.readOnly) return;
         widget.onChanged(value);
         widget.onSelection(controller.selection, true);
       },
@@ -812,7 +851,10 @@ Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         ),
         onPressed: () => state.cutSelection(SelectionChangedCause.toolbar),
-        child: const Text('Cắt', style: TextStyle(fontSize: 14)),
+        child: Text(
+          MaterialLocalizations.of(context).cutButtonLabel,
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
       Container(width: 1, height: 16, color: Colors.grey.shade300),
       TextButton(
@@ -822,7 +864,10 @@ Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         ),
         onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
-        child: const Text('Sao chép', style: TextStyle(fontSize: 14)),
+        child: Text(
+          MaterialLocalizations.of(context).copyButtonLabel,
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
       Container(width: 1, height: 16, color: Colors.grey.shade300),
       TextButton(
@@ -849,9 +894,9 @@ Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
             );
           }
         },
-        child: const Text(
-          'Xóa',
-          style: TextStyle(fontSize: 14, color: Colors.red),
+        child: Text(
+          MaterialLocalizations.of(context).deleteButtonTooltip,
+          style: const TextStyle(fontSize: 14, color: Colors.red),
         ),
       ),
       Container(width: 1, height: 16, color: Colors.grey.shade300),
@@ -862,7 +907,10 @@ Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         ),
         onPressed: () => state.hideToolbar(),
-        child: const Text('Định dạng', style: TextStyle(fontSize: 14)),
+        child: Text(
+          MaterialLocalizations.of(context).closeButtonTooltip,
+          style: const TextStyle(fontSize: 14),
+        ),
       ),
     ],
   );

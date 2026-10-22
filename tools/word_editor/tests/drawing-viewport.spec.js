@@ -28,7 +28,7 @@ test('repeated scrolling does not resolve all paragraph positions or bounce back
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'drawingLayout' && m.anchors.length));
   await page.waitForTimeout(400);
   const result = await page.evaluate(async () => {

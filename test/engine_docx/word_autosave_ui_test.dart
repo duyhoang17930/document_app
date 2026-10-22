@@ -86,7 +86,7 @@ void main() {
   Future<void> save(WidgetTester tester) async {
     tester.widget<WordAppBar>(find.byType(WordAppBar)).onMore();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Lưu'));
+    await tester.tap(find.text('Save'));
     await tester.pump();
     await waitUntil(
       tester,

@@ -8,7 +8,7 @@ async function open(page) {
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
 }
 async function action(page, action, payload = {}) {
@@ -168,7 +168,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
   expect(summary.tracking).toBe(true);
   await page.route('**/document.docx', r => r.fulfill({body:readFileSync(output)}));
   // OfflineWordServer derives this query flag from the source settings in an isolate.
-  await page.goto('/?tracking=1');
+  await page.goto('/?mode=editing&tracking=1');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
   expect((await state(page)).tracking).toBe(true);
   expect((await state(page)).changes.length).toBeGreaterThan(0);

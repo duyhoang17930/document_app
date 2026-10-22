@@ -1241,4 +1241,215 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wordCopySaveDiagnostics => 'Copy diagnostics';
+
+  @override
+  String get wordView => 'View';
+
+  @override
+  String get wordEdit => 'Edit';
+
+  @override
+  String get wordDone => 'Done';
+
+  @override
+  String get wordPrint => 'Print';
+
+  @override
+  String get wordShare => 'Share';
+
+  @override
+  String get wordMore => 'More';
+
+  @override
+  String get wordSave => 'Save';
+
+  @override
+  String get wordBack => 'Back';
+
+  @override
+  String get wordUndo => 'Undo';
+
+  @override
+  String get wordRedo => 'Redo';
+
+  @override
+  String get wordText => 'Text';
+
+  @override
+  String get wordParagraph => 'Paragraph';
+
+  @override
+  String get wordInsert => 'Insert';
+
+  @override
+  String get wordDraw => 'Draw';
+
+  @override
+  String get wordReview => 'Review';
+
+  @override
+  String get wordSearch => 'Find in document';
+
+  @override
+  String get wordNext => 'Next result';
+
+  @override
+  String get wordPrevious => 'Previous result';
+
+  @override
+  String get wordClose => 'Close';
+
+  @override
+  String get wordNoMatches => 'No matches';
+
+  @override
+  String get wordModeFailed =>
+      'Could not switch modes. Finish typing and try again.';
+
+  @override
+  String get wordUnsaved => 'Unsaved changes';
+
+  @override
+  String get wordLeavePrompt =>
+      'Save your changes before leaving this document?';
+
+  @override
+  String get wordKeepEditing => 'Keep editing';
+
+  @override
+  String get wordDiscardExit => 'Discard and exit';
+
+  @override
+  String get wordSaveExit => 'Save and exit';
+
+  @override
+  String get wordPrintFailed =>
+      'Could not prepare or send the print job. Word changes are retained.';
+
+  @override
+  String get wordPrintCancelled => 'Printing cancelled';
+
+  @override
+  String get wordPrintSubmitted => 'Print request sent to the system';
+
+  @override
+  String get wordReadStatus => 'Viewing · tap Edit to make changes';
+
+  @override
+  String get wordEditStatus => 'Editing';
+
+  @override
+  String get wordSourceSaved => 'File saved';
+
+  @override
+  String get wordSaveAs => 'Save as';
+
+  @override
+  String get wordConvert => 'Export PDF';
+
+  @override
+  String get wordInfo => 'Document information';
+
+  @override
+  String get wordDelete => 'Delete';
+
+  @override
+  String get wordCut => 'Cut';
+
+  @override
+  String get wordCopy => 'Copy';
+
+  @override
+  String get wordPaste => 'Paste';
+
+  @override
+  String get wordBold => 'Bold';
+
+  @override
+  String get wordItalic => 'Italic';
+
+  @override
+  String get wordUnderline => 'Underline';
+
+  @override
+  String get wordStrike => 'Strikethrough';
+
+  @override
+  String get wordFont => 'Font';
+
+  @override
+  String get wordFontSize => 'Font size';
+
+  @override
+  String get wordFontColor => 'Text color';
+
+  @override
+  String get wordHighlight => 'Highlight';
+
+  @override
+  String get wordAlignLeft => 'Align left';
+
+  @override
+  String get wordAlignCenter => 'Center';
+
+  @override
+  String get wordAlignRight => 'Align right';
+
+  @override
+  String get wordAlignJustify => 'Justify';
+
+  @override
+  String get wordBullets => 'Bullets';
+
+  @override
+  String get wordNumbering => 'Numbering';
+
+  @override
+  String get wordIndentLess => 'Decrease indent';
+
+  @override
+  String get wordIndentMore => 'Increase indent';
+
+  @override
+  String get wordTools => 'Tools';
+
+  @override
+  String get wordPrintPolicy =>
+      'Prints final content on fixed PDF pages; paper fitting and printer options are managed by the system.';
+
+  @override
+  String get wordShareDocx => 'Share DOCX';
+
+  @override
+  String get wordSharePdf => 'Share PDF';
+
+  @override
+  String get wordSavingFile => 'Saving file…';
+
+  @override
+  String wordColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'black': 'Black',
+      'gray': 'Dark gray',
+      'red': 'Red',
+      'blue': 'Blue',
+      'green': 'Green',
+      'orange': 'Orange',
+      'purple': 'Purple',
+      'none': 'No color',
+      'yellow': 'Yellow',
+      'lime': 'Lime',
+      'cyan': 'Cyan',
+      'magenta': 'Magenta',
+      'darkYellow': 'Dark yellow',
+      'other': 'Color',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get wordDrawingColor => 'Drawing color';
+
+  @override
+  String get wordStrokeThickness => 'Stroke width';
 }

@@ -36,6 +36,8 @@ dependencies:
   flutter_secure_storage: 9.2.4
   crypto: ^3.0.7
 
+  intl: 0.20.3
+
 dev_dependencies:
   integration_test:
     sdk: flutter

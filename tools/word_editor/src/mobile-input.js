@@ -1,3 +1,4 @@
+import { inputAfterPageBreak } from './page-break-input.js';
 import { installMobileViewport } from './mobile-viewport.js';
 import { insertPageBreak } from './page-break.js';
 import { installTouchScroll } from './touch-scroll.js';
@@ -61,6 +62,8 @@ export function installMobileInput({ root, getEditor, isReady, onPageBreakUnavai
     }
   };
   const beforeInput = event => {
+    if (isReady() && !composing && documentTarget(event) &&
+        inputAfterPageBreak(activeEditor(), event, viewport.inputStarted)) return;
     if (documentTarget(event) && !event.isComposing && !composing &&
         !activeEditor()?.view?.composing && event.cancelable &&
         pageBreakKeyActive && ['insertParagraph', 'insertLineBreak'].includes(event.inputType)) {

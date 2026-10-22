@@ -29,6 +29,8 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 import '../services/local_document_library.dart';
 import '../services/word_review_identity.dart';
 import '../services/word_output_service.dart';
+import '../services/word_print_service.dart';
+import 'word_search_sheet.dart';
 import '../services/word_pdf/word_pdf_service.dart';
 import '../services/word_pdf/word_pdf_publisher.dart';
 import '../services/offline_document_tool_service.dart';
@@ -46,6 +48,7 @@ part 'word_editor_recovery.dart';
 part 'word_editor_output.dart';
 part 'word_editor_pdf.dart';
 part 'word_editor_review.dart';
+part 'word_editor_session.dart';
 
 class DocumentEditorPage extends StatefulWidget {
   const DocumentEditorPage({
@@ -60,9 +63,11 @@ class DocumentEditorPage extends StatefulWidget {
     this.reviewIdentity = const WordReviewIdentity(),
     this.wordPdf = const WordPdfService(),
     this.wordPdfPublisher = const WordPdfPublisher(),
+    this.wordPrint = const WordPrintService(),
     super.key,
   });
 
+  final WordPrintService wordPrint;
   final WordReviewIdentity reviewIdentity;
   final FileItem item;
   final String? initialMode;
@@ -103,6 +108,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   String? _error;
   bool _loading = true;
   bool _saving = false;
+  bool _savingWordFile = false;
   bool _allowExit = false;
   bool _exitPromptOpen = false;
   bool _closingWord = false;
@@ -123,16 +129,20 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
 
   WordPdfDialogSession<Object>? _wordPdfDialog;
 
-  WordMediaActions get _wordMedia => WordMediaActions(
-    context: context,
-    native: _wordDocument,
-    web: _offlineWord,
-    edit: _editWordStructure,
-    pickImage: widget.wordImagePicker,
-  );
+  WordMediaActions get _wordMedia {
+    final epoch = _wordModeEpoch;
+    return WordMediaActions(
+      context: context,
+      native: _wordDocument,
+      web: _offlineWord,
+      edit: _editWordStructure,
+      pickImage: widget.wordImagePicker,
+      isCurrent: () => _canMutateWord && epoch == _wordModeEpoch,
+    );
+  }
 
   Future<void> _runWordMedia(Future<void> Function() action) async {
-    if (_wordMediaBusy || _capturingWord || _loading) return;
+    if (!_canMutateWord || _wordMediaBusy || _capturingWord || _loading) return;
     setState(() => _wordMediaBusy = true);
     try {
       await action();
@@ -155,6 +165,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     VoidCallback change, {
     bool preserveSelection = false,
   }) {
+    if (!_canMutateWord) return;
     final document = _wordDocument!;
     final before = document.package.snapshot();
     final selected = document.selectedParagraphIndex;
@@ -211,8 +222,18 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       (_wordDocument != null &&
           (_wordDocument!.documentXml != _savedWordXml ||
               _wordDocument!.trackChanges != _savedReviewTracking));
+  VoidCallback _leaseAction(int epoch, VoidCallback action) => () {
+    if (_canMutateWord && epoch == _wordModeEpoch) action();
+  };
+  VoidCallback? _leaseOptional(int epoch, VoidCallback? action) =>
+      action == null ? null : _leaseAction(epoch, action);
+  ValueChanged<T> _leaseValue<T>(int epoch, ValueChanged<T> action) => (value) {
+    if (_canMutateWord && epoch == _wordModeEpoch) action(value);
+  };
+  void _updateWorkspace(VoidCallback update) => setState(update);
+  bool _readingWord = true, _switchingWordMode = false;
+  int _wordModeEpoch = 0;
   String _mode = 'Edit';
-  String? _pdfDraft;
   final CommandHistory _history = CommandHistory();
   VoidCallback? _undo;
   VoidCallback? _redo;
@@ -273,6 +294,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     super.initState();
     if (widget.item.type != DocumentFileType.docx) return;
     WidgetsBinding.instance.addObserver(this);
+    _readingWord = !_modes.contains(widget.initialMode);
     _mode = _modes.contains(widget.initialMode)
         ? widget.initialMode!
         : _modes.first;
@@ -281,8 +303,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     _open();
   }
 
+  String? _uiDrawingSelection;
   bool _drawingPreviewPending = false;
   void _previewDrawingInk() {
+    if (_uiDrawingSelection != _drawingModel.selectedId) {
+      _uiDrawingSelection = _drawingModel.selectedId;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
+    }
     if (_offlineWord == null ||
         (_mode == 'Draw' && _isDrawingEnabled) ||
         _drawingPreviewPending) {
@@ -303,7 +332,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   Future<void> _handleInsertPageBreak() async {
-    if (_loading || _saving || _capturingWord || _wordMediaBusy) return;
+    if (!_canMutateWord ||
+        _loading ||
+        _saving ||
+        _capturingWord ||
+        _wordMediaBusy) {
+      return;
+    }
     try {
       final web = _offlineWord;
       if (web != null) {
@@ -381,10 +416,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     }
 
     try {
-      final draftFile = File('$path.document-app-draft.txt');
-      if (await draftFile.exists()) {
-        _pdfDraft = await draftFile.readAsString();
-      }
       Widget viewer;
       Future<void> Function()? save;
       switch (widget.item.type) {
@@ -413,6 +444,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             final controller = OfflineWordController(
               sourceBytes: docBytes,
               initialAuthor: author,
+              initiallyEditing: !_readingWord,
             );
             _offlineWord = controller;
             if (_wordRestored) controller.markRestored();
@@ -438,6 +470,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
           rebuild = () => WordEditorSurface(
             key: _wordSurfaceKey,
             document: model,
+            readOnly: _readingWord,
             onInsertPageBreak: _handleInsertPageBreak,
             onDrawingLayout: _drawingLayoutChanged,
             drawingModel: _drawingModel,
@@ -508,7 +541,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     final save = _save;
     if (save == null || _saving || _wordMediaBusy) return false;
     final savedXml = _wordDocument?.documentXml;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _savingWordFile = true;
+    });
     try {
       await save();
       if (mounted && widget.item.type != DocumentFileType.docx) {
@@ -569,7 +605,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       }
       return false;
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _savingWordFile = false;
+        });
+      }
     }
   }
 
@@ -601,22 +642,20 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       final choice = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Unsaved changes'),
-          content: const Text(
-            'Save your changes before leaving this document?',
-          ),
+          title: Text(wordStrings(context).wordUnsaved),
+          content: Text(wordStrings(context).wordLeavePrompt),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Keep editing'),
+              child: Text(wordStrings(context).wordKeepEditing),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, 'discard'),
-              child: const Text('Discard and exit'),
+              child: Text(wordStrings(context).wordDiscardExit),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, 'save'),
-              child: const Text('Save and exit'),
+              child: Text(wordStrings(context).wordSaveExit),
             ),
           ],
         ),
@@ -663,6 +702,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   void _editWord(VoidCallback edit) {
+    if (!_canMutateWord) return;
     final document = _wordDocument!;
     final before = document.documentXml;
     edit();
@@ -680,23 +720,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     _refreshViewer();
   }
 
-  Future<void> _sharePdf() async {
-    final path = _path;
-    if (path == null || widget.item.type != DocumentFileType.pdf) return;
-    try {
-      await Printing.sharePdf(
-        bytes: await File(path).readAsBytes(),
-        filename: widget.item.name,
-      );
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share document: $error')),
-        );
-      }
-    }
-  }
-
   List<String> get _modes => switch (widget.item.type) {
     DocumentFileType.pdf => const [
       'Annotate',
@@ -705,29 +728,29 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       'Insert',
       'Draw',
     ],
-    DocumentFileType.docx => const ['Edit', 'Insert', 'Draw', 'Review'],
+    DocumentFileType.docx => const [
+      'Edit',
+      'Paragraph',
+      'Insert',
+      'Draw',
+      'Review',
+    ],
     DocumentFileType.xlsx => const ['Edit', 'Formula', 'Insert', 'Format'],
     DocumentFileType.pptx => const ['Edit', 'Insert', 'Format'],
     _ => const ['Preview'],
   };
 
-  String _modeLabel(String m) {
-    if (widget.item.type == DocumentFileType.docx) {
-      return switch (m) {
-        'Edit' => 'Chỉnh sửa',
-        'Insert' => 'Chèn',
-        'Draw' => 'Vẽ',
-        'Review' => 'Đánh giá',
-        _ => m,
-      };
-    }
-    return m;
-  }
-
   void _changeWordMode(String mode) {
+    if (!_canMutateWord ||
+        !_modes.contains(mode) ||
+        _wordMediaBusy ||
+        _saving) {
+      return;
+    }
     setState(() {
+      _wordModeEpoch++;
       _mode = mode;
-      if (mode == 'Draw') _isDrawingEnabled = true;
+      _isDrawingEnabled = mode == 'Draw';
     });
     if (mode == 'Draw') {
       FocusManager.instance.primaryFocus?.unfocus();
@@ -745,56 +768,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     }
     if (!mounted || _mode != 'Draw') return;
     await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
-  }
-
-  void _showModeSelectionSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            for (final m in _modes)
-              ListTile(
-                leading: Icon(
-                  WordAppBar.modeIcon(m),
-                  color: _mode == m ? const Color(0xFF1B5EBE) : Colors.black87,
-                ),
-                title: Text(
-                  _modeLabel(m),
-                  style: TextStyle(
-                    fontWeight: _mode == m
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                    color: _mode == m
-                        ? const Color(0xFF1B5EBE)
-                        : Colors.black87,
-                  ),
-                ),
-                trailing: _mode == m
-                    ? const Icon(Icons.check, color: Color(0xFF1B5EBE))
-                    : null,
-                onTap: () {
-                  Navigator.pop(context);
-                  _changeWordMode(m);
-                },
-              ),
-          ],
-        ),
-      ),
-    );
   }
 
   Color _parseHexColor(String hex, Color fallback) {
@@ -816,16 +789,22 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   Future<void> _handleWordCut() async {
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     if (_offlineWord != null) {
       final text = await _offlineWord!.selectionText();
       if (text.isEmpty) return;
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) _offlineWord?.deleteSelection();
+      if (mounted && _canMutateWord && epoch == _wordModeEpoch) {
+        _offlineWord?.deleteSelection();
+      }
     } else if (_wordDocument != null) {
       final text = _wordDocument!.selectedText;
       if (text.isEmpty) return;
       await Clipboard.setData(ClipboardData(text: text));
-      if (mounted) _editWord(() => _wordDocument!.replaceSelection(''));
+      if (mounted && epoch == _wordModeEpoch) {
+        _editWord(() => _wordDocument!.replaceSelection(''));
+      }
     }
   }
 
@@ -837,9 +816,17 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   Future<void> _handleWordPaste() async {
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     final data = await Clipboard.getData(Clipboard.kTextPlain);
     final text = data?.text;
-    if (!mounted || text == null || text.isEmpty) return;
+    if (!mounted ||
+        !_canMutateWord ||
+        epoch != _wordModeEpoch ||
+        text == null ||
+        text.isEmpty) {
+      return;
+    }
     if (_offlineWord != null) {
       _offlineWord!.paste(text);
     } else if (_wordDocument != null) {
@@ -848,6 +835,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   void _handleWordDelete() {
+    if (!_canMutateWord) return;
     if (_mode == 'Draw') {
       _drawingModel.deleteSelected();
       _commitDrawing();
@@ -864,8 +852,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   Widget _buildWordToolbar() {
+    final epoch = _wordModeEpoch;
     return switch (_mode) {
-      'Edit' => WordEditToolbar(
+      'Edit' || 'Paragraph' => WordEditToolbar(
+        onSelectionMenuOpened: _leaseAction(
+          epoch,
+          () => _offlineWord?.preserveSelection(),
+        ),
+        onSelectionMenuClosed: () => _offlineWord?.clearPreservedSelection(),
+        paragraphTools: _mode == 'Paragraph',
         fontFamilyKey: _wordFontFamilyKey,
         selectedFont: _offlineWord?.fontFamily.isNotEmpty == true
             ? _offlineWord!.fontFamily
@@ -902,16 +897,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
               )
             : wordHighlightColor(_wordDocument?.highlightColor) ??
                   Colors.transparent,
-        onFontFamilyTap: _showFontFamilySheet,
-        onFontSizeChanged: (newSize) {
+        onFontFamilyTap: _leaseAction(epoch, _showFontFamilySheet),
+        onFontSizeChanged: _leaseValue<int>(epoch, (newSize) {
           setState(() => _fontSize = newSize);
           if (_offlineWord != null) {
             _offlineWord!.setFontSize(newSize);
           } else if (_wordDocument != null) {
             _editWord(() => _wordDocument!.setFontSize(newSize.toDouble()));
           }
-        },
-        onAlignmentChanged: (newAlign) {
+        }),
+        onAlignmentChanged: _leaseValue<String>(epoch, (newAlign) {
           setState(() {
             _wordAlignment = newAlign;
             if (_offlineWord != null) {
@@ -923,90 +918,69 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
           } else if (_wordDocument != null) {
             _editWord(() => _wordDocument!.setAlignment(newAlign));
           }
-        },
-        onToggleBold: () {
+        }),
+        onToggleBold: _leaseAction(epoch, () {
           if (_offlineWord != null) {
-            setState(() => _offlineWord!.isBold = !_offlineWord!.isBold);
             _offlineWord!.toggleBold();
           } else if (_wordDocument != null) {
             _editWord(_wordDocument!.toggleBold);
           }
-        },
-        onToggleItalic: () {
+        }),
+        onToggleItalic: _leaseAction(epoch, () {
           if (_offlineWord != null) {
-            setState(() => _offlineWord!.isItalic = !_offlineWord!.isItalic);
             _offlineWord!.toggleItalic();
           } else if (_wordDocument != null) {
             _editWord(_wordDocument!.toggleItalic);
           }
-        },
-        onToggleUnderline: () {
+        }),
+        onToggleUnderline: _leaseAction(epoch, () {
           if (_offlineWord != null) {
-            setState(
-              () => _offlineWord!.isUnderline = !_offlineWord!.isUnderline,
-            );
             _offlineWord!.toggleUnderline();
           } else if (_wordDocument != null) {
             _editWord(_wordDocument!.toggleUnderline);
           }
-        },
-        onToggleStrikethrough: () {
+        }),
+        onToggleStrikethrough: _leaseAction(epoch, () {
           if (_offlineWord != null) {
-            setState(
-              () => _offlineWord!.isStrikethrough =
-                  !_offlineWord!.isStrikethrough,
-            );
             _offlineWord!.toggleStrikethrough();
           } else if (_wordDocument != null) {
             _editWord(_wordDocument!.toggleStrikethrough);
           }
-        },
-        onFontColorTap: _showFontColorSheet,
-        onHighlightColorTap: _showHighlightColorSheet,
-        onCut: _handleWordCut,
-        onPaste: _handleWordPaste,
-        onCopy: _handleWordCopy,
-        onDelete: _handleWordDelete,
-        onBulletList: () {
+        }),
+        onFontColorTap: _leaseAction(epoch, _showFontColorSheet),
+        onHighlightColorTap: _leaseAction(epoch, _showHighlightColorSheet),
+        onCut: _leaseAction(epoch, _handleWordCut),
+        onPaste: _leaseAction(epoch, _handleWordPaste),
+        onCopy: _leaseAction(epoch, _handleWordCopy),
+        onDelete: _leaseAction(epoch, _handleWordDelete),
+        onBulletList: _leaseAction(epoch, () {
           if (_offlineWord != null) {
-            setState(() {
-              _offlineWord!.isBulletList = !_offlineWord!.isBulletList;
-              if (_offlineWord!.isBulletList) {
-                _offlineWord!.isOrderedList = false;
-              }
-            });
             _offlineWord!.toggleBulletList();
           } else if (_wordDocument != null) {
             _editWord(_wordDocument!.toggleBulletList);
           }
-        },
-        onNumberedList: () {
+        }),
+        onNumberedList: _leaseAction(epoch, () {
           if (_offlineWord != null) {
-            setState(() {
-              _offlineWord!.isOrderedList = !_offlineWord!.isOrderedList;
-              if (_offlineWord!.isOrderedList) {
-                _offlineWord!.isBulletList = false;
-              }
-            });
             _offlineWord!.toggleNumberedList();
           } else if (_wordDocument != null) {
             _editWord(_wordDocument!.toggleNumberedList);
           }
-        },
-        onIndentDecrease: () {
+        }),
+        onIndentDecrease: _leaseAction(epoch, () {
           if (_offlineWord != null) {
             _offlineWord!.decreaseIndent();
           } else if (_wordDocument != null) {
             _editWord(_wordDocument!.decreaseIndent);
           }
-        },
-        onIndentIncrease: () {
+        }),
+        onIndentIncrease: _leaseAction(epoch, () {
           if (_offlineWord != null) {
             _offlineWord!.increaseIndent();
           } else if (_wordDocument != null) {
             _editWord(_wordDocument!.increaseIndent);
           }
-        },
+        }),
       ),
       'Insert' => WordInsertToolbar(
         enabled:
@@ -1018,72 +992,109 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             _offlineWord?.hasSelectedImage ??
             (_wordDocument?.selectedImage != null),
         isInTable: _offlineWord?.isInTable ?? _wordDocument?.isInTable ?? false,
-        onInsertPageBreak: _handleInsertPageBreak,
-        onInsertImage: _handleInsertImage,
-        onInsertCamera: (Platform.isAndroid || Platform.isIOS)
-            ? () => _runWordMedia(() => _wordMedia.image(camera: true))
-            : null,
-        onReplaceImage: () =>
-            _runWordMedia(() => _wordMedia.image(replace: true)),
-        onResizeImage: () => _runWordMedia(_wordMedia.resizeImage),
-        onInsertTable: () => _runWordMedia(_wordMedia.insertTable),
-        onTableAction: (action) =>
-            _runWordMedia(() => _wordMedia.tableAction(action)),
-        onTableMenuOpened: () => _offlineWord?.preserveSelection(),
-        onTableMenuCancelled: () => _offlineWord?.clearPreservedSelection(),
+        onInsertPageBreak: _leaseAction(epoch, _handleInsertPageBreak),
+        onInsertImage: _leaseAction(epoch, _handleInsertImage),
+        onInsertCamera: _leaseOptional(
+          epoch,
+          (Platform.isAndroid || Platform.isIOS)
+              ? () => _runWordMedia(() => _wordMedia.image(camera: true))
+              : null,
+        ),
+        onReplaceImage: _leaseAction(
+          epoch,
+          () => _runWordMedia(() => _wordMedia.image(replace: true)),
+        ),
+        onResizeImage: _leaseAction(
+          epoch,
+          () => _runWordMedia(_wordMedia.resizeImage),
+        ),
+        onInsertTable: _leaseAction(
+          epoch,
+          () => _runWordMedia(_wordMedia.insertTable),
+        ),
+        onTableAction: _leaseValue<String>(
+          epoch,
+          (action) => _runWordMedia(() => _wordMedia.tableAction(action)),
+        ),
+        onTableMenuOpened: _leaseAction(
+          epoch,
+          () => _offlineWord?.preserveSelection(),
+        ),
+        onTableMenuCancelled: _leaseAction(
+          epoch,
+          () => _offlineWord?.clearPreservedSelection(),
+        ),
       ),
       'Draw' => WordDrawToolbar(
-        onInsert: _drawingModel.strokes.isEmpty ? null : _insertDrawingObjects,
+        onInsert: _leaseOptional(
+          epoch,
+          _drawingModel.strokes.isEmpty ? null : _insertDrawingObjects,
+        ),
         isDrawingEnabled: _isDrawingEnabled,
         drawColor: _drawColor,
         strokeWidth: _strokeWidth,
-        onToggleDraw: () =>
-            setState(() => _isDrawingEnabled = !_isDrawingEnabled),
-        onColorTap: _showDrawColorSheet,
-        onThicknessTap: _showStrokeThicknessSheet,
-        onDelete: () {
-          _drawingModel.deleteSelected();
-          _commitDrawing();
-        },
-        onClear: () {
-          setState(() {
-            _drawingModel.clear();
-            _drawingHistory.commit();
-          });
-        },
+        onToggleDraw: _leaseAction(
+          epoch,
+          () => setState(() => _isDrawingEnabled = !_isDrawingEnabled),
+        ),
+        onColorTap: _leaseAction(epoch, _showDrawColorSheet),
+        onThicknessTap: _leaseAction(epoch, _showStrokeThicknessSheet),
+        onDelete: _drawingModel.selected == null
+            ? null
+            : _leaseAction(epoch, () {
+                _drawingModel.deleteSelected();
+                _commitDrawing();
+              }),
+        onClear: _drawingModel.strokes.isEmpty
+            ? null
+            : _leaseAction(epoch, () {
+                setState(() {
+                  _drawingModel.clear();
+                  _drawingHistory.commit();
+                });
+              }),
       ),
       'Review' => WordReviewToolbar(
         markupMode: _review.markupMode,
         onMarkupMode: _offlineWord == null
             ? null
-            : (mode) => _runReview('markupMode', {'mode': mode}),
+            : _leaseValue<String>(
+                epoch,
+                (mode) => _runReview('markupMode', {'mode': mode}),
+              ),
         hasSelection: _review.changes.any(
           (e) => e.id == _review.activeChangeId,
         ),
         hasChanges: _review.changes.isNotEmpty,
         hasComments: _review.comments.isNotEmpty,
-        onPreviousChange: () => _navigateChange(-1),
-        onNextChange: () => _navigateChange(1),
-        onAcceptAll: () => _runReview('acceptAll'),
-        onRejectAll: () => _runReview('rejectAll'),
+        onPreviousChange: _leaseAction(epoch, () => _navigateChange(-1)),
+        onNextChange: _leaseAction(epoch, () => _navigateChange(1)),
+        onAcceptAll: _leaseAction(epoch, () => _runReview('acceptAll')),
+        onRejectAll: _leaseAction(epoch, () => _runReview('rejectAll')),
         trackChanges: _review.tracking,
         showChanges: _review.showChanges,
-        onToggleTrackChanges: () =>
-            _runReview('tracking', {'enabled': !_review.tracking}),
-        onToggleShowChanges: () =>
-            _runReview('showChanges', {'enabled': !_review.showChanges}),
-        onAccept: () => _decideReview(true),
-        onReject: () => _decideReview(false),
-        onComment: _handleAddComment,
-        onPrevious: () => _navigateComment(-1),
-        onNext: () => _navigateComment(1),
-        onAuthor: _handleAuthorInfo,
+        onToggleTrackChanges: _leaseAction(
+          epoch,
+          () => _runReview('tracking', {'enabled': !_review.tracking}),
+        ),
+        onToggleShowChanges: _leaseAction(
+          epoch,
+          () => _runReview('showChanges', {'enabled': !_review.showChanges}),
+        ),
+        onAccept: _leaseAction(epoch, () => _decideReview(true)),
+        onReject: _leaseAction(epoch, () => _decideReview(false)),
+        onComment: _leaseAction(epoch, _handleAddComment),
+        onPrevious: _leaseAction(epoch, () => _navigateComment(-1)),
+        onNext: _leaseAction(epoch, () => _navigateComment(1)),
+        onAuthor: _leaseAction(epoch, _handleAuthorInfo),
       ),
       _ => const SizedBox.shrink(),
     };
   }
 
   Future<void> _showFontFamilySheet() async {
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
     try {
@@ -1095,7 +1106,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             _wordDocument?.fontFamily ??
             _selectedFont,
       );
-      if (!mounted || font == null) return;
+      if (!mounted ||
+          !_canMutateWord ||
+          epoch != _wordModeEpoch ||
+          font == null) {
+        return;
+      }
       setState(() => _selectedFont = font);
       if (_offlineWord != null) {
         _offlineWord!.setFontFamily(font);
@@ -1110,13 +1126,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Future<void> _showWordColorPalette(WidgetBuilder builder) {
     final box =
         _wordToolbarKey.currentContext!.findRenderObject()! as RenderBox;
-    final top = box.localToGlobal(Offset(0, box.size.height)).dy + 4;
+    final top = (box.localToGlobal(Offset.zero).dy - 300).clamp(
+      MediaQuery.paddingOf(context).top + 8,
+      MediaQuery.sizeOf(context).height,
+    );
     return showGeneralDialog<void>(
       context: context,
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
       barrierColor: Colors.black26,
-      transitionDuration: const Duration(milliseconds: 150),
+      transitionDuration: WordUi.motion(context),
       pageBuilder: (context, animation, secondaryAnimation) {
         final media = MediaQuery.of(context);
         final availableHeight =
@@ -1160,6 +1179,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   Future<void> _showFontColorSheet() async {
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
     final currentColor = _offlineWord != null
@@ -1184,9 +1205,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Màu chữ',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                wordStrings(context).wordFontColor,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1194,38 +1218,51 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 runSpacing: 12,
                 children: [
                   for (final (label, color, hex) in palette)
-                    InkWell(
-                      key: ValueKey('word-color-$label'),
-                      onTap: () {
-                        Navigator.pop(context);
-                        setState(() => _fontColor = color);
-                        if (_offlineWord != null) {
-                          _offlineWord!.setFontColor(hex);
-                        } else if (_wordDocument != null) {
-                          _editWord(() => _wordDocument!.setFontColor(hex));
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: currentColor == color
-                                ? Colors.blue.shade900
-                                : Colors.black12,
-                            width: currentColor == color ? 3 : 1,
+                    Semantics(
+                      label: wordPaletteName(context, label),
+                      selected: currentColor == color,
+                      child: Tooltip(
+                        message: wordPaletteName(context, label),
+                        child: InkWell(
+                          key: ValueKey('word-color-$label'),
+                          onTap: () {
+                            if (!_canMutateWord || epoch != _wordModeEpoch) {
+                              return;
+                            }
+                            Navigator.pop(context);
+                            setState(() => _fontColor = color);
+                            if (!_canMutateWord || epoch != _wordModeEpoch) {
+                              return;
+                            }
+                            if (_offlineWord != null) {
+                              _offlineWord!.setFontColor(hex);
+                            } else if (_wordDocument != null) {
+                              _editWord(() => _wordDocument!.setFontColor(hex));
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: currentColor == color
+                                    ? Colors.blue.shade900
+                                    : Colors.black12,
+                                width: currentColor == color ? 3 : 1,
+                              ),
+                            ),
+                            child: currentColor == color
+                                ? const Icon(
+                                    Icons.check,
+                                    size: 20,
+                                    color: Colors.white,
+                                  )
+                                : null,
                           ),
                         ),
-                        child: currentColor == color
-                            ? const Icon(
-                                Icons.check,
-                                size: 20,
-                                color: Colors.white,
-                              )
-                            : null,
                       ),
                     ),
                 ],
@@ -1239,6 +1276,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   Future<void> _showHighlightColorSheet() async {
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
     final currentColor = _offlineWord != null
@@ -1263,9 +1302,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Màu tô sáng',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                wordStrings(context).wordHighlight,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1273,54 +1315,67 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 runSpacing: 12,
                 children: [
                   for (final (label, color, hex, val) in palette)
-                    InkWell(
-                      key: ValueKey('word-color-$label'),
-                      onTap: () {
-                        Navigator.pop(context);
-                        setState(() => _highlightColor = color);
-                        if (_offlineWord != null) {
-                          _offlineWord!.setHighlightColor(hex);
-                        } else if (_wordDocument != null) {
-                          _editWord(
-                            () => _wordDocument!.setHighlightColor(val),
-                          );
-                        }
-                      },
-                      borderRadius: BorderRadius.circular(20),
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: color == Colors.transparent
-                              ? Colors.grey.shade100
-                              : color,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: currentColor == color
-                                ? Colors.blue.shade900
-                                : Colors.black12,
-                            width: currentColor == color ? 3 : 1,
+                    Semantics(
+                      label: wordPaletteName(context, label),
+                      selected: currentColor == color,
+                      child: Tooltip(
+                        message: wordPaletteName(context, label),
+                        child: InkWell(
+                          key: ValueKey('word-color-$label'),
+                          onTap: () {
+                            if (!_canMutateWord || epoch != _wordModeEpoch) {
+                              return;
+                            }
+                            Navigator.pop(context);
+                            setState(() => _highlightColor = color);
+                            if (!_canMutateWord || epoch != _wordModeEpoch) {
+                              return;
+                            }
+                            if (_offlineWord != null) {
+                              _offlineWord!.setHighlightColor(hex);
+                            } else if (_wordDocument != null) {
+                              _editWord(
+                                () => _wordDocument!.setHighlightColor(val),
+                              );
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(20),
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: color == Colors.transparent
+                                  ? Colors.grey.shade100
+                                  : color,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: currentColor == color
+                                    ? Colors.blue.shade900
+                                    : Colors.black12,
+                                width: currentColor == color ? 3 : 1,
+                              ),
+                            ),
+                            child: color == Colors.transparent
+                                ? (currentColor == color
+                                      ? const Icon(
+                                          Icons.check,
+                                          size: 20,
+                                          color: Colors.black87,
+                                        )
+                                      : const Icon(
+                                          Icons.format_color_reset_outlined,
+                                          size: 18,
+                                          color: Colors.black54,
+                                        ))
+                                : (currentColor == color
+                                      ? const Icon(
+                                          Icons.check,
+                                          size: 20,
+                                          color: Colors.black87,
+                                        )
+                                      : null),
                           ),
                         ),
-                        child: color == Colors.transparent
-                            ? (currentColor == color
-                                  ? const Icon(
-                                      Icons.check,
-                                      size: 20,
-                                      color: Colors.black87,
-                                    )
-                                  : const Icon(
-                                      Icons.format_color_reset_outlined,
-                                      size: 18,
-                                      color: Colors.black54,
-                                    ))
-                            : (currentColor == color
-                                  ? const Icon(
-                                      Icons.check,
-                                      size: 20,
-                                      color: Colors.black87,
-                                    )
-                                  : null),
                       ),
                     ),
                 ],
@@ -1334,6 +1389,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   void _showDrawColorSheet() {
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     const palette = [
       Color(0xFFEF4444),
       Color(0xFF2563EB),
@@ -1352,9 +1409,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Màu vẽ',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              Text(
+                wordStrings(context).wordDrawingColor,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 12),
               Wrap(
@@ -1364,13 +1424,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                   for (final color in palette)
                     InkWell(
                       onTap: () {
+                        if (!_canMutateWord || epoch != _wordModeEpoch) {
+                          return;
+                        }
                         Navigator.pop(context);
                         setState(() => _drawColor = color);
                       },
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
-                        width: 38,
-                        height: 38,
+                        width: 48,
+                        height: 48,
                         decoration: BoxDecoration(
                           color: color,
                           shape: BoxShape.circle,
@@ -1400,53 +1463,49 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   void _showStrokeThicknessSheet() {
-    const sizes = [2.0, 3.5, 5.0, 7.0, 10.0];
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      showDragHandle: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: AnimationStyle(
+        duration: WordUi.motion(context),
+        reverseDuration: WordUi.motion(context),
       ),
-      builder: (context) => wordPopupContent(
-        context,
-        (context) => SafeArea(
-          child: Padding(
+      builder: (context) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .65,
+          ),
+          child: ListView(
+            shrinkWrap: true,
             padding: const EdgeInsets.all(16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Độ dày nét vẽ',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                for (final s in sizes)
-                  ListTile(
-                    title: Row(
-                      children: [
-                        Container(
-                          width: 120,
-                          height: s,
-                          decoration: BoxDecoration(
-                            color: _drawColor,
-                            borderRadius: BorderRadius.circular(s / 2),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Text('${s.toStringAsFixed(1)} pt'),
-                      ],
-                    ),
-                    trailing: _strokeWidth == s
-                        ? const Icon(Icons.check, color: Color(0xFF1B5EBE))
-                        : null,
-                    onTap: () {
-                      Navigator.pop(context);
-                      setState(() => _strokeWidth = s);
-                    },
+            children: [
+              Text(
+                wordStrings(context).wordStrokeThickness,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              for (final width in [2.0, 3.5, 5.0, 7.0, 10.0])
+                ListTile(
+                  leading: SizedBox(
+                    width: 48,
+                    child: Container(height: width, color: _drawColor),
                   ),
-              ],
-            ),
+                  title: Text('${width.toStringAsFixed(1)} px'),
+                  selected: _strokeWidth == width,
+                  trailing: _strokeWidth == width
+                      ? const Icon(Icons.check_rounded)
+                      : null,
+                  onTap: () {
+                    if (!_canMutateWord || epoch != _wordModeEpoch) {
+                      return;
+                    }
+                    Navigator.pop(context);
+                    setState(() => _strokeWidth = width);
+                  },
+                ),
+            ],
           ),
         ),
       ),
@@ -1514,77 +1573,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       ok
           ? strings.wordGoToPageMoved(targetPage, total)
           : strings.wordGoToPageFailed,
-    );
-  }
-
-  Future<void> _showEditorMenu() async {
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            _menuItem('Save', Icons.save_outlined, 'save'),
-            _menuItem('Save as', Icons.save_alt_outlined, 'saveAs'),
-            _menuItem(
-              'Convert to PDF',
-              Icons.picture_as_pdf_outlined,
-              'convert',
-            ),
-            _menuItem('Go to page', Icons.find_in_page_outlined, 'page'),
-            _menuItem('Print', Icons.print_outlined, 'print'),
-            _menuItem('Share', Icons.ios_share_outlined, 'share'),
-            _menuItem('File info', Icons.info_outline, 'info'),
-            _menuItem(
-              'Delete',
-              Icons.delete_outline,
-              'delete',
-              destructive: true,
-            ),
-          ],
-        ),
-      ),
-    );
-    if (!mounted || action == null) return;
-    switch (action) {
-      case 'save':
-        await _saveDocument();
-      case 'saveAs':
-        await _saveAs();
-      case 'convert':
-        await _convertToPdf();
-      case 'page':
-        if (widget.item.type == DocumentFileType.docx) {
-          await _goToWordPage();
-        } else {
-          _showCapability(
-            'Page navigation is provided by the document viewer.',
-          );
-        }
-      case 'print':
-        await _printDocument();
-      case 'share':
-        await _sharePdf();
-      case 'info':
-        _showDocumentDetails();
-      case 'delete':
-        await _deleteDocument();
-    }
-  }
-
-  ListTile _menuItem(
-    String label,
-    IconData icon,
-    String value, {
-    bool destructive = false,
-  }) {
-    return ListTile(
-      leading: Icon(icon, color: destructive ? Colors.red : null),
-      title: Text(
-        label,
-        style: destructive ? const TextStyle(color: Colors.red) : null,
-      ),
-      onTap: () => Navigator.pop(context, value),
     );
   }
 
@@ -1732,218 +1720,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   void _showCapability(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  void _handleContextAction(String action) {
-    if (widget.item.type == DocumentFileType.pdf) {
-      _handlePdfContextAction(action);
-      return;
-    }
-    final document = _wordDocument;
-    if (document != null && _mode == 'Edit') {
-      switch (action) {
-        case 'Bold':
-          _editWord(document.toggleBold);
-          return;
-        case 'Italic':
-          _editWord(document.toggleItalic);
-          return;
-        case 'Underline':
-          _editWord(document.toggleUnderline);
-          return;
-      }
-    }
-    final spreadsheet = _spreadsheetDocument;
-    if (spreadsheet != null && _mode == 'Formula') {
-      final formula = switch (action) {
-        'SUM' => '=SUM(A1:B1)',
-        'AVERAGE' => '=AVERAGE(A1:B1)',
-        'COUNT' => '=COUNT(A1:B1)',
-        'IF' => '=IF(A1>0,1,0)',
-        _ => null,
-      };
-      if (formula != null) {
-        spreadsheet.setFormula('A1', formula);
-        _refreshViewer();
-        return;
-      }
-    }
-    final presentation = _presentationDocument;
-    if (presentation != null && _mode == 'Insert' && action == 'Text') {
-      final parts = presentation.slidePartNames;
-      if (parts.isEmpty) {
-        _showCapability('This presentation has no editable slides.');
-        return;
-      }
-      presentation.appendSlideText(parts.first, '[Text box]');
-      _refreshViewer();
-      return;
-    }
-    if (document != null && _mode == 'Insert' && action == 'Text') {
-      _editWord(() => document.appendPlainText('[Inserted text]'));
-      return;
-    }
-    _showCapability('$action is not available for this document yet.');
-  }
-
-  void _handleTopAction(String action) {
-    if (action == 'Export is available from More.') {
-      _saveDocument();
-      return;
-    }
-    _showCapability(action);
-  }
-
-  Future<void> _handlePdfContextAction(String action) async {
-    final pdf = _pdfEditor;
-    if (pdf == null) {
-      _handlePdfAction(action);
-      return;
-    }
-
-    switch (action) {
-      case 'Highlight':
-        pdf.setMarkupType(PdfMarkupType.highlight);
-        final applied = await pdf.applyMarkupToSelection(
-          type: PdfMarkupType.highlight,
-        );
-        if (!applied && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Hãy bôi đen (chọn) đoạn chữ trên PDF cần highlight trước.',
-              ),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        } else if (applied && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Đã highlight đoạn chữ đã chọn.'),
-              duration: Duration(seconds: 1),
-            ),
-          );
-        }
-        return;
-
-      case 'Underline':
-        pdf.setMarkupType(PdfMarkupType.underline);
-        final applied = await pdf.applyMarkupToSelection(
-          type: PdfMarkupType.underline,
-        );
-        if (!applied && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Hãy bôi đen đoạn chữ trên PDF cần gạch chân trước.',
-              ),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
-        return;
-
-      case 'Strikeout':
-        pdf.setMarkupType(PdfMarkupType.strikeThrough);
-        final applied = await pdf.applyMarkupToSelection(
-          type: PdfMarkupType.strikeThrough,
-        );
-        if (!applied && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Hãy bôi đen đoạn chữ trên PDF trước.'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        }
-        return;
-
-      case 'Delete':
-      case 'Clear':
-        if (pdf.hasSelection) {
-          final previous = List<PdfMarkup>.from(pdf.markups);
-          final removed = await pdf.removeMarkupsInSelection();
-          if (removed && mounted) {
-            ScaffoldMessenger.of(context).clearSnackBars();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: const Text('Đã xoá đánh dấu trên đoạn chữ đã chọn.'),
-                action: SnackBarAction(
-                  label: 'Hoàn tác',
-                  onPressed: () => pdf.restoreMarkups(previous),
-                ),
-                duration: const Duration(seconds: 4),
-              ),
-            );
-            return;
-          }
-        }
-
-        if (pdf.markups.isNotEmpty) {
-          final previous = List<PdfMarkup>.from(pdf.markups);
-          final count = pdf.markups.length;
-          pdf.clearAllMarkups();
-          if (mounted) {
-            ScaffoldMessenger.of(context).clearSnackBars();
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  count == 1
-                      ? 'Đã xoá đánh dấu.'
-                      : 'Đã xoá tất cả $count đánh dấu trên tài liệu.',
-                ),
-                action: SnackBarAction(
-                  label: 'Hoàn tác',
-                  onPressed: () => pdf.restoreMarkups(previous),
-                ),
-                duration: const Duration(seconds: 4),
-              ),
-            );
-          }
-        } else {
-          _handlePdfAction('Delete');
-        }
-        return;
-
-      default:
-        _handlePdfAction(action);
-    }
-  }
-
-  Future<void> _handlePdfAction(String action) async {
-    if (action == 'Delete') {
-      setState(() => _pdfDraft = null);
-      final path = _path;
-      if (path != null) {
-        final file = File('$path.document-app-draft.txt');
-        if (await file.exists()) await file.delete();
-      }
-      return;
-    }
-    final value = await TextInputDialog.show(
-      context,
-      title: '$action draft',
-      initialText: _pdfDraft == null
-          ? ''
-          : _pdfDraft!.split(': ').skip(1).join(': '),
-      hintText: action == 'New signature'
-          ? 'Type your signature'
-          : 'Enter draft content',
-      maxLines: 4,
-      confirmLabel: 'Save draft',
-    );
-    if (!mounted || value == null || value.isEmpty) return;
-    final draft = '$action: $value';
-    setState(() => _pdfDraft = draft);
-    final path = _path;
-    if (path != null) {
-      await File(
-        '$path.document-app-draft.txt',
-      ).writeAsString(draft, flush: true);
-    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _refreshViewer() {
@@ -2000,22 +1779,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     );
   }
 
-  Color _accent(BuildContext context) => switch (widget.item.type) {
-    DocumentFileType.docx => DocumentSemanticColor.word.resolve(
-      Theme.of(context).colorScheme,
-    ),
-    DocumentFileType.xlsx => DocumentSemanticColor.sheet.resolve(
-      Theme.of(context).colorScheme,
-    ),
-    DocumentFileType.pptx => DocumentSemanticColor.slide.resolve(
-      Theme.of(context).colorScheme,
-    ),
-    DocumentFileType.pdf => DocumentSemanticColor.pdf.resolve(
-      Theme.of(context).colorScheme,
-    ),
-    _ => Theme.of(context).colorScheme.primary,
-  };
-
   @override
   Widget build(BuildContext context) {
     if (widget.item.type != DocumentFileType.docx) {
@@ -2024,625 +1787,212 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         initialMode: widget.initialMode,
       );
     }
-    final accent = _accent(context);
-    final isWord = widget.item.type == DocumentFileType.docx;
+    final blocked =
+        _loading ||
+        _saving ||
+        _wordMediaBusy ||
+        _closingWord ||
+        _switchingWordMode;
+    final canUndo = _mode == 'Draw'
+        ? _drawingHistory.history.canUndo
+        : _offlineWord?.canUndo ?? _history.canUndo;
+    final canRedo = _mode == 'Draw'
+        ? _drawingHistory.history.canRedo
+        : _offlineWord?.canRedo ?? _history.canRedo;
+    void undo() {
+      if (!_canMutateWord) return;
+      if (_mode == 'Draw') {
+        setState(_drawingHistory.undo);
+      } else if (_offlineWord != null) {
+        _offlineWord!.undo();
+      } else {
+        _undo?.call();
+      }
+    }
 
+    void redo() {
+      if (!_canMutateWord) return;
+      if (_mode == 'Draw') {
+        setState(_drawingHistory.redo);
+      } else if (_offlineWord != null) {
+        _offlineWord!.redo();
+      } else {
+        _redo?.call();
+      }
+    }
+
+    Future<void> more() async {
+      final action = await WordMoreMenu.show(
+        context,
+        canSave: _hasUnsavedChanges && !blocked,
+      );
+      if (mounted && action != null) await _handleWordMoreAction(action);
+    }
+
+    final strings = wordStrings(context);
     return PopScope(
-      canPop:
-          _allowExit ||
-          (!isWord && !_hasUnsavedChanges && !_saving && !_wordMediaBusy),
-      onPopInvokedWithResult: (didPop, result) {
+      canPop: _allowExit,
+      onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _requestExit();
       },
       child: Scaffold(
-        appBar: isWord
-            ? WordAppBar(
-                isSaving: _saving || _wordMediaBusy || _closingWord,
-                isEditingBlocked: _wordMediaBusy || _closingWord,
-                mode: _mode,
-                modes: _modes,
-                onBack: _saving ? () {} : _requestExit,
-                canUndo: _mode == 'Draw'
-                    ? _drawingHistory.history.canUndo
-                    : _offlineWord != null
-                    ? true
-                    : _history.canUndo,
-                canRedo: _mode == 'Draw'
-                    ? _drawingHistory.history.canRedo
-                    : _offlineWord != null
-                    ? true
-                    : _history.canRedo,
-                onUndo: _mode == 'Draw'
-                    ? () => setState(_drawingHistory.undo)
-                    : _offlineWord != null
-                    ? () => _offlineWord!.undo()
-                    : _undo,
-                onRedo: _mode == 'Draw'
-                    ? () => setState(_drawingHistory.redo)
-                    : _offlineWord != null
-                    ? () => _offlineWord!.redo()
-                    : _redo,
-                onModeChanged: _changeWordMode,
-                onSelectMode: _showModeSelectionSheet,
-                onToggleFit: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Đã bật chế độ xem vừa màn hình.'),
-                      duration: Duration(seconds: 1),
-                    ),
-                  );
-                },
-                onMore: () async {
-                  final action = await WordMoreMenu.show(context);
-                  if (action != null) _handleWordMoreAction(action);
-                },
-                documentName: widget.item.name,
-                hasUnsavedChanges: _hasUnsavedChanges,
-              )
-            : AppBar(
-                backgroundColor: accent,
-                foregroundColor: Colors.white,
-                title: Text(
-                  '${widget.item.name}${_hasUnsavedChanges ? ' *' : ''}',
-                ),
-                leading: IconButton(
-                  tooltip: 'Back',
-                  onPressed: _saving ? null : _requestExit,
-                  icon: const Icon(Icons.arrow_back),
-                ),
-                actions: [
-                  if (widget.item.type == DocumentFileType.pdf)
-                    IconButton(
-                      tooltip: 'Share',
-                      onPressed: _sharePdf,
-                      icon: const Icon(Icons.ios_share_outlined),
-                    ),
-                  IconButton(
-                    tooltip: 'Save',
-                    onPressed:
-                        _save == null ||
-                            _saving ||
-                            (_offlineWord != null && !_offlineWord!.ready)
-                        ? null
-                        : _saveDocument,
-                    icon: _saving
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.save_outlined),
-                  ),
-                  IconButton(
-                    tooltip: 'More',
-                    onPressed: _showEditorMenu,
-                    icon: const Icon(Icons.more_horiz),
-                  ),
-                ],
+        backgroundColor: const Color(0xFFF3F2F1),
+        appBar: WordAppBar(
+          mode: _mode,
+          modes: _modes,
+          readOnly: _readingWord,
+          onBack: _requestExit,
+          canUndo: canUndo,
+          canRedo: canRedo,
+          onUndo: undo,
+          onRedo: redo,
+          onModeChanged: _changeWordMode,
+          onToggleFit: _goToWordPage,
+          onMore: more,
+          onSearch: blocked ? null : _showWordSearch,
+          onSave: blocked || !_hasUnsavedChanges ? null : _saveDocument,
+          onDone: blocked ? null : _finishWordEditing,
+          isSaving: _saving || _wordMediaBusy || _closingWord,
+          isEditingBlocked: blocked,
+          documentName: widget.item.name,
+          hasUnsavedChanges: _hasUnsavedChanges,
+        ),
+        bottomNavigationBar:
+            MediaQuery.viewInsetsOf(context).bottom > 0 && !_readingWord
+            ? null
+            : WordActionBar(
+                readOnly: _readingWord,
+                enabled: !blocked && _error == null,
+                onView: _readingWord ? _goToWordPage : _finishWordEditing,
+                onEdit: _enterWordEditing,
+                onPrint: () => _convertWordToPdf(print: true),
+                onShare: _showWordShareOptions,
+                onMore: more,
               ),
-        body: Column(
-          children: [
-            if (isWord)
-              Semantics(
-                liveRegion: true,
-                child: SizedBox(
-                  height: 22,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final status =
+                _wordSaveStatus ??
+                (_readingWord
+                    ? strings.wordReadStatus
+                    : _hasUnsavedChanges
+                    ? strings.wordEditStatus
+                    : strings.wordSourceSaved);
+            return Column(
+              children: [
+                Semantics(
+                  liveRegion: true,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
-                      vertical: 3,
+                      vertical: 4,
                     ),
                     child: Text(
-                      _wordSaveStatus ?? '',
+                      status,
+                      key: const ValueKey('word-save-status'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      key: const ValueKey('word-save-status'),
                       style: Theme.of(context).textTheme.labelSmall,
                     ),
                   ),
                 ),
-              ),
-            if (isWord)
-              IgnorePointer(
-                ignoring: _loading || _wordMediaBusy,
-                child: KeyedSubtree(
-                  key: _wordToolbarKey,
-                  child: _buildWordToolbar(),
-                ),
-              )
-            else if (_offlineWord == null) ...[
-              _EditorToolbar(
-                accent: accent,
-                canSave: _save != null,
-                canUndo: _history.canUndo,
-                canRedo: _history.canRedo,
-                onUndo: _undo,
-                onRedo: _redo,
-                mode: _mode,
-                modes: _modes,
-                onModeChanged: (value) {
-                  if (value != null) setState(() => _mode = value);
-                },
-                onAction: _handleTopAction,
-              ),
-              _ContextToolbar(
-                mode: _mode,
-                accent: accent,
-                onAction: _handleContextAction,
-                pdfEditor: _pdfEditor,
-              ),
-            ],
-            if (isWord && _mode == 'Review' && !_loading && _error == null)
-              IgnorePointer(
-                ignoring: _wordMediaBusy || _saving || _capturingWord,
-                child: WordReviewPanel(
-                  state: _review,
-                  onEditComment: _editReviewComment,
-                  onDeleteComment: (id) =>
-                      _runReview('deleteComment', {'id': id}),
-                  onChange: (id) => _runReview('selectChange', {'id': id}),
-                  onComment: (id) => _runReview('selectComment', {'id': id}),
-                ),
-              ),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Text(_error!, textAlign: TextAlign.center),
-                      ),
-                    )
-                  : Column(
-                      children: [
-                        if (_pdfDraft != null)
-                          Card(
-                            margin: const EdgeInsets.fromLTRB(
-                              AppSpacing.md,
-                              AppSpacing.sm,
-                              AppSpacing.md,
-                              0,
-                            ),
-                            child: ListTile(
-                              leading: const Icon(Icons.edit_note_outlined),
-                              title: const Text('Local PDF draft'),
-                              subtitle: Text(_pdfDraft!),
-                              trailing: IconButton(
-                                tooltip: 'Delete draft',
-                                onPressed: () => _handlePdfAction('Delete'),
-                                icon: const Icon(Icons.delete_outline),
-                              ),
-                            ),
+                Expanded(
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _error != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(_error!),
                           ),
-                        Expanded(
-                          child: Stack(
-                            children: [
-                              Positioned.fill(
-                                child: Padding(
-                                  padding: isWord
-                                      ? EdgeInsets.zero
-                                      : const EdgeInsets.all(AppSpacing.md),
-                                  child: IgnorePointer(
-                                    ignoring:
-                                        (!isWord && _saving) || _wordMediaBusy,
-                                    child: _viewer,
-                                  ),
-                                ),
+                        )
+                      : Stack(
+                          children: [
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                ignoring:
+                                    _wordMediaBusy ||
+                                    _switchingWordMode ||
+                                    !(_offlineWord?.modeCertain ?? true),
+                                child: _viewer,
                               ),
-                              if (isWord)
-                                Positioned.fill(
-                                  child: WordDrawingOverlay(
-                                    paintStoredInk: false,
-                                    isDrawMode: _mode == 'Draw',
-                                    isDrawingEnabled: _isDrawingEnabled,
-                                    drawColor: _drawColor,
-                                    strokeWidth: _strokeWidth,
-                                    drawingModel: _drawingModel,
-                                    onDrawingChanged: _commitDrawing,
-                                    anchors:
-                                        _offlineWord?.drawingAnchors ??
-                                        _drawingAnchors,
-                                    enabled: !_wordMediaBusy && !_loading,
+                            ),
+                            Positioned.fill(
+                              child: WordDrawingOverlay(
+                                paintStoredInk: false,
+                                isDrawMode: !_readingWord && _mode == 'Draw',
+                                isDrawingEnabled:
+                                    _isDrawingEnabled && _canMutateWord,
+                                drawColor: _drawColor,
+                                strokeWidth: _strokeWidth,
+                                drawingModel: _drawingModel,
+                                onDrawingChanged: _commitDrawing,
+                                anchors:
+                                    _offlineWord?.drawingAnchors ??
+                                    _drawingAnchors,
+                                enabled: _canMutateWord && !blocked,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+                if (!_readingWord) ...[
+                  WordToolGroups(
+                    mode: _mode,
+                    onChanged: (mode) {
+                      _changeWordMode(mode);
+                      if (constraints.maxHeight <= 180) {
+                        unawaited(_offlineWord?.preserveSelection());
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        unawaited(_offlineWord?.dismissKeyboard());
+                        unawaited(
+                          SystemChannels.textInput.invokeMethod<void>(
+                            'TextInput.hide',
+                          ),
+                        );
+                      }
+                    },
+                    enabled: !blocked,
+                    onUndo: canUndo ? undo : null,
+                    onRedo: canRedo ? redo : null,
+                  ),
+                  if (constraints.maxHeight > 180)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: (constraints.maxHeight * .32).clamp(48, 200),
+                      ),
+                      child: SingleChildScrollView(
+                        child: IgnorePointer(
+                          ignoring: blocked,
+                          child: KeyedSubtree(
+                            key: _wordToolbarKey,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _buildWordToolbar(),
+                                if (_mode == 'Review' &&
+                                    !_loading &&
+                                    _error == null)
+                                  WordReviewPanel(
+                                    state: _review,
+                                    onEditComment: _editReviewComment,
+                                    onDeleteComment: (id) =>
+                                        _runReview('deleteComment', {'id': id}),
+                                    onChange: (id) =>
+                                        _runReview('selectChange', {'id': id}),
+                                    onComment: (id) =>
+                                        _runReview('selectComment', {'id': id}),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EditorToolbar extends StatelessWidget {
-  const _EditorToolbar({
-    required this.accent,
-    required this.canSave,
-    required this.canUndo,
-    required this.canRedo,
-    required this.onUndo,
-    required this.onRedo,
-    required this.mode,
-    required this.modes,
-    required this.onModeChanged,
-    required this.onAction,
-  });
-
-  final Color accent;
-  final bool canSave;
-  final bool canUndo;
-  final bool canRedo;
-  final VoidCallback? onUndo;
-  final VoidCallback? onRedo;
-  final String mode;
-  final List<String> modes;
-  final ValueChanged<String?> onModeChanged;
-  final ValueChanged<String> onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final selectedMode = modes.contains(mode)
-        ? mode
-        : (modes.isEmpty ? null : modes.first);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
-      ),
-      color: Theme.of(context).colorScheme.surface,
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Undo',
-            onPressed: canUndo ? onUndo : null,
-            icon: const Icon(Icons.undo_outlined),
-          ),
-          IconButton(
-            tooltip: 'Redo',
-            onPressed: canRedo ? onRedo : null,
-            icon: const Icon(Icons.redo_outlined),
-          ),
-          const Spacer(),
-          DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: selectedMode,
-              borderRadius: AppRadius.button,
-              items: [
-                for (final item in modes)
-                  DropdownMenuItem(value: item, child: Text(item)),
+                ],
               ],
-              onChanged: onModeChanged,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          IconButton(
-            tooltip: canSave ? 'Export' : 'Preview',
-            onPressed: () => onAction(
-              canSave ? 'Export is available from More.' : 'Preview only',
-            ),
-            icon: Icon(
-              canSave ? Icons.ios_share_outlined : Icons.visibility_outlined,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ContextToolbar extends StatelessWidget {
-  const _ContextToolbar({
-    required this.mode,
-    required this.accent,
-    required this.onAction,
-    this.pdfEditor,
-  });
-
-  final String mode;
-  final Color accent;
-  final ValueChanged<String> onAction;
-  final PdfEditorController? pdfEditor;
-
-  Widget _buildAnnotateButton({
-    required BuildContext context,
-    required String label,
-    required IconData icon,
-    required bool isSelected,
-    required Color activeColor,
-    required VoidCallback onPressed,
-  }) {
-    final theme = Theme.of(context);
-    final isYellow = activeColor == const Color(0xFFFFEB3B);
-    final effectiveIconColor = isSelected
-        ? (isYellow ? Colors.amber.shade900 : activeColor)
-        : theme.colorScheme.onSurfaceVariant;
-    final effectiveBgColor = isSelected
-        ? (label == 'Highlight'
-              ? activeColor.withValues(alpha: 0.28)
-              : theme.colorScheme.secondaryContainer)
-        : null;
-
-    return FilledButton.tonalIcon(
-      style: FilledButton.styleFrom(
-        backgroundColor: effectiveBgColor,
-        foregroundColor: isSelected
-            ? (label == 'Highlight' && isYellow ? Colors.amber.shade900 : null)
-            : null,
-        side: isSelected
-            ? BorderSide(
-                color: effectiveIconColor.withValues(alpha: 0.6),
-                width: 1.5,
-              )
-            : null,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        minimumSize: const Size(0, 36),
-        visualDensity: VisualDensity.compact,
-      ),
-      onPressed: onPressed,
-      icon: Icon(icon, color: effectiveIconColor, size: 18),
-      label: Text(
-        label,
-        style: TextStyle(
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isAnnotate = mode == 'Annotate' && pdfEditor != null;
-
-    if (isAnnotate) {
-      final selectedType = pdfEditor!.selectedType;
-      final selectedColor = pdfEditor!.selectedColor;
-      final theme = Theme.of(context);
-
-      return Material(
-        color: theme.colorScheme.surface,
-        elevation: 1,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: theme.dividerColor.withValues(alpha: 0.15),
-              ),
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: 6,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Hàng 1: Các chức năng highlight, underline, strikeout
-              SizedBox(
-                height: 38,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _buildAnnotateButton(
-                        context: context,
-                        label: 'Highlight',
-                        icon: Icons.highlight,
-                        isSelected: selectedType == PdfMarkupType.highlight,
-                        activeColor: selectedColor,
-                        onPressed: () {
-                          pdfEditor!.setMarkupType(PdfMarkupType.highlight);
-                          onAction('Highlight');
-                        },
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      _buildAnnotateButton(
-                        context: context,
-                        label: 'Underline',
-                        icon: Icons.format_underlined,
-                        isSelected: selectedType == PdfMarkupType.underline,
-                        activeColor: accent,
-                        onPressed: () {
-                          pdfEditor!.setMarkupType(PdfMarkupType.underline);
-                          onAction('Underline');
-                        },
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      _buildAnnotateButton(
-                        context: context,
-                        label: 'Strikeout',
-                        icon: Icons.format_strikethrough,
-                        isSelected: selectedType == PdfMarkupType.strikeThrough,
-                        activeColor: accent,
-                        onPressed: () {
-                          pdfEditor!.setMarkupType(PdfMarkupType.strikeThrough);
-                          onAction('Strikeout');
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 6),
-              // Hàng 2: Chọn màu sắc và nút xóa
-              SizedBox(
-                height: 38,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.palette_outlined,
-                        size: 16,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Màu:',
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      for (final option in PdfHighlightPalette.options) ...[
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: Tooltip(
-                            message: 'Màu ${option.name}',
-                            child: InkWell(
-                              onTap: () {
-                                pdfEditor!.setColor(option.color);
-                                if (pdfEditor!.hasSelection) {
-                                  pdfEditor!.applyMarkupToSelection(
-                                    type: pdfEditor!.selectedType,
-                                    color: option.color,
-                                  );
-                                }
-                              },
-                              borderRadius: BorderRadius.circular(16),
-                              child: Container(
-                                width: 28,
-                                height: 28,
-                                decoration: BoxDecoration(
-                                  color: option.color,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: selectedColor == option.color
-                                        ? theme.colorScheme.onSurface
-                                        : Colors.black26,
-                                    width: selectedColor == option.color
-                                        ? 2.5
-                                        : 1,
-                                  ),
-                                  boxShadow: selectedColor == option.color
-                                      ? [
-                                          BoxShadow(
-                                            color: option.color.withValues(
-                                              alpha: 0.6,
-                                            ),
-                                            blurRadius: 4,
-                                            spreadRadius: 1,
-                                          ),
-                                        ]
-                                      : null,
-                                ),
-                                child: selectedColor == option.color
-                                    ? const Icon(
-                                        Icons.check,
-                                        size: 16,
-                                        color: Colors.black87,
-                                      )
-                                    : null,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(width: 10),
-                      Container(
-                        width: 1,
-                        height: 20,
-                        color: theme.dividerColor.withValues(alpha: 0.3),
-                      ),
-                      const SizedBox(width: 10),
-                      Tooltip(
-                        message: pdfEditor!.hasSelection
-                            ? 'Xóa đánh dấu đoạn đã chọn'
-                            : (pdfEditor!.markups.isNotEmpty
-                                  ? 'Xóa tất cả (${pdfEditor!.markups.length}) đánh dấu'
-                                  : 'Xóa tất cả đánh dấu'),
-                        child: FilledButton.tonalIcon(
-                          style: FilledButton.styleFrom(
-                            foregroundColor: theme.colorScheme.error,
-                            backgroundColor: theme.colorScheme.errorContainer
-                                .withValues(alpha: 0.45),
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            minimumSize: const Size(0, 32),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          onPressed: () => onAction('Delete'),
-                          icon: Icon(
-                            pdfEditor!.hasSelection
-                                ? Icons.backspace_outlined
-                                : Icons.delete_sweep_outlined,
-                            size: 16,
-                          ),
-                          label: Text(
-                            pdfEditor!.hasSelection
-                                ? 'Xóa đoạn chọn'
-                                : 'Xóa tất cả',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final actions = switch (mode) {
-      'Insert' => ['Text', 'Image', 'Link', 'Table'],
-      'Draw' => ['Pen', 'Color', 'Thickness', 'Erase'],
-      'Annotate' => ['Highlight', 'Underline', 'Strikeout', 'Delete'],
-      'Sign' => ['New signature', 'History'],
-      'Formula' => ['SUM', 'AVERAGE', 'COUNT', 'IF'],
-      'Format' => ['Width', 'Height', 'Merge', 'Number'],
-      'Review' => ['Comment', 'Previous', 'Next', 'Accept', 'Reject'],
-      _ => ['Cut', 'Copy', 'Bold', 'Italic', 'Underline'],
-    };
-
-    IconData iconFor(String action) => switch (action) {
-      'Highlight' => Icons.highlight,
-      'Underline' => Icons.format_underlined,
-      'Strikeout' => Icons.format_strikethrough,
-      'Delete' => Icons.backspace_outlined,
-      'Text' => Icons.text_fields,
-      'Image' => Icons.image_outlined,
-      'Pen' => Icons.edit_outlined,
-      'Bold' => Icons.format_bold,
-      'Italic' => Icons.format_italic,
-      'Comment' => Icons.comment_outlined,
-      _ => Icons.tune_outlined,
-    };
-
-    return SizedBox(
-      height: 66,
-      child: Material(
-        color: Theme.of(context).colorScheme.surface,
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: 10,
-          ),
-          scrollDirection: Axis.horizontal,
-          children: [
-            for (final action in actions) ...[
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.xs),
-                child: FilledButton.tonalIcon(
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  onPressed: () => onAction(action),
-                  icon: Icon(iconFor(action), color: accent, size: 18),
-                  label: Text(action),
-                ),
-              ),
-            ],
-          ],
+            );
+          },
         ),
       ),
     );

@@ -89,8 +89,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
       expect(
-        tester.getTopLeft(fontMenu).dy,
-        closeTo(buttonBounds.bottom + 4, 1),
+        tester.getBottomLeft(fontMenu).dy,
+        closeTo(buttonBounds.top - 4, 1),
       );
       expect(tester.getTopLeft(fontMenu).dx, closeTo(buttonBounds.left, 1));
       await tester.drag(fontList, const Offset(0, -180));
@@ -129,7 +129,7 @@ void main() {
       final palette = find.byKey(const ValueKey('word-color-palette'));
       toolbar().onFontColorTap();
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(palette).dy, closeTo(toolbarBottom + 4, 1));
+      expect(tester.getTopLeft(palette).dy, lessThan(toolbarBottom));
       expect(find.byType(BottomSheet), findsNothing);
       await tester.tapAt(
         tester.getBottomRight(find.byType(Scaffold)).translate(-4, -4),
@@ -151,7 +151,7 @@ void main() {
       expect(toolbar().fontColor, const Color(0xFFE53935));
       toolbar().onHighlightColorTap();
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(palette).dy, closeTo(toolbarBottom + 4, 1));
+      expect(tester.getTopLeft(palette).dy, lessThan(toolbarBottom));
       expect(find.byType(BottomSheet), findsNothing);
       await tester.tap(find.byKey(const ValueKey('word-color-Xanh lơ')));
       await tester.pumpAndSettle();

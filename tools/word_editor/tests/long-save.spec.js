@@ -15,7 +15,7 @@ for (const [pages,kind] of [[1,'text'],[20,'text'],[21,'text'],[50,'text'],[100,
   let opening=readFileSync(source);
   await page.route('**/document.docx',route=>route.fulfill({body:opening}));
   await page.addInitScript(()=>{window.bridgeMessages=[];window.WordBridge={postMessage:m=>window.bridgeMessages.push(JSON.parse(m))};});
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(()=>window.bridgeMessages.some(m=>m.type==='ready'));
   const actualPages=await page.evaluate(()=>window.wordEditor.editor.activeEditor.presentationEditor.getLayoutSnapshot().layout.pages.length);
   expect(actualPages).toBe(pages);
