@@ -250,15 +250,8 @@ class _HomePageState extends State<HomePage> {
         selectedItems.single.type == DocumentFileType.pdf;
     final bottomPadding =
         (_searching ? 20 : 79) + MediaQuery.viewPaddingOf(context).bottom;
-    final appColors = OfficeAppColors.of(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [appColors.backgroundStart, appColors.backgroundEnd],
-        ),
-      ),
+      decoration: BoxDecoration(gradient: AppGradients.background(context)),
       child: _searching
           ? _HomeSearchView(
               controller: _searchController,
@@ -390,7 +383,7 @@ class _HomeSearch extends StatelessWidget {
       padding: const EdgeInsets.only(left: 10, right: 14),
       decoration: BoxDecoration(
         color: scheme.surface,
-        border: Border.all(color: scheme.outlineVariant),
+        border: Border.all(color: OfficeAppColors.of(context).accentBorder),
         borderRadius: BorderRadius.circular(30),
         boxShadow: const [
           BoxShadow(
@@ -493,6 +486,9 @@ class _HomeSearchView extends StatelessWidget {
                     padding: const EdgeInsets.only(left: 10, right: 8),
                     decoration: BoxDecoration(
                       color: scheme.surface,
+                      border: Border.all(
+                        color: OfficeAppColors.of(context).accentBorder,
+                      ),
                       borderRadius: BorderRadius.circular(17),
                       boxShadow: const [
                         BoxShadow(
@@ -1047,126 +1043,126 @@ class _HomeRecentTools extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
+    final appColors = OfficeAppColors.of(context);
     final tools = [
       for (final action in recent)
         ..._toolSpecs(l10n).where((tool) => tool.action == action),
     ].take(4).toList();
-    return Container(
-      height: 138,
-      margin: const EdgeInsets.symmetric(horizontal: 14),
-      padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.all(Radius.circular(17)),
-        border: Border(
-          left: BorderSide(color: scheme.outlineVariant),
-          right: BorderSide(color: scheme.outlineVariant),
-          bottom: BorderSide(color: scheme.outlineVariant),
+    return AppLowerPerimeterBorder(
+      color: appColors.accentBorder,
+      radius: 17,
+      child: Container(
+        height: 138,
+        margin: const EdgeInsets.symmetric(horizontal: 14),
+        padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.all(Radius.circular(17)),
         ),
-      ),
-      child: Column(
-        children: [
-          SizedBox(
-            height: 18,
-            child: Row(
-              children: [
-                AppIconifyMaterial(
-                  Icons.grid_view_outlined,
-                  assetPath: 'assets/icons/home/recent-tools.svg',
-                  size: 14,
-                  assetColor: scheme.primary,
-                  color: scheme.primary,
-                ),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    l10n.recentTools,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w400,
-                      height: 16 / 14,
+        child: Column(
+          children: [
+            SizedBox(
+              height: 18,
+              child: Row(
+                children: [
+                  AppIconifyMaterial(
+                    Icons.grid_view_outlined,
+                    assetPath: 'assets/icons/home/recent-tools.svg',
+                    size: 14,
+                    assetColor: scheme.primary,
+                    color: scheme.primary,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      l10n.recentTools,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                        height: 16 / 14,
+                      ),
                     ),
                   ),
-                ),
-                InkWell(
-                  onTap: onViewAll,
-                  borderRadius: BorderRadius.circular(8),
-                  child: SizedBox(
-                    width: 68,
-                    height: 18,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Flexible(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerRight,
-                            child: Text(
-                              l10n.viewAll,
-                              style: TextStyle(
-                                color: scheme.primary,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w400,
-                                height: 16 / 14,
+                  InkWell(
+                    onTap: onViewAll,
+                    borderRadius: BorderRadius.circular(8),
+                    child: SizedBox(
+                      width: 68,
+                      height: 18,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                l10n.viewAll,
+                                style: TextStyle(
+                                  color: scheme.primary,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                  height: 16 / 14,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 2),
-                        AppIconifyMaterial(
-                          Icons.chevron_right,
-                          assetPath: 'assets/icons/home/view-all-chevron.svg',
-                          size: 10,
-                          assetColor: scheme.primary,
-                          color: scheme.primary,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (tools.isEmpty)
-            SizedBox(
-              height: 78,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    l10n.noRecentTools,
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ),
-            )
-          else
-            SizedBox(
-              height: 84,
-              child: ClipRect(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final tool in tools)
-                      SizedBox(
-                        width: 78,
-                        child: _HomeToolShortcut(
-                          tool: tool,
-                          onTap: onOpen == null ? null : () => onOpen!(tool),
-                        ),
+                          const SizedBox(width: 2),
+                          AppIconifyMaterial(
+                            Icons.chevron_right,
+                            assetPath: 'assets/icons/home/view-all-chevron.svg',
+                            size: 10,
+                            assetColor: scheme.primary,
+                            color: scheme.primary,
+                          ),
+                        ],
                       ),
-                  ],
-                ),
+                    ),
+                  ),
+                ],
               ),
             ),
-        ],
+            const SizedBox(height: 12),
+            if (tools.isEmpty)
+              SizedBox(
+                height: 78,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.noRecentTools,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              SizedBox(
+                height: 84,
+                child: ClipRect(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final tool in tools)
+                        SizedBox(
+                          width: 78,
+                          child: _HomeToolShortcut(
+                            tool: tool,
+                            onTap: onOpen == null ? null : () => onOpen!(tool),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

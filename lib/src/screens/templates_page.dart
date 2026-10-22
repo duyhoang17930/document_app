@@ -310,6 +310,9 @@ class _TemplateCategoryHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerLowest,
+                border: Border.all(
+                  color: OfficeAppColors.of(context).accentBorder,
+                ),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Row(
@@ -400,7 +403,9 @@ class _TemplateHeader extends StatelessWidget {
               padding: const EdgeInsets.only(left: 10, right: 14),
               decoration: BoxDecoration(
                 color: scheme.surface,
-                border: Border.all(color: scheme.outlineVariant),
+                border: Border.all(
+                  color: OfficeAppColors.of(context).accentBorder,
+                ),
                 borderRadius: BorderRadius.circular(30),
                 boxShadow: const [
                   BoxShadow(

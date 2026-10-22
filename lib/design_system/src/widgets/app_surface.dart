@@ -51,6 +51,90 @@ class AppGradientBackground extends StatelessWidget {
   }
 }
 
+class AppLowerPerimeterBorder extends StatelessWidget {
+  const AppLowerPerimeterBorder({
+    required this.child,
+    required this.color,
+    required this.radius,
+    this.startFraction = .5,
+    this.strokeWidth = 1,
+    super.key,
+  });
+
+  final Widget child;
+  final Color color;
+  final double radius;
+  final double startFraction;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: _AppLowerPerimeterPainter(
+      color: color,
+      radius: radius,
+      startFraction: startFraction,
+      strokeWidth: strokeWidth,
+    ),
+    child: child,
+  );
+}
+
+class _AppLowerPerimeterPainter extends CustomPainter {
+  const _AppLowerPerimeterPainter({
+    required this.color,
+    required this.radius,
+    required this.startFraction,
+    required this.strokeWidth,
+  });
+
+  final Color color;
+  final double radius;
+  final double startFraction;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final inset = strokeWidth / 2;
+    final corner = radius.clamp(0, size.shortestSide / 2).toDouble();
+    final start = size.height * startFraction.clamp(0, 1);
+    final path = Path()
+      ..moveTo(inset, start)
+      ..lineTo(inset, size.height - corner)
+      ..quadraticBezierTo(
+        inset,
+        size.height - inset,
+        corner,
+        size.height - inset,
+      )
+      ..lineTo(size.width - corner, size.height - inset)
+      ..quadraticBezierTo(
+        size.width - inset,
+        size.height - inset,
+        size.width - inset,
+        size.height - corner,
+      )
+      ..lineTo(size.width - inset, start);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0), color],
+        ).createShader(Rect.fromLTWH(0, start, size.width, size.height - start))
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _AppLowerPerimeterPainter oldDelegate) =>
+      color != oldDelegate.color ||
+      radius != oldDelegate.radius ||
+      startFraction != oldDelegate.startFraction ||
+      strokeWidth != oldDelegate.strokeWidth;
+}
+
 class AppSectionHeader extends StatelessWidget {
   const AppSectionHeader({required this.title, this.action, super.key});
 

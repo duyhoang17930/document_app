@@ -6,6 +6,7 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
   const OfficeAppColors({
     required this.backgroundStart,
     required this.backgroundEnd,
+    required this.accentBorder,
     required this.card,
     required this.divider,
     required this.shadow,
@@ -24,7 +25,10 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
     final dark = scheme.brightness == Brightness.dark;
     return OfficeAppColors(
       backgroundStart: dark ? const Color(0xFF0D2138) : const Color(0xFFEAF2FF),
-      backgroundEnd: dark ? const Color(0xFF111827) : const Color(0xFFF3FBF7),
+      backgroundEnd: dark ? const Color(0xFF10233B) : const Color(0xFFEBF3FE),
+      accentBorder: dark
+          ? scheme.primary.withValues(alpha: .34)
+          : scheme.primary.withValues(alpha: .20),
       card: dark ? scheme.surfaceContainer : Colors.white,
       divider: scheme.outlineVariant.withValues(alpha: .35),
       shadow: dark ? const Color(0x33000000) : const Color(0x120B2447),
@@ -46,6 +50,7 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
 
   final Color backgroundStart;
   final Color backgroundEnd;
+  final Color accentBorder;
   final Color card;
   final Color divider;
   final Color shadow;
@@ -63,6 +68,7 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
   OfficeAppColors copyWith({
     Color? backgroundStart,
     Color? backgroundEnd,
+    Color? accentBorder,
     Color? card,
     Color? divider,
     Color? shadow,
@@ -78,6 +84,7 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
   }) => OfficeAppColors(
     backgroundStart: backgroundStart ?? this.backgroundStart,
     backgroundEnd: backgroundEnd ?? this.backgroundEnd,
+    accentBorder: accentBorder ?? this.accentBorder,
     card: card ?? this.card,
     divider: divider ?? this.divider,
     shadow: shadow ?? this.shadow,
@@ -98,6 +105,7 @@ class OfficeAppColors extends ThemeExtension<OfficeAppColors> {
     return OfficeAppColors(
       backgroundStart: Color.lerp(backgroundStart, other.backgroundStart, t)!,
       backgroundEnd: Color.lerp(backgroundEnd, other.backgroundEnd, t)!,
+      accentBorder: Color.lerp(accentBorder, other.accentBorder, t)!,
       card: Color.lerp(card, other.card, t)!,
       divider: Color.lerp(divider, other.divider, t)!,
       shadow: Color.lerp(shadow, other.shadow, t)!,

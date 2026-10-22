@@ -30,16 +30,8 @@ class _ToolsPageState extends State<ToolsPage> {
       'Other Tools': l10n.otherTools,
     };
     final groups = ['Conversion', 'PDF Tools', 'Other Tools'];
-    final appColors = OfficeAppColors.of(context);
-
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [appColors.backgroundStart, appColors.backgroundEnd],
-        ),
-      ),
+      decoration: BoxDecoration(gradient: AppGradients.background(context)),
       child: ListView(
         padding: EdgeInsets.fromLTRB(
           0,
@@ -124,45 +116,51 @@ class _ToolsCategoryCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     final rowHeight = 46 + 8 + (30 * scale);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(15, 16, 15, 16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.all(Radius.circular(20)),
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: AppTypography.textFamily,
-              fontFamilyFallback: AppTypography.fallbackFamilies,
-              color: scheme.onSurface,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              height: 1.25,
+    return AppLowerPerimeterBorder(
+      color: OfficeAppColors.of(context).accentBorder,
+      radius: 20,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(15, 16, 15, 16),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontFamily: AppTypography.textFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: scheme.onSurface,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: tools.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 4,
-              crossAxisSpacing: 5,
-              mainAxisSpacing: 16,
-              mainAxisExtent: rowHeight,
+            const SizedBox(height: 12),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: tools.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                crossAxisSpacing: 5,
+                mainAxisSpacing: 16,
+                mainAxisExtent: rowHeight,
+              ),
+              itemBuilder: (context, index) {
+                final tool = tools[index];
+                return _ToolsCategoryItem(
+                  tool: tool,
+                  onTap: () => onOpen(tool),
+                );
+              },
             ),
-            itemBuilder: (context, index) {
-              final tool = tools[index];
-              return _ToolsCategoryItem(tool: tool, onTap: () => onOpen(tool));
-            },
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -307,49 +307,52 @@ class _StorageProvidersCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(19),
-        border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
-      ),
-      child: Column(
-        children: [
-          _FilesProviderRow(
-            icon: const _ICloudFolderIcon(),
-            title: l10n.addFromICloud,
-            subtitle: l10n.browseICloudFiles,
-            trailing: Icons.chevron_right_rounded,
-            onTap: onImport,
-          ),
-          const _FilesProviderDivider(),
-          _FilesProviderRow(
-            icon: const _GoogleDriveIcon(),
-            title: l10n.addFromGoogleDrive,
-            subtitle: l10n.browseGoogleDriveFiles,
-            trailing: Icons.add_rounded,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    const CloudFilesPage(provider: CloudProvider.googleDrive),
+    return AppLowerPerimeterBorder(
+      color: OfficeAppColors.of(context).accentBorder,
+      radius: 19,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(19),
+        ),
+        child: Column(
+          children: [
+            _FilesProviderRow(
+              icon: const _ICloudFolderIcon(),
+              title: l10n.addFromICloud,
+              subtitle: l10n.browseICloudFiles,
+              trailing: Icons.chevron_right_rounded,
+              onTap: onImport,
+            ),
+            const _FilesProviderDivider(),
+            _FilesProviderRow(
+              icon: const _GoogleDriveIcon(),
+              title: l10n.addFromGoogleDrive,
+              subtitle: l10n.browseGoogleDriveFiles,
+              trailing: Icons.add_rounded,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      const CloudFilesPage(provider: CloudProvider.googleDrive),
+                ),
               ),
             ),
-          ),
-          const _FilesProviderDivider(),
-          _FilesProviderRow(
-            icon: const _DropboxIcon(),
-            title: l10n.addFromDropbox,
-            subtitle: l10n.browseDropboxFiles,
-            trailing: Icons.add_rounded,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    const CloudFilesPage(provider: CloudProvider.dropbox),
+            const _FilesProviderDivider(),
+            _FilesProviderRow(
+              icon: const _DropboxIcon(),
+              title: l10n.addFromDropbox,
+              subtitle: l10n.browseDropboxFiles,
+              trailing: Icons.add_rounded,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      const CloudFilesPage(provider: CloudProvider.dropbox),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
