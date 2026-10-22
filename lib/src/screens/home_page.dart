@@ -343,26 +343,11 @@ class _HomeHeader extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            top: 35,
-            right: 20,
-            child: Semantics(
-              button: true,
+            top: 22,
+            right: 8,
+            child: _PageSettingsButton(
               label: AppLocalizations.of(context).settings,
-              child: InkWell(
-                onTap: () => context.go('/settings'),
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 19,
-                  height: 19,
-                  child: AppIconifyMaterial(
-                    AppIcons.settings,
-                    assetPath: 'assets/icons/home/settings-gear.svg',
-                    size: 19,
-                    assetColor: scheme.onSurface,
-                    color: scheme.onSurface,
-                  ),
-                ),
-              ),
+              onPressed: () => context.go('/settings'),
             ),
           ),
           Positioned(

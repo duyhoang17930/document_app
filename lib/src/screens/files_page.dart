@@ -92,29 +92,11 @@ class _FilesPageHeader extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            top: 34,
-            right: 20,
-            child: Tooltip(
-              message: AppLocalizations.of(context).settings,
-              child: Semantics(
-                button: true,
-                label: AppLocalizations.of(context).settings,
-                child: InkWell(
-                  onTap: () => context.go('/settings'),
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: AppIconifyMaterial(
-                      AppIcons.settings,
-                      assetPath: 'assets/icons/home/settings-gear.svg',
-                      size: 24,
-                      assetColor: scheme.onSurface,
-                      color: scheme.onSurface,
-                    ),
-                  ),
-                ),
-              ),
+            top: 22,
+            right: 8,
+            child: _PageSettingsButton(
+              label: AppLocalizations.of(context).settings,
+              onPressed: () => context.go('/settings'),
             ),
           ),
           Positioned.fill(

@@ -268,6 +268,36 @@ class _FilterTypeIcon extends StatelessWidget {
   }
 }
 
+class _PageSettingsButton extends StatelessWidget {
+  const _PageSettingsButton({required this.onPressed, required this.label});
+
+  final VoidCallback onPressed;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurface;
+    return Semantics(
+      button: true,
+      label: label,
+      child: IconButton(
+        onPressed: onPressed,
+        tooltip: label,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        splashRadius: 22,
+        icon: AppIconifyMaterial(
+          AppIcons.settings,
+          assetPath: 'assets/icons/home/settings-gear.svg',
+          size: 20,
+          assetColor: color,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
 class _StorageProvidersCard extends StatelessWidget {
   const _StorageProvidersCard({required this.onImport});
 

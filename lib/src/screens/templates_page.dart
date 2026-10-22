@@ -369,17 +369,11 @@ class _TemplateHeader extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            top: 35,
-            right: 20,
-            child: InkWell(
-              onTap: () => context.go('/settings'),
-              borderRadius: BorderRadius.circular(10),
-              child: AppIconifyMaterial(
-                AppIcons.settings,
-                assetPath: 'assets/icons/home/settings-gear.svg',
-                size: 17,
-                assetColor: scheme.onSurface,
-              ),
+            top: 22,
+            right: 8,
+            child: _PageSettingsButton(
+              label: AppLocalizations.of(context).settings,
+              onPressed: () => context.go('/settings'),
             ),
           ),
           Positioned(

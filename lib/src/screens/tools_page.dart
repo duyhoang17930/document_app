@@ -95,21 +95,11 @@ class _ToolsPageHeader extends StatelessWidget {
             ),
           ),
           Positioned(
-            top: 7,
-            right: 18,
-            child: IconButton(
-              tooltip: AppLocalizations.of(context).settings,
+            top: 22,
+            right: 8,
+            child: _PageSettingsButton(
+              label: AppLocalizations.of(context).settings,
               onPressed: () => context.go('/settings'),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-              visualDensity: VisualDensity.standard,
-              color: scheme.onSurface,
-              icon: AppIconifyMaterial(
-                AppIcons.settings,
-                assetPath: 'assets/icons/home/settings-gear.svg',
-                size: 19,
-                assetColor: scheme.onSurface,
-              ),
             ),
           ),
         ],
