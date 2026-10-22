@@ -61,6 +61,7 @@ class DocumentEditorPage extends StatefulWidget {
   const DocumentEditorPage({
     required this.item,
     this.initialMode,
+    this.initialPdfPassword,
     this.wordFileStore = const DocxFileStore(),
     this.saveAsFiles,
     this.wordImagePicker = pickWordImage,
@@ -78,6 +79,7 @@ class DocumentEditorPage extends StatefulWidget {
   final WordReviewIdentity reviewIdentity;
   final FileItem item;
   final String? initialMode;
+  final String? initialPdfPassword;
   final DocxFileStore wordFileStore;
   final FileService? saveAsFiles;
   final WordImagePicker wordImagePicker;
@@ -1822,6 +1824,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return NonWordDocumentEditorPage(
         item: widget.item,
         initialMode: widget.initialMode,
+        initialPdfPassword: widget.initialPdfPassword,
       );
     }
     final blocked =

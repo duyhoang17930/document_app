@@ -1,7 +1,8 @@
 part of 'app_pages.dart';
 
 class TemplatesPage extends StatefulWidget {
-  const TemplatesPage({this.category, this.kind = 'docx', super.key});
+  const TemplatesPage({this.category, this.kind = 'pptx', super.key});
+
   final String? category;
   final String kind;
 
@@ -11,17 +12,27 @@ class TemplatesPage extends StatefulWidget {
 
 class _TemplatesPageState extends State<TemplatesPage> {
   bool _busy = false;
-  String _kind = 'docx';
+  late String _kind = widget.kind;
   String _query = '';
   String? _categoryView;
   List<String> _recentIds = const [];
+  TextEditingController? _searchController;
+
+  TextEditingController get _search =>
+      _searchController ??= TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _kind = widget.kind;
     _categoryView = widget.category;
+    _search;
     _loadRecentTemplates();
+  }
+
+  @override
+  void dispose() {
+    _searchController?.dispose();
+    super.dispose();
   }
 
   Future<void> _loadRecentTemplates() async {
@@ -40,6 +51,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
             Expanded(child: Text(template.title)),
           ],
         ),
+        scrollable: true,
         content: SizedBox(
           width: 420,
           child: Column(
@@ -64,7 +76,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           ),
           FilledButton.icon(
             onPressed: () => Navigator.pop(context, true),
-            icon: const Icon(Icons.add),
+            icon: const AppIconifyMaterial(Icons.add),
             label: Text(AppLocalizations.of(context).create),
           ),
         ],
@@ -73,16 +85,36 @@ class _TemplatesPageState extends State<TemplatesPage> {
     if (create == true && mounted) await _create(template);
   }
 
+  Future<String?> _nameDocument(String initial, String extension) async {
+    final l = AppLocalizations.of(context);
+    final name = await TextInputDialog.show(
+      context,
+      title: l.nameLabel,
+      initialText: initial,
+      confirmLabel: l.create,
+      cancelLabel: l.cancel,
+      validator: (value) => value.trim().isEmpty ? l.uiNameRequired : null,
+    );
+    if (name == null) return null;
+    return name.toLowerCase().endsWith('.$extension')
+        ? name
+        : '$name.$extension';
+  }
+
   Future<void> _create(LocalTemplateDefinition template) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
+      final name = await _nameDocument(template.fileName, template.extension);
+      if (name == null || !mounted) return;
       final library = LocalDocumentLibrary.instance;
       final service = await library.initialize();
       if (service == null) throw StateError('Local storage is unavailable.');
       final item = await service.importBytes(
-        bytes: LocalDocumentTemplateLibrary.bytes(template.id),
-        name: '${template.fileName}.${template.extension}',
+        bytes:
+            await LocalDocumentTemplateLibrary.assetBytes(template.id) ??
+            LocalDocumentTemplateLibrary.bytes(template.id),
+        name: name,
       );
       await library.repository.save(item);
       await library.recordTemplateUse(template.id);
@@ -95,7 +127,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           ].take(8).toList();
         });
       }
-      if (mounted) context.push('/editor?mode=Edit', extra: item);
+      if (mounted) await context.push('/editor', extra: item);
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -112,6 +144,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
     setState(() => _busy = true);
     final l = AppLocalizations.of(context);
     try {
+      final name = await _nameDocument(l.blankDocument, _kind);
+      if (name == null || !mounted) return;
       final library = LocalDocumentLibrary.instance;
       final service = await library.initialize();
       if (service == null) throw const PermissionFailure();
@@ -120,12 +154,9 @@ class _TemplatesPageState extends State<TemplatesPage> {
         'pptx' => LocalDocumentFactory.pptx(text: ''),
         _ => LocalDocumentFactory.docx(text: ''),
       };
-      final item = await service.importBytes(
-        bytes: bytes,
-        name: '${l.blankDocument}.$_kind',
-      );
+      final item = await service.importBytes(bytes: bytes, name: name);
       await library.repository.save(item);
-      if (mounted) await context.push('/editor?mode=Edit', extra: item);
+      if (mounted) await context.push('/editor', extra: item);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(
@@ -135,6 +166,15 @@ class _TemplatesPageState extends State<TemplatesPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _setKind(String kind) {
+    setState(() {
+      _kind = kind;
+      _categoryView = null;
+      _query = '';
+      _search.clear();
+    });
   }
 
   @override
@@ -150,201 +190,395 @@ class _TemplatesPageState extends State<TemplatesPage> {
                       .contains(_query.toLowerCase())),
         )
         .toList();
-    final filtered = templates;
-    final categories = templates
-        .map((template) => template.category)
-        .toSet()
-        .toList();
+    final categories = templates.map((template) => template.category).toSet();
     final recentTemplates = [
       for (final id in _recentIds)
         if (templates.any((template) => template.id == id))
           LocalDocumentTemplateLibrary.definition(id),
     ];
-    final category = _categoryView;
-    if (category != null) {
-      final categoryTemplates = filtered
-          .where((template) => template.category == category)
-          .toList();
-      return ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: AppGradients.background(context)),
+      child: ListView(
+        padding: EdgeInsets.only(
+          bottom: 112 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
-          Row(
-            children: [
-              IconButton(
-                tooltip: l10n.close,
-                onPressed: () =>
-                    context.canPop() ? context.pop() : context.go('/templates'),
-                icon: const Icon(Icons.arrow_back),
-              ),
-              Expanded(
-                child: Text(
-                  category,
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-              ),
-            ],
-          ),
-          TextField(
-            decoration: InputDecoration(
-              hintText: l10n.search,
-              prefixIcon: const Icon(Icons.search),
-            ),
-            onChanged: (value) => setState(() => _query = value),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          if (categoryTemplates.isEmpty)
-            AppEmptyState(
-              icon: Icons.dashboard_outlined,
+          if (_categoryView == null)
+            _TemplateHeader(
               title: l10n.templates,
-              message: l10n.noFiles,
+              controller: _search,
+              onChanged: (value) => setState(() => _query = value),
             )
           else
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: MediaQuery.sizeOf(context).width < 1000 ? 3 : 5,
-                mainAxisExtent:
-                    245 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
-                crossAxisSpacing: AppSpacing.md,
-                mainAxisSpacing: AppSpacing.lg,
-              ),
-              itemCount: categoryTemplates.length,
-              itemBuilder: (context, index) => _TemplateCard(
-                template: categoryTemplates[index],
-                onTap: () => _preview(categoryTemplates[index]),
+            _TemplateCategoryHeader(
+              title: _categoryView!,
+              controller: _search,
+              onBack: () => setState(() => _categoryView = null),
+              onChanged: (value) => setState(() => _query = value),
+            ),
+          Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: _categoryView == null
+                  ? const BorderRadius.vertical(top: Radius.circular(28))
+                  : BorderRadius.zero,
+            ),
+            padding: _categoryView == null
+                ? const EdgeInsets.fromLTRB(16, 16, 16, 24)
+                : const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: _categoryView == null
+                ? _TemplateCatalog(
+                    kind: _kind,
+                    categories: categories,
+                    recentTemplates: recentTemplates,
+                    filtered: templates,
+                    busy: _busy,
+                    onKindChanged: _setKind,
+                    onCreateBlank: _createBlank,
+                    onPreview: _preview,
+                    onViewAll: (category) => context.push(
+                      '/templates/category/${Uri.encodeComponent(category)}?kind=$_kind',
+                    ),
+                  )
+                : _TemplateCategoryView(
+                    templates: templates
+                        .where((template) => template.category == _categoryView)
+                        .toList(),
+                    onPreview: _preview,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TemplateCategoryHeader extends StatelessWidget {
+  const _TemplateCategoryHeader({
+    required this.title,
+    required this.controller,
+    required this.onBack,
+    required this.onChanged,
+  });
+
+  final String title;
+  final TextEditingController controller;
+  final VoidCallback onBack;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 145,
+      child: Column(
+        children: [
+          SizedBox(
+            height: 55,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: IconButton(
+                    onPressed: onBack,
+                    padding: EdgeInsets.zero,
+                    icon: const AppIconifyMaterial(Icons.arrow_back),
+                    color: scheme.onSurface,
+                    iconSize: 23,
+                  ),
+                ),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: AppTypography.displayFamily,
+                    fontFamilyFallback: AppTypography.fallbackFamilies,
+                    color: scheme.onSurface,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, color: scheme.outlineVariant),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+            child: AppSearchField(
+              controller: controller,
+              onChanged: onChanged,
+              hintText: AppLocalizations.of(context).search,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TemplateHeader extends StatelessWidget {
+  const _TemplateHeader({
+    required this.title,
+    required this.controller,
+    required this.onChanged,
+  });
+
+  final String title;
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 197,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 22,
+            right: 8,
+            child: _PageSettingsButton(
+              label: AppLocalizations.of(context).settings,
+              onPressed: () => context.push('/settings'),
+            ),
+          ),
+          Positioned(
+            left: 18,
+            top: 71,
+            child: Text(
+              title,
+              style: TextStyle(
+                fontFamily: AppTypography.displayFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: scheme.onSurface,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                height: 37 / 32,
               ),
             ),
-        ],
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      children: [
-        Text(l10n.templates, style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: AppSpacing.xs),
-        Text(l10n.templatesMessage),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: _busy ? null : _createBlank,
-            icon: const Icon(Icons.add),
-            label: Text(l10n.blankDocument),
           ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
+          Positioned(
+            left: 14,
+            right: 14,
+            top: 133,
+            child: AppSearchField(
+              controller: controller,
+              onChanged: onChanged,
+              hintText: AppLocalizations.of(context).search,
+              fontSize: 14,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TemplateCatalog extends StatelessWidget {
+  const _TemplateCatalog({
+    required this.kind,
+    required this.categories,
+    required this.recentTemplates,
+    required this.filtered,
+    required this.busy,
+    required this.onKindChanged,
+    required this.onCreateBlank,
+    required this.onPreview,
+    required this.onViewAll,
+  });
+
+  final String kind;
+  final Set<String> categories;
+  final List<LocalTemplateDefinition> recentTemplates;
+  final List<LocalTemplateDefinition> filtered;
+  final bool busy;
+  final ValueChanged<String> onKindChanged;
+  final VoidCallback onCreateBlank;
+  final ValueChanged<LocalTemplateDefinition> onPreview;
+  final ValueChanged<String> onViewAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
               _TemplateKindChip(
-                label: l10n.doc,
+                label: 'Docs',
                 kind: 'docx',
-                selected: _kind == 'docx',
-                onTap: () => setState(() => _kind = 'docx'),
+                selected: kind == 'docx',
+                onTap: () => onKindChanged('docx'),
                 color: DocumentSemanticColor.word,
               ),
               _TemplateKindChip(
-                label: l10n.sheet,
+                label: 'Sheets',
                 kind: 'xlsx',
-                selected: _kind == 'xlsx',
-                onTap: () => setState(() => _kind = 'xlsx'),
+                selected: kind == 'xlsx',
+                onTap: () => onKindChanged('xlsx'),
                 color: DocumentSemanticColor.sheet,
               ),
               _TemplateKindChip(
-                label: l10n.slide,
+                label: 'Slides',
                 kind: 'pptx',
-                selected: _kind == 'pptx',
-                onTap: () => setState(() => _kind = 'pptx'),
+                selected: kind == 'pptx',
+                onTap: () => onKindChanged('pptx'),
                 color: DocumentSemanticColor.slide,
               ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        TextField(
-          decoration: InputDecoration(
-            hintText: l10n.search,
-            prefixIcon: const Icon(Icons.search),
-          ),
-          onChanged: (value) => setState(() => _query = value),
-        ),
-        const SizedBox(height: AppSpacing.lg),
         if (recentTemplates.isNotEmpty) ...[
-          Row(
-            children: [
-              Text(l10n.recent, style: Theme.of(context).textTheme.titleLarge),
-              const Spacer(),
-              Text(
-                '${recentTemplates.length}',
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ],
+          const SizedBox(height: 28),
+          _TemplateSection(
+            title: l10n.recent,
+            templates: recentTemplates,
+            onPreview: onPreview,
           ),
-          const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            height: 245 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: recentTemplates.length,
-              separatorBuilder: (context, index) =>
-                  const SizedBox(width: AppSpacing.md),
-              itemBuilder: (context, index) => _TemplateCard(
-                template: recentTemplates[index],
-                onTap: () => _preview(recentTemplates[index]),
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
         ],
         if (filtered.isEmpty)
-          AppEmptyState(
-            icon: Icons.dashboard_outlined,
-            title: l10n.templates,
-            message: l10n.noFiles,
-          ),
-        for (final category in categories)
-          if (filtered.any((template) => template.category == category)) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    category,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => context.push(
-                    '/templates/category/${Uri.encodeComponent(category)}?kind=$_kind',
-                  ),
-                  child: Text(l10n.viewAll),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.only(top: 48),
+            child: AppEmptyState(
+              icon: Icons.dashboard_outlined,
+              title: l10n.templates,
+              message: l10n.noFiles,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            SizedBox(
-              height:
-                  245 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: filtered
-                    .where((template) => template.category == category)
-                    .length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: AppSpacing.md),
-                itemBuilder: (context, index) {
-                  final categoryTemplates = filtered
-                      .where((template) => template.category == category)
-                      .toList();
-                  return _TemplateCard(
-                    template: categoryTemplates[index],
-                    onTap: () => _preview(categoryTemplates[index]),
-                  );
-                },
+          ),
+        for (final category in categories) ...[
+          const SizedBox(height: 28),
+          _TemplateSection(
+            title: category,
+            templates: filtered
+                .where((template) => template.category == category)
+                .toList(),
+            onPreview: onPreview,
+            onViewAll: () => onViewAll(category),
+          ),
+        ],
+        const SizedBox(height: 18),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: busy ? null : onCreateBlank,
+            icon: const AppIconifyMaterial(Icons.add),
+            label: Text(l10n.blankDocument),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TemplateCategoryView extends StatelessWidget {
+  const _TemplateCategoryView({
+    required this.templates,
+    required this.onPreview,
+  });
+
+  final List<LocalTemplateDefinition> templates;
+  final ValueChanged<LocalTemplateDefinition> onPreview;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 20,
+            childAspectRatio: .56,
+          ),
+          itemCount: templates.length,
+          itemBuilder: (context, index) => _TemplateCard(
+            template: templates[index],
+            onTap: () => onPreview(templates[index]),
+            showFileName: true,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TemplateSection extends StatelessWidget {
+  const _TemplateSection({
+    required this.title,
+    required this.templates,
+    required this.onPreview,
+    this.onViewAll,
+  });
+
+  final String title;
+  final List<LocalTemplateDefinition> templates;
+  final ValueChanged<LocalTemplateDefinition> onPreview;
+  final VoidCallback? onViewAll;
+
+  @override
+  Widget build(BuildContext context) {
+    final moreLabel = Localizations.localeOf(context).languageCode == 'vi'
+        ? 'Thêm'
+        : AppLocalizations.of(context).viewAll;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: AppTypography.textFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            const SizedBox(height: AppSpacing.lg),
+            if (onViewAll != null)
+              InkWell(
+                onTap: onViewAll,
+                borderRadius: BorderRadius.circular(10),
+                child: Row(
+                  children: [
+                    Text(
+                      moreLabel,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontSize: 15,
+                      ),
+                    ),
+                    AppIconifyMaterial(
+                      Icons.chevron_right,
+                      size: 17,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ],
+                ),
+              ),
           ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 222,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: templates.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 12),
+            itemBuilder: (context, index) => _TemplateCard(
+              template: templates[index],
+              onTap: () => onPreview(templates[index]),
+            ),
+          ),
+        ),
       ],
     );
   }
