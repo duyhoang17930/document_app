@@ -10,6 +10,8 @@ import 'package:document_app/engines/scan/engine_scan.dart';
 import '../l10n/app_localizations.dart';
 import '../services/local_document_library.dart';
 
+final homeSelectionMode = ValueNotifier<bool>(false);
+
 class AppShell extends StatelessWidget {
   const AppShell({required this.location, required this.child, super.key});
 
@@ -38,6 +40,7 @@ class AppShell extends StatelessWidget {
     final isFiles = location == '/files';
     final isTools = location == '/tools';
     final isSettings = location == '/settings';
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= AppLayout.tabletBreakpoint;
@@ -110,22 +113,27 @@ class AppShell extends StatelessWidget {
               ? wideScaffold
               : AppGradientBackground(child: wideScaffold);
         }
-        return Scaffold(
-          backgroundColor: Colors.transparent,
-          extendBodyBehindAppBar: true,
-          appBar: isHome || isFiles || isTools || isSettings
-              ? null
-              : _AppHeader(title: _title(l10n), l10n: l10n),
-          body: isSettings ? content : AppGradientBackground(child: content),
-          bottomNavigationBar: isSettings
-              ? null
-              : _MobileBottomNavigation(
-                  selectedIndex: _selectedIndex,
-                  items: _destinations(l10n),
-                  createLabel: l10n.create,
-                  onDestinationSelected: (index) => _goToIndex(context, index),
-                  onCreate: () => _showCreateSheet(context),
-                ),
+        return ValueListenableBuilder<bool>(
+          valueListenable: homeSelectionMode,
+          builder: (context, selectingHomeFiles, _) => Scaffold(
+            backgroundColor: Colors.transparent,
+            extendBodyBehindAppBar: true,
+            appBar: isHome || isFiles || isTools || isSettings
+                ? null
+                : _AppHeader(title: _title(l10n), l10n: l10n),
+            body: isSettings ? content : AppGradientBackground(child: content),
+            bottomNavigationBar:
+                isSettings || keyboardOpen || (isHome && selectingHomeFiles)
+                ? null
+                : _MobileBottomNavigation(
+                    selectedIndex: _selectedIndex,
+                    items: _destinations(l10n),
+                    createLabel: l10n.create,
+                    onDestinationSelected: (index) =>
+                        _goToIndex(context, index),
+                    onCreate: () => _showCreateSheet(context),
+                  ),
+          ),
         );
       },
     );
@@ -246,7 +254,7 @@ class AppShell extends StatelessWidget {
       final item = await service.importBytes(bytes: bytes, name: picked.name);
       await library.repository.save(item);
       await library.persistMetadata();
-      if (context.mounted) context.go('/files');
+      if (context.mounted) context.go('/home');
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

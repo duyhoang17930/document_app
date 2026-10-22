@@ -16,6 +16,9 @@ class _HomePageState extends State<HomePage> {
   bool _grid = false;
   DocumentFileType? _type;
   bool _selecting = false;
+  bool _searching = false;
+  final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
   final Set<String> _selected = <String>{};
   int _loadVersion = 0;
 
@@ -23,6 +26,14 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _loadRecent();
+  }
+
+  @override
+  void dispose() {
+    homeSelectionMode.value = false;
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _loadRecent() async {
@@ -55,8 +66,23 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _open(FileItem item) async {
+    String? pdfPassword;
+    if (item.type == DocumentFileType.pdf) {
+      final entered = await promptPdfPassword(
+        context,
+        item,
+        const OfflineDocumentToolService(),
+      );
+      if (!mounted || entered == null) return;
+      pdfPassword = entered.isEmpty ? null : entered;
+    }
     await LocalDocumentLibrary.instance.markOpened(item);
-    if (mounted) await context.push('/editor', extra: item);
+    if (mounted) {
+      await context.push(
+        '/editor',
+        extra: DocumentEditorArgs(item: item, pdfPassword: pdfPassword),
+      );
+    }
     await _loadRecent();
   }
 
@@ -81,6 +107,30 @@ class _HomePageState extends State<HomePage> {
     await _loadRecent();
   }
 
+  void _startSearch() {
+    if (_searching) return;
+    setState(() => _searching = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
+  Future<void> _cancelSearch() async {
+    _searchFocusNode.unfocus();
+    _searchController.clear();
+    setState(() {
+      _searching = false;
+      _query = '';
+    });
+    await _loadRecent();
+  }
+
+  Future<void> _updateSearch(String value) async {
+    if (_query == value) return;
+    setState(() => _query = value);
+    await _loadRecent();
+  }
+
   Future<void> _showFilter() async {
     final result = await showModalBottomSheet<_FilterResult>(
       context: context,
@@ -98,6 +148,33 @@ class _HomePageState extends State<HomePage> {
   void _toggleSelection(String id) {
     setState(() {
       if (!_selected.add(id)) _selected.remove(id);
+    });
+  }
+
+  void _enterSelection() {
+    setState(() {
+      _selecting = true;
+      _selected.clear();
+    });
+    homeSelectionMode.value = true;
+  }
+
+  void _leaveSelection() {
+    setState(() {
+      _selecting = false;
+      _selected.clear();
+    });
+    homeSelectionMode.value = false;
+  }
+
+  void _toggleSelectAll() {
+    final ids = _recent.map((item) => item.id).toSet();
+    setState(() {
+      if (ids.isNotEmpty && ids.every(_selected.contains)) {
+        _selected.removeAll(ids);
+      } else {
+        _selected.addAll(ids);
+      }
     });
   }
 
@@ -171,7 +248,8 @@ class _HomePageState extends State<HomePage> {
     final canOutput =
         selectedItems.length == 1 &&
         selectedItems.single.type == DocumentFileType.pdf;
-    final bottomPadding = 79 + MediaQuery.viewPaddingOf(context).bottom;
+    final bottomPadding =
+        (_searching ? 20 : 79) + MediaQuery.viewPaddingOf(context).bottom;
     final appColors = OfficeAppColors.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -181,57 +259,81 @@ class _HomePageState extends State<HomePage> {
           colors: [appColors.backgroundStart, appColors.backgroundEnd],
         ),
       ),
-      child: ListView(
-        padding: EdgeInsets.only(bottom: bottomPadding),
-        children: [
-          _HomeHeader(
-            title: l10n.workspaceTitle,
-            onChanged: (value) {
-              _query = value;
-              _loadRecent();
-            },
-          ),
-          _HomeRecentTools(
-            recent: _recentTools,
-            onViewAll: () => context.go('/tools'),
-            onOpen: _openingTool ? null : _openTool,
-          ),
-          _HomeDocumentsSection(
-            recent: _recent,
-            favoritesOnly: _favoritesOnly,
-            grid: _grid,
-            selecting: _selecting,
-            selected: _selected,
-            canOutput: canOutput,
-            onFavoritesChanged: (value) {
-              setState(() => _favoritesOnly = value);
-              _loadRecent();
-            },
-            onFilter: _showFilter,
-            onToggleView: () => setState(() => _grid = !_grid),
-            onToggleSelection: () => setState(() {
-              _selecting = !_selecting;
-              _selected.clear();
-            }),
-            onOpen: _open,
-            onToggleSelectionForFile: _toggleSelection,
-            onFavorite: _toggleFavorite,
-            onMenu: _showFileMenu,
-            onDelete: _bulkDelete,
-            onPrint: _bulkPrint,
-            onShare: _bulkShare,
-          ),
-        ],
-      ),
+      child: _searching
+          ? _HomeSearchView(
+              controller: _searchController,
+              focusNode: _searchFocusNode,
+              recent: _recent,
+              favoritesOnly: _favoritesOnly,
+              grid: _grid,
+              onChanged: _updateSearch,
+              onCancel: _cancelSearch,
+              onFavoritesChanged: (value) {
+                setState(() => _favoritesOnly = value);
+                _loadRecent();
+              },
+              onToggleView: () => setState(() => _grid = !_grid),
+              onOpen: _open,
+              onFavorite: _toggleFavorite,
+              onMenu: _showFileMenu,
+              bottomPadding: bottomPadding,
+            )
+          : _selecting
+          ? _HomeSelectionView(
+              recent: _recent,
+              selected: _selected,
+              onDone: _leaveSelection,
+              onSelectAll: _toggleSelectAll,
+              onToggleSelection: _toggleSelection,
+              onDelete: _bulkDelete,
+              onPrint: _bulkPrint,
+              onShare: _bulkShare,
+            )
+          : ListView(
+              padding: EdgeInsets.only(bottom: bottomPadding),
+              children: [
+                _HomeHeader(
+                  title: l10n.workspaceTitle,
+                  onSearchTap: _startSearch,
+                ),
+                _HomeRecentTools(
+                  recent: _recentTools,
+                  onViewAll: () => context.go('/tools'),
+                  onOpen: _openingTool ? null : _openTool,
+                ),
+                _HomeDocumentsSection(
+                  recent: _recent,
+                  favoritesOnly: _favoritesOnly,
+                  grid: _grid,
+                  selecting: _selecting,
+                  selected: _selected,
+                  canOutput: canOutput,
+                  onFavoritesChanged: (value) {
+                    setState(() => _favoritesOnly = value);
+                    _loadRecent();
+                  },
+                  onFilter: _showFilter,
+                  onToggleView: () => setState(() => _grid = !_grid),
+                  onToggleSelection: _enterSelection,
+                  onOpen: _open,
+                  onToggleSelectionForFile: _toggleSelection,
+                  onFavorite: _toggleFavorite,
+                  onMenu: _showFileMenu,
+                  onDelete: _bulkDelete,
+                  onPrint: _bulkPrint,
+                  onShare: _bulkShare,
+                ),
+              ],
+            ),
     );
   }
 }
 
 class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.title, required this.onChanged});
+  const _HomeHeader({required this.title, required this.onSearchTap});
 
   final String title;
-  final ValueChanged<String> onChanged;
+  final VoidCallback onSearchTap;
 
   @override
   Widget build(BuildContext context) {
@@ -282,7 +384,7 @@ class _HomeHeader extends StatelessWidget {
             left: 14,
             right: 14,
             top: 133,
-            child: _HomeSearch(onChanged: onChanged),
+            child: _HomeSearch(onTap: onSearchTap),
           ),
         ],
       ),
@@ -291,9 +393,9 @@ class _HomeHeader extends StatelessWidget {
 }
 
 class _HomeSearch extends StatelessWidget {
-  const _HomeSearch({required this.onChanged});
+  const _HomeSearch({required this.onTap});
 
-  final ValueChanged<String> onChanged;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -315,16 +417,18 @@ class _HomeSearch extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const AppIconifyMaterial(
+          AppIconifyMaterial(
             AppIcons.search,
             assetPath: 'assets/icons/home/search.svg',
             size: 16,
-            color: Color(0xFFC2C5C7),
+            assetColor: scheme.onSurfaceVariant,
+            color: scheme.onSurfaceVariant,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
-              onChanged: onChanged,
+              readOnly: true,
+              onTap: onTap,
               style: TextStyle(
                 fontFamily: AppTypography.textFamily,
                 fontFamilyFallback: AppTypography.fallbackFamilies,
@@ -341,6 +445,603 @@ class _HomeSearch extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HomeSearchView extends StatelessWidget {
+  const _HomeSearchView({
+    required this.controller,
+    required this.focusNode,
+    required this.recent,
+    required this.favoritesOnly,
+    required this.grid,
+    required this.onChanged,
+    required this.onCancel,
+    required this.onFavoritesChanged,
+    required this.onToggleView,
+    required this.onOpen,
+    required this.onFavorite,
+    required this.onMenu,
+    required this.bottomPadding,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final List<FileItem> recent;
+  final bool favoritesOnly;
+  final bool grid;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onCancel;
+  final ValueChanged<bool> onFavoritesChanged;
+  final VoidCallback onToggleView;
+  final ValueChanged<FileItem> onOpen;
+  final ValueChanged<FileItem> onFavorite;
+  final ValueChanged<FileItem> onMenu;
+  final double bottomPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final rowHeight = recent.isEmpty
+        ? 196.0
+        : (102 + (recent.length * 75)).toDouble();
+    final gridRows = (recent.length + 1) ~/ 2;
+    final gridHeight = recent.isEmpty
+        ? 196.0
+        : (102 + (gridRows * 190) + ((gridRows - 1) * 12)).toDouble();
+
+    return ListView(
+      padding: EdgeInsets.only(bottom: bottomPadding),
+      children: [
+        SizedBox(
+          height: 80,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 46,
+                    padding: const EdgeInsets.only(left: 10, right: 8),
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      borderRadius: BorderRadius.circular(17),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x183A9AEB),
+                          blurRadius: 8,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        AppIconifyMaterial(
+                          AppIcons.search,
+                          assetPath: 'assets/icons/home/search.svg',
+                          size: 20,
+                          assetColor: scheme.onSurfaceVariant,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: controller,
+                            focusNode: focusNode,
+                            autofocus: true,
+                            onChanged: onChanged,
+                            textInputAction: TextInputAction.search,
+                            style: TextStyle(
+                              fontFamily: AppTypography.textFamily,
+                              fontFamilyFallback:
+                                  AppTypography.fallbackFamilies,
+                              fontSize: 16,
+                              color: scheme.onSurface,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: l10n.search,
+                              hintStyle: TextStyle(
+                                fontFamily: AppTypography.textFamily,
+                                fontFamilyFallback:
+                                    AppTypography.fallbackFamilies,
+                                fontSize: 16,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                InkWell(
+                  onTap: onCancel,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Text(
+                      l10n.cancel,
+                      style: TextStyle(
+                        fontFamily: AppTypography.textFamily,
+                        fontFamilyFallback: AppTypography.fallbackFamilies,
+                        fontSize: 16,
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          height: grid ? gridHeight : rowHeight,
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 16),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 38,
+                child: Row(
+                  children: [
+                    _HomeSearchTab(
+                      label: l10n.recent,
+                      active: !favoritesOnly,
+                      onTap: () => onFavoritesChanged(false),
+                    ),
+                    const SizedBox(width: 26),
+                    _HomeSearchTab(
+                      label: l10n.favorites,
+                      active: favoritesOnly,
+                      onTap: () => onFavoritesChanged(true),
+                    ),
+                    const Spacer(),
+                    _HomeToolbarButton(
+                      tooltip: l10n.toggleView,
+                      icon: grid
+                          ? Icons.view_list_outlined
+                          : Icons.grid_view_outlined,
+                      assetPath: 'assets/icons/home/grid-view.svg',
+                      size: 22,
+                      onTap: onToggleView,
+                    ),
+                  ],
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: Text(
+                    l10n.recentDocuments,
+                    style: TextStyle(
+                      color: scheme.onSurfaceVariant,
+                      fontFamily: AppTypography.textFamily,
+                      fontFamilyFallback: AppTypography.fallbackFamilies,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              if (recent.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4, bottom: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppIconifyMaterial(
+                        AppIcons.document(DocumentSemanticColor.unknown),
+                        size: 26,
+                        color: scheme.primary,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.recentDocuments,
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.noRecentDocuments,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else if (grid)
+                Expanded(
+                  child: GridView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 200,
+                          mainAxisExtent: 190,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                        ),
+                    itemCount: recent.length,
+                    itemBuilder: (context, index) {
+                      final item = recent[index];
+                      return _FileGridCard(
+                        item: item,
+                        selected: false,
+                        selecting: false,
+                        onTap: () => onOpen(item),
+                        onFavorite: () => onFavorite(item),
+                        onMenu: () => onMenu(item),
+                      );
+                    },
+                  ),
+                )
+              else
+                Expanded(
+                  child: ListView.builder(
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: recent.length,
+                    itemExtent: 75,
+                    itemBuilder: (context, index) {
+                      final item = recent[index];
+                      return _HomeDocumentRow(
+                        item: item,
+                        selected: false,
+                        selecting: false,
+                        onTap: () => onOpen(item),
+                        onFavorite: () => onFavorite(item),
+                        onMenu: () => onMenu(item),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _HomeSearchTab extends StatelessWidget {
+  const _HomeSearchTab({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 7),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: active ? scheme.primary : Colors.transparent,
+                width: 2,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: AppTypography.textFamily,
+              fontFamilyFallback: AppTypography.fallbackFamilies,
+              color: active ? scheme.onSurface : scheme.onSurfaceVariant,
+              fontSize: 16,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeSelectionView extends StatelessWidget {
+  const _HomeSelectionView({
+    required this.recent,
+    required this.selected,
+    required this.onDone,
+    required this.onSelectAll,
+    required this.onToggleSelection,
+    required this.onDelete,
+    required this.onPrint,
+    required this.onShare,
+  });
+
+  final List<FileItem> recent;
+  final Set<String> selected;
+  final VoidCallback onDone;
+  final VoidCallback onSelectAll;
+  final ValueChanged<String> onToggleSelection;
+  final VoidCallback onDelete;
+  final VoidCallback onPrint;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final selectedPdfCount = recent
+        .where((item) => selected.contains(item.id))
+        .where((item) => item.type == DocumentFileType.pdf)
+        .length;
+    final canOutput = selected.length == 1 && selectedPdfCount == 1;
+    final bottomInset = MediaQuery.viewPaddingOf(context).bottom;
+
+    return ColoredBox(
+      color: scheme.surface,
+      child: Stack(
+        children: [
+          ListView.builder(
+            padding: EdgeInsets.only(bottom: 82 + bottomInset),
+            itemCount: recent.length + 1,
+            itemBuilder: (context, index) {
+              if (index == 0) {
+                return SizedBox(
+                  height: 74,
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 116,
+                        child: _SelectionHeaderButton(
+                          label: l10n.done,
+                          onTap: onDone,
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${l10n.select} (${selected.length})',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: AppTypography.displayFamily,
+                            fontFamilyFallback: AppTypography.fallbackFamilies,
+                            color: scheme.onSurface,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 116,
+                        child: _SelectionHeaderButton(
+                          label: l10n.selectAll,
+                          onTap: onSelectAll,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+              final item = recent[index - 1];
+              final isSelected = selected.contains(item.id);
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: SizedBox(
+                  height: 75,
+                  child: _HomeDocumentRow(
+                    item: item,
+                    selected: isSelected,
+                    selecting: true,
+                    selectionIndicator: _SelectionCircle(selected: isSelected),
+                    onTap: () => onToggleSelection(item.id),
+                    onFavorite: () {},
+                    onMenu: () {},
+                  ),
+                ),
+              );
+            },
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _HomeSelectionActions(
+              canDelete: selected.isNotEmpty,
+              canOutput: canOutput,
+              bottomInset: bottomInset,
+              onDelete: onDelete,
+              onPrint: onPrint,
+              onShare: onShare,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SelectionHeaderButton extends StatelessWidget {
+  const _SelectionHeaderButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: AppTypography.textFamily,
+              fontFamilyFallback: AppTypography.fallbackFamilies,
+              color: scheme.primary,
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SelectionCircle extends StatelessWidget {
+  const _SelectionCircle({required this.selected});
+
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: 21,
+      height: 21,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: selected ? scheme.primary : Colors.transparent,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+          width: 1.5,
+        ),
+      ),
+      child: selected
+          ? const Icon(Icons.check, size: 14, color: Colors.white)
+          : null,
+    );
+  }
+}
+
+class _HomeSelectionActions extends StatelessWidget {
+  const _HomeSelectionActions({
+    required this.canDelete,
+    required this.canOutput,
+    required this.bottomInset,
+    required this.onDelete,
+    required this.onPrint,
+    required this.onShare,
+  });
+
+  final bool canDelete;
+  final bool canOutput;
+  final double bottomInset;
+  final VoidCallback onDelete;
+  final VoidCallback onPrint;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: EdgeInsets.fromLTRB(24, 10, 24, 8 + bottomInset),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.onSurface.withValues(alpha: .08),
+            blurRadius: 12,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          _SelectionAction(
+            icon: Icons.delete_outline,
+            label: AppLocalizations.of(context).delete,
+            enabled: canDelete,
+            activeColor: const Color(0xFFE5484D),
+            onTap: onDelete,
+          ),
+          _SelectionAction(
+            icon: Icons.print_outlined,
+            label: AppLocalizations.of(context).printTool,
+            enabled: canOutput,
+            onTap: onPrint,
+          ),
+          _SelectionAction(
+            icon: Icons.ios_share_outlined,
+            label: AppLocalizations.of(context).shareTool,
+            enabled: canOutput,
+            onTap: onShare,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SelectionAction extends StatelessWidget {
+  const _SelectionAction({
+    required this.icon,
+    required this.label,
+    required this.enabled,
+    required this.onTap,
+    this.activeColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool enabled;
+  final VoidCallback onTap;
+  final Color? activeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = enabled
+        ? (activeColor ?? scheme.primary)
+        : scheme.onSurfaceVariant.withValues(alpha: .34);
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: 82,
+        height: 58,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AppIconifyMaterial(icon, size: 21, color: color),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: TextStyle(
+                fontFamily: AppTypography.textFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: color,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -384,10 +1085,12 @@ class _HomeRecentTools extends StatelessWidget {
             height: 18,
             child: Row(
               children: [
-                const AppIconifyMaterial(
+                AppIconifyMaterial(
                   Icons.grid_view_outlined,
                   assetPath: 'assets/icons/home/recent-tools.svg',
                   size: 14,
+                  assetColor: scheme.primary,
+                  color: scheme.primary,
                 ),
                 const SizedBox(width: 9),
                 Expanded(
@@ -425,10 +1128,12 @@ class _HomeRecentTools extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const AppIconifyMaterial(
+                        AppIconifyMaterial(
                           Icons.chevron_right,
                           assetPath: 'assets/icons/home/view-all-chevron.svg',
                           size: 10,
+                          assetColor: scheme.primary,
+                          color: scheme.primary,
                         ),
                       ],
                     ),
@@ -598,8 +1303,18 @@ class _HomeDocumentsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    final gridRows = (recent.length + 1) ~/ 2;
+    final double gridCardHeight = gridRows == 0
+        ? 357.0
+        : (58 + (gridRows * 190) + ((gridRows - 1) * 12) + 20).toDouble();
+    final double listCardHeight = recent.length <= 4
+        ? 357.0
+        : (59 + (recent.length * 75) + 8).toDouble();
+    final double documentCardHeight = grid
+        ? (gridCardHeight > 357 ? gridCardHeight : 357.0)
+        : listCardHeight;
     return SizedBox(
-      height: 428,
+      height: 71 + documentCardHeight,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -671,7 +1386,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
             left: 0,
             right: 0,
             top: 71,
-            height: 357,
+            height: documentCardHeight,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: scheme.surface,
@@ -736,11 +1451,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
                       ),
                     ),
                   if (!grid && recent.isNotEmpty)
-                    for (
-                      var index = 0;
-                      index < recent.length && index < 4;
-                      index++
-                    )
+                    for (var index = 0; index < recent.length; index++)
                       Positioned(
                         left: 14,
                         top: 59 + (index * 75),
@@ -875,6 +1586,7 @@ class _HomeDocumentRow extends ConsumerWidget {
     required this.onTap,
     required this.onFavorite,
     required this.onMenu,
+    this.selectionIndicator,
   });
 
   final FileItem item;
@@ -883,6 +1595,7 @@ class _HomeDocumentRow extends ConsumerWidget {
   final VoidCallback onTap;
   final VoidCallback onFavorite;
   final VoidCallback onMenu;
+  final Widget? selectionIndicator;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -937,14 +1650,17 @@ class _HomeDocumentRow extends ConsumerWidget {
               ),
             ),
             if (selecting)
-              AppIconifyMaterial(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                assetPath: 'assets/icons/home/select-items.svg',
-                assetColor: selected ? scheme.primary : scheme.onSurfaceVariant,
-                color: selected ? scheme.primary : scheme.onSurfaceVariant,
-              )
+              selectionIndicator ??
+                  AppIconifyMaterial(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    assetPath: 'assets/icons/home/select-items.svg',
+                    assetColor: selected
+                        ? scheme.primary
+                        : scheme.onSurfaceVariant,
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                  )
             else ...[
               _HomeDocumentAction(
                 tooltip: l10n.favorite,

@@ -23,6 +23,8 @@ class EditorChromeHeader extends StatelessWidget
     this.onView,
     this.busy = false,
     this.textScale = 1,
+    this.toolbarAssetRoot,
+    this.toolbarViewAssetName,
     super.key,
   });
   final DocumentSemanticColor family;
@@ -37,6 +39,8 @@ class EditorChromeHeader extends StatelessWidget
   final VoidCallback? onDone, onUndo, onRedo, onMore, onView;
   final bool busy;
   final double textScale;
+  final String? toolbarAssetRoot;
+  final String? toolbarViewAssetName;
 
   static double height(double scale) =>
       56 + 34 * scale + (scale > 1.3 ? 56 * scale : 0);
@@ -66,9 +70,27 @@ class EditorChromeHeader extends StatelessWidget
                 height: 56,
                 child: Row(
                   children: [
-                    _button('done', doneLabel, Icons.check_rounded, onDone),
-                    _button('undo', undoLabel, Icons.undo_rounded, onUndo),
-                    _button('redo', redoLabel, Icons.redo_rounded, onRedo),
+                    _button(
+                      'done',
+                      doneLabel,
+                      Icons.check_rounded,
+                      onDone,
+                      assetPath: _toolbarAsset('topbar-check'),
+                    ),
+                    _button(
+                      'undo',
+                      undoLabel,
+                      Icons.undo_rounded,
+                      onUndo,
+                      assetPath: _toolbarAsset('topbar-undo'),
+                    ),
+                    _button(
+                      'redo',
+                      redoLabel,
+                      Icons.redo_rounded,
+                      onRedo,
+                      assetPath: _toolbarAsset('topbar-redo'),
+                    ),
                     if (!expanded)
                       Expanded(child: modePicker)
                     else
@@ -80,12 +102,14 @@ class EditorChromeHeader extends StatelessWidget
                         viewLabel,
                         Icons.fit_screen_rounded,
                         onView,
+                        assetPath: _toolbarAsset(toolbarViewAssetName),
                       ),
                     _button(
                       'more',
                       moreLabel,
                       Icons.more_horiz_rounded,
                       onMore,
+                      assetPath: _toolbarAsset('topbar-more-horizontal'),
                     ),
                   ],
                 ),
@@ -154,11 +178,17 @@ class EditorChromeHeader extends StatelessWidget
     String id,
     String label,
     IconData icon,
-    VoidCallback? callback,
-  ) => IconButton(
+    VoidCallback? callback, {
+    String? assetPath,
+  }) => IconButton(
     key: ValueKey('editor-$id'),
     tooltip: label,
     onPressed: busy ? null : callback,
-    icon: AppIconifyMaterial(icon),
+    icon: AppIconifyMaterial(icon, assetPath: assetPath),
   );
+
+  String? _toolbarAsset(String? name) =>
+      toolbarAssetRoot == null || name == null
+      ? null
+      : '$toolbarAssetRoot/$name.svg';
 }

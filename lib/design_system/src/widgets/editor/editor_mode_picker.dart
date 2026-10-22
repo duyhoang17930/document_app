@@ -10,6 +10,7 @@ class EditorModePicker<T> extends StatelessWidget {
     required this.label,
     required this.tooltip,
     required this.onChanged,
+    this.dropdownAssetPath,
     super.key,
   });
   final T value;
@@ -17,6 +18,7 @@ class EditorModePicker<T> extends StatelessWidget {
   final String Function(T) label;
   final String tooltip;
   final ValueChanged<T>? onChanged;
+  final String? dropdownAssetPath;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +68,7 @@ class EditorModePicker<T> extends StatelessWidget {
                   Icons.unfold_more_rounded,
                   size: 20,
                   color: colors.onSurface,
+                  assetPath: dropdownAssetPath,
                 ),
               ],
             ),

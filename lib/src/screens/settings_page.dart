@@ -894,6 +894,7 @@ class _SettingsRow extends StatelessWidget {
                 icon,
                 assetPath: assetPath,
                 size: 18,
+                assetColor: scheme.onSurface,
                 color: scheme.onSurface,
               ),
             ),

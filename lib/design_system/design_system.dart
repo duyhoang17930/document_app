@@ -11,6 +11,7 @@ export 'src/widgets/app_action_sheet.dart';
 export 'src/widgets/app_empty_state.dart';
 export 'src/widgets/app_surface.dart';
 export 'src/widgets/text_input_dialog.dart';
+export 'src/widgets/app_password_dialog.dart';
 
 export 'src/widgets/editor/editor_header.dart';
 export 'src/widgets/editor/editor_mode_picker.dart';

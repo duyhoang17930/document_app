@@ -16,12 +16,14 @@ class EditorActionView {
     this.mixed = false,
     this.value,
     this.group = 'edit',
+    this.assetPath,
   });
   final String id, label, group;
   final IconData icon;
   final VoidCallback? onPressed;
   final String? disabledReason, value;
   final bool selected, mixed;
+  final String? assetPath;
 }
 
 class EditorActionButton extends StatelessWidget {
@@ -75,6 +77,13 @@ class EditorActionButton extends StatelessWidget {
                         color: action.onPressed == null
                             ? Theme.of(context).disabledColor
                             : foreground,
+                        assetPath: action.assetPath,
+                        // Keep the supplied SVG palette when an action is
+                        // selected. Tinting with srcIn turns every painted
+                        // part of multi-tone icons into one solid color.
+                        assetColor: action.onPressed == null
+                            ? Theme.of(context).disabledColor
+                            : null,
                       ),
                       if (!iconOnly) ...[
                         const SizedBox(height: 4),

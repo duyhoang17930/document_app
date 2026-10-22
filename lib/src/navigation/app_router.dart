@@ -59,14 +59,17 @@ GoRouter buildAppRouter() {
         path: '/editor',
         builder: (context, state) {
           final item = state.extra;
-          if (item is! FileItem) {
+          final args = item is DocumentEditorArgs ? item : null;
+          final file = args?.item ?? (item is FileItem ? item : null);
+          if (file == null) {
             return ErrorPage(
               message: AppLocalizations.of(context).documentRequired,
             );
           }
           return DocumentEditorPage(
-            item: item,
+            item: file,
             initialMode: state.uri.queryParameters['mode'],
+            initialPdfPassword: args?.pdfPassword,
           );
         },
       ),

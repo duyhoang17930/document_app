@@ -30,7 +30,12 @@ class AppIconifyMaterial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final svgColor = assetColor ?? color;
+    // A supplied assetColor intentionally tints an SVG. When it is omitted,
+    // keep the SVG's own palette instead of applying the regular Icon color
+    // through srcIn and flattening every painted part into one color.
+    final svgColor = assetColor;
+    final fallbackColor =
+        assetColor ?? color ?? Theme.of(context).colorScheme.onSurfaceVariant;
     final widget = Stack(
       alignment: Alignment.center,
       children: [
@@ -46,7 +51,7 @@ class AppIconifyMaterial extends StatelessWidget {
                   _cupertinoByCodePoint[icon.codePoint] ??
                       CupertinoIcons.circle,
                   size: size,
-                  color: svgColor,
+                  color: fallbackColor,
                 ),
               )
             : iconifyAsset != null

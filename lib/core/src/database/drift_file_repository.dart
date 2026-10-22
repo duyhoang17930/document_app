@@ -35,11 +35,14 @@ final class DriftFileRepository implements FileRepository {
 
     final items = rows.map(_toFileItem).toList();
     items.sort((left, right) {
-      final leftOpened =
-          left.lastOpenedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final rightOpened =
-          right.lastOpenedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-      return rightOpened.compareTo(leftOpened);
+      // New imports and generated outputs have not been opened yet. Use their
+      // modification time until they have an explicit last-opened timestamp,
+      // otherwise they stay behind the first four rows shown on Home.
+      final leftActivity = left.lastOpenedAt ?? left.modifiedAt;
+      final rightActivity = right.lastOpenedAt ?? right.modifiedAt;
+      final byActivity = rightActivity.compareTo(leftActivity);
+      if (byActivity != 0) return byActivity;
+      return right.name.toLowerCase().compareTo(left.name.toLowerCase());
     });
     return items;
   }

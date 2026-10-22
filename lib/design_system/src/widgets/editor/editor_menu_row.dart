@@ -8,6 +8,7 @@ class EditorMenuRow extends StatelessWidget {
     this.onTap,
     this.disabledReason,
     this.destructive = false,
+    this.assetPath,
     super.key,
   });
   final String label;
@@ -15,6 +16,7 @@ class EditorMenuRow extends StatelessWidget {
   final VoidCallback? onTap;
   final String? disabledReason;
   final bool destructive;
+  final String? assetPath;
   @override
   Widget build(BuildContext context) => ListTile(
     minTileHeight: 48,
@@ -23,7 +25,11 @@ class EditorMenuRow extends StatelessWidget {
     subtitle: onTap == null && disabledReason != null
         ? Text(disabledReason!)
         : null,
-    trailing: AppIconifyMaterial(icon),
+    trailing: AppIconifyMaterial(
+      icon,
+      assetPath: assetPath,
+      assetColor: destructive ? Theme.of(context).colorScheme.error : null,
+    ),
     textColor: destructive ? Theme.of(context).colorScheme.error : null,
     iconColor: destructive ? Theme.of(context).colorScheme.error : null,
     onTap: onTap,
