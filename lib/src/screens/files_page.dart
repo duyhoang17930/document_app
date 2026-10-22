@@ -88,7 +88,7 @@ class _FilesPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 90,
+      height: 88,
       child: Stack(
         children: [
           Positioned(
@@ -108,9 +108,9 @@ class _FilesPageHeader extends StatelessWidget {
                   fontFamily: AppTypography.displayFamily,
                   fontFamilyFallback: AppTypography.fallbackFamilies,
                   color: scheme.onSurface,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w600,
-                  height: 1.15,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  height: 34 / 28,
                 ),
               ),
             ),
