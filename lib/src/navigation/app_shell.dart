@@ -120,25 +120,46 @@ class AppShell extends StatelessWidget {
         }
         return ValueListenableBuilder<bool>(
           valueListenable: homeSelectionMode,
-          builder: (context, selectingHomeFiles, _) => Scaffold(
-            backgroundColor: Colors.transparent,
-            extendBodyBehindAppBar: true,
-            appBar: isHome || isFiles || isTools || isSettings || isTemplates
-                ? null
-                : _AppHeader(title: _title(l10n), l10n: l10n),
-            body: isSettings ? content : AppGradientBackground(child: content),
-            bottomNavigationBar:
-                isSettings || keyboardOpen || (isHome && selectingHomeFiles)
-                ? null
-                : _MobileBottomNavigation(
-                    selectedIndex: _selectedIndex,
-                    items: _destinations(l10n),
-                    createLabel: l10n.create,
-                    onDestinationSelected: (index) =>
-                        _goToIndex(context, index),
-                    onCreate: () => _showCreateSheet(context),
-                  ),
-          ),
+          builder: (context, selectingHomeFiles, _) {
+            final showBottomNav =
+                !isSettings && !keyboardOpen && !(isHome && selectingHomeFiles);
+            return Scaffold(
+              backgroundColor: Colors.transparent,
+              extendBodyBehindAppBar: true,
+              appBar: isHome || isFiles || isTools || isSettings || isTemplates
+                  ? null
+                  : _AppHeader(title: _title(l10n), l10n: l10n),
+              body: isSettings
+                  ? content
+                  : AppGradientBackground(child: content),
+              floatingActionButtonLocation:
+                  FloatingActionButtonLocation.centerDocked,
+              floatingActionButton: showBottomNav
+                  ? SizedBox(
+                      width: 60,
+                      height: 60,
+                      child: FloatingActionButton(
+                        heroTag: 'main-create-button',
+                        onPressed: () => _showCreateSheet(context),
+                        backgroundColor: const Color(0xFF278BFA),
+                        foregroundColor: Colors.white,
+                        elevation: 6,
+                        shape: const CircleBorder(),
+                        child: const _CreatePlusIcon(),
+                      ),
+                    )
+                  : null,
+              bottomNavigationBar: showBottomNav
+                  ? _MobileBottomNavigation(
+                      selectedIndex: _selectedIndex,
+                      items: _destinations(l10n),
+                      createLabel: l10n.create,
+                      onDestinationSelected: (index) =>
+                          _goToIndex(context, index),
+                    )
+                  : null,
+            );
+          },
         );
       },
     );
@@ -761,14 +782,12 @@ class _MobileBottomNavigation extends StatelessWidget {
     required this.items,
     required this.createLabel,
     required this.onDestinationSelected,
-    required this.onCreate,
   });
 
   final int selectedIndex;
   final List<_NavItem> items;
   final String createLabel;
   final ValueChanged<int> onDestinationSelected;
-  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
@@ -778,70 +797,22 @@ class _MobileBottomNavigation extends StatelessWidget {
         color: Colors.transparent,
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            // The extra 18px keeps the complete Add button inside the hit-test
-            // area while it visually overlaps the navigation bar.
-            height: 97,
-            child: Stack(
-              clipBehavior: Clip.none,
+          child: Container(
+            height: 78,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: BoxDecoration(
+              color: scheme.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+            ),
+            child: Row(
               children: [
-                Positioned(
-                  top: 18,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: scheme.surface,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(28),
-                      ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      child: Row(
-                        children: [
-                          _item(context, 0),
-                          const SizedBox(width: 12),
-                          _item(context, 1),
-                          const Spacer(),
-                          _item(context, 2),
-                          const SizedBox(width: 12),
-                          _item(context, 3),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: Center(
-                    child: Tooltip(
-                      message: createLabel,
-                      child: Semantics(
-                        button: true,
-                        label: createLabel,
-                        child: Material(
-                          color: const Color(0xFF278BFA),
-                          elevation: 6,
-                          shadowColor: const Color(0x2B2E92F7),
-                          shape: const CircleBorder(),
-                          child: InkWell(
-                            onTap: onCreate,
-                            customBorder: const CircleBorder(),
-                            child: const SizedBox(
-                              width: 60,
-                              height: 59,
-                              child: Center(child: _CreatePlusIcon()),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+                Expanded(child: _item(context, 0)),
+                Expanded(child: _item(context, 1)),
+                const SizedBox(width: 68),
+                Expanded(child: _item(context, 2)),
+                Expanded(child: _item(context, 3)),
               ],
             ),
           ),

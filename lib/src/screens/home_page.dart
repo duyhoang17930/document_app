@@ -248,8 +248,7 @@ class _HomePageState extends State<HomePage> {
     final canOutput =
         selectedItems.length == 1 &&
         selectedItems.single.type == DocumentFileType.pdf;
-    final bottomPadding =
-        (_searching ? 20 : 79) + MediaQuery.viewPaddingOf(context).bottom;
+    final bottomPadding = 20.0;
     return DecoratedBox(
       decoration: BoxDecoration(gradient: AppGradients.background(context)),
       child: _searching
@@ -1435,20 +1434,18 @@ class _HomeDocumentsSection extends ConsumerWidget {
                     for (var index = 0; index < recent.length; index++)
                       Positioned(
                         left: 14,
+                        right: 14,
                         top: 59 + (index * 75),
-                        child: SizedBox(
-                          width: 372,
-                          height: 65,
-                          child: _HomeDocumentRow(
-                            item: recent[index],
-                            selected: selected.contains(recent[index].id),
-                            selecting: selecting,
-                            onTap: () => selecting
-                                ? onToggleSelectionForFile(recent[index].id)
-                                : onOpen(recent[index]),
-                            onFavorite: () => onFavorite(recent[index]),
-                            onMenu: () => onMenu(recent[index]),
-                          ),
+                        height: 65,
+                        child: _HomeDocumentRow(
+                          item: recent[index],
+                          selected: selected.contains(recent[index].id),
+                          selecting: selecting,
+                          onTap: () => selecting
+                              ? onToggleSelectionForFile(recent[index].id)
+                              : onOpen(recent[index]),
+                          onFavorite: () => onFavorite(recent[index]),
+                          onMenu: () => onMenu(recent[index]),
                         ),
                       ),
                   if (!grid && selecting && selected.isNotEmpty)
