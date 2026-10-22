@@ -25,6 +25,7 @@ import '../services/tool_output_store.dart';
 import '../services/word_pdf/word_pdf_service.dart';
 import '../services/word_pdf/word_pdf_publisher.dart';
 import '../services/document_thumbnail_service.dart';
+import '../services/document_printing.dart';
 import 'document_editor_page.dart';
 import 'scan_ocr_page.dart';
 import 'cloud_files_page.dart';

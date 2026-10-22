@@ -170,7 +170,7 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
         final password = await promptPdfPassword(context, item, tool);
         if (password == null) return;
         final bytes = await tool.printablePdf(item, password: password);
-        await Printing.layoutPdf(onLayout: (_) async => bytes);
+        await printPdfBytes(bytes, name: item.name);
       case _FileAction.delete:
         if (!await _confirmFileDelete(context)) return;
         await service.delete(item);

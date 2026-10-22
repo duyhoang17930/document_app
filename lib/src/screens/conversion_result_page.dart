@@ -6,6 +6,7 @@ import 'package:printing/printing.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/document_handoff.dart';
+import '../services/document_printing.dart';
 import '../services/offline_document_tool_service.dart';
 import 'app_pages.dart';
 
@@ -38,7 +39,7 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
               '${widget.item.name.replaceFirst(RegExp(r'\.[^.]+$'), '')}.pdf',
         );
       } else {
-        await Printing.layoutPdf(onLayout: (_) async => bytes);
+        await printPdfBytes(bytes, name: '${widget.item.name}.pdf');
       }
     } catch (_) {
       if (mounted) {

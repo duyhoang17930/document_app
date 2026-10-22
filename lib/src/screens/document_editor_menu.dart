@@ -216,7 +216,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         password: password,
       );
     }
-    await Printing.layoutPdf(onLayout: (_) async => bytes);
+    await printPdfBytes(bytes, name: widget.item.name);
   }
 
   Future<void> _convertToPdf() async {

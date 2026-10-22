@@ -107,6 +107,15 @@ class _ToolInputPageState extends State<ToolInputPage> {
     });
   }
 
+  Future<void> _selectAndContinue(FileItem item) async {
+    if (_busy) return;
+    _select(item);
+    if (!_multiSelect && mounted) {
+      await Future<void>.delayed(Duration.zero);
+      if (mounted) await _execute();
+    }
+  }
+
   Future<void> _execute() async {
     if (_busy || _selected.isEmpty) return;
     final items = [
@@ -683,156 +692,165 @@ class _ToolInputPageState extends State<ToolInputPage> {
     }
   }
 
+  void _cycleSort() {
+    setState(() {
+      _sort = switch (_sort) {
+        'Recent' => 'Name',
+        'Name' => 'Size',
+        _ => 'Recent',
+      };
+    });
+    _load();
+  }
+
+  String _toolPickerAppLabel(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'vi'
+      ? 'Từ ứng dụng này'
+      : 'From this app';
+
+  String _toolPickerCountLabel(BuildContext context, int count) {
+    if (Localizations.localeOf(context).languageCode == 'vi') {
+      return '$count tệp';
+    }
+    return '$count ${count == 1 ? 'file' : 'files'}';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final selectedCount = _selected.length;
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.args.label)),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                if (const {
-                  'wordToPdf',
-                  'excelToPdf',
-                  'pptToPdf',
-                  'pdfToWord',
-                }.contains(widget.args.action))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text(AppLocalizations.of(context).conversionLimit),
-                  ),
-                if (_loadFailed)
-                  AppEmptyState(
-                    icon: Icons.error_outline,
-                    title: AppLocalizations.of(context).actionFailed,
-                    message: AppLocalizations.of(context).retry,
-                    action: TextButton(
-                      onPressed: _load,
-                      child: Text(AppLocalizations.of(context).retry),
-                    ),
-                  ),
-                Text(
-                  AppLocalizations.of(
-                    context,
-                  ).uiSelectedFileCount(selectedCount),
-                ),
-                if (_items.isEmpty)
-                  AppEmptyState(
-                    icon: Icons.folder_open_outlined,
-                    title: AppLocalizations.of(context).files,
-                    message: AppLocalizations.of(context).noFiles,
-                  ),
-                TextField(
-                  decoration: InputDecoration(
-                    hintText: AppLocalizations.of(context).search,
-                    prefixIcon: const AppIconifyMaterial(Icons.search),
-                  ),
-                  onChanged: (value) {
-                    _query = value;
-                    _load();
-                  },
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _busy || _picking ? null : _pickExternal,
-                        icon: const AppIconifyMaterial(
-                          Icons.cloud_upload_outlined,
-                        ),
-                        label: Text(
-                          AppLocalizations.of(context).uiAddFromDeviceOrICloud,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    DropdownButton<String>(
-                      value: _sort,
-                      items: [
-                        DropdownMenuItem(
-                          value: 'Recent',
-                          child: Text(AppLocalizations.of(context).recent),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Name',
-                          child: Text(AppLocalizations.of(context).nameLabel),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Size',
-                          child: Text(AppLocalizations.of(context).sizeLabel),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value == null) return;
-                        setState(() => _sort = value);
-                        _load();
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  _multiSelect
-                      ? AppLocalizations.of(
-                          context,
-                        ).uiSelectMinimumFiles(_contract.minimum)
-                      : AppLocalizations.of(context).uiSelectOneFile,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                for (final item in _items)
-                  Card(
-                    child: ListTile(
-                      leading: _DocumentTypeIcon(item.type),
-                      title: Text(item.name),
-                      subtitle: Text('${item.sizeBytes} bytes'),
-                      trailing: _multiSelect
-                          ? Checkbox(
-                              value: _selected.contains(item.id),
-                              onChanged: _busy ? null : (_) => _select(item),
-                            )
-                          : AppIconifyMaterial(
-                              _selected.contains(item.id)
-                                  ? Icons.radio_button_checked
-                                  : Icons.radio_button_unchecked,
-                              color: _selected.contains(item.id)
-                                  ? Theme.of(context).colorScheme.primary
-                                  : null,
-                            ),
-                      onTap: _busy ? null : () => _select(item),
-                    ),
-                  ),
-                const SizedBox(height: AppSpacing.md),
-                FilledButton.icon(
-                  onPressed: _busy
-                      ? () {
-                          _wordPdfDialog?.task.cancel();
-                          setState(() => _cancelRequested = true);
-                        }
-                      : !_contract.acceptsSelection(
-                          _available
-                              .where((f) => _selected.contains(f.id))
-                              .toList(),
-                        )
-                      ? null
-                      : _execute,
-                  icon: _busy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const AppIconifyMaterial(Icons.play_arrow_outlined),
-                  label: Text(
-                    _busy
-                        ? '${_progressLabel ?? AppLocalizations.of(context).wordPdfPreparing} ? ${AppLocalizations.of(context).uiCancelProcessing}'
-                        : AppLocalizations.of(context).uiContinue,
-                  ),
-                ),
-              ],
+      backgroundColor: scheme.surface,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _LibraryPickerHeader(
+              title: l.chooseFile,
+              onClose: () => context.pop(),
+              compact: true,
             ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                      children: [
+                        if (_loadFailed)
+                          AppEmptyState(
+                            icon: Icons.error_outline,
+                            title: l.actionFailed,
+                            message: l.retry,
+                            action: TextButton(
+                              onPressed: _load,
+                              child: Text(l.retry),
+                            ),
+                          ),
+                        _LibraryPickerSearch(
+                          hintText: l.search,
+                          onChanged: (value) {
+                            _query = value;
+                            _load();
+                          },
+                          compact: true,
+                        ),
+                        const SizedBox(height: 14),
+                        _LibraryPickerImportCard(
+                          title: l.addFromICloud,
+                          subtitle: l.browseICloudFiles,
+                          onTap: _busy || _picking ? null : _pickExternal,
+                          compact: true,
+                        ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _toolPickerAppLabel(context),
+                                style: TextStyle(
+                                  fontFamily: AppTypography.displayFamily,
+                                  fontFamilyFallback:
+                                      AppTypography.fallbackFamilies,
+                                  color: scheme.onSurface,
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              _toolPickerCountLabel(context, _available.length),
+                              style: TextStyle(
+                                fontFamily: AppTypography.textFamily,
+                                fontFamilyFallback:
+                                    AppTypography.fallbackFamilies,
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 13,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: _sort,
+                              onPressed: _cycleSort,
+                              visualDensity: VisualDensity.compact,
+                              icon: Icon(
+                                Icons.sort_rounded,
+                                size: 21,
+                                color: scheme.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_items.isEmpty && !_loadFailed)
+                          AppEmptyState(
+                            icon: Icons.folder_open_outlined,
+                            title: l.noFiles,
+                            message: l.search,
+                          )
+                        else
+                          for (final item in _items)
+                            _LibraryPickerFileRow(
+                              item: item,
+                              compact: true,
+                              onTap: _busy
+                                  ? () {}
+                                  : () => _selectAndContinue(item),
+                            ),
+                        if (_multiSelect) ...[
+                          const SizedBox(height: 14),
+                          FilledButton.icon(
+                            onPressed: _busy
+                                ? () {
+                                    _wordPdfDialog?.task.cancel();
+                                    setState(() => _cancelRequested = true);
+                                  }
+                                : !_contract.acceptsSelection(
+                                    _available
+                                        .where((f) => _selected.contains(f.id))
+                                        .toList(),
+                                  )
+                                ? null
+                                : _execute,
+                            icon: _busy
+                                ? const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const AppIconifyMaterial(
+                                    Icons.play_arrow_outlined,
+                                  ),
+                            label: Text(
+                              _busy
+                                  ? '${_progressLabel ?? l.wordPdfPreparing} • ${l.uiCancelProcessing}'
+                                  : l.uiContinue,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

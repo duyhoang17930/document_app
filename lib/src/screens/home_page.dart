@@ -204,9 +204,9 @@ class _HomePageState extends State<HomePage> {
       _showMessage('Select a PDF to print.');
       return;
     }
-    await Printing.layoutPdf(
-      onLayout: (_) =>
-          File((item.location as SandboxLocation).path).readAsBytes(),
+    await printPdfBytes(
+      await File((item.location as SandboxLocation).path).readAsBytes(),
+      name: item.name,
     );
   }
 

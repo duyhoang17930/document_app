@@ -210,7 +210,7 @@ extension _WordDocumentActions on _DocumentEditorPageState {
       );
       return;
     }
-    await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
+    await printPdfBytes(await File(path).readAsBytes(), name: widget.item.name);
   }
 
   Future<void> _convertToPdf() async {

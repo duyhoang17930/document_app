@@ -62,6 +62,7 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final files =
         _files
             .where((f) => f.name.toLowerCase().contains(_query.toLowerCase()))
@@ -72,58 +73,351 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
                 : b.modifiedAt.compareTo(a.modifiedAt),
           );
     return Scaffold(
-      appBar: AppBar(title: Text(l.chooseFile)),
-      body: AppGradientBackground(
-        child: SafeArea(
-          child: ListView(
-            padding: AppLayout.pagePadding,
-            children: [
-              TextField(
-                decoration: InputDecoration(
-                  hintText: l.search,
-                  prefixIcon: const AppIconifyMaterial(Icons.search),
-                ),
-                onChanged: (v) => setState(() => _query = v),
-              ),
-              ListTile(
-                leading: const AppIconifyMaterial(Icons.folder_open),
-                title: Text(l.deviceFiles),
-                subtitle: Text('${l.localCopyNotice}\n${l.deviceFilesHelp}'),
-                onTap: _import,
-              ),
-              AppSectionHeader(
-                title: l.appFolder,
-                action: TextButton(
-                  onPressed: () => setState(() => _byName = !_byName),
-                  child: Text(_byName ? l.nameLabel : l.recent),
-                ),
-              ),
-              if (_status != UiLoadStatus.ready)
-                AppStatusView(
-                  status: _status,
-                  title: _status == UiLoadStatus.loading
-                      ? l.loading
-                      : l.permissionTitle,
-                  message: _status == UiLoadStatus.loading
-                      ? l.loading
-                      : l.permissionMessage,
-                  action: TextButton(onPressed: _load, child: Text(l.retry)),
-                )
-              else if (files.isEmpty)
-                AppEmptyState(
-                  icon: Icons.folder_open,
-                  title: l.files,
-                  message: l.noFiles,
-                )
-              else
-                for (final item in files)
-                  ListTile(
-                    leading: _DocumentTypeIcon(item.type),
-                    title: Text(item.name),
-                    onTap: () => context.pop(item),
+      backgroundColor: scheme.surface,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _LibraryPickerHeader(
+              title: l.chooseFile,
+              onClose: () => context.pop(),
+              compact: true,
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+                children: [
+                  _LibraryPickerSearch(
+                    hintText: l.search,
+                    onChanged: (v) => setState(() => _query = v),
+                    compact: true,
                   ),
-            ],
+                  const SizedBox(height: 14),
+                  _LibraryPickerImportCard(
+                    title: l.addFromICloud,
+                    subtitle: l.browseICloudFiles,
+                    onTap: _import,
+                    compact: true,
+                  ),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _fromAppLabel(context),
+                          style: TextStyle(
+                            fontFamily: AppTypography.displayFamily,
+                            fontFamilyFallback: AppTypography.fallbackFamilies,
+                            color: scheme.onSurface,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        _fileCountLabel(context, files.length),
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          color: scheme.onSurface,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: _byName ? l.recent : l.nameLabel,
+                        onPressed: () => setState(() => _byName = !_byName),
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          Icons.sort_rounded,
+                          size: 21,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  if (_status != UiLoadStatus.ready)
+                    AppStatusView(
+                      status: _status,
+                      title: _status == UiLoadStatus.loading
+                          ? l.loading
+                          : l.permissionTitle,
+                      message: _status == UiLoadStatus.loading
+                          ? l.loading
+                          : l.permissionMessage,
+                      action: TextButton(
+                        onPressed: _load,
+                        child: Text(l.retry),
+                      ),
+                    )
+                  else if (files.isEmpty)
+                    AppEmptyState(
+                      icon: Icons.folder_open,
+                      title: l.files,
+                      message: l.noFiles,
+                    )
+                  else
+                    for (final item in files)
+                      _LibraryPickerFileRow(
+                        item: item,
+                        onTap: () => context.pop(item),
+                        compact: true,
+                      ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _fromAppLabel(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'vi'
+      ? 'Từ ứng dụng này'
+      : 'From this app';
+
+  String _fileCountLabel(BuildContext context, int count) {
+    if (Localizations.localeOf(context).languageCode == 'vi') {
+      return '$count tệp';
+    }
+    return '$count ${count == 1 ? 'file' : 'files'}';
+  }
+}
+
+class _LibraryPickerHeader extends StatelessWidget {
+  const _LibraryPickerHeader({
+    required this.title,
+    required this.onClose,
+    this.compact = false,
+  });
+
+  final String title;
+  final VoidCallback onClose;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: compact ? 52 : 64,
+      color: scheme.surface,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              onPressed: onClose,
+              icon: const AppIconifyMaterial(Icons.close),
+              iconSize: compact ? 22 : 25,
+              color: scheme.onSurface,
+            ),
           ),
+          Text(
+            title,
+            style: TextStyle(
+              fontFamily: AppTypography.displayFamily,
+              fontFamilyFallback: AppTypography.fallbackFamilies,
+              color: scheme.onSurface,
+              fontSize: compact ? 18 : 20,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LibraryPickerSearch extends StatelessWidget {
+  const _LibraryPickerSearch({
+    required this.hintText,
+    required this.onChanged,
+    this.compact = false,
+  });
+
+  final String hintText;
+  final ValueChanged<String> onChanged;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: compact ? 36 : 48,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLowest,
+        borderRadius: BorderRadius.circular(compact ? 14 : 17),
+      ),
+      child: Row(
+        children: [
+          AppIconifyMaterial(
+            AppIcons.search,
+            assetPath: 'assets/icons/home/search.svg',
+            size: compact ? 18 : 22,
+            assetColor: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              onChanged: onChanged,
+              style: TextStyle(
+                fontFamily: AppTypography.textFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: scheme.onSurface,
+                fontSize: compact ? 14 : 16,
+              ),
+              decoration: InputDecoration(
+                hintText: hintText,
+                hintStyle: TextStyle(color: scheme.onSurfaceVariant),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LibraryPickerImportCard extends StatelessWidget {
+  const _LibraryPickerImportCard({
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(compact ? 16 : 20),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(compact ? 16 : 20),
+        child: SizedBox(
+          height: compact ? 62 : 72,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                const _ICloudFolderIcon(),
+                SizedBox(width: compact ? 12 : 14),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          color: scheme.onSurface,
+                          fontSize: compact ? 16 : 17,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontFamily: AppTypography.textFamily,
+                          fontFamilyFallback: AppTypography.fallbackFamilies,
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppIconifyMaterial(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LibraryPickerFileRow extends StatelessWidget {
+  const _LibraryPickerFileRow({
+    required this.item,
+    required this.onTap,
+    this.compact = false,
+  });
+
+  final FileItem item;
+  final VoidCallback onTap;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: compact ? 8 : 12),
+        child: Row(
+          children: [
+            SizedBox(
+              width: compact ? 48 : 72,
+              height: compact ? 60 : 88,
+              child: _FileThumbnail(
+                item: item,
+                large: !compact,
+                compactPage: true,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppTypography.textFamily,
+                      fontFamilyFallback: AppTypography.fallbackFamilies,
+                      color: scheme.onSurface,
+                      fontSize: compact ? 16 : 17,
+                      fontWeight: FontWeight.w400,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _homeFileMetadata(context, item),
+                    style: TextStyle(
+                      fontFamily: AppTypography.textFamily,
+                      fontFamilyFallback: AppTypography.fallbackFamilies,
+                      color: scheme.onSurfaceVariant,
+                      fontSize: compact ? 13 : 14,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

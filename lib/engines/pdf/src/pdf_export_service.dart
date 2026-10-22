@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
+import 'package:document_app/src/services/document_printing.dart';
 
 abstract interface class PdfExportService {
   Future<Uint8List> createBlankDocument({required String title});
@@ -28,6 +28,6 @@ final class DefaultPdfExportService implements PdfExportService {
 
   @override
   Future<void> printDocument(Uint8List bytes) async {
-    await Printing.layoutPdf(onLayout: (_) async => bytes);
+    await printPdfBytes(bytes);
   }
 }

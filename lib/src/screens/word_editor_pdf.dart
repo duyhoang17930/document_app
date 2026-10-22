@@ -34,7 +34,10 @@ extension _WordPdfOutput on _DocumentEditorPageState {
       final output = await session.show(context, widget.item.name);
       if (!mounted || output == null) return;
       if (print) {
-        await Printing.layoutPdf(onLayout: (_) async => output as Uint8List);
+        await printPdfBytes(
+          output as Uint8List,
+          name: '${widget.item.name}.pdf',
+        );
       } else {
         context.push('/result', extra: output as FileItem);
       }

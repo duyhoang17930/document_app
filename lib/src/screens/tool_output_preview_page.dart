@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pdfrx/pdfrx.dart';
-import 'package:printing/printing.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/design_system/design_system.dart';
@@ -15,6 +14,7 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 import '../l10n/app_localizations.dart';
 import '../services/tool_output_store.dart';
 import '../services/document_handoff.dart';
+import '../services/document_printing.dart';
 
 class ToolOutputPreviewPage extends StatefulWidget {
   const ToolOutputPreviewPage({
@@ -57,7 +57,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       return;
     }
     try {
-      await Printing.layoutPdf(onLayout: (_) async => _selected.bytes);
+      await printPdfBytes(_selected.bytes, name: _selected.name);
     } catch (error) {
       if (mounted) _message('Could not print output: $error');
     }
