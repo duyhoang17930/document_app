@@ -971,6 +971,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     final epoch = _wordModeEpoch;
     return switch (_mode) {
       'Edit' || 'Paragraph' => WordEditToolbar(
+        enabled: _canMutateWord,
         onSelectionMenuOpened: _leaseAction(
           epoch,
           () => _offlineWord?.preserveSelection(),
