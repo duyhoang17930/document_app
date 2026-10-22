@@ -14,7 +14,7 @@ for (const pages of [49,50,70,100]) {
       window.bridgeMessages = [];
       window.WordBridge = {postMessage: m => window.bridgeMessages.push(JSON.parse(m))};
     });
-    await page.goto('/');
+    await page.goto('/?mode=editing');
     await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
     const actualPages = await page.evaluate(() => window.wordEditor.editor.activeEditor.presentationEditor.getLayoutSnapshot().layout.pages.length);
     expect(actualPages).toBe(pages);

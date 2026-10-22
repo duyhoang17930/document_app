@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 test('export exception refuses original-byte fallback and keeps editable unsaved content for retry',async({page})=>{
  await page.addInitScript(()=>{window.bridgeMessages=[];window.WordBridge={postMessage:s=>window.bridgeMessages.push(JSON.parse(s))};});
- await page.goto('/');
+ await page.goto('/?mode=editing');
  await page.waitForFunction(()=>window.bridgeMessages.some(m=>m.type==='ready'));
  await page.evaluate(()=>{
   window.wordEditor.insertText('UNSAVED Tiếng Việt 😀 ');

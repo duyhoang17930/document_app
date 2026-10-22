@@ -1,9 +1,10 @@
 import { preserveBreakRevisions } from './superdoc-break-revisions.js';
 import { preserveTocInstructions } from './superdoc-toc-preservation.js';
+import { managedWordViewport } from './superdoc-viewport-policy.js';
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 export default defineConfig({
-  plugins: [preserveBreakRevisions(),preserveTocInstructions()],
+  plugins: [preserveBreakRevisions(),preserveTocInstructions(),managedWordViewport()],
   base: './',
   build: {
     outDir: '../../assets/word_editor',

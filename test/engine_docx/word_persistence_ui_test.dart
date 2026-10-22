@@ -122,8 +122,11 @@ void main() {
     await tester.tap(find.text('Save as'));
     await tester.pump(const Duration(milliseconds: 250));
     expect(
-      tester.widget<AlertDialog>(find.byType(AlertDialog)).title,
-      isA<Text>().having((text) => text.data, 'title', 'Save as'),
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Enter a new file name'),
+      ),
+      findsOneWidget,
     );
   }
 
@@ -134,7 +137,7 @@ void main() {
     await open(tester, store: store);
     await tester.enterText(find.byType(TextField).first, 'Changed');
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('editor-done')));
+    tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save and exit'));
     await tester.pump();
@@ -176,7 +179,7 @@ void main() {
       );
       await tester.pump(const Duration(minutes: 2));
       expect(store.captures, 1);
-      await tester.tap(find.byKey(const ValueKey('editor-done')));
+      tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save and exit'));
       await waitForWordSave(tester);
@@ -229,7 +232,7 @@ void main() {
       await open(tester, store: store);
       await tester.enterText(find.byType(TextField).first, 'Snapshot');
       await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('editor-done')));
+      tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save and exit'));
       await tester.pump();
@@ -275,7 +278,7 @@ void main() {
       ),
       'Report',
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.tap(find.byKey(const ValueKey('word-save-as-confirm')));
     await waitForWordSave(tester);
     expect(
       tester.widget<WordAppBar>(find.byType(WordAppBar)).hasUnsavedChanges,

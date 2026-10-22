@@ -14,17 +14,21 @@ class OfflineWordServer {
     this.document, {
     this.ink,
     this.author = 'User',
+    this.languageCode = 'en',
+    this.initiallyEditing = true,
     this.exports,
   });
+  final bool initiallyEditing;
   final WordExportInbox? exports;
   final String author;
+  final String languageCode;
   final String? ink;
   final Uint8List document;
   HttpServer? _server;
   late final String _token;
   bool _tracking = false;
   Uri get uri => Uri.parse(
-    'http://127.0.0.1:${_server!.port}/$_token/index.html?tracking=${_tracking ? 1 : 0}&author=${Uri.encodeQueryComponent(author)}',
+    'http://127.0.0.1:${_server!.port}/$_token/index.html?mode=${initiallyEditing ? 'editing' : 'viewing'}&tracking=${_tracking ? 1 : 0}&author=${Uri.encodeQueryComponent(author)}&lang=${Uri.encodeQueryComponent(languageCode)}',
   );
 
   Future<void> start() async {

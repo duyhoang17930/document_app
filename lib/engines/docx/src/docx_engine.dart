@@ -11,7 +11,6 @@ import 'docx_document.dart';
 import 'docx_file_store.dart';
 import 'docx_validation.dart';
 import 'word_colors.dart';
-import '../../../src/l10n/app_localizations.dart';
 import 'word_document_image.dart';
 import 'drawing/docx_drawing_codec.dart';
 import 'drawing/word_drawing_model.dart';
@@ -67,9 +66,11 @@ class WordEditorSurface extends StatefulWidget {
     this.drawingModel,
     this.onDrawingObjectMove,
     this.onInsertPageBreak,
+    this.readOnly = false,
     super.key,
   });
 
+  final bool readOnly;
   final VoidCallback? onInsertPageBreak;
   final DocxDocument document;
   final void Function(String before, String after)? onEdit;
@@ -221,6 +222,31 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
     return pageNumber == 1;
   }
 
+  Future<({int count, int index})> findText(String query, int index) async {
+    if (query.isEmpty || query.length > 256) return (count: 0, index: -1);
+    final hits = <(int, int)>[];
+    final paragraphs = _paragraphs;
+    for (var i = 0; i < paragraphs.length; i++) {
+      final text = DocxDocument.paragraphText(paragraphs[i]).toLowerCase();
+      final needle = query.toLowerCase();
+      for (
+        var at = text.indexOf(needle);
+        at >= 0;
+        at = text.indexOf(needle, at + needle.length)
+      ) {
+        hits.add((i, at));
+      }
+    }
+    if (hits.isEmpty) return (count: 0, index: -1);
+    final selected = index % hits.length;
+    final hit = hits[selected];
+    widget.document.selectText(hit.$1, hit.$2, hit.$2 + query.length);
+    setState(() {});
+    widget.onSelectionChanged?.call();
+    await revealReviewSelection();
+    return (count: hits.length, index: selected);
+  }
+
   bool get isComposing {
     var composing = false;
     void visit(Element element) {
@@ -240,6 +266,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
   }
 
   void _insertPageBreak() {
+    if (widget.readOnly) return;
     if (isComposing) return;
     if (widget.onInsertPageBreak != null) {
       widget.onInsertPageBreak!();
@@ -396,7 +423,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
           setState(() {});
           widget.onSelectionChanged?.call();
         },
-        onMove: widget.onDrawingObjectMove == null
+        onMove: widget.readOnly || widget.onDrawingObjectMove == null
             ? null
             : (delta) =>
                   widget.onDrawingObjectMove!(image.id, delta / anchor.scale),
@@ -445,7 +472,25 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
             _ParagraphEditor(
               key: ValueKey(index),
               paragraph: element,
+              readOnly: widget.readOnly,
               onInsertPageBreak: _insertPageBreak,
+              onFormat: (action) {
+                if (widget.readOnly) return;
+                final before = widget.document.documentXml;
+                switch (action) {
+                  case 'bold':
+                    widget.document.toggleBold();
+                  case 'italic':
+                    widget.document.toggleItalic();
+                  case 'underline':
+                    widget.document.toggleUnderline();
+                  case 'clear':
+                    widget.document.clearTextFormatting();
+                }
+                widget.onEdit?.call(before, widget.document.documentXml);
+                widget.onSelectionChanged?.call();
+                setState(() {});
+              },
               listLabel: widget.document.listLabel(index),
               initialSelection:
                   widget.document.hasTextSelection &&
@@ -471,6 +516,7 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
                 widget.onSelectionChanged?.call();
               },
               onChanged: (value) {
+                if (widget.readOnly) return;
                 widget.document.selectedParagraphIndex = index;
                 final before = widget.document.documentXml;
                 widget.document.replaceParagraphText(index, value);
@@ -573,12 +619,14 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
         return SingleChildScrollView(
           key: _surfaceKey,
           controller: _scrollController,
-          padding: const EdgeInsets.all(16),
+          padding: widget.readOnly
+              ? const EdgeInsets.fromLTRB(16, 56, 16, 16)
+              : const EdgeInsets.all(16),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 800),
               child: Material(
-                color: Theme.of(context).colorScheme.surface,
+                color: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Stack(
@@ -586,9 +634,10 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
                     children: [
                       ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight: constraints.maxHeight > 64
-                              ? constraints.maxHeight - 64
-                              : 0,
+                          minHeight:
+                              (constraints.maxHeight -
+                                      (widget.readOnly ? 104 : 64))
+                                  .clamp(0, double.infinity),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -643,14 +692,18 @@ class _ParagraphEditor extends StatefulWidget {
   const _ParagraphEditor({
     super.key,
     required this.paragraph,
+    this.readOnly = false,
     required this.onChanged,
     this.onFocused,
     this.initialSelection,
     this.listLabel,
     required this.onSelection,
     required this.onInsertPageBreak,
+    required this.onFormat,
   });
+  final bool readOnly;
   final VoidCallback onInsertPageBreak;
+  final ValueChanged<String> onFormat;
   final XmlElement paragraph;
   final ValueChanged<String> onChanged;
   final VoidCallback? onFocused;
@@ -672,6 +725,7 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
     super.initState();
     _focusNode = FocusNode(
       onKeyEvent: (_, event) {
+        if (widget.readOnly) return KeyEventResult.ignored;
         final keyboard = HardwareKeyboard.instance;
         final composing = controller.value.composing;
         if ((event.logicalKey == LogicalKeyboardKey.enter ||
@@ -712,6 +766,7 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
   @override
   void didUpdateWidget(covariant _ParagraphEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.readOnly && _focusNode.hasFocus) _focusNode.unfocus();
     _updating = true;
     controller.paragraph = widget.paragraph;
     final text = DocxDocument.paragraphText(widget.paragraph);
@@ -759,17 +814,26 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
         .where((node) => node.name.local == 'jc')
         .firstOrNull;
     return TextField(
+      readOnly: widget.readOnly,
+      canRequestFocus: !widget.readOnly,
+      enableInteractiveSelection: !widget.readOnly,
+      showCursor: !widget.readOnly,
+      keyboardType: widget.readOnly
+          ? TextInputType.none
+          : TextInputType.multiline,
       focusNode: _focusNode,
-      onTap: () {
-        widget.onFocused?.call();
-        widget.onSelection(controller.selection, false);
-      },
+      onTap: widget.readOnly
+          ? null
+          : () {
+              widget.onFocused?.call();
+              widget.onSelection(controller.selection, false);
+            },
       controller: controller,
-      contextMenuBuilder: (context, state) =>
-          _buildWordContextMenu(context, state),
+      contextMenuBuilder: (context, state) => widget.readOnly
+          ? AdaptiveTextSelectionToolbar.editableText(editableTextState: state)
+          : _WordTextSelectionMenu(editable: state, onFormat: widget.onFormat),
       minLines: 1,
       maxLines: null,
-      keyboardType: TextInputType.multiline,
       textInputAction: TextInputAction.newline,
       textAlign: switch (alignment == null
           ? null
@@ -793,6 +857,7 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
         contentPadding: EdgeInsets.symmetric(vertical: 4),
       ),
       onChanged: (value) {
+        if (widget.readOnly) return;
         widget.onChanged(value);
         widget.onSelection(controller.selection, true);
       },
@@ -800,82 +865,165 @@ class _ParagraphEditorState extends State<_ParagraphEditor> {
   }
 }
 
-Widget _buildWordContextMenu(BuildContext context, EditableTextState state) {
-  final anchors = state.contextMenuAnchors;
-  return TextSelectionToolbar(
-    anchorAbove: anchors.primaryAnchor,
-    anchorBelow: anchors.secondaryAnchor ?? anchors.primaryAnchor,
-    children: [
-      TextButton(
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          foregroundColor: Colors.black87,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+class _WordTextSelectionMenu extends StatefulWidget {
+  const _WordTextSelectionMenu({
+    required this.editable,
+    required this.onFormat,
+  });
+  final EditableTextState editable;
+  final ValueChanged<String> onFormat;
+  @override
+  State<_WordTextSelectionMenu> createState() => _WordTextSelectionMenuState();
+}
+
+class _WordTextSelectionMenuState extends State<_WordTextSelectionMenu> {
+  bool _formatting = false;
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.editable;
+    final anchors = state.contextMenuAnchors;
+    final vi = Localizations.localeOf(context).languageCode == 'vi';
+    final selected =
+        state.textEditingValue.selection.isValid &&
+        !state.textEditingValue.selection.isCollapsed;
+    final actions = _formatting
+        ? <(String, String, VoidCallback?, Color)>[
+            ('bold', 'B', () => _format('bold'), Colors.black),
+            ('italic', 'I', () => _format('italic'), Colors.black),
+            ('underline', 'U', () => _format('underline'), Colors.black),
+            (
+              'clear-format',
+              vi ? 'Xóa định dạng' : 'Clear Formatting',
+              () => _format('clear'),
+              Colors.black,
+            ),
+          ]
+        : <(String, String, VoidCallback?, Color)>[
+            (
+              'cut',
+              vi ? 'Cắt' : 'Cut',
+              selected
+                  ? () => state.cutSelection(SelectionChangedCause.toolbar)
+                  : null,
+              Colors.black,
+            ),
+            (
+              'copy',
+              vi ? 'Sao chép' : 'Copy',
+              selected
+                  ? () => state.copySelection(SelectionChangedCause.toolbar)
+                  : null,
+              Colors.black,
+            ),
+            (
+              'paste',
+              vi ? 'Dán' : 'Paste',
+              state.pasteEnabled
+                  ? () => state.pasteText(SelectionChangedCause.toolbar)
+                  : null,
+              Colors.black,
+            ),
+            (
+              'delete',
+              vi ? 'Xóa' : 'Delete',
+              selected
+                  ? () {
+                      final value = state.textEditingValue;
+                      final selection = value.selection;
+                      state.userUpdateTextEditingValue(
+                        TextEditingValue(
+                          text: value.text.replaceRange(
+                            selection.start,
+                            selection.end,
+                            '',
+                          ),
+                          selection: TextSelection.collapsed(
+                            offset: selection.start,
+                          ),
+                        ),
+                        SelectionChangedCause.toolbar,
+                      );
+                      state.hideToolbar();
+                    }
+                  : null,
+              const Color(0xFFFF3B30),
+            ),
+            (
+              'format',
+              vi ? 'Định dạng' : 'Format',
+              selected ? () => setState(() => _formatting = true) : null,
+              Colors.black,
+            ),
+          ];
+    return TextSelectionToolbar(
+      anchorAbove: anchors.primaryAnchor,
+      anchorBelow: anchors.secondaryAnchor ?? anchors.primaryAnchor,
+      children: [
+        Material(
+          key: const ValueKey('word-selection-menu'),
+          color: const Color(0xFFF7F7F7),
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: SizedBox(
+            width: (MediaQuery.sizeOf(context).width - 24).clamp(0, 390),
+            height: 40,
+            child: Row(
+              children: [
+                for (var i = 0; i < actions.length; i++) ...[
+                  if (i > 0)
+                    const VerticalDivider(
+                      width: .5,
+                      thickness: .5,
+                      color: Color(0xFFD1D1D6),
+                    ),
+                  Expanded(
+                    flex:
+                        actions[i].$1 == 'copy' ||
+                            actions[i].$1 == 'format' ||
+                            actions[i].$1 == 'clear-format'
+                        ? 2
+                        : 1,
+                    child: TextButton(
+                      key: ValueKey('word-selection-${actions[i].$1}'),
+                      onPressed: actions[i].$3,
+                      style: TextButton.styleFrom(
+                        foregroundColor: actions[i].$4,
+                        minimumSize: Size.zero,
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        shape: const RoundedRectangleBorder(),
+                      ),
+                      child: Text(
+                        actions[i].$2,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontFamily: 'SFProText',
+                          fontSize: 13,
+                          fontWeight: _formatting && i == 0
+                              ? FontWeight.bold
+                              : FontWeight.normal,
+                          fontStyle: _formatting && i == 1
+                              ? FontStyle.italic
+                              : FontStyle.normal,
+                          decoration: _formatting && i == 2
+                              ? TextDecoration.underline
+                              : TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
-        onPressed: () => state.cutSelection(SelectionChangedCause.toolbar),
-        child: Text(
-          AppLocalizations.of(context).editorCut,
-          style: TextStyle(fontSize: 14),
-        ),
-      ),
-      Container(width: 1, height: 16, color: Colors.grey.shade300),
-      TextButton(
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          foregroundColor: Colors.black87,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        ),
-        onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
-        child: Text(
-          AppLocalizations.of(context).editorCopy,
-          style: TextStyle(fontSize: 14),
-        ),
-      ),
-      Container(width: 1, height: 16, color: Colors.grey.shade300),
-      TextButton(
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          foregroundColor: Colors.red,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        ),
-        onPressed: () {
-          final text = state.textEditingValue.text;
-          final selection = state.textEditingValue.selection;
-          if (selection.isValid && !selection.isCollapsed) {
-            final newText = text.replaceRange(
-              selection.start,
-              selection.end,
-              '',
-            );
-            state.userUpdateTextEditingValue(
-              TextEditingValue(
-                text: newText,
-                selection: TextSelection.collapsed(offset: selection.start),
-              ),
-              SelectionChangedCause.toolbar,
-            );
-          }
-        },
-        child: Text(
-          AppLocalizations.of(context).delete,
-          style: TextStyle(fontSize: 14, color: Colors.red),
-        ),
-      ),
-      Container(width: 1, height: 16, color: Colors.grey.shade300),
-      TextButton(
-        style: TextButton.styleFrom(
-          visualDensity: VisualDensity.compact,
-          foregroundColor: Colors.black87,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        ),
-        onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
-        child: Text(
-          MaterialLocalizations.of(context).selectAllButtonLabel,
-          style: const TextStyle(fontSize: 14),
-        ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
+
+  void _format(String action) {
+    widget.editable.hideToolbar();
+    widget.onFormat(action);
+  }
 }
 
 class _StyledParagraphController extends TextEditingController {

@@ -11,7 +11,7 @@ test('export preserves focus and accepts typing; each revision reopens through t
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
   await page.locator('[data-page-number]').first().getByText('Editable body text', { exact: true }).last().tap();
   await page.keyboard.type('BeforeDraft ');
@@ -71,7 +71,7 @@ test('export waits for IME composition without blur and reports bounded performa
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
   await page.locator('[data-page-number]').first().getByText('Editable body text', { exact: true }).last().tap();
   await page.evaluate(() => {
@@ -96,7 +96,7 @@ test('selection, scroll and zoom do not report document mutations', async ({ pag
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
   await page.waitForTimeout(200);
   const before = await page.evaluate(() => window.bridgeMessages.filter(m => m.type === 'changed').length);

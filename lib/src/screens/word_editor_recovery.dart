@@ -52,8 +52,14 @@ extension _WordRecovery on _DocumentEditorPageState {
   }
 
   String? get _wordSaveStatus {
+    if (_savingWordFile) return wordStrings(context).wordSavingFile;
     if (_wordRecoveryMessage != null) return _wordRecoveryMessage;
     final strings = WordLocalizations.of(context);
+    if (!_hasUnsavedChanges &&
+        (_wordSaver?.sourceRevision ?? 0) > 0 &&
+        _wordSaver?.status != WordDraftStatus.saving) {
+      return wordStrings(context).wordSourceSaved;
+    }
     return switch (_wordSaver?.status) {
       WordDraftStatus.saving => strings.wordDraftSaving,
       WordDraftStatus.saved => strings.wordDraftSaved,

@@ -13,7 +13,12 @@ class WordPdfDialogSession<T> {
   DialogRoute<T>? _route;
   bool _closing = false, _disposed = false;
 
-  Future<T?> show(BuildContext context, String fileName) async {
+  Future<T?> show(
+    BuildContext context,
+    String fileName, {
+    String? title,
+    String? detail,
+  }) async {
     if (_disposed || _route != null) return null;
     final navigator = Navigator.of(context, rootNavigator: true);
     _navigator = navigator;
@@ -26,6 +31,8 @@ class WordPdfDialogSession<T> {
           ? const SizedBox.shrink()
           : WordPdfProgressDialog<T>(
               fileName: fileName,
+              title: title,
+              detail: detail,
               task: task,
               onClose: () => _close(null),
             ),

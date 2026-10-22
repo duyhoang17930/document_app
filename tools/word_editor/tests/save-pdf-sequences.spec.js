@@ -17,7 +17,7 @@ for (const pages of [1, 4]) {
         window.bridgeMessages = [];
         window.WordBridge = { postMessage: value => window.bridgeMessages.push(JSON.parse(value)) };
       });
-      await page.goto('/');
+      await page.goto('/?mode=editing');
       await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
       let id = 0;
       const trace = [];

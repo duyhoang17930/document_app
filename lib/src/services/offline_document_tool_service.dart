@@ -11,15 +11,14 @@ import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
-import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
-import 'local_document_library.dart';
 import 'tool_file_picker.dart';
 import 'office_pdf_exporter.dart';
 import 'word_pdf/word_pdf_service.dart';
+import 'pdf_word/pdf_word_service.dart';
 
 final class PdfToolFailure implements Exception {
   const PdfToolFailure(this.message);
@@ -244,35 +243,9 @@ final class OfflineDocumentToolService {
     return document.save();
   }
 
-  Future<Uint8List> pdfToWord(FileItem item) async {
-    await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
-    final document = await PdfDocument.openFile(_path(item));
-    try {
-      final pages = <String>[];
-      for (final page in document.pages) {
-        final text = await page.loadText();
-        if (text != null && text.fullText.trim().isNotEmpty) {
-          pages.add(text.fullText.trim());
-        }
-      }
-      final source = pages.join('\n\n');
-      final output = LocalDocumentFactory.docx(
-        text: source.isEmpty ? 'No extractable PDF text was found.' : source,
-      );
-      try {
-        final package = OoxmlPackage.open(output);
-        if (!package.partNames.contains('word/document.xml')) {
-          throw const CorruptFileFailure();
-        }
-      } on CoreFailure {
-        rethrow;
-      } on Object {
-        throw const PdfToolFailure('The generated DOCX is invalid.');
-      }
-      return output;
-    } finally {
-      await document.dispose();
-    }
+  Future<Uint8List> pdfToWord(FileItem item, {String password = '', PdfWordCancellation? cancellation, void Function(PdfWordProgress)? onProgress}) async {
+    await validateInput(item, allowedTypes: const {DocumentFileType.pdf},password:password);
+    return (await const PdfWordService().convert(_path(item),password:password,cancellation:cancellation,onProgress:onProgress)).bytes;
   }
 
   Future<bool> needsPdfPassword(FileItem item) async {

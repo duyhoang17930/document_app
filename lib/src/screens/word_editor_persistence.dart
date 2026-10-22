@@ -22,6 +22,7 @@ class _WordSnapshot implements WordSaveSnapshot {
 
 extension _WordPersistence on _DocumentEditorPageState {
   bool get _nativeWordComposing {
+    if (_wordSurfaceKey.currentState?.isComposing == true) return true;
     final focusContext = FocusManager.instance.primaryFocus?.context;
     if (focusContext == null || !focusContext.mounted) return false;
     final editor = focusContext.findAncestorStateOfType<EditableTextState>();
@@ -139,7 +140,14 @@ extension _WordPersistence on _DocumentEditorPageState {
       final Future<Uint8List>? nativeSnapshot = web == null
           ? widget.wordFileStore.snapshot(_wordDocument!.package)
           : null;
-      final nativeEdits = web == null ? await captureEdits() : null;
+      // Observe both futures immediately. A fast snapshot/preservation error
+      // must not escape as unhandled while PNG preview generation is pending.
+      final nativeCapture = web == null
+          ? await Future.wait<Object>([nativeSnapshot!, captureEdits()])
+          : null;
+      final nativeEdits = nativeCapture == null
+          ? null
+          : nativeCapture[1] as WordSnapshotEdits;
       final exported = web == null
           ? null
           : await web.exportDocument(
@@ -170,7 +178,7 @@ extension _WordPersistence on _DocumentEditorPageState {
             if (metrics[key] is num) key: metrics[key] as num,
         });
       } else {
-        final raw = await nativeSnapshot!;
+        final raw = nativeCapture![0] as Uint8List;
         _wordSaver!.phase = 'snapshot';
         final built = await runWordSnapshot(
           WordSnapshotInput(bytes: raw, edits: nativeEdits),

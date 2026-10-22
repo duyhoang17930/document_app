@@ -1513,4 +1513,214 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get deviceFilesHelp =>
       'Chọn tệp trong trình chọn của hệ thống. Dùng Quay lại trên Android hoặc Hủy để trở về mà không nhập tệp.';
+
+  @override
+  String get wordView => 'Xem';
+
+  @override
+  String get wordEdit => 'Sửa';
+
+  @override
+  String get wordDone => 'Xong';
+
+  @override
+  String get wordPrint => 'In';
+
+  @override
+  String get wordShare => 'Chia sẻ';
+
+  @override
+  String get wordMore => 'Thêm';
+
+  @override
+  String get wordSave => 'Lưu';
+
+  @override
+  String get wordBack => 'Quay lại';
+
+  @override
+  String get wordUndo => 'Hoàn tác';
+
+  @override
+  String get wordRedo => 'Làm lại';
+
+  @override
+  String get wordText => 'Văn bản';
+
+  @override
+  String get wordParagraph => 'Đoạn';
+
+  @override
+  String get wordInsert => 'Chèn';
+
+  @override
+  String get wordDraw => 'Vẽ';
+
+  @override
+  String get wordReview => 'Review';
+
+  @override
+  String get wordSearch => 'Tìm trong tài liệu';
+
+  @override
+  String get wordNext => 'Kết quả sau';
+
+  @override
+  String get wordPrevious => 'Kết quả trước';
+
+  @override
+  String get wordClose => 'Đóng';
+
+  @override
+  String get wordNoMatches => 'Không tìm thấy';
+
+  @override
+  String get wordModeFailed =>
+      'Không thể đổi chế độ. Hãy hoàn tất nhập chữ và thử lại.';
+
+  @override
+  String get wordUnsaved => 'Thay đổi chưa lưu';
+
+  @override
+  String get wordLeavePrompt => 'Lưu thay đổi trước khi rời tài liệu?';
+
+  @override
+  String get wordKeepEditing => 'Tiếp tục sửa';
+
+  @override
+  String get wordDiscardExit => 'Bỏ thay đổi và thoát';
+
+  @override
+  String get wordSaveExit => 'Lưu và thoát';
+
+  @override
+  String get wordPrintFailed =>
+      'Không thể chuẩn bị hoặc gửi yêu cầu in. Thay đổi Word vẫn được giữ.';
+
+  @override
+  String get wordPrintCancelled => 'Đã hủy in';
+
+  @override
+  String get wordPrintSubmitted => 'Đã gửi yêu cầu in đến hệ thống';
+
+  @override
+  String get wordReadStatus => 'Đang xem · bấm Sửa để thay đổi';
+
+  @override
+  String get wordEditStatus => 'Đang chỉnh sửa';
+
+  @override
+  String get wordSourceSaved => 'Đã lưu file';
+
+  @override
+  String get wordSaveAs => 'Lưu thành';
+
+  @override
+  String get wordConvert => 'Xuất PDF';
+
+  @override
+  String get wordInfo => 'Thông tin tài liệu';
+
+  @override
+  String get wordDelete => 'Xóa';
+
+  @override
+  String get wordCut => 'Cắt';
+
+  @override
+  String get wordCopy => 'Sao chép';
+
+  @override
+  String get wordPaste => 'Dán';
+
+  @override
+  String get wordBold => 'Đậm';
+
+  @override
+  String get wordItalic => 'Nghiêng';
+
+  @override
+  String get wordUnderline => 'Gạch chân';
+
+  @override
+  String get wordStrike => 'Gạch ngang';
+
+  @override
+  String get wordFont => 'Phông chữ';
+
+  @override
+  String get wordFontSize => 'Cỡ chữ';
+
+  @override
+  String get wordFontColor => 'Màu chữ';
+
+  @override
+  String get wordHighlight => 'Tô sáng';
+
+  @override
+  String get wordAlignLeft => 'Căn trái';
+
+  @override
+  String get wordAlignCenter => 'Căn giữa';
+
+  @override
+  String get wordAlignRight => 'Căn phải';
+
+  @override
+  String get wordAlignJustify => 'Căn đều';
+
+  @override
+  String get wordBullets => 'Dấu đầu dòng';
+
+  @override
+  String get wordNumbering => 'Đánh số';
+
+  @override
+  String get wordIndentLess => 'Giảm thụt lề';
+
+  @override
+  String get wordIndentMore => 'Tăng thụt lề';
+
+  @override
+  String get wordTools => 'Công cụ';
+
+  @override
+  String get wordPrintPolicy =>
+      'Chuẩn bị bản xem trước từ nội dung hiện tại để chọn trang và tùy chỉnh bản in.';
+
+  @override
+  String get wordShareDocx => 'Chia sẻ DOCX';
+
+  @override
+  String get wordSharePdf => 'Chia sẻ PDF';
+
+  @override
+  String get wordSavingFile => 'Đang lưu file…';
+
+  @override
+  String wordColorName(String color) {
+    String _temp0 = intl.Intl.selectLogic(color, {
+      'black': 'Đen',
+      'gray': 'Xám đậm',
+      'red': 'Đỏ',
+      'blue': 'Xanh lam',
+      'green': 'Xanh lục',
+      'orange': 'Cam',
+      'purple': 'Tím',
+      'none': 'Không màu',
+      'yellow': 'Vàng',
+      'lime': 'Xanh lá sáng',
+      'cyan': 'Xanh lơ',
+      'magenta': 'Hồng',
+      'darkYellow': 'Vàng đậm',
+      'other': 'Màu',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get wordDrawingColor => 'Màu vẽ';
+
+  @override
+  String get wordStrokeThickness => 'Độ dày nét vẽ';
 }

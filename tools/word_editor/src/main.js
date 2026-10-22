@@ -1,3 +1,8 @@
+import './reading-mode.js';
+import './comment-markers.js';
+import { createPageThumbnails } from './page-thumbnails.js';
+import { installSelectionMenu } from './selection-menu.js';
+import { createEditorSession, findDocumentText } from './editor-session.js';
 import { installDrawingLayout } from './drawing-layout.js';
 import { SuperDoc } from 'superdoc';
 import { createHeadlessToolbar } from 'superdoc/headless-toolbar';
@@ -10,12 +15,17 @@ import './style.css';
 import './fonts.css';
 
 let editor;
+let sourceFile;
+let drawingInk = { strokes: [] };
 let headlessToolbar = null;
 let ready = false;
 let revision = 0;
 let exporting = false;
 let activeExport = null;
-const send = (data) => window.WordBridge?.postMessage(JSON.stringify(data));
+const send = (data) => {
+  window.WordBridge?.postMessage(JSON.stringify(data));
+  if (data.type === 'drawingLayout') publishPageMetrics();
+};
 const status = document.getElementById('status');
 const scheduleDrawingLayout = installDrawingLayout({ getEditor: () => editor, send });
 const fail = (error) => {
@@ -25,6 +35,7 @@ const fail = (error) => {
   // unmounts the editing WebView and risks its unsaved model.
   if (exporting) return;
   const message = error?.message || String(error || 'Could not open document');
+  if (isResizeNotification(message)) return;
   status.hidden = false;
   status.textContent = `Could not open Word document: ${message}`;
   send({ type: 'error', message });
@@ -80,6 +91,7 @@ const getSelectionState = () => {
     fontSize: parseFloat(cmds['font-size']?.value || font.fontSize) || 12,
     fontColor: cmds['text-color']?.value || font.color || '#000000',
     highlightColor: cmds['highlight-color']?.value || highlight.color || '',
+    canUndo: cmds.undo ? !cmds.undo.disabled : Boolean(active.can?.().undo?.()), canRedo: cmds.redo ? !cmds.redo.disabled : Boolean(active.can?.().redo?.()),
     textAlign: align === 'justify' ? 'both' : align === 'start' ? 'left' : align === 'end' ? 'right' : align,
   };
 };
@@ -88,19 +100,41 @@ const sendSelectionState = () => {
   if (!ready) return;
   const state = getSelectionState();
   if (state) send({ type: 'selectionState', state });
+  selectionMenu.update();
 };
 
-const changed = () => {
+let lastChangedDoc = null;
+const changed = (force = false) => {
   if (!ready) return;
+  const doc = getActive()?.state?.doc;
+  if (force !== true && doc === lastChangedDoc) return;
+  lastChangedDoc = doc;
   revision++;
+  thumbnails.refresh();
   scheduleDrawingLayout();
   send({ type: 'changed', revision });
   sendSelectionState();
   review.publish();
 };
-const review = createReview({ getEditor: () => editor, getActive, send, changed });
+const review = createReview({ getEditor: () => editor, getActive, send, changed: () => changed(true) });
+const session = createEditorSession({ getEditor: () => editor, getActive, send, selectionState: sendSelectionState });
+const selectionMenu = installSelectionMenu({ root: document.getElementById('editor'),
+  getEditor: () => editor, getActive, canEdit: () => ready && !exporting && session.canEdit(), send,
+  command: (name, value) => window.wordEditor[name]?.(value),
+});
+const thumbnails = createPageThumbnails({ getEditor: () => editor, getFile: () => sourceFile,
+  getRevision: () => revision, getInk: () => drawingInk, send });
 
-window.addEventListener('error', (event) => fail(event.error || event.message));
+function isResizeNotification(message) {
+  return /^ResizeObserver loop (completed with undelivered notifications\.?|limit exceeded\.?)$/.test(String(message));
+}
+window.addEventListener('error', (event) => {
+  if (isResizeNotification(event.message)) {
+    event.preventDefault();
+    return;
+  }
+  fail(event.error || event.message);
+});
 window.addEventListener('unhandledrejection', (event) => fail(event.reason));
 document.addEventListener('click', (event) => {
   if (event.target.closest('a[href]')) event.preventDefault();
@@ -116,6 +150,7 @@ document.addEventListener('keyup', () => {
 });
 
 function findPageElement(pageNumber) {
+  const document = window.document.getElementById('editor');
   const pageIndex = pageNumber - 1;
   const byIndex = document.querySelector(
     `.superdoc-page[data-page-index="${pageIndex}"], [data-page-index="${pageIndex}"]`,
@@ -133,6 +168,7 @@ function findPageElement(pageNumber) {
 }
 
 function readPageMetrics() {
+  const document = window.document.getElementById('editor');
   const presentation = editor?.activeEditor?.presentationEditor;
   const layout = presentation?.getLayoutSnapshot?.()?.layout;
   const domPages = [...document.querySelectorAll('[data-page-index], [data-page-number], .superdoc-page')];
@@ -171,6 +207,24 @@ function readPageMetrics() {
   return { currentPage, pageCount };
 }
 
+let pageMetricsQueued = false;
+let lastPageMetrics = '';
+function publishPageMetrics() {
+  if (pageMetricsQueued || !ready) return;
+  pageMetricsQueued = true;
+  requestAnimationFrame(() => {
+    pageMetricsQueued = false;
+    const metrics = readPageMetrics();
+    const signature = JSON.stringify(metrics);
+    if (signature === lastPageMetrics) return;
+    lastPageMetrics = signature;
+    send({ type: 'pageInfo', id: 0, ...metrics });
+    window.wordEditor?.pagePreviews();
+  });
+}
+window.addEventListener('scroll', publishPageMetrics, true);
+window.addEventListener('resize', publishPageMetrics);
+
 function findFirstPagePmPos(layout, pageIndex, docSize) {
   const page = layout?.pages?.[pageIndex];
   if (!page) return null;
@@ -188,7 +242,7 @@ function currentZoomFactor(presentation) {
   if (Number.isFinite(presentation?.zoom) && presentation.zoom > 0) {
     return presentation.zoom;
   }
-  const samplePage = document.querySelector('.superdoc-page');
+  const samplePage = document.querySelector('#editor .superdoc-page');
   if (samplePage instanceof HTMLElement && samplePage.offsetWidth > 0) {
     const rect = samplePage.getBoundingClientRect();
     if (rect.width > 0) return rect.width / samplePage.offsetWidth;
@@ -247,7 +301,34 @@ function alignPageElementToTop(pageEl, topMargin = 8) {
 }
 
 window.wordEditor = {
-  setDrawingInk(ink) { scheduleDrawingLayout.setInk(ink); },
+  managesViewport: true,
+  setPagePreviewsEnabled(value) { thumbnails.setEnabled(Boolean(value)); },
+  pagePreviews() {
+    thumbnails.refresh();
+    const { pageCount } = readPageMetrics();
+    const pages = [];
+    for (let number = 1; number <= pageCount; number++) {
+      const page = findPageElement(number);
+      if (page) pages.push({ page: number, text: (page.innerText || page.textContent || '').slice(0, 4000) });
+    }
+    send({ type: 'pagePreviews', pageCount, pages });
+  },
+  async restorePageAfterResize(id, page) {
+    // Let fit-width zoom and the presentation layout receive the resized host
+    // before restoring the original page. Never recreate/reload the document.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await window.wordEditor.goToPage(id, page);
+    window.wordEditor.pagePreviews();
+  },
+  setEditing(id, value, epoch) { session.setMode(id, value, epoch, review.state().tracking); },
+  mutate(epoch, command, args = []) {
+    if (session.canEdit(epoch)) return window.wordEditor[command]?.(...args);
+  },
+  async findText(id, query, index = 0) {
+    try { send({ type: 'searchResult', id, ...await findDocumentText(editor, getActive(), query, index) }); }
+    catch (_) { send({ type: 'searchResult', id, count: 0, index: -1 }); }
+  },
+  setDrawingInk(ink) { drawingInk = ink; scheduleDrawingLayout.setInk(ink); thumbnails.refresh(); },
   pageInfo(id) {
     const { currentPage, pageCount } = readPageMetrics();
     send({ type: 'pageInfo', id, currentPage, pageCount });
@@ -267,7 +348,7 @@ window.wordEditor = {
       const presentation = editor?.activeEditor?.presentationEditor;
       const layout = presentation?.getLayoutSnapshot?.()?.layout;
       const pageIndex = target - 1;
-      const painterHost = document.querySelector('.presentation-editor__pages, .superdoc-layout');
+      const painterHost = document.getElementById('editor').querySelector('.presentation-editor__pages, .superdoc-layout');
 
       const docSize = active?.state?.doc?.content?.size;
       const targetPos = findFirstPagePmPos(layout, pageIndex, docSize);
@@ -328,9 +409,9 @@ window.wordEditor = {
       send({ type: 'pageNavResult', id, success: false, ...readPageMetrics() });
     }
   },
-  mediaAction(id, action, payload) {
+  mediaAction(id, action, payload, epoch) {
     try {
-      if (!ready || exporting) throw new Error('editorNotReady');
+      if (!ready || exporting || !session.canEdit(epoch)) throw new Error('editorNotReady');
       restoreSelection();
       const success = action === 'insertPageBreak' ? mobileInput.pageBreak(false)
         : Boolean(runMediaAction(getActive(), action, payload));
@@ -340,9 +421,9 @@ window.wordEditor = {
       send({ type: 'mediaResult', id, success: false });
     }
   },
-  async reviewAction(id, action, payload) {
+  async reviewAction(id, action, payload, epoch) {
     try {
-      if (!ready || exporting) throw new Error('reviewNotReady');
+      if (!ready || exporting || (!session.canEdit(epoch) && !['refresh', 'showChanges', 'markupMode', 'selectChange', 'selectComment'].includes(action))) throw new Error('reviewNotReady');
       restoreSelection();
       await review.run(action, payload);
       send({ type: 'reviewResult', id, success: true });
@@ -373,6 +454,7 @@ window.wordEditor = {
       ? active.state.doc.textBetween(selection.from, selection.to, '\n') : '' });
   },
   toggleBold() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -382,6 +464,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleItalic() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -391,6 +474,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleUnderline() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -400,6 +484,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleStrike() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -409,6 +494,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   setFontFamily(family) {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -418,6 +504,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   setFontSize(size) {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -427,11 +514,13 @@ window.wordEditor = {
     sendSelectionState();
   },
   setFontColor(color) {
+    if (!session.canEdit()) return;
     restoreSelection();
     getActive()?.commands?.setColor?.(color);
     sendSelectionState();
   },
   setHighlight(color) {
+    if (!session.canEdit()) return;
     restoreSelection();
     // SuperDoc 1.47.2 accepts a color string, not { color }. Its headless
     // highlight action also shades cells; native toolbar only formats text.
@@ -439,6 +528,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   setTextAlign(align) {
+    if (!session.canEdit()) return;
     restoreSelection();
     const a = align === 'both' ? 'justify' : align;
     let handled = false;
@@ -451,6 +541,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleBulletList() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -467,6 +558,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   toggleOrderedList() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -483,6 +575,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   decreaseIndent() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -501,6 +594,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   increaseIndent() {
+    if (!session.canEdit()) return;
     restoreSelection();
     let handled = false;
     if (headlessToolbar) {
@@ -519,6 +613,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   undo() {
+    if (!session.canEdit()) return;
     let handled = false;
     if (headlessToolbar) {
       try { handled = Boolean(headlessToolbar.execute('undo')); } catch (_) {}
@@ -527,6 +622,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   redo() {
+    if (!session.canEdit()) return;
     let handled = false;
     if (headlessToolbar) {
       try { handled = Boolean(headlessToolbar.execute('redo')); } catch (_) {}
@@ -535,12 +631,39 @@ window.wordEditor = {
     sendSelectionState();
   },
   deleteSelection() {
+    if (!session.canEdit()) return;
     restoreSelection();
     mobileInput.inputStarted();
     getActive()?.commands?.deleteSelection?.();
     sendSelectionState();
   },
+  completeSelectionClipboard(id, text, success) {
+    selectionMenu.completeClipboard(id, text, success);
+  },
+  clearFormatting() {
+    if (!session.canEdit()) return;
+    restoreSelection();
+    mobileInput.inputStarted();
+    const active = getActive();
+    if (!active || active.state.selection.empty || active.view.composing) return;
+    const { from, to } = active.state.selection;
+    const names = new Set(['bold', 'italic', 'underline', 'strike', 'textStyle',
+      'highlight', 'superscript', 'subscript', 'textTransform', 'color', 'fontFamily',
+      'fontSize', 'backgroundColor', 'letterSpacing']);
+    const transaction = active.state.tr;
+    for (const name of names) {
+      const mark = active.state.schema.marks[name];
+      if (mark) transaction.removeMark(from, to, mark);
+    }
+    // Never unset all marks or clear paragraph nodes: links, review metadata,
+    // tables and text outside this character range must survive formatting.
+    if (active.state.storedMarks) transaction.setStoredMarks(
+      active.state.storedMarks.filter(mark => !names.has(mark.type.name)));
+    active.view.dispatch(transaction);
+    sendSelectionState();
+  },
   cut() {
+    if (!session.canEdit()) return;
     document.execCommand('cut');
     sendSelectionState();
   },
@@ -548,6 +671,7 @@ window.wordEditor = {
     document.execCommand('copy');
   },
   paste(text) {
+    if (!session.canEdit()) return;
     restoreSelection();
     mobileInput.inputStarted();
     if (text) {
@@ -560,6 +684,7 @@ window.wordEditor = {
     sendSelectionState();
   },
   insertText(text) {
+    if (!session.canEdit()) return;
     restoreSelection();
     mobileInput.inputStarted();
     getActive()?.commands?.insertContent?.(text.split('\n').flatMap((line, i) => [
@@ -654,14 +779,18 @@ try {
   const file = new File([await response.blob()], 'document.docx', {
     type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   });
+  sourceFile = file;
   editor = new SuperDoc({
     selector: '#editor', toolbar: '#toolbar', document: file,
-    documentMode: 'editing', user: { name: 'User', email: 'local@document.invalid' },
+    documentMode: session.editable ? 'editing' : 'viewing', allowSelectionInViewMode: true, user: { name: 'User', email: 'local@document.invalid' },
     telemetry: { enabled: false }, rulers: false,
     zoom: { mode: 'fit-width' },
     onReady: () => {
       review.initialize();
+      session.initialize(review.state().tracking);
+      lastChangedDoc = getActive()?.state?.doc;
       ready = true;
+      publishPageMetrics();
       mobileInput.ready();
       status.hidden = true;
       try {
@@ -702,7 +831,7 @@ try {
       if (event?.comment?.trackedChange || ['selected', 'pending', 'comments-list'].includes(event?.type)) {
         review.publish();
       } else {
-        changed();
+        changed(true);
       }
     },
     onContentError: ({ error }) => fail(error),

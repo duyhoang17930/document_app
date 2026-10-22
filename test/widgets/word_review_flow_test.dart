@@ -211,7 +211,7 @@ void main() {
       );
       tester.widget<WordAppBar>(find.byType(WordAppBar)).onRedo!();
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('editor-done')));
+      tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
         await tester.tap(find.text('Save and exit'));

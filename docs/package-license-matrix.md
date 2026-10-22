@@ -6,6 +6,7 @@ transitive notices before adding a dependency to `pubspec.yaml`.
 
 | Package/API | Planned use | Version | Platforms | License | Status |
 |---|---|---|---|---|---|
+| intl | Generated Vietnamese/English Word labels and ICU color selection | 0.20.3 | Dart/Flutter platforms | BSD-3-Clause | Existing resolved transitive dependency declared directly; no version upgrade |
 | crypto | SHA-256 document identity and source fingerprint for private Word drafts | 3.0.7 | Dart/Flutter platforms | BSD-3-Clause | Existing resolved transitive dependency declared directly; no version upgrade |
 | Flutter/Dart SDK | App runtime/UI | pending | Android/iOS | BSD-style | Verify baseline |
 | Native Word output adapter | Android ACTION_SEND/FileProvider, iOS UIActivityViewController | local; existing platform/AndroidX APIs | Android/iOS | AndroidX Apache-2.0; platform SDK terms | No new Dart dependency; Android build verified, iOS pending |

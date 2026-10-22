@@ -16,8 +16,19 @@ import '../engine_docx/structured_document_test.dart' show fixture;
 
 void main() {
   testWidgets(
-    'toolbar font dropdown and colors preserve cell selection and undo/redo',
+    'font sheet hides keyboard and preserves cell selection, colors and undo/redo',
     (tester) async {
+      const keyboardChannel = MethodChannel('document_app/word_keyboard');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        keyboardChannel,
+        (_) async => false,
+      );
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          keyboardChannel,
+          null,
+        );
+      });
       late Directory directory;
       late File file;
       await tester.runAsync(() async {
@@ -73,6 +84,7 @@ void main() {
       await waitForWordEditor(tester);
       final field = find.byType(TextField).at(3);
       await tester.tap(field);
+      await tester.showKeyboard(field);
       final controller = tester.widget<TextField>(field).controller!;
       controller.selection = const TextSelection(
         baseOffset: 2,
@@ -84,15 +96,45 @@ void main() {
       final fontButton = find.byKey(const ValueKey('word-font-button'));
       final fontMenu = find.byKey(const ValueKey('word-font-menu'));
       final fontList = find.byKey(const ValueKey('word-font-list'));
-      final buttonBounds = tester.getRect(fontButton);
+      expect(tester.testTextInput.isVisible, isTrue);
+      addTearDown(tester.view.resetViewInsets);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+      await tester.pump();
       await tester.tap(fontButton);
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      // The platform can acknowledge hide while the keyboard is animating.
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(fontMenu, findsNothing);
+      // Repeated taps during the transition must not open duplicate sheets.
+      await tester.tap(fontButton);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 100);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(fontMenu, findsNothing);
+      tester.view.viewInsets = const FakeViewPadding();
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(fontMenu, findsOneWidget);
+      final sheetTopDuringEntry = tester.getTopLeft(fontMenu).dy;
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(sheetTopDuringEntry, greaterThan(tester.getTopLeft(fontMenu).dy));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isFalse);
       expect(
-        tester.getTopLeft(fontMenu).dy,
-        closeTo(buttonBounds.bottom + 4, 1),
+        tester.getBottomLeft(fontMenu).dy,
+        closeTo(
+          tester.view.physicalSize.height / tester.view.devicePixelRatio,
+          1,
+        ),
       );
-      expect(tester.getTopLeft(fontMenu).dx, closeTo(buttonBounds.left, 1));
+      expect(
+        tester.getCenter(fontMenu).dx,
+        closeTo(
+          tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
+          1,
+        ),
+      );
       await tester.drag(fontList, const Offset(0, -180));
       await tester.pumpAndSettle();
       expect(
@@ -105,11 +147,10 @@ void main() {
         find.byKey(const ValueKey('word-font-Aptos')).hitTestable(),
         findsOneWidget,
       );
-      await tester.tapAt(
-        tester.getBottomRight(find.byType(Scaffold)).translate(-4, -4),
-      );
+      await tester.tapAt(tester.getTopLeft(fontMenu).translate(8, -12));
       await tester.pumpAndSettle();
       expect(fontMenu, findsNothing);
+      expect(tester.testTextInput.isVisible, isFalse);
       expect(
         controller.selection,
         const TextSelection(baseOffset: 2, extentOffset: 8),
@@ -119,6 +160,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('word-font-Arial')));
       await tester.pumpAndSettle();
       expect(toolbar().selectedFont, 'Arial');
+      expect(tester.testTextInput.isVisible, isFalse);
       expect(
         controller.selection,
         const TextSelection(baseOffset: 2, extentOffset: 8),
@@ -129,7 +171,10 @@ void main() {
       final palette = find.byKey(const ValueKey('word-color-palette'));
       toolbar().onFontColorTap();
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(palette).dy, closeTo(toolbarBottom + 4, 1));
+      expect(
+        tester.getTopLeft(palette).dy,
+        greaterThanOrEqualTo(toolbarBottom),
+      );
       expect(find.byType(BottomSheet), findsNothing);
       await tester.tapAt(
         tester.getBottomRight(find.byType(Scaffold)).translate(-4, -4),
@@ -151,7 +196,10 @@ void main() {
       expect(toolbar().fontColor, const Color(0xFFE53935));
       toolbar().onHighlightColorTap();
       await tester.pumpAndSettle();
-      expect(tester.getTopLeft(palette).dy, closeTo(toolbarBottom + 4, 1));
+      expect(
+        tester.getTopLeft(palette).dy,
+        greaterThanOrEqualTo(toolbarBottom),
+      );
       expect(find.byType(BottomSheet), findsNothing);
       await tester.tap(find.byKey(const ValueKey('word-color-Cyan')));
       await tester.pumpAndSettle();

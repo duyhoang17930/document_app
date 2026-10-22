@@ -6,7 +6,7 @@ test('Android pan cancellation ends selection autoscroll without editing text', 
     window.bridgeMessages = [];
     window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
   await page.waitForTimeout(300);
   const targetText = page.locator('[data-page-number]').nth(1).getByText('Second page content', {exact:true}).last();

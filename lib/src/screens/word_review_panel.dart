@@ -1,7 +1,8 @@
-import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:document_app/engines/docx/src/word_review.dart';
 import '../l10n/app_localizations.dart';
+import 'word_asset_icon.dart';
+import 'package:intl/intl.dart';
 
 AppLocalizations reviewStrings(BuildContext context) =>
     Localizations.of<AppLocalizations>(context, AppLocalizations) ??
@@ -29,6 +30,73 @@ class WordReviewPanel extends StatelessWidget {
       ...(state.showChanges ? state.changes : <WordReviewEntry>[]),
       ...state.comments,
     ];
+    if (entries.isEmpty && !state.hasUnsupportedChanges) {
+      return const SizedBox.shrink(key: ValueKey('word-review-panel'));
+    }
+    final active = state.comments
+        .where((entry) => entry.id == state.activeCommentId)
+        .firstOrNull;
+    if (active != null) {
+      final date = DateTime.tryParse(active.date);
+      return Container(
+        key: const ValueKey('word-review-panel'),
+        constraints: const BoxConstraints(maxHeight: 160),
+        color: const Color(0xFFAFDAF8),
+        padding: const EdgeInsets.all(12),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      active.author.isEmpty
+                          ? strings.reviewUnknownAuthor
+                          : active.author,
+                      style: const TextStyle(
+                        fontFamily: 'SFProText',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: strings.reviewEditComment,
+                    onPressed: () => onEditComment?.call(active.id),
+                    icon: const WordAssetIcon(
+                      'word_editor/view/edit',
+                      size: 18,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: strings.reviewDeleteComment,
+                    onPressed: () => onDeleteComment?.call(active.id),
+                    icon: const WordAssetIcon(
+                      'word_editor/menu/menu-delete',
+                      size: 18,
+                    ),
+                  ),
+                ],
+              ),
+              if (date != null)
+                Text(
+                  DateFormat('dd/MM/yyyy HH:mm:ss').format(date.toLocal()),
+                  style: const TextStyle(fontFamily: 'SFProText', fontSize: 14),
+                ),
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: () => onEditComment?.call(active.id),
+                child: Text(
+                  active.text.isEmpty ? strings.reviewCommentHint : active.text,
+                  style: const TextStyle(fontFamily: 'SFProText', fontSize: 14),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return SizedBox(
       key: const ValueKey('word-review-panel'),
       height: entries.isEmpty && !state.hasUnsupportedChanges ? 38 : 126,
@@ -66,8 +134,11 @@ class WordReviewPanel extends StatelessWidget {
                   selected: comment
                       ? state.activeCommentId == entry.id
                       : state.activeChangeId == entry.id,
-                  leading: AppIconifyMaterial(
-                    comment ? Icons.comment_outlined : Icons.track_changes,
+                  leading: WordAssetIcon(
+                    comment
+                        ? 'word_editor/toolbar/review-comment'
+                        : 'word_editor/toolbar/review-track-changes-off',
+                    preserveColors: true,
                   ),
                   title: Text(
                     '$label · ${entry.author.isEmpty ? strings.reviewUnknownAuthor : entry.author}',
@@ -83,6 +154,9 @@ class WordReviewPanel extends StatelessWidget {
                   ),
                   trailing: comment
                       ? PopupMenuButton<String>(
+                          icon: const WordAssetIcon(
+                            'word_editor/toolbar/topbar-more-horizontal',
+                          ),
                           onSelected: (action) => action == 'edit'
                               ? onEditComment?.call(entry.id)
                               : onDeleteComment?.call(entry.id),

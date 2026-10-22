@@ -8,6 +8,17 @@ extension OfflineWordReview on OfflineWordController {
     if (_disposed || !ready || _execute == null || isExporting) {
       throw StateError('reviewNotReady');
     }
+    if (!canEdit &&
+        !const {
+          'refresh',
+          'showChanges',
+          'markupMode',
+          'selectChange',
+          'selectComment',
+        }.contains(action)) {
+      return false;
+    }
+    final epoch = _editEpoch;
     final id = ++_reviewRequestId;
     final pending = Completer<bool>();
     final execute = _execute!;
@@ -18,7 +29,7 @@ extension OfflineWordReview on OfflineWordController {
         Future<void>.microtask(() {
           if (_disposed) throw StateError('Word editor was closed.');
           return execute(
-            'window.wordEditor.reviewAction($id,${jsonEncode(action)},${jsonEncode(payload)})',
+            'window.wordEditor.reviewAction($id,${jsonEncode(action)},${jsonEncode(payload)},$epoch)',
           );
         }),
       ], eagerError: true);

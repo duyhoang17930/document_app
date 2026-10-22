@@ -32,7 +32,7 @@ for (const { target, nested } of [
       window.bridgeMessages = [];
       window.WordBridge = { postMessage: data => window.bridgeMessages.push(JSON.parse(data)) };
     });
-    await page.goto('/');
+    await page.goto('/?mode=editing');
     await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
     if (nested) {
       await page.evaluate(() => {

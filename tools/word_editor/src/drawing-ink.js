@@ -1,11 +1,12 @@
 const svgNS = 'http://www.w3.org/2000/svg';
+import { mountedDocumentPages, pageIndex } from './document-pages.js';
 const selector = 'svg[data-document-ink]';
 
 // Finished ink lives in the page's own DOM/transform tree. Scrolling moves it
 // synchronously with the paper, even before a frame or native bridge response.
-export function paintDrawingInk(ink, anchors) {
+export function paintDrawingInk(ink, anchors, root) {
 
-  for (const page of document.querySelectorAll('[data-page-number]')) {
+  for (const page of mountedDocumentPages(root)) {
     let svg = page.querySelector(`:scope > ${selector}`);
     if (!svg) {
       if (getComputedStyle(page).position === 'static') page.style.position = 'relative';
@@ -23,10 +24,9 @@ export function paintDrawingInk(ink, anchors) {
     const paths = [];
     for (const stroke of ink?.strokes || []) {
       const position = stroke.position || 0;
-      const anchor = anchors.find(a => a.id === stroke.paragraph &&
+      const anchor = anchors.find(a => (a.page == null || a.page === pageIndex(page)) && a.id === stroke.paragraph &&
         position >= (a.position || 0) && (a.endPosition == null || position < a.endPosition));
       if (!anchor || !stroke.points?.length) continue;
-      if (anchor.page != null && anchor.page !== [...document.querySelectorAll('[data-page-number]')].indexOf(page)) continue;
       const points = stroke.points.map(([x, y]) => [
         (anchor.left - rect.left + x * anchor.scale) / scale,
         (anchor.top - rect.top + y * anchor.scale) / scale,

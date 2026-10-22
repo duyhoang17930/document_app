@@ -2941,6 +2941,384 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a file in the system picker. Use Android Back or Cancel to return without importing.'**
   String get deviceFilesHelp;
+
+  /// No description provided for @wordView.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get wordView;
+
+  /// No description provided for @wordEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get wordEdit;
+
+  /// No description provided for @wordDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get wordDone;
+
+  /// No description provided for @wordPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get wordPrint;
+
+  /// No description provided for @wordShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get wordShare;
+
+  /// No description provided for @wordMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get wordMore;
+
+  /// No description provided for @wordSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get wordSave;
+
+  /// No description provided for @wordBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get wordBack;
+
+  /// No description provided for @wordUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get wordUndo;
+
+  /// No description provided for @wordRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get wordRedo;
+
+  /// No description provided for @wordText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get wordText;
+
+  /// No description provided for @wordParagraph.
+  ///
+  /// In en, this message translates to:
+  /// **'Paragraph'**
+  String get wordParagraph;
+
+  /// No description provided for @wordInsert.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert'**
+  String get wordInsert;
+
+  /// No description provided for @wordDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get wordDraw;
+
+  /// No description provided for @wordReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get wordReview;
+
+  /// No description provided for @wordSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in document'**
+  String get wordSearch;
+
+  /// No description provided for @wordNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next result'**
+  String get wordNext;
+
+  /// No description provided for @wordPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous result'**
+  String get wordPrevious;
+
+  /// No description provided for @wordClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get wordClose;
+
+  /// No description provided for @wordNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get wordNoMatches;
+
+  /// No description provided for @wordModeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not switch modes. Finish typing and try again.'**
+  String get wordModeFailed;
+
+  /// No description provided for @wordUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get wordUnsaved;
+
+  /// No description provided for @wordLeavePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your changes before leaving this document?'**
+  String get wordLeavePrompt;
+
+  /// No description provided for @wordKeepEditing.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get wordKeepEditing;
+
+  /// No description provided for @wordDiscardExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard and exit'**
+  String get wordDiscardExit;
+
+  /// No description provided for @wordSaveExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and exit'**
+  String get wordSaveExit;
+
+  /// No description provided for @wordPrintFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare or send the print job. Word changes are retained.'**
+  String get wordPrintFailed;
+
+  /// No description provided for @wordPrintCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Printing cancelled'**
+  String get wordPrintCancelled;
+
+  /// No description provided for @wordPrintSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Print request sent to the system'**
+  String get wordPrintSubmitted;
+
+  /// No description provided for @wordReadStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Viewing · tap Edit to make changes'**
+  String get wordReadStatus;
+
+  /// No description provided for @wordEditStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Editing'**
+  String get wordEditStatus;
+
+  /// No description provided for @wordSourceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'File saved'**
+  String get wordSourceSaved;
+
+  /// No description provided for @wordSaveAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as'**
+  String get wordSaveAs;
+
+  /// No description provided for @wordConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Export PDF'**
+  String get wordConvert;
+
+  /// No description provided for @wordInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Document information'**
+  String get wordInfo;
+
+  /// No description provided for @wordDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get wordDelete;
+
+  /// No description provided for @wordCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut'**
+  String get wordCut;
+
+  /// No description provided for @wordCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get wordCopy;
+
+  /// No description provided for @wordPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get wordPaste;
+
+  /// No description provided for @wordBold.
+  ///
+  /// In en, this message translates to:
+  /// **'Bold'**
+  String get wordBold;
+
+  /// No description provided for @wordItalic.
+  ///
+  /// In en, this message translates to:
+  /// **'Italic'**
+  String get wordItalic;
+
+  /// No description provided for @wordUnderline.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get wordUnderline;
+
+  /// No description provided for @wordStrike.
+  ///
+  /// In en, this message translates to:
+  /// **'Strikethrough'**
+  String get wordStrike;
+
+  /// No description provided for @wordFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Font'**
+  String get wordFont;
+
+  /// No description provided for @wordFontSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get wordFontSize;
+
+  /// No description provided for @wordFontColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text color'**
+  String get wordFontColor;
+
+  /// No description provided for @wordHighlight.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get wordHighlight;
+
+  /// No description provided for @wordAlignLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Align left'**
+  String get wordAlignLeft;
+
+  /// No description provided for @wordAlignCenter.
+  ///
+  /// In en, this message translates to:
+  /// **'Center'**
+  String get wordAlignCenter;
+
+  /// No description provided for @wordAlignRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Align right'**
+  String get wordAlignRight;
+
+  /// No description provided for @wordAlignJustify.
+  ///
+  /// In en, this message translates to:
+  /// **'Justify'**
+  String get wordAlignJustify;
+
+  /// No description provided for @wordBullets.
+  ///
+  /// In en, this message translates to:
+  /// **'Bullets'**
+  String get wordBullets;
+
+  /// No description provided for @wordNumbering.
+  ///
+  /// In en, this message translates to:
+  /// **'Numbering'**
+  String get wordNumbering;
+
+  /// No description provided for @wordIndentLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Decrease indent'**
+  String get wordIndentLess;
+
+  /// No description provided for @wordIndentMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Increase indent'**
+  String get wordIndentMore;
+
+  /// No description provided for @wordTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get wordTools;
+
+  /// No description provided for @wordPrintPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing a preview of the current content to choose pages and print settings.'**
+  String get wordPrintPolicy;
+
+  /// No description provided for @wordShareDocx.
+  ///
+  /// In en, this message translates to:
+  /// **'Share DOCX'**
+  String get wordShareDocx;
+
+  /// No description provided for @wordSharePdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Share PDF'**
+  String get wordSharePdf;
+
+  /// No description provided for @wordSavingFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving file…'**
+  String get wordSavingFile;
+
+  /// No description provided for @wordColorName.
+  ///
+  /// In en, this message translates to:
+  /// **'{color, select, black{Black} gray{Dark gray} red{Red} blue{Blue} green{Green} orange{Orange} purple{Purple} none{No color} yellow{Yellow} lime{Lime} cyan{Cyan} magenta{Magenta} darkYellow{Dark yellow} other{Color}}'**
+  String wordColorName(String color);
+
+  /// No description provided for @wordDrawingColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing color'**
+  String get wordDrawingColor;
+
+  /// No description provided for @wordStrokeThickness.
+  ///
+  /// In en, this message translates to:
+  /// **'Stroke width'**
+  String get wordStrokeThickness;
 }
 
 class _AppLocalizationsDelegate

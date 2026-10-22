@@ -25,7 +25,20 @@ export function insertPageBreak(active, inputStarted = () => {}) {
     if (!tr.docChanged) return false;
     // Normalize within the SAME transaction, so history also restores the
     // insertion point after the atom instead of an ambiguous DOM boundary.
-    const caret = tr.selection;
+    let caret = tr.selection;
+    const preceding = caret.$from.nodeBefore;
+    if (caret.empty && caret.$from.parent.type.name === 'run' && caret.$from.nodeAfter &&
+        ['hardBreak', 'lineBreak'].includes(preceding?.type.name) &&
+        (preceding.attrs.pageBreakType ?? preceding.attrs.lineBreakType) === 'page') {
+      // The engine splits break+text runs in an appended normalization step.
+      // Its mapping leaves the caret in the break-only run, while DOM input
+      // points into the next run. Split here, in the original history event,
+      // and bookmark the following run so typing after Redo stays after the break.
+      const after = caret.from + 2; // closing old run + opening following run
+      tr.split(caret.from);
+      tr.setSelection(caret.constructor.create(tr.doc, after));
+      caret = tr.selection;
+    }
     let target = caret.from;
     if (caret.empty && caret.$from.nodeAfter?.type.name === 'run') {
       target = caret.from + 1;

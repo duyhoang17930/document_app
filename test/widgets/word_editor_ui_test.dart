@@ -21,46 +21,24 @@ void main() {
     },
   );
 
-  testWidgets('WordAppBar mode popup menu switches modes', (tester) async {
-    String currentMode = 'Edit';
+  testWidgets('tool groups switch through explicit edit categories', (
+    tester,
+  ) async {
+    String current = 'Edit';
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          appBar: WordAppBar(
-            mode: currentMode,
-            modes: const ['Edit', 'Insert', 'Draw', 'Review'],
-            onBack: () {},
-            canUndo: true,
-            canRedo: false,
-            onUndo: () {},
-            onRedo: null,
-            onModeChanged: (newMode) => currentMode = newMode,
-            onToggleFit: () {},
-            onMore: () {},
-            documentName: 'document.docx',
-            hasUnsavedChanges: false,
+          body: WordToolGroups(
+            mode: current,
+            onChanged: (value) => current = value,
           ),
         ),
       ),
     );
-
-    // Initial label is 'Chỉnh sửa'
-    expect(find.text('Edit'), findsOneWidget);
-
-    // Tap the capsule pill to open PopupMenu
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.ensureVisible(find.byKey(const ValueKey('word-group-Draw')));
+    await tester.tap(find.byKey(const ValueKey('word-group-Draw')));
     await tester.pumpAndSettle();
-
-    // Menu items are visible
-    expect(find.text('Insert'), findsOneWidget);
-    expect(find.text('Draw'), findsOneWidget);
-    expect(find.text('Review'), findsOneWidget);
-
-    // Tap 'Vẽ' in the popup menu
-    await tester.tap(find.text('Draw'));
-    await tester.pumpAndSettle();
-
-    expect(currentMode, equals('Draw'));
+    expect(current, 'Draw');
   });
 
   testWidgets(
@@ -125,12 +103,12 @@ void main() {
       );
       expect(overlay.drawingModel.strokes, isEmpty);
 
-      // Tap the mode pill to switch mode (issue 4)
-      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.tap(find.byKey(const ValueKey('word-mode-selector')));
       await tester.pumpAndSettle();
-
-      // Switch to 'Chèn' (Insert)
-      await tester.tap(find.text('Insert'));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('word-group-Insert')),
+      );
+      await tester.tap(find.byKey(const ValueKey('word-group-Insert')));
       await tester.pumpAndSettle();
 
       expect(find.byType(WordInsertToolbar), findsOneWidget);
@@ -147,14 +125,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WordDrawToolbar), findsOneWidget);
-      expect(find.byKey(const ValueKey('editor-action-word-draw-thickness')), findsOneWidget);
+      expect(find.text('Thickness'), findsOneWidget);
       expect(tester.testTextInput.isVisible, isFalse);
       expect(controller.text, 'Typed text before drawing');
 
-      // Switch to 'Đánh giá' (Review)
-      await tester.tap(find.byType(PopupMenuButton<String>));
+      await tester.tap(find.byKey(const ValueKey('word-mode-selector')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Review'));
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('word-group-Review')),
+      );
+      await tester.tap(find.byKey(const ValueKey('word-group-Review')));
       await tester.pumpAndSettle();
 
       expect(find.byType(WordReviewToolbar), findsOneWidget);

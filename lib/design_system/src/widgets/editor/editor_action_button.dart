@@ -17,6 +17,8 @@ class EditorActionView {
     this.value,
     this.group = 'edit',
     this.assetPath,
+    this.customIcon,
+    this.labelStyle,
   });
   final String id, label, group;
   final IconData icon;
@@ -24,16 +26,20 @@ class EditorActionView {
   final String? disabledReason, value;
   final bool selected, mixed;
   final String? assetPath;
+  final Widget? customIcon;
+  final TextStyle? labelStyle;
 }
 
 class EditorActionButton extends StatelessWidget {
   const EditorActionButton({
     required this.action,
     this.iconOnly = false,
+    this.dense = false,
     super.key,
   });
   final EditorActionView action;
   final bool iconOnly;
+  final bool dense;
   @override
   Widget build(BuildContext context) {
     final colors = OfficeAppColors.of(context);
@@ -66,36 +72,64 @@ class EditorActionButton extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               child: Padding(
-                padding: const EdgeInsets.all(8),
+                padding: dense
+                    ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+                    : const EdgeInsets.all(8),
                 child: ExcludeSemantics(
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
+                    mainAxisSize: dense ? MainAxisSize.max : MainAxisSize.min,
                     children: [
-                      AppIconifyMaterial(
-                        action.mixed ? Icons.remove_rounded : action.icon,
-                        size: 24,
-                        color: action.onPressed == null
-                            ? Theme.of(context).disabledColor
-                            : foreground,
-                        assetPath: action.assetPath,
-                        // Keep the supplied SVG palette when an action is
-                        // selected. Tinting with srcIn turns every painted
-                        // part of multi-tone icons into one solid color.
-                        assetColor: action.onPressed == null
-                            ? Theme.of(context).disabledColor
-                            : null,
+                      Opacity(
+                        opacity: action.onPressed == null ? .4 : 1,
+                        child:
+                            action.customIcon ??
+                            AppIconifyMaterial(
+                              action.mixed ? Icons.remove_rounded : action.icon,
+                              size: dense ? 20 : 24,
+                              color: action.onPressed == null
+                                  ? Theme.of(context).disabledColor
+                                  : foreground,
+                              assetPath: action.assetPath,
+                              // Keep the supplied SVG palette when an action
+                              // is selected. Tinting with srcIn turns every
+                              // painted part of multi-tone icons into one
+                              // solid color.
+                              assetColor: action.onPressed == null
+                                  ? Theme.of(context).disabledColor
+                                  : null,
+                            ),
                       ),
                       if (!iconOnly) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          label,
-                          textAlign: TextAlign.center,
-                          style: EditorTypography.control.copyWith(
-                            color: action.onPressed == null
-                                ? Theme.of(context).disabledColor
-                                : foreground,
+                        SizedBox(height: dense ? 2 : 4),
+                        if (dense)
+                          Flexible(
+                            child: Text(
+                              label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style:
+                                  (action.labelStyle ??
+                                          EditorTypography.control)
+                                      .copyWith(
+                                        color: action.onPressed == null
+                                            ? Theme.of(context).disabledColor
+                                            : foreground,
+                                      ),
+                            ),
+                          )
+                        else
+                          Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style:
+                                (action.labelStyle ?? EditorTypography.control)
+                                    .copyWith(
+                                      color: action.onPressed == null
+                                          ? Theme.of(context).disabledColor
+                                          : foreground,
+                                    ),
                           ),
-                        ),
                       ],
                     ],
                   ),

@@ -72,12 +72,7 @@ class WordPdfDialogProgress extends StatelessWidget {
           semanticsLabel: l.wordPdfProgressLabel,
           // Flutter's progressBar semantics require a numeric range value.
           // Page counts remain readable in the description below the bar.
-          // Keep the machine-readable value numeric. Flutter otherwise
-          // appends a percent sign, which makes screen-reader values less
-          // consistent with the page count progress contract.
-          semanticsValue: fraction == null
-              ? stage
-              : '${(fraction * 100).round()}',
+          semanticsValue: fraction == null ? stage : null,
           value: fraction,
           minHeight: 7,
           borderRadius: BorderRadius.circular(8),

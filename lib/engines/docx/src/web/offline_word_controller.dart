@@ -5,13 +5,14 @@ import 'word_export_inbox.dart';
 import '../persistence/word_snapshot_builder.dart';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 import '../drawing/word_drawing_model.dart';
 
 import '../word_review.dart';
 
 part 'offline_word_export_diagnostics.dart';
 part 'offline_word_review.dart';
+part 'offline_word_session.dart';
 
 class WordExport {
   const WordExport(this.bytes, this.revision, {this.path});
@@ -22,12 +23,30 @@ class WordExport {
 
 /// Transport contract between the bundled DOCX engine and native file storage.
 class OfflineWordController extends ChangeNotifier {
-  OfflineWordController({Uint8List? sourceBytes, this.initialAuthor = 'User'})
-    : _sourceBytes = sourceBytes == null
-          ? null
-          : Uint8List.fromList(sourceBytes);
+  OfflineWordController({
+    Uint8List? sourceBytes,
+    this.initialAuthor = 'User',
+    this.languageCode = 'en',
+    bool initiallyEditing = true,
+  }) : _editing = initiallyEditing,
+       _sourceBytes = sourceBytes == null
+           ? null
+           : Uint8List.fromList(sourceBytes);
 
+  bool _editing;
+  bool _modeChanging = false;
+  bool _modeCertain = true;
+  bool get modeCertain => _modeCertain;
+  void _notifySession() => notifyListeners();
+  bool get editing => _editing;
+  bool get canEdit =>
+      _modeCertain && _editing && !_modeChanging && !_disposed && ready;
+  bool canUndo = false, canRedo = false;
+  int _editEpoch = 0, _modeId = 0, _searchId = 0;
+  final Map<int, Completer<bool>> _modeRequests = {};
+  final Map<int, Completer<({int count, int index})>> _searchRequests = {};
   final String initialAuthor;
+  final String languageCode;
   Uint8List? _sourceBytes;
   String? _sourcePath;
   bool _processingExport = false;
@@ -84,6 +103,21 @@ class OfflineWordController extends ChangeNotifier {
   final Map<int, Completer<({int currentPage, int pageCount})>>
   _pageInfoRequests = {};
   final Map<int, Completer<bool>> _pageNavRequests = {};
+  List<String> pagePreviewTexts = [];
+  final Map<int, String> _pagePreviewTextByNumber = {};
+  final Map<int, Uint8List> pagePreviewImages = {};
+  int _thumbnailGeneration = -1;
+  bool pagePreviewsFailed = false;
+  Future<void> setPagePreviewsEnabled(bool value) async {
+    if (_disposed || !ready || _execute == null) return;
+    await _execute!('window.wordEditor.setPagePreviewsEnabled($value)');
+  }
+
+  Future<void> refreshPagePreviews() async {
+    if (_disposed || !ready || _execute == null) return;
+    await _execute!('window.wordEditor.pagePreviews()');
+  }
+
   int pageCount = 1;
   int currentPage = 1;
   int _revision = 0;
@@ -149,6 +183,54 @@ class OfflineWordController extends ChangeNotifier {
     try {
       final data = jsonDecode(message) as Map<String, dynamic>;
       switch (data['type']) {
+        case 'pageThumbnailsReset':
+          pagePreviewsFailed = false;
+          _thumbnailGeneration = data['generation'] as int;
+          pagePreviewImages.clear();
+          notifyListeners();
+          return;
+        case 'pageThumbnailError':
+          pagePreviewsFailed = true;
+          notifyListeners();
+          return;
+        case 'pageThumbnail':
+          if (data['generation'] != _thumbnailGeneration) return;
+          final page = data['page'] as int;
+          if (page < 1) return;
+          pagePreviewImages[page] = base64Decode(data['content'] as String);
+          notifyListeners();
+          return;
+        case 'pagePreviews':
+          final count = (data['pageCount'] as num?)?.toInt();
+          if (count != null && count > 0) pageCount = count;
+          for (final entry in (data['pages'] as List).whereType<Map>()) {
+            final number = (entry['page'] as num?)?.toInt();
+            if (number != null && number > 0 && number <= pageCount) {
+              _pagePreviewTextByNumber[number] = entry['text'] as String? ?? '';
+            }
+          }
+          pagePreviewTexts = List.generate(
+            pageCount,
+            (index) => _pagePreviewTextByNumber[index + 1] ?? '',
+          );
+          notifyListeners();
+          return;
+        case 'modeResult':
+          if (data['id'] == 0 &&
+              data['epoch'] == _editEpoch &&
+              data['success'] == true) {
+            _modeCertain = true;
+            _editing = data['editable'] == true;
+            notifyListeners();
+          }
+          _modeRequests.remove(data['id'])?.complete(data['success'] == true);
+          return;
+        case 'searchResult':
+          _searchRequests.remove(data['id'])?.complete((
+            count: data['count'] as int,
+            index: data['index'] as int,
+          ));
+          return;
         case 'reviewState':
           reviewState = WordReviewState.fromJson(
             Map<String, dynamic>.from(data['state'] as Map),
@@ -220,6 +302,11 @@ class OfflineWordController extends ChangeNotifier {
         case 'ready':
           ready = true;
           error = null;
+          _pagePreviewTextByNumber.clear();
+          pagePreviewTexts = [];
+          pagePreviewImages.clear();
+          _thumbnailGeneration = -1;
+          pagePreviewsFailed = false;
           _sendDrawingInk();
         case 'changed':
           final next = data['revision'] as int;
@@ -228,7 +315,14 @@ class OfflineWordController extends ChangeNotifier {
             contentChanges.notifyListeners();
           }
         case 'error':
-          error = data['message'] as String? ?? 'Could not open Word document.';
+          final message =
+              data['message'] as String? ?? 'Could not open Word document.';
+          if (RegExp(
+            r'^ResizeObserver loop (completed with undelivered notifications\.?|limit exceeded\.?)$',
+          ).hasMatch(message)) {
+            return;
+          }
+          error = message;
         case 'drawingLayout':
           final count = (data['pageCount'] as num?)?.toInt();
           if (count != null && count > 0) pageCount = count;
@@ -272,21 +366,11 @@ class OfflineWordController extends ChangeNotifier {
               .map((a) => (a.page ?? 0) + 1)
               .fold<int>(1, (prev, p) => p > prev ? p : prev);
           if (maxAnchorPage > pageCount) pageCount = maxAnchorPage;
-          final visibleAnchor = drawingAnchors
-              .where(
-                (a) =>
-                    a.page != null &&
-                    a.pageBounds != null &&
-                    a.pageBounds!.bottom > 40 &&
-                    a.pageBounds!.top < 360,
-              )
-              .firstOrNull;
-          if (visibleAnchor?.page != null) {
-            currentPage = (visibleAnchor!.page! + 1).clamp(1, pageCount);
-          }
           notifyListeners();
           return;
         case 'pageInfo':
+          final previousPage = currentPage;
+          final previousCount = pageCount;
           final count = (data['pageCount'] as num?)?.toInt();
           final current = (data['currentPage'] as num?)?.toInt();
           if (count != null && count > 0) pageCount = count;
@@ -297,6 +381,9 @@ class OfflineWordController extends ChangeNotifier {
             currentPage: currentPage,
             pageCount: pageCount,
           ));
+          if (previousPage != currentPage || previousCount != pageCount) {
+            notifyListeners();
+          }
           return;
         case 'pageNavResult':
           final count = (data['pageCount'] as num?)?.toInt();
@@ -310,7 +397,12 @@ class OfflineWordController extends ChangeNotifier {
               ?.complete(data['success'] == true);
           notifyListeners();
           return;
+        case 'selectionClipboard':
+          unawaited(_selectionClipboard(data));
+          return;
         case 'selectionState':
+          canUndo = data['state']['canUndo'] == true;
+          canRedo = data['state']['canRedo'] == true;
           final s = data['state'] as Map<String, dynamic>?;
           if (s != null) {
             isInTable = s['inTable'] as bool? ?? false;
@@ -455,6 +547,38 @@ class OfflineWordController extends ChangeNotifier {
     if (ready) await _execute?.call('window.wordEditor.preserveSelection()');
   }
 
+  Future<void> _selectionClipboard(Map<String, dynamic> data) async {
+    final id = data['id'];
+    final action = data['action'];
+    if (id is! int || !{'cut', 'copy', 'paste'}.contains(action)) return;
+    final epoch = _editEpoch;
+    var text = '', success = false;
+    try {
+      if (canEdit && !isExporting) {
+        if (action == 'paste') {
+          text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+        } else {
+          final selected = data['text'];
+          if (selected is! String || selected.isEmpty) return;
+          await Clipboard.setData(ClipboardData(text: selected));
+        }
+        success = canEdit && !isExporting && epoch == _editEpoch;
+      }
+    } catch (_) {
+      // Clipboard denial must leave the selected text and document intact.
+    } finally {
+      if (!_disposed && ready) {
+        try {
+          await _execute?.call(
+            'window.wordEditor.completeSelectionClipboard($id,${jsonEncode(text)},$success)',
+          );
+        } catch (_) {
+          /* A closing WebView needs no clipboard acknowledgement. */
+        }
+      }
+    }
+  }
+
   Future<bool> mediaAction(
     String action, [
     Map<String, Object?> payload = const {},
@@ -462,6 +586,8 @@ class OfflineWordController extends ChangeNotifier {
     if (_disposed || !ready || _execute == null) {
       throw StateError('Word editor is not ready.');
     }
+    if (!canEdit) return false;
+    final epoch = _editEpoch;
     final id = ++_mediaRequestId;
     final pending = Completer<bool>();
     _mediaRequests[id] = pending;
@@ -471,7 +597,7 @@ class OfflineWordController extends ChangeNotifier {
         result,
         Future<void>.microtask(
           () => _execute!(
-            'window.wordEditor.mediaAction($id,${jsonEncode(action)},${jsonEncode(payload)})',
+            'window.wordEditor.mediaAction($id,${jsonEncode(action)},${jsonEncode(payload)},$epoch)',
           ),
         ),
       ], eagerError: true);
@@ -530,7 +656,7 @@ class OfflineWordController extends ChangeNotifier {
     }
   }
 
-  Future<bool> goToPage(int pageNumber) async {
+  Future<bool> goToPage(int pageNumber, {bool afterResize = false}) async {
     if (_disposed || !ready || _execute == null) {
       throw StateError('Word editor is not ready.');
     }
@@ -542,7 +668,9 @@ class OfflineWordController extends ChangeNotifier {
       final responses = await Future.wait<dynamic>([
         result,
         Future<void>.microtask(
-          () => _execute!('window.wordEditor.goToPage($id,$pageNumber)'),
+          () => _execute!(
+            'window.wordEditor.${afterResize ? 'restorePageAfterResize' : 'goToPage'}($id,$pageNumber)',
+          ),
         ),
       ], eagerError: true);
       return responses.first as bool;
@@ -551,40 +679,27 @@ class OfflineWordController extends ChangeNotifier {
     }
   }
 
-  // Formatting and editing commands
-  void toggleBold() => _execute?.call('window.wordEditor.toggleBold()');
-  void toggleItalic() => _execute?.call('window.wordEditor.toggleItalic()');
-  void toggleUnderline() =>
-      _execute?.call('window.wordEditor.toggleUnderline()');
-  void toggleStrikethrough() =>
-      _execute?.call('window.wordEditor.toggleStrike()');
-  void setFontFamily(String family) =>
-      _execute?.call('window.wordEditor.setFontFamily(${jsonEncode(family)})');
-  void setFontSize(int size) =>
-      _execute?.call('window.wordEditor.setFontSize($size)');
-  void setFontColor(String hex) =>
-      _execute?.call('window.wordEditor.setFontColor(${jsonEncode(hex)})');
-  void setHighlightColor(String color) =>
-      _execute?.call('window.wordEditor.setHighlight(${jsonEncode(color)})');
-  void setAlignment(String align) =>
-      _execute?.call('window.wordEditor.setTextAlign(${jsonEncode(align)})');
-  void toggleBulletList() =>
-      _execute?.call('window.wordEditor.toggleBulletList()');
-  void toggleNumberedList() =>
-      _execute?.call('window.wordEditor.toggleOrderedList()');
-  void decreaseIndent() => _execute?.call('window.wordEditor.decreaseIndent()');
-  void increaseIndent() => _execute?.call('window.wordEditor.increaseIndent()');
-  void undo() => _execute?.call('window.wordEditor.undo()');
-  void redo() => _execute?.call('window.wordEditor.redo()');
-  void cut() => _execute?.call('window.wordEditor.cut()');
+  // All mutation commands carry the current edit-session epoch.
+  void toggleBold() => _editCommand('toggleBold');
+  void toggleItalic() => _editCommand('toggleItalic');
+  void toggleUnderline() => _editCommand('toggleUnderline');
+  void toggleStrikethrough() => _editCommand('toggleStrike');
+  void setFontFamily(String v) => _editCommand('setFontFamily', [v]);
+  void setFontSize(int v) => _editCommand('setFontSize', [v]);
+  void setFontColor(String v) => _editCommand('setFontColor', [v]);
+  void setHighlightColor(String v) => _editCommand('setHighlight', [v]);
+  void setAlignment(String v) => _editCommand('setTextAlign', [v]);
+  void toggleBulletList() => _editCommand('toggleBulletList');
+  void toggleNumberedList() => _editCommand('toggleOrderedList');
+  void decreaseIndent() => _editCommand('decreaseIndent');
+  void increaseIndent() => _editCommand('increaseIndent');
+  void undo() => _editCommand('undo');
+  void redo() => _editCommand('redo');
+  void cut() => _editCommand('cut');
   void copy() => _execute?.call('window.wordEditor.copy()');
-  void paste([String? text]) => _execute?.call(
-    'window.wordEditor.paste(${text != null ? jsonEncode(text) : ""})',
-  );
-  void deleteSelection() =>
-      _execute?.call('window.wordEditor.deleteSelection()');
-  void insertText(String text) =>
-      _execute?.call('window.wordEditor.insertText(${jsonEncode(text)})');
+  void paste([String? text]) => _editCommand('paste', [text]);
+  void deleteSelection() => _editCommand('deleteSelection');
+  void insertText(String text) => _editCommand('insertText', [text]);
 
   Future<WordExport> exportDocument({
     void Function(String)? onPhase,
@@ -727,6 +842,14 @@ class OfflineWordController extends ChangeNotifier {
       request.completeError(StateError('Word editor was closed.'));
     }
     _selectionRequests.clear();
+    for (final request in _modeRequests.values) {
+      request.complete(false);
+    }
+    _modeRequests.clear();
+    for (final request in _searchRequests.values) {
+      request.complete((count: 0, index: -1));
+    }
+    _searchRequests.clear();
     for (final request in _mediaRequests.values) {
       request.completeError(StateError('Word editor was closed.'));
     }

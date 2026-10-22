@@ -31,14 +31,18 @@ export function captureScroll(element) {
 }
 
 export function restoreScroll(snapshot) {
+  let changed = false;
   for (const { node, top, left } of snapshot.parents) {
     if (Math.abs(node.scrollTop - top) > 1 || Math.abs(node.scrollLeft - left) > 1) {
       node.scrollTo({ top, left, behavior: 'instant' });
+      changed = true;
     }
   }
   if (Math.abs(window.scrollY - snapshot.top) > 1 || Math.abs(window.scrollX - snapshot.left) > 1) {
     window.scrollTo({ top: snapshot.top, left: snapshot.left, behavior: 'instant' });
+    changed = true;
   }
+  return changed;
 }
 
 function readPaintedCaret(root, getEditor) {
@@ -91,4 +95,61 @@ export function revealCaret(caret) {
   }
   const amount = delta(top, bottom);
   if (Math.abs(amount) > 1) window.scrollBy({ top: amount, behavior: 'instant' });
+}
+
+/** One keyboard-opening adjustment. A visible caret must not move for padding. */
+export function revealCaretAboveKeyboard(caret, keyboardHeight, { duration = 0, origin = null } = {}) {
+  const metrics = viewportMetrics();
+  const parents = scrollParents(caret.element);
+  let top = metrics.offsetTop;
+  let bottom = Math.min(metrics.height, metrics.offsetTop + metrics.visibleHeight);
+  for (const node of parents) {
+    const bounds = node.getBoundingClientRect();
+    top = Math.max(top, bounds.top + node.clientTop);
+    bottom = Math.min(bottom, bounds.top + node.clientTop + node.clientHeight);
+  }
+  const idle = { moved: 0, cancel() {} };
+  const alreadyMoved = origin ? window.scrollY - origin.top + origin.parents.reduce(
+    (sum, entry) => sum + entry.node.scrollTop - entry.top, 0) : 0;
+  const originalTop = caret.rect.top + alreadyMoved;
+  const originalBottom = caret.rect.bottom + alreadyMoved;
+  if (bottom <= top || originalBottom <= bottom + .5) return idle;
+  const covered = originalBottom - bottom;
+  const roomAbove = Math.max(covered, originalTop - top - 12);
+  // Fold any browser/IME adjustment into one forward movement. Never snap
+  // back to the pre-keyboard scroll position before revealing the caret.
+  let remaining = Math.max(0, Math.min(Math.max(covered, keyboardHeight), roomAbove) - alreadyMoved);
+  const targets = [];
+  for (const node of [...parents, window]) {
+    const isWindow = node === window;
+    const start = isWindow ? window.scrollY : node.scrollTop;
+    const maximum = isWindow
+      ? document.scrollingElement.scrollHeight - window.innerHeight
+      : node.scrollHeight - node.clientHeight;
+    const moved = Math.min(remaining, Math.max(0, maximum - start));
+    if (moved > .5) targets.push({ node, isWindow, start, moved });
+    remaining -= moved;
+    if (remaining <= .5) break;
+  }
+  if (!targets.length) return idle;
+  let frame = null, cancelled = false;
+  const startTime = performance.now();
+  const apply = progress => {
+    for (const { node, isWindow, start, moved } of targets) {
+      node.scrollTo({ top: start + moved * progress,
+        left: isWindow ? window.scrollX : node.scrollLeft, behavior: 'instant' });
+    }
+  };
+  const tick = now => {
+    if (cancelled) return;
+    const progress = Math.min(1, (now - startTime) / duration);
+    apply(1 - Math.pow(1 - progress, 3));
+    if (progress < 1) frame = requestAnimationFrame(tick);
+  };
+  if (duration > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) frame = requestAnimationFrame(tick);
+  else apply(1);
+  return {
+    moved: targets.reduce((sum, target) => sum + target.moved, 0),
+    cancel() { cancelled = true; cancelAnimationFrame(frame); },
+  };
 }

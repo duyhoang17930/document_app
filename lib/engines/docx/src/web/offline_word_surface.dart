@@ -27,6 +27,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
   WebViewController? _webView;
   String? _error;
   bool _metricsPending = false;
+  bool _pageFinished = false;
 
   @override
   void initState() {
@@ -35,6 +36,8 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
     _server = OfflineWordServer(
       widget.bytes,
       author: widget.controller.initialAuthor,
+      languageCode: widget.controller.languageCode,
+      initiallyEditing: widget.controller.editing,
       exports: widget.controller.exportInbox,
     );
     widget.controller.addListener(_onControllerChanged);
@@ -71,7 +74,10 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
       );
       await controller.setNavigationDelegate(
         NavigationDelegate(
-          onPageFinished: (_) => didChangeMetrics(),
+          onPageFinished: (_) {
+            _pageFinished = true;
+            didChangeMetrics();
+          },
           onNavigationRequest: (request) {
             final url = Uri.tryParse(request.url);
             return url?.origin == _server.uri.origin &&
@@ -94,7 +100,13 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
         exportBase: _server.uri,
       );
       await controller.loadRequest(_server.uri);
-      if (mounted) setState(() => _webView = controller);
+      if (mounted) {
+        setState(() => _webView = controller);
+        // onPageFinished can arrive before _webView is assigned. Send the
+        // first native viewport after the WebView is mounted as well, so
+        // fit-width pagination receives the final host size on mobile.
+        if (_pageFinished) didChangeMetrics();
+      }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     }

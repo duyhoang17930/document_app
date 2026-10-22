@@ -33,6 +33,7 @@ class ToolSuccessLayout extends StatelessWidget {
     required this.onClose,
     this.primaryBusy = false,
     this.outputPicker,
+    this.notice,
     this.details,
     super.key,
   });
@@ -47,6 +48,7 @@ class ToolSuccessLayout extends StatelessWidget {
   final VoidCallback onClose;
   final bool primaryBusy;
   final Widget? outputPicker;
+  final Widget? notice;
   final Widget? details;
 
   @override
@@ -102,6 +104,10 @@ class ToolSuccessLayout extends StatelessWidget {
                 ),
               ],
             ),
+            if (notice != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              notice!,
+            ],
             const SizedBox(height: 24),
             Center(child: preview),
             const SizedBox(height: 14),

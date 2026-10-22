@@ -7,7 +7,7 @@ async function open(page) {
     window.bridgeMessages = [];
     window.WordBridge = {postMessage: data => window.bridgeMessages.push(JSON.parse(data))};
   });
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
 }
 async function select(page, start, end = start, text = 'Editable body text') {
@@ -140,7 +140,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     `--dart-define=DOCX_RESULT=${saved}`,'--dart-define=DOCX_REVIEW_TRACKING=true',
     'tools/word_editor/tests/native_export_test.dart'],{cwd:resolve('../..'),timeout:60000});
   await page.route('**/document.docx',r=>r.fulfill({body:readFileSync(saved)}));
-  await page.goto('/?tracking=1');
+  await page.goto('/?mode=editing&tracking=1');
   await page.waitForFunction(()=>window.bridgeMessages.some(m=>m.type==='ready'));
   expect((await review(page,'refresh')).changes.length).toBeGreaterThan(0);
   await review(page,'rejectAll');
@@ -256,4 +256,26 @@ with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:
  print(''.join((n.text or '') if n.tag==w+'t' else '[PAGE]' for n in d.iter() if n.tag==w+'t' or (n.tag==w+'br' and n.get(w+'type')=='page')))
 `],{input:data}).toString().trim();
   expect(tokens).toBe('[PAGE]Tài liệu mới 😀');
+});
+
+
+test('tracked typing after a leading page break stays after it and rejects cleanly', async ({page}) => {
+  await open(page);
+  await review(page,'tracking',{enabled:true});
+  await select(page,0,0,'Quarterly report');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.insertText('Sau ngắt trang 😀');
+  const data=await bytes(page);
+  const tokens=execFileSync('python3',['-c',`
+import io,sys,zipfile,xml.etree.ElementTree as E
+w='{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
+with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as z:
+ d=E.fromstring(z.read('word/document.xml'))
+ p=next(p for p in d.iter(w+'p') if any('Quarterly' in (n.text or '') for n in p.iter(w+'t')))
+ print(''.join((n.text or '') if n.tag==w+'t' else '[PAGE]' for n in p.iter() if n.tag==w+'t' or (n.tag==w+'br' and n.get(w+'type')=='page')))
+`],{input:data}).toString().trim();
+  expect(tokens).toBe('[PAGE]Sau ngắt trang 😀Quarterly report');
+  await review(page,'rejectAll');
+  expect((await model(page)).breaks).toHaveLength(1);
+  expect((await model(page)).text).not.toContain('Sau ngắt trang');
 });

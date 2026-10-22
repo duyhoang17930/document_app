@@ -10,7 +10,7 @@ test('TOC tokens, duplicate commands and simple fields survive edit/save/reopen 
   let opening=readFileSync(source);
   await page.route('**/document.docx',r=>r.fulfill({body:opening}));
   await page.addInitScript(()=>{window.bridgeMessages=[];window.WordBridge={postMessage:s=>window.bridgeMessages.push(JSON.parse(s))};});
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(()=>window.bridgeMessages.some(m=>m.type==='ready'));
   for(const pass of [1,2]) {
     await page.evaluate(pass=>{

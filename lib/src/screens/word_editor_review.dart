@@ -25,7 +25,13 @@ extension _WordEditorReview on _DocumentEditorPageState {
     String action, [
     Map<String, Object?> payload = const {},
   ]) async {
-    if (_wordMediaBusy || _capturingWord || _saving || _loading) return;
+    if (!_canMutateWord ||
+        _wordMediaBusy ||
+        _capturingWord ||
+        _saving ||
+        _loading) {
+      return;
+    }
     _setReviewBusy(true);
     try {
       final web = _offlineWord;
@@ -116,6 +122,8 @@ extension _WordEditorReview on _DocumentEditorPageState {
   }
 
   Future<void> _editReviewComment(String id) async {
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     final entry = _review.comments.where((c) => c.id == id).firstOrNull;
     if (entry == null) return;
     final strings = reviewStrings(context);
@@ -127,7 +135,13 @@ extension _WordEditorReview on _DocumentEditorPageState {
       confirmLabel: strings.reviewSave,
       maxLines: 4,
     );
-    if (!mounted || text == null || text.trim() == entry.text.trim()) return;
+    if (!mounted ||
+        !_canMutateWord ||
+        epoch != _wordModeEpoch ||
+        text == null ||
+        text.trim() == entry.text.trim()) {
+      return;
+    }
     await _runReview('editComment', {'id': id, 'text': text});
   }
 
@@ -145,7 +159,15 @@ extension _WordEditorReview on _DocumentEditorPageState {
   }
 
   Future<void> _handleAddComment() async {
-    if (_wordMediaBusy || _capturingWord || _saving || _loading) return;
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
+    if (!_canMutateWord ||
+        _wordMediaBusy ||
+        _capturingWord ||
+        _saving ||
+        _loading) {
+      return;
+    }
     await _offlineWord?.preserveSelection();
     try {
       if (!mounted) return;
@@ -157,7 +179,13 @@ extension _WordEditorReview on _DocumentEditorPageState {
         confirmLabel: strings.reviewSave,
         maxLines: 4,
       );
-      if (!mounted || comment == null || comment.trim().isEmpty) return;
+      if (!mounted ||
+          !_canMutateWord ||
+          epoch != _wordModeEpoch ||
+          comment == null ||
+          comment.trim().isEmpty) {
+        return;
+      }
       if (comment.length > 20000) {
         _showCapability(strings.reviewFailed);
         return;
@@ -169,6 +197,8 @@ extension _WordEditorReview on _DocumentEditorPageState {
   }
 
   Future<void> _handleAuthorInfo() async {
+    if (!_canMutateWord) return;
+    final epoch = _wordModeEpoch;
     final strings = reviewStrings(context);
     final name = await TextInputDialog.show(
       context,
@@ -177,14 +207,19 @@ extension _WordEditorReview on _DocumentEditorPageState {
       hintText: strings.reviewAuthorHint,
       confirmLabel: strings.reviewSave,
     );
-    if (!mounted || name == null) return;
+    if (!mounted ||
+        !_canMutateWord ||
+        epoch != _wordModeEpoch ||
+        name == null) {
+      return;
+    }
     if (name.trim().isEmpty || name.length > 120) {
       _showCapability(strings.reviewNameRequired);
       return;
     }
     try {
       await widget.reviewIdentity.save(name.trim());
-      if (!mounted) return;
+      if (!mounted || !_canMutateWord || epoch != _wordModeEpoch) return;
       await _runReview('author', {'name': name.trim()});
     } catch (_) {
       if (mounted) _showCapability(strings.reviewIdentityFailed);

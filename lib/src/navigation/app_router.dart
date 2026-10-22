@@ -1,3 +1,4 @@
+import '../services/pdf_word/pdf_word_publisher.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:document_app/core/document_app_core.dart';
@@ -58,16 +59,17 @@ GoRouter buildAppRouter() {
       GoRoute(
         path: '/editor',
         builder: (context, state) {
-          final item = state.extra;
-          final args = item is DocumentEditorArgs ? item : null;
-          final file = args?.item ?? (item is FileItem ? item : null);
-          if (file == null) {
+          final extra = state.extra;
+          final args = extra is DocumentEditorArgs ? extra : null;
+          final item = args?.item ??
+              (extra is PdfWordPublished ? extra.item : extra);
+          if (item is! FileItem) {
             return ErrorPage(
               message: AppLocalizations.of(context).documentRequired,
             );
           }
           return DocumentEditorPage(
-            item: file,
+            item: item,
             initialMode: state.uri.queryParameters['mode'],
             initialPdfPassword: args?.pdfPassword,
           );
@@ -76,13 +78,17 @@ GoRouter buildAppRouter() {
       GoRoute(
         path: '/result',
         builder: (context, state) {
-          final item = state.extra;
+          final extra = state.extra;
+          final item = extra is PdfWordPublished ? extra.item : extra;
           if (item is! FileItem) {
             return ErrorPage(
               message: AppLocalizations.of(context).resultRequired,
             );
           }
-          return ConversionResultPage(item: item);
+          return ConversionResultPage(
+            item: item,
+            warnings: extra is PdfWordPublished ? extra.warnings : const [],
+          );
         },
       ),
       GoRoute(

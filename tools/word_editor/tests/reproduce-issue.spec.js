@@ -25,7 +25,7 @@ sys.stdout.buffer.write(out.getvalue())
     window.WordBridge = { postMessage: value => window.bridgeMessages.push(JSON.parse(value)) };
   });
 
-  await page.goto('/');
+  await page.goto('/?mode=editing');
   await page.waitForFunction(() => window.bridgeMessages.some(m => m.type === 'ready'));
 
   // Edit on page 1
