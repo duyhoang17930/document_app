@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
 
-<path d="M18 12h18l10 10v30H18z" stroke="#8E8E93" stroke-width="3" stroke-linejoin="round"/>
-<path d="M36 12v10h10" stroke="#8E8E93" stroke-width="3" stroke-linejoin="round"/>
-<path d="M20 48V37h4a3 3 0 0 1 0 6h-4m12 5V37h2a5.5 5.5 0 0 1 0 11h-2Zm11 0V37h7m-7 5h6" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18 12h18l10 10v30H18z" stroke="#222222" stroke-width="3" stroke-linejoin="round"/>
+<path d="M36 12v10h10" stroke="#222222" stroke-width="3" stroke-linejoin="round"/>
+<text x="20" y="48" font-size="14" font-family="Arial, sans-serif" font-weight="700" fill="#222222">PDF</text>
 
 </svg>

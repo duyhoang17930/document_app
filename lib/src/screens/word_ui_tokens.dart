@@ -13,10 +13,12 @@ AppLocalizations wordStrings(BuildContext context) =>
 abstract final class WordUi {
   static Color surface(BuildContext context) =>
       OfficeAppColors.of(context).editorChrome;
-  static Color blueColor(BuildContext context) =>
-      Theme.of(context).colorScheme.primary;
-  static Color activeColor(BuildContext context) =>
-      Theme.of(context).colorScheme.primary;
+
+  /// The Word chrome follows the bright blue used by the iOS reference UI.
+  /// Keep the editor header independent from the app's dark-theme seed color.
+  static const editorBlue = Color(0xFF2D6FDD);
+  static Color blueColor(BuildContext context) => editorBlue;
+  static Color activeColor(BuildContext context) => editorBlue;
   static Color selectedColor(BuildContext context) =>
       OfficeAppColors.of(context).editorSelection;
   static const blue = Color(0xFF2D6EDF);

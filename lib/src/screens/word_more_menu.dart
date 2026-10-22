@@ -24,7 +24,7 @@ class WordMoreMenu extends StatelessWidget {
           children: [
             Positioned(
               top: top,
-              right: 8,
+              right: 14,
               child: Material(
                 color: Colors.transparent,
                 child: WordMoreMenu(
@@ -42,7 +42,7 @@ class WordMoreMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: (MediaQuery.sizeOf(context).width * .585).clamp(228.0, 340.0),
+      width: (MediaQuery.sizeOf(context).width * .53).clamp(208.0, 300.0),
       constraints: BoxConstraints(
         maxHeight:
             (MediaQuery.sizeOf(context).height -
@@ -55,14 +55,15 @@ class WordMoreMenu extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: Theme.of(context).brightness == Brightness.light
-            ? const Color(0xFFF5F5F5)
+            ? Colors.white.withValues(alpha: 0.94)
             : WordUi.surface(context),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.16),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 24,
+            spreadRadius: 1,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -135,7 +136,7 @@ class WordMoreMenu extends StatelessWidget {
   }
 
   Widget _divider() =>
-      const Divider(height: 1, thickness: 0.5, color: Color(0xFFCCCCCC));
+      const Divider(height: 1, thickness: 0.5, color: Color(0xFFD8D8DD));
 
   Widget _buildItem(
     BuildContext context,
@@ -153,7 +154,7 @@ class WordMoreMenu extends StatelessWidget {
     return InkWell(
       onTap: enabled ? () => onAction(value) : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8.5),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -166,7 +167,7 @@ class WordMoreMenu extends StatelessWidget {
                   maxLines: 1,
                   style: TextStyle(
                     fontFamily: 'SFProText',
-                    fontSize: 16,
+                    fontSize: 15,
                     letterSpacing: 0,
                     fontWeight: FontWeight.w400,
                     color: color,
@@ -175,7 +176,7 @@ class WordMoreMenu extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            WordAssetIcon('word_editor/menu/$icon', size: 23, color: color),
+            WordAssetIcon('word_editor/menu/$icon', size: 19, color: color),
           ],
         ),
       ),
