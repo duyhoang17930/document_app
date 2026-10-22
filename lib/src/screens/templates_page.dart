@@ -376,7 +376,7 @@ class _TemplateHeader extends StatelessWidget {
             right: 8,
             child: _PageSettingsButton(
               label: AppLocalizations.of(context).settings,
-              onPressed: () => context.go('/settings'),
+              onPressed: () => context.push('/settings'),
             ),
           ),
           Positioned(

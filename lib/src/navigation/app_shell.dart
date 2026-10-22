@@ -764,7 +764,7 @@ class _AppHeader extends StatelessWidget implements PreferredSizeWidget {
           padding: EdgeInsets.only(right: toolsHeader ? 13 : 0),
           child: AppSettingsButton(
             label: l10n.settings,
-            onPressed: () => context.go('/settings'),
+            onPressed: () => context.push('/settings'),
           ),
         ),
       ],

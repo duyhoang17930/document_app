@@ -203,15 +203,16 @@ Content:
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           16,
-          0,
+          MediaQuery.paddingOf(context).top,
           16,
-          24 + MediaQuery.paddingOf(context).bottom,
+          24 + MediaQuery.viewPaddingOf(context).bottom,
         ),
         children: [
           _SettingsHeader(
             title: l.settings,
             description: l.settingsMessage,
-            onBack: () => context.go('/home'),
+            onBack: () =>
+                context.canPop() ? context.pop() : context.go('/home'),
           ),
           _VipBanner(title: l.vipMember, description: l.vipMemberDescription),
           const SizedBox(height: 16),
