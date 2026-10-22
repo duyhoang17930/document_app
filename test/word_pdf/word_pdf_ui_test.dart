@@ -1,3 +1,4 @@
+import 'package:document_app/src/l10n/word_localizations.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -175,7 +176,11 @@ void main() {
     bar(t).onMore();
     await t.pumpAndSettle();
     await t.tap(
-      find.text(wordStrings(t.element(find.byType(WordMoreMenu))).wordConvert),
+      find.text(
+        WordLocalizations.of(
+          t.element(find.byType(WordMoreMenu)),
+        ).wordConvertToPdf,
+      ),
     );
     await t.pump();
     await t.pump(const Duration(milliseconds: 350));

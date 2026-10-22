@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../l10n/word_localizations.dart';
+import 'word_asset_icon.dart';
 import 'word_ui_tokens.dart';
 
 class WordActionBar extends StatelessWidget {
@@ -11,77 +13,128 @@ class WordActionBar extends StatelessWidget {
     required this.onPrint,
     required this.onShare,
     required this.onMore,
+    this.onFullScreen,
   });
   final bool readOnly, enabled;
   final VoidCallback onView, onEdit, onPrint, onShare, onMore;
+  final VoidCallback? onFullScreen;
+
   @override
   Widget build(BuildContext context) {
     final s = wordStrings(context);
+    final labels = WordLocalizations.of(context);
     final entries = [
-      (s.wordView, Icons.chrome_reader_mode_outlined, onView, readOnly),
-      (s.wordEdit, Icons.edit_outlined, onEdit, !readOnly),
-      (s.wordPrint, Icons.print_outlined, onPrint, false),
-      (s.wordShare, Icons.ios_share_rounded, onShare, false),
-      (s.wordMore, Icons.more_horiz_rounded, onMore, false),
+      (
+        labels.wordPreview,
+        'word_editor/view/preview',
+        onView,
+        readOnly,
+        'word-action-0',
+      ),
+      (
+        labels.wordEditLabel,
+        'word_editor/view/edit',
+        onEdit,
+        !readOnly,
+        'word-action-1',
+      ),
+      (
+        labels.wordFullScreen,
+        'word_editor/view/fullscreen',
+        onFullScreen,
+        false,
+        'word-action-fullscreen',
+      ),
+      (
+        s.wordPrint,
+        'word_editor/menu/menu-print',
+        onPrint,
+        false,
+        'word-action-2',
+      ),
     ];
-    return Material(
-      color: WordUi.surface(context),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final e in entries)
-              Expanded(
-                child: Semantics(
-                  selected: e.$4,
-                  label: e.$1,
-                  child: Tooltip(
-                    message: e.$2 == Icons.print_outlined
-                        ? s.wordPrintPolicy
-                        : e.$1,
-                    child: InkWell(
-                      key: ValueKey('word-action-${entries.indexOf(e)}'),
-                      onTap: enabled ? e.$3 : null,
-                      borderRadius: WordUi.radius,
-                      child: AnimatedContainer(
-                        duration: WordUi.motion(context),
-                        constraints: const BoxConstraints(minHeight: 64),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          borderRadius: WordUi.radius,
-                          color: e.$4 ? WordUi.selected : Colors.transparent,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              e.$2,
-                              size: 24,
-                              color: enabled ? WordUi.blue : Colors.grey,
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .06),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Material(
+        color: WordUi.surface(context),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 2, bottom: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final e in entries)
+                  Expanded(
+                    child: Semantics(
+                      selected: e.$4,
+                      button: true,
+                      child: Tooltip(
+                        message: e.$5 == 'word-action-2'
+                            ? s.wordPrintPolicy
+                            : e.$1,
+                        child: InkWell(
+                          key: ValueKey(e.$5),
+                          onTap: enabled ? e.$3 : null,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 7,
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              e.$1,
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: enabled ? WordUi.blue : Colors.grey,
-                              ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                WordAssetIcon(
+                                  e.$2,
+                                  size: 22,
+                                  color: !enabled
+                                      ? Colors.grey
+                                      : e.$4
+                                      ? WordUi.active
+                                      : Theme.of(context).colorScheme.onSurface
+                                            .withValues(alpha: .8),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  e.$1,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: 'SFProText',
+                                    fontSize: 12,
+                                    letterSpacing: 0,
+                                    color: !enabled
+                                        ? Colors.grey
+                                        : e.$4
+                                        ? WordUi.active
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withValues(alpha: .8),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );

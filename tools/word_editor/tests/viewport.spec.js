@@ -327,3 +327,159 @@ test('touch mapping stays aligned after editor zoom and host offset', async ({ p
   expect(tap.hit).toBe(state.head);
   expect(tap.normalized.x).toBeGreaterThan(0);
 });
+
+async function positionCaret(page, text, bottom) {
+  await text.evaluate((node, bottom) => {
+    node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 1 }));
+    window.scrollBy(0, node.getBoundingClientRect().bottom - bottom);
+  }, bottom);
+  const box = await text.boundingBox();
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  await page.waitForTimeout(250);
+  return caretState(page);
+}
+
+for (const bottom of [210, 335]) {
+  test(`opening the keyboard leaves a visible caret at ${bottom}px completely still`, async ({ page }) => {
+    const text = await openLowerPage(page);
+    const before = await positionCaret(page, text, bottom);
+    expect(before.bottom).toBeLessThan(340);
+    await page.setViewportSize({ width: 390, height: 340 });
+    await page.waitForTimeout(450);
+    const after = await caretState(page);
+    expect(after.head).toBe(before.head);
+    expect(after.scroll).toBeCloseTo(before.scroll, 0);
+    expect(after.top).toBeCloseTo(before.top, 0);
+  });
+}
+
+test('an obscured caret moves by one keyboard height, once, without double-counting native insets', async ({ page }) => {
+  const text = await openLowerPage(page);
+  const before = await positionCaret(page, text, 450);
+  expect(before.bottom).toBeGreaterThan(340);
+  await page.setViewportSize({ width: 390, height: 340 });
+  // The engine may first scroll its hidden input. The final adjustment must
+  // still be measured from the viewport where the user originally tapped.
+  await page.evaluate(() => window.scrollBy(0, 45));
+  await page.evaluate(() => window.wordEditor.viewportChanged({
+    keyboardVisible: true,
+    nativeViewport: { width: 390, height: 340, keyboardInset: 160 },
+  }));
+  await page.waitForTimeout(450);
+  const after = await caretState(page);
+  expect(after.head).toBe(before.head);
+  expect(after.scroll - before.scroll).toBeCloseTo(160, 0);
+  expect(before.top - after.top).toBeCloseTo(160, 0);
+  expect(after.bottom).toBeLessThan(340);
+  for (var i = 0; i < 3; i++) {
+    await page.evaluate(() => window.wordEditor.viewportChanged({
+      keyboardVisible: true,
+      nativeViewport: { width: 390, height: 340, keyboardInset: 160 },
+    }));
+  }
+  await page.waitForTimeout(250);
+  expect((await caretState(page)).scroll).toBeCloseTo(after.scroll, 0);
+});
+
+test('a native keyboard notification before WebView resizing waits for the actual visible area', async ({ page }) => {
+  const text = await openLowerPage(page);
+  const before = await positionCaret(page, text, 450);
+  await page.evaluate(() => window.wordEditor.viewportChanged({
+    keyboardVisible: true,
+    nativeViewport: { width: 390, height: 500, keyboardInset: 160 },
+  }));
+  await page.waitForTimeout(200);
+  expect((await caretState(page)).scroll).toBeCloseTo(before.scroll, 0);
+  await page.setViewportSize({ width: 390, height: 340 });
+  await page.waitForTimeout(450);
+  const after = await caretState(page);
+  expect(after.scroll - before.scroll).toBeCloseTo(160, 0);
+  expect(after.bottom).toBeLessThan(340);
+});
+
+test('a tall keyboard never pushes an obscured caret out above the visible area', async ({ page }) => {
+  const text = await openLowerPage(page);
+  const before = await positionCaret(page, text, 250);
+  await page.setViewportSize({ width: 390, height: 140 });
+  await page.evaluate(() => window.wordEditor.viewportChanged({
+    keyboardVisible: true,
+    nativeViewport: { width: 390, height: 140, keyboardInset: 360 },
+  }));
+  await page.waitForTimeout(450);
+  const after = await caretState(page);
+  expect(after.head).toBe(before.head);
+  expect(after.scroll - before.scroll).toBeLessThan(360);
+  expect(after.top).toBeGreaterThanOrEqual(10);
+  expect(after.bottom).toBeLessThan(140);
+});
+
+test('repeated taps near the keyboard do not move any painted frame', async ({ page }) => {
+  const text = await openLowerPage(page, true);
+  await page.setViewportSize({ width: 390, height: 340 });
+  await page.waitForTimeout(500);
+  await text.evaluate(node => {
+    node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 1 }));
+    window.scrollBy(0, node.getBoundingClientRect().bottom - 335);
+    window.caretTapFrames = [];
+    window.recordCaretTaps = true;
+    const record = () => {
+      if (!window.recordCaretTaps) return;
+      window.caretTapFrames.push({ top: window.scrollY, textTop: node.getBoundingClientRect().top });
+      requestAnimationFrame(record);
+    };
+    requestAnimationFrame(record);
+  });
+  const heads = [];
+  for (const fraction of [.15, .75, .35, .9, .2, .6]) {
+    const box = await text.boundingBox();
+    await page.touchscreen.tap(box.x + box.width * fraction, box.y + box.height / 2);
+    await page.waitForTimeout(90);
+    heads.push((await caretState(page)).head);
+  }
+  await page.waitForTimeout(250);
+  const frames = await page.evaluate(() => { window.recordCaretTaps = false; return window.caretTapFrames; });
+  expect(new Set(heads).size).toBeGreaterThan(2);
+  expect(frames.length).toBeGreaterThan(15);
+  expect(Math.max(...frames.map(f => f.top)) - Math.min(...frames.map(f => f.top))).toBeLessThanOrEqual(1);
+  expect(Math.max(...frames.map(f => f.textTop)) - Math.min(...frames.map(f => f.textTop))).toBeLessThanOrEqual(1);
+});
+
+test('keyboard reveal moves smoothly in one direction and a user scroll cancels it', async ({ page }) => {
+  const text = await openLowerPage(page);
+  const before = await positionCaret(page, text, 450);
+  await page.evaluate(() => {
+    window.wordEditor.viewportDiagnostics.enable();
+    window.keyboardFrames = [];
+    window.recordKeyboardFrames = true;
+    const record = () => {
+      if (!window.recordKeyboardFrames) return;
+      window.keyboardFrames.push(window.scrollY);
+      requestAnimationFrame(record);
+    };
+    requestAnimationFrame(record);
+  });
+  await page.setViewportSize({ width: 390, height: 340 });
+  await page.waitForTimeout(500);
+  const after = await caretState(page);
+  const frames = await page.evaluate(() => { window.recordKeyboardFrames = false; return window.keyboardFrames; });
+  const changes = frames.slice(1).map((n, i) => n - frames[i]);
+  expect(after.scroll - before.scroll).toBeCloseTo(160, 0);
+  expect(Math.min(...changes)).toBeGreaterThanOrEqual(-1);
+  expect(changes.filter(n => n > 1).length).toBeGreaterThan(3);
+  expect(Math.max(...changes)).toBeLessThan(100);
+
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.waitForTimeout(200);
+  await positionCaret(page, text, 450);
+  await page.evaluate(() => window.wordEditor.viewportDiagnostics.enable(false));
+  await page.evaluate(() => window.wordEditor.viewportDiagnostics.enable());
+  await page.setViewportSize({ width: 390, height: 340 });
+  await page.waitForFunction(() => window.wordEditor.viewportDiagnostics.read().some(e => e.reason === 'keyboard-reveal'));
+  const intentional = await text.evaluate(node => {
+    node.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 50 }));
+    window.scrollBy(0, 50);
+    return window.scrollY;
+  });
+  await page.waitForTimeout(350);
+  expect((await caretState(page)).scroll).toBeCloseTo(intentional, 0);
+});

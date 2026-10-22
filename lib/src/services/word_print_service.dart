@@ -28,20 +28,24 @@ Future<bool> _systemPrint(
   dynamicLayout: false,
 );
 
-/// The renderer produces fixed PDF pages; request their original paper size.
-/// The native system controls placement; this does not reflow DOCX. Ranges/copies are
-/// applied once by the OS. A callback never re-exports the live editor.
+/// Prints an immutable, already laid out PDF without re-exporting the live editor.
 class WordPrintService {
   const WordPrintService({this.layout = _systemPrint});
   final WordPrintLayout layout;
 
-  Future<bool> print(Uint8List pdf, String name) async {
+  Future<bool> print(Uint8List pdf, String name, {Printer? printer}) async {
     final snapshot = Uint8List.fromList(pdf);
     final (width, height) = await compute(_printSize, snapshot);
-    return layout(
-      (_) async => Uint8List.fromList(snapshot),
-      name,
-      PdfPageFormat(width, height, marginAll: 0),
-    );
+    final format = PdfPageFormat(width, height, marginAll: 0);
+    if (printer != null) {
+      return Printing.directPrintPdf(
+        printer: printer,
+        onLayout: (_) async => Uint8List.fromList(snapshot),
+        name: name,
+        format: format,
+        dynamicLayout: false,
+      );
+    }
+    return layout((_) async => Uint8List.fromList(snapshot), name, format);
   }
 }

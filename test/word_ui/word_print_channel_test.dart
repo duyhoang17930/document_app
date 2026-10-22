@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:document_app/src/services/word_print_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:printing/printing.dart';
 import '../word_pdf/word_pdf_storage_test.dart' show testPdf;
 
 void main() {
@@ -64,6 +65,42 @@ void main() {
         MethodCall('onCompleted', {'job': request['job'], 'completed': false}),
       );
       expect(await job, isFalse);
+    },
+  );
+
+  test(
+    'chosen printer reaches the native print job without repicking',
+    () async {
+      final pdf = await testPdf('Selected printer snapshot');
+      final requested = Completer<Map<dynamic, dynamic>>();
+      binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        expect(call.method, 'printPdf');
+        requested.complete(call.arguments as Map);
+        return 1;
+      });
+      addTearDown(
+        () => binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      final job = const WordPrintService().print(
+        pdf,
+        'Selected.docx',
+        printer: const Printer(
+          url: 'ipp://printer.local/print',
+          name: 'Office Printer',
+        ),
+      );
+      final request = await requested.future;
+      expect(request['printer'], 'ipp://printer.local/print');
+      expect(request['dynamic'], isFalse);
+      await native(
+        MethodCall('onCompleted', {'job': request['job'], 'completed': true}),
+      );
+      expect(await job, isTrue);
     },
   );
 }

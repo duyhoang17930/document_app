@@ -118,6 +118,59 @@ extension DocxFormatting on DocxDocument {
       _format('color', {'val': hex.replaceAll('#', '').toUpperCase()});
   void setHighlightColor(String color) =>
       _format('highlight', {'val': color.isEmpty ? 'none' : color});
+
+  /// Clear only character formatting in the selected range. Keep review marks,
+  /// links, fields, paragraph layout and neighboring characters intact.
+  void clearTextFormatting() {
+    const names = {
+      'rStyle',
+      'rFonts',
+      'b',
+      'bCs',
+      'i',
+      'iCs',
+      'u',
+      'strike',
+      'dstrike',
+      'color',
+      'highlight',
+      'sz',
+      'szCs',
+      'caps',
+      'smallCaps',
+      'vertAlign',
+      'spacing',
+      'position',
+      'kern',
+      'shd',
+      'bdr',
+    };
+    final (start, end) = selectionRange;
+    if (start == end) {
+      for (final name in names) {
+        _typingProperties[name] = null;
+      }
+      return;
+    }
+    package.patchXml('word/document.xml', (document) {
+      for (final run in _runsInRange(
+        _paragraphAt(document, selectedParagraphIndex),
+        start,
+        end,
+      )) {
+        _recordPropertyChange(run, 'rPr');
+        final properties = _child(run, 'rPr');
+        properties?.children.removeWhere(
+          (node) =>
+              node is XmlElement &&
+              DocxDocument.isWordElement(node) &&
+              names.contains(node.name.local),
+        );
+      }
+    });
+    _typingProperties.clear();
+  }
+
   String get alignment =>
       _val(_child(_child(_selectedParagraph, 'pPr'), 'jc')) ?? 'left';
   void setAlignment(String align) => _paragraphProperty('jc', {'val': align});

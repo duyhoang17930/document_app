@@ -5,7 +5,7 @@ test('scroll projection uses page transforms and invalidates replaced/recycled p
   const previous = globalThis.document;
   let rect = { left: 10, top: 100, width: 400, height: 600 };
   let number = '1';
-  const node = { getBoundingClientRect: () => rect, getAttribute: () => number };
+  const node = { getBoundingClientRect: () => rect, getAttribute: name => name === 'data-page-number' ? number : null };
   let nodes = [node];
   globalThis.document = { querySelectorAll: () => nodes };
   try {
@@ -19,6 +19,23 @@ test('scroll projection uses page transforms and invalidates replaced/recycled p
     expect(anchors[0].top).toBe(150);
     number = '2'; expect(projectDrawingViewport(cache)).toBeNull();
     number = '1'; nodes = [{ ...node }]; expect(projectDrawingViewport(cache)).toBeNull();
+  } finally { globalThis.document = previous; }
+});
+
+test('scroll projection uses absolute page identity in a virtual window starting at page six', () => {
+  const previous = globalThis.document;
+  let rect = { left: 0, top: 100, width: 400, height: 600 };
+  const node = { getBoundingClientRect: () => rect,
+    getAttribute: name => name === 'data-page-number' ? '6' : null };
+  globalThis.document = { querySelectorAll: () => [node] };
+  try {
+    const cache = captureDrawingViewport([{ id: 'P6', page: 5,
+      left: 20, top: 150, width: 200, height: 20, scale: .5 }]);
+    rect = { left: 0, top: -200, width: 400, height: 600 };
+    const [anchor] = projectDrawingViewport(cache);
+    expect(anchor.page).toBe(5);
+    expect(anchor.top).toBe(-150);
+    expect(anchor.pageBounds.top).toBe(-200);
   } finally { globalThis.document = previous; }
 });
 

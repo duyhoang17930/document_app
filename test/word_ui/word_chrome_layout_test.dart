@@ -8,6 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async {
+    await (FontLoader('SFProText')..addFont(
+          rootBundle.load('assets/fonts/sf_pro/SF-Pro-Text-Regular.otf'),
+        ))
+        .load();
     await (FontLoader(
       'NotoSans',
     )..addFont(rootBundle.load('assets/fonts/NotoSans-Regular.ttf'))).load();
@@ -88,20 +92,7 @@ void main() {
               ),
               body: Column(
                 children: [
-                  const Expanded(
-                    child: ColoredBox(
-                      color: Color(0xFFF3F2F1),
-                      child: Center(
-                        child: Text('DOCX', style: TextStyle(fontSize: 32)),
-                      ),
-                    ),
-                  ),
                   if (entry.$4) ...[
-                    WordToolGroups(
-                      mode: 'Edit',
-                      onChanged: (_) {},
-                      onUndo: noop,
-                    ),
                     ConstrainedBox(
                       constraints: BoxConstraints(
                         maxHeight: entry.$2.height * .25,
@@ -138,17 +129,27 @@ void main() {
                       ),
                     ),
                   ],
+                  const Expanded(
+                    child: ColoredBox(
+                      color: Color(0xFFF3F2F1),
+                      child: Center(
+                        child: Text('DOCX', style: TextStyle(fontSize: 32)),
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              bottomNavigationBar: WordActionBar(
-                readOnly: !entry.$4,
-                enabled: true,
-                onView: noop,
-                onEdit: noop,
-                onPrint: noop,
-                onShare: noop,
-                onMore: noop,
-              ),
+              bottomNavigationBar: entry.$4
+                  ? null
+                  : WordActionBar(
+                      readOnly: !entry.$4,
+                      enabled: true,
+                      onView: noop,
+                      onEdit: noop,
+                      onPrint: noop,
+                      onShare: noop,
+                      onMore: noop,
+                    ),
             ),
           ),
         ),

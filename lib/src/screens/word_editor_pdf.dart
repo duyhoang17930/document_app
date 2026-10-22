@@ -33,27 +33,40 @@ extension _WordPdfOutput on _DocumentEditorPageState {
       },
     );
     _wordPdfDialog = session;
+    Future<void>? preparingPrint;
     try {
-      final output = await session.show(
-        context,
-        widget.item.name,
-        title: print ? wordStrings(context).wordPrint : null,
-        detail: print ? wordStrings(context).wordPrintPolicy : null,
-      );
-      if (!mounted || output == null) return;
       if (print) {
-        final sent = await widget.wordPrint.print(
-          output as Uint8List,
-          widget.item.name,
+        FocusManager.instance.primaryFocus?.unfocus();
+        await _offlineWord?.dismissKeyboard();
+        await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+        if (!mounted) return;
+        final sent = await WordPrintSheet.show(
+          context,
+          preparePdf: () async {
+            preparingPrint = session.task.start();
+            await preparingPrint;
+            if (session.task.error case final Object error) throw error;
+            final bytes = session.task.result;
+            if (bytes is! Uint8List) {
+              throw StateError('Print preparation cancelled');
+            }
+            return bytes;
+          },
+          name: widget.item.name,
+          service: widget.wordPrint,
         );
-        if (mounted) {
+        if (mounted && sent != null) {
           _showCapability(
             sent
                 ? wordStrings(context).wordPrintSubmitted
                 : wordStrings(context).wordPrintCancelled,
           );
         }
-      } else if (share) {
+        return;
+      }
+      final output = await session.show(context, widget.item.name);
+      if (!mounted || output == null) return;
+      if (share) {
         await Printing.sharePdf(
           bytes: output as Uint8List,
           filename:
@@ -72,6 +85,9 @@ extension _WordPdfOutput on _DocumentEditorPageState {
       }
     } finally {
       session.dispose();
+      // Keep the renderer guard until cancellation has actually settled.
+      // Closing print options must never publish a late result or overlap jobs.
+      await preparingPrint;
       if (identical(_wordPdfDialog, session)) _wordPdfDialog = null;
     }
   }

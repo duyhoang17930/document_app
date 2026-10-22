@@ -103,6 +103,8 @@ void main() {
       );
       expect(overlay.drawingModel.strokes, isEmpty);
 
+      await tester.tap(find.byKey(const ValueKey('word-mode-selector')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const ValueKey('word-group-Insert')),
       );
@@ -123,10 +125,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(WordDrawToolbar), findsOneWidget);
-      expect(find.textContaining('px'), findsOneWidget);
+      expect(find.text('Thickness'), findsOneWidget);
       expect(tester.testTextInput.isVisible, isFalse);
       expect(controller.text, 'Typed text before drawing');
 
+      await tester.tap(find.byKey(const ValueKey('word-mode-selector')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(
         find.byKey(const ValueKey('word-group-Review')),
       );

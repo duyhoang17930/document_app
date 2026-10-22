@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'word_ui_tokens.dart';
+import 'word_asset_icon.dart';
 import '../l10n/word_localizations.dart';
 
 class WordMoreMenu extends StatelessWidget {
@@ -14,16 +15,16 @@ class WordMoreMenu extends StatelessWidget {
       requestFocus: false,
       barrierDismissible: true,
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black.withValues(alpha: 0.15),
+      barrierColor: Colors.black.withValues(alpha: 0.03),
       transitionDuration: WordUi.motion(context),
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
         final top =
-            MediaQuery.of(dialogContext).padding.top + kToolbarHeight - 4;
+            MediaQuery.of(dialogContext).padding.top + kToolbarHeight + 2;
         return Stack(
           children: [
             Positioned(
               top: top,
-              right: 12,
+              right: 8,
               child: Material(
                 color: Colors.transparent,
                 child: WordMoreMenu(
@@ -41,7 +42,7 @@ class WordMoreMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 236,
+      width: (MediaQuery.sizeOf(context).width * .585).clamp(228.0, 340.0),
       constraints: BoxConstraints(
         maxHeight:
             (MediaQuery.sizeOf(context).height -
@@ -53,7 +54,9 @@ class WordMoreMenu extends StatelessWidget {
                 .toDouble(),
       ),
       decoration: BoxDecoration(
-        color: WordUi.surface(context),
+        color: Theme.of(context).brightness == Brightness.light
+            ? const Color(0xFFF5F5F5)
+            : WordUi.surface(context),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -71,7 +74,7 @@ class WordMoreMenu extends StatelessWidget {
             _buildItem(
               context,
               wordStrings(context).wordSave,
-              Icons.save_outlined,
+              'menu-save',
               'save',
               enabled: canSave,
             ),
@@ -79,56 +82,49 @@ class WordMoreMenu extends StatelessWidget {
             _buildItem(
               context,
               wordStrings(context).wordSaveAs,
-              Icons.file_upload_outlined,
+              'menu-save-as',
               'saveAs',
             ),
             _divider(),
             _buildItem(
               context,
-              wordStrings(context).wordConvert,
-              Icons.picture_as_pdf_outlined,
+              WordLocalizations.of(context).wordConvertToPdf,
+              'menu-export-pdf',
               'convert',
             ),
             _divider(),
             _buildItem(
               context,
               WordLocalizations.of(context).wordGoToPageTitle,
-              Icons.login_outlined,
+              'menu-go-to-page',
               'page',
             ),
             _divider(),
             _buildItem(
               context,
               wordStrings(context).wordPrint,
-              Icons.print_outlined,
+              'menu-print',
               'print',
             ),
             _divider(),
             _buildItem(
               context,
-              WordLocalizations.of(context).wordMedia('downloadDocx'),
-              Icons.download_outlined,
-              'download',
-            ),
-            _divider(),
-            _buildItem(
-              context,
-              wordStrings(context).wordShareDocx,
-              Icons.ios_share_outlined,
+              wordStrings(context).wordShare,
+              'menu-share',
               'share',
             ),
             _divider(),
             _buildItem(
               context,
-              wordStrings(context).wordInfo,
-              Icons.info_outline,
+              WordLocalizations.of(context).wordFileInfo,
+              'menu-file-info',
               'info',
             ),
             _divider(),
             _buildItem(
               context,
               wordStrings(context).wordDelete,
-              Icons.delete_outline,
+              'menu-delete',
               'delete',
               isDestructive: true,
             ),
@@ -139,12 +135,12 @@ class WordMoreMenu extends StatelessWidget {
   }
 
   Widget _divider() =>
-      const Divider(height: 1, thickness: 0.5, color: Color(0xFFEEEEEE));
+      const Divider(height: 1, thickness: 0.5, color: Color(0xFFCCCCCC));
 
   Widget _buildItem(
     BuildContext context,
     String title,
-    IconData icon,
+    String icon,
     String value, {
     bool isDestructive = false,
     bool enabled = true,
@@ -152,27 +148,34 @@ class WordMoreMenu extends StatelessWidget {
     final color = !enabled
         ? Colors.grey
         : isDestructive
-        ? const Color(0xFFEF4444)
+        ? const Color(0xFFFF453A)
         : Theme.of(context).colorScheme.onSurface;
     return InkWell(
       onTap: enabled ? () => onAction(value) : null,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8.5),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14.5,
-                  fontWeight: FontWeight.w400,
-                  color: color,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: 'SFProText',
+                    fontSize: 16,
+                    letterSpacing: 0,
+                    fontWeight: FontWeight.w400,
+                    color: color,
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: 12),
-            Icon(icon, size: 20, color: color),
+            WordAssetIcon('word_editor/menu/$icon', size: 23, color: color),
           ],
         ),
       ),

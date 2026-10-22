@@ -480,7 +480,7 @@
   "wordIndentLess": "Decrease indent",
   "wordIndentMore": "Increase indent",
   "wordTools": "Tools",
-  "wordPrintPolicy": "Prints final content on fixed PDF pages; paper fitting and printer options are managed by the system.",
+  "wordPrintPolicy": "Preparing a preview of the current content to choose pages and print settings.",
   "wordShareDocx": "Share DOCX",
   "wordSharePdf": "Share PDF",
   "wordSavingFile": "Saving file…",

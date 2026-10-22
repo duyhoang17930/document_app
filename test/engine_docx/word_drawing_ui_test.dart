@@ -267,7 +267,7 @@ void main() {
       await t.tap(find.text('Save as'));
       await t.pump(const Duration(milliseconds: 250));
       await t.enterText(find.byType(TextField).last, 'Drawing copy');
-      await t.tap(find.widgetWithText(FilledButton, 'Save'));
+      await t.tap(find.byKey(const ValueKey('word-save-as-confirm')));
       await waitForWordSave(t);
       expect(bar(t).hasUnsavedChanges, isTrue);
       await t.runAsync(() async {

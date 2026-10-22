@@ -42,7 +42,7 @@ export function installDrawingLayout({ getEditor, send }) {
     if (layout !== lastLayout) {
       lastLayout = layout;
       const pageCount = engineLayout?.pages?.length ||
-        document.querySelectorAll('[data-page-number]').length || 1;
+        document.getElementById('editor').querySelectorAll('[data-page-number]').length || 1;
       send({ type: 'drawingLayout', anchors, pageCount });
     }
   };

@@ -29,7 +29,57 @@ class WordLocalizations {
   String get wordPdfDownload =>
       _isVietnamese ? "Lưu PDF ra thiết bị" : "Save PDF to device";
 
-  String get wordGoToPageTitle => _isVietnamese ? "Đi đến trang" : "Go to page";
+  String get wordConvertToPdf =>
+      _isVietnamese ? 'Chuyển đổi sang PDF' : 'Convert to PDF';
+  String get wordFileInfo =>
+      _isVietnamese ? 'Thông tin tệp' : 'File information';
+  String get wordEditLabel => _isVietnamese ? 'Chỉnh sửa' : 'Edit';
+  String get wordReviewLabel => _isVietnamese ? 'Đánh giá' : 'Review';
+  String get wordPageNavigation =>
+      _isVietnamese ? 'Điều hướng trang' : 'Page navigation';
+  String get wordSelectMode => _isVietnamese ? 'Chọn công cụ' : 'Select tools';
+  String get wordDrawThickness => _isVietnamese ? 'Độ dày' : 'Thickness';
+  String get wordDrawColors => _isVietnamese ? 'Màu sắc' : 'Colors';
+  String get wordCustomColor => _isVietnamese ? 'Màu tùy chọn' : 'Custom color';
+  String get wordAllReview =>
+      _isVietnamese ? 'Danh sách đánh giá' : 'Review list';
+  String wordPageLabel(int page) =>
+      _isVietnamese ? 'Trang $page' : 'Page $page';
+  String get wordPreview => _isVietnamese ? 'Xem trước' : 'Preview';
+  String get wordSearchDone => _isVietnamese ? 'Hoàn thành' : 'Done';
+  String get wordSearchClear => _isVietnamese ? 'Xóa tìm kiếm' : 'Clear search';
+  String get wordSavePromptTitle => _isVietnamese ? 'Lưu' : 'Save';
+  String get wordSavePromptMessage => 'Document has been modified!';
+  String get wordFullScreen => _isVietnamese ? 'Toàn màn hình' : 'Full screen';
+  String get wordExitFullScreen =>
+      _isVietnamese ? 'Thoát toàn màn hình' : 'Exit full screen';
+  String wordPageCounter(int current, int total) =>
+      _isVietnamese ? '$current trong số $total' : '$current of $total';
+
+  String wordPagePrompt(int total) => _isVietnamese
+      ? 'Vui lòng nhập số trang (1-$total)'
+      : 'Please enter a page number (1-$total)';
+  String get wordPageNumber => _isVietnamese ? 'Số trang' : 'Page number';
+  String get wordPageGo => _isVietnamese ? 'Đi' : 'Go';
+  String get wordFileName => _isVietnamese ? 'Tên tệp' : 'File name';
+  String get wordNewFileName =>
+      _isVietnamese ? 'Nhập tên tệp mới' : 'Enter a new file name';
+  String get wordConfirm => _isVietnamese ? 'Xác nhận' : 'Confirm';
+  String get wordClearFileName =>
+      _isVietnamese ? 'Xóa tên tệp' : 'Clear file name';
+  String get wordFileInformation =>
+      _isVietnamese ? 'Thông tin tập tin' : 'File information';
+  String get wordInfoName => _isVietnamese ? 'Tên' : 'Name';
+  String get wordInfoSize => _isVietnamese ? 'Kích thước' : 'Size';
+  String get wordInfoType => _isVietnamese ? 'Loại' : 'Type';
+  String get wordInfoLocation => _isVietnamese ? 'Vị trí' : 'Location';
+  String get wordInApp => _isVietnamese ? 'Trong ứng dụng' : 'In app';
+  String get wordExternalLocation =>
+      _isVietnamese ? 'Ngoài ứng dụng' : 'External';
+  String get wordMissingLocation =>
+      _isVietnamese ? 'Không khả dụng' : 'Unavailable';
+
+  String get wordGoToPageTitle => _isVietnamese ? "Đi đến Trang" : "Go to page";
   String wordGoToPageSubtitle(int current, int total) => _isVietnamese
       ? "Trang hiện tại: $current / $total"
       : "Current page: $current of $total";

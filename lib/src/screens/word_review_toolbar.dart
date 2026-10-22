@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'word_ui_tokens.dart';
+import 'word_ribbon.dart';
+import 'word_asset_icon.dart';
 import 'word_review_panel.dart' show reviewStrings;
 
 class WordReviewToolbar extends StatelessWidget {
@@ -44,99 +45,106 @@ class WordReviewToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = reviewStrings(context);
-    Widget action(String label, IconData icon, VoidCallback? callback) =>
-        TextButton.icon(
-          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-          onPressed: callback,
-          icon: Icon(icon, size: 22),
-          label: Text(label),
-        );
-    Widget toggle(String label, bool value, VoidCallback callback) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Switch(value: value, onChanged: (_) => callback()),
-        Flexible(child: Text(label)),
-      ],
+    Widget action(
+      String label,
+      String asset,
+      VoidCallback? callback, {
+      bool colors = false,
+    }) => WordRibbonAction(
+      label: label,
+      asset: asset,
+      onPressed: callback,
+      preserveColors: colors,
     );
-    return Material(
-      color: WordUi.surface(context),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            SizedBox(
-              width: 220,
-              child: toggle(s.reviewTrack, trackChanges, onToggleTrackChanges),
-            ),
-            SizedBox(
-              width: 220,
-              child: toggle(s.reviewShow, showChanges, onToggleShowChanges),
-            ),
-            if (onMarkupMode != null)
-              DropdownButton<String>(
-                value: markupMode,
-                onChanged: (value) {
-                  if (value != null) onMarkupMode!(value);
-                },
-                items: [
-                  for (final mode in ['review', 'final', 'original'])
-                    DropdownMenuItem(
-                      value: mode,
-                      child: Text(switch (mode) {
-                        'original' => s.reviewOriginal,
-                        'final' => s.reviewNoMarkup,
-                        _ => s.reviewAllMarkup,
-                      }),
-                    ),
-                ],
-              ),
-            action(
-              s.reviewAccept,
-              Icons.done_rounded,
-              hasSelection ? onAccept : null,
-            ),
-            action(
-              s.reviewReject,
-              Icons.close_rounded,
-              hasSelection ? onReject : null,
-            ),
-            action(
-              s.reviewPreviousChange,
-              Icons.skip_previous_rounded,
-              hasChanges ? onPreviousChange : null,
-            ),
-            action(
-              s.reviewNextChange,
-              Icons.skip_next_rounded,
-              hasChanges ? onNextChange : null,
-            ),
-            action(
-              s.reviewAcceptAll,
-              Icons.done_all_rounded,
-              hasChanges ? onAcceptAll : null,
-            ),
-            action(
-              s.reviewRejectAll,
-              Icons.remove_done_rounded,
-              hasChanges ? onRejectAll : null,
-            ),
-            action(s.reviewComment, Icons.add_comment_outlined, onComment),
-            action(
-              s.reviewPrevious,
-              Icons.arrow_back_rounded,
-              hasComments ? onPrevious : null,
-            ),
-            action(
-              s.reviewNext,
-              Icons.arrow_forward_rounded,
-              hasComments ? onNext : null,
-            ),
-            action(s.reviewAuthor, Icons.person_outline_rounded, onAuthor),
-          ],
+    return WordRibbon(
+      children: [
+        WordRibbonAction(
+          label: s.reviewTrack,
+          onPressed: onToggleTrackChanges,
+          icon: WordRibbonToggle(
+            value: trackChanges,
+            onChanged: onToggleTrackChanges,
+          ),
         ),
-      ),
+        WordRibbonAction(
+          label: s.reviewShow,
+          onPressed: onToggleShowChanges,
+          icon: WordRibbonToggle(
+            value: showChanges,
+            onChanged: onToggleShowChanges,
+          ),
+        ),
+        action(
+          s.reviewAccept,
+          'review-accept',
+          hasSelection ? onAccept : null,
+          colors: true,
+        ),
+        action(
+          s.reviewReject,
+          'review-reject',
+          hasSelection ? onReject : null,
+          colors: true,
+        ),
+        const WordRibbonDivider(),
+        action(s.reviewComment, 'review-comment', onComment, colors: true),
+        action(
+          s.reviewPrevious,
+          'review-previous-comment',
+          hasComments ? onPrevious : null,
+          colors: true,
+        ),
+        action(
+          s.reviewNext,
+          'review-next-comment',
+          hasComments ? onNext : null,
+          colors: true,
+        ),
+        const WordRibbonDivider(),
+        action(s.reviewAuthor, 'review-author', onAuthor),
+        const WordRibbonDivider(),
+        action(
+          s.reviewPreviousChange,
+          'review-previous-comment',
+          hasChanges ? onPreviousChange : null,
+        ),
+        action(
+          s.reviewNextChange,
+          'review-next-comment',
+          hasChanges ? onNextChange : null,
+        ),
+        action(
+          s.reviewAcceptAll,
+          'review-accept',
+          hasChanges ? onAcceptAll : null,
+          colors: true,
+        ),
+        action(
+          s.reviewRejectAll,
+          'review-reject',
+          hasChanges ? onRejectAll : null,
+          colors: true,
+        ),
+        if (onMarkupMode != null)
+          PopupMenuButton<String>(
+            initialValue: markupMode,
+            onSelected: onMarkupMode,
+            itemBuilder: (_) => [
+              for (final mode in ['review', 'final', 'original'])
+                PopupMenuItem(
+                  value: mode,
+                  child: Text(switch (mode) {
+                    'original' => s.reviewOriginal,
+                    'final' => s.reviewNoMarkup,
+                    _ => s.reviewAllMarkup,
+                  }),
+                ),
+            ],
+            icon: const WordAssetIcon(
+              'word_editor/toolbar/topbar-more-horizontal',
+            ),
+          ),
+      ],
     );
   }
 }

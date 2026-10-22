@@ -37,6 +37,7 @@ dependencies:
   crypto: ^3.0.7
 
   intl: 0.20.3
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   integration_test:
@@ -52,6 +53,11 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
+    - assets/icons/home/
+    - assets/icons/settings/
+    - assets/icons/word_editor/view/
+    - assets/icons/word_editor/menu/
+    - assets/icons/word_editor/toolbar/
     - assets/word_editor/
     - assets/tessdata/
     - assets/tessdata_config.json
@@ -60,4 +66,11 @@ flutter:
     - assets/fonts/NotoSans-Italic.ttf
     - assets/fonts/NotoSans-BoldItalic.ttf
 
-  # Feature assets and localization delegates will be added in later phases.
+  fonts:
+    - family: SFProText
+      fonts:
+        - asset: assets/fonts/sf_pro/SF-Pro-Text-Regular.otf
+        - asset: assets/fonts/sf_pro/SF-Pro-Text-Semibold.otf
+          weight: 600
+        - asset: assets/fonts/sf_pro/SF-Pro-Text-Bold.otf
+          weight: 700

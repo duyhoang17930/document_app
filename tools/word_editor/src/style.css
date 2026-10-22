@@ -1,7 +1,10 @@
 html, body {
   margin: 0;
   min-height: 100%;
-  background: #f3f2f1;
+  background: #fff;
+  max-width: 100%;
+  overflow-x: clip;
+  overflow-anchor: none;
 }
 body {
   font-family: system-ui, sans-serif;
@@ -43,3 +46,80 @@ body {
 
 /* Viewing supports range selection/copy without painting an input caret. */
 body[data-word-editing="false"] .presentation-editor__selection-caret { display: none !important; }
+
+/* Native comment pins are replaced by the app's Review panel in all modes. */
+.sd-comment-anchor,
+.sd-comment-box {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* The preview uses Flutter's viewing controls. Suppress the editor's native
+   review/comment controls, including floating dialogs mounted outside #editor.
+   Keep document text and stored comments intact. */
+body[data-word-editing="false"] :is(
+  .comments-dropdown,
+  .superdoc__comments-layer,
+  .comments-layer,
+  .floating-comments,
+  .floating-comment,
+  .comments-list,
+  .comments-dialog,
+  .comment-placeholder,
+  .sd-comment-anchor,
+  .sd-comment-box,
+  .superdoc__compact-comment-popover
+) {
+  display: none !important;
+}
+
+/* The reading canvas follows the white, edge-to-edge document preview. */
+body[data-word-editing="false"],
+body[data-word-editing="false"] .superdoc,
+body[data-word-editing="false"] .superdoc__document,
+body[data-word-editing="false"] .presentation-editor {
+  background: #fff;
+}
+body[data-word-editing="false"] .superdoc-page {
+  box-shadow: none;
+}
+
+/* Word-style text selection actions; the editable text keeps the keyboard. */
+.word-selection-menu {
+  position: fixed; z-index: 10020; display: flex; align-items: stretch;
+  width: max-content; max-width: calc(100vw - 16px); height: 40px;
+  background: #f7f7f7; border-radius: 12px; box-shadow: 0 6px 25px #0003;
+  font: 14px SFProText, -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.word-selection-menu[hidden], .word-selection-handle[hidden] { display: none !important; }
+.word-selection-menu::after {
+  content: ''; position: absolute; bottom: -7px; left: var(--arrow-left, 50%); transform: translateX(-50%);
+  border-left: 7px solid transparent; border-right: 7px solid transparent;
+  border-top: 7px solid #f7f7f7;
+}
+.word-selection-menu[data-below="true"]::after { top: -7px; bottom: auto; border-top: 0; border-bottom: 7px solid #f7f7f7; }
+.word-selection-menu button {
+  appearance: none; background: transparent; border: 0; border-right: .5px solid #d1d1d6;
+  padding: 0 12px; min-width: 40px; margin: 0; color: #111; font: inherit;
+  white-space: nowrap; cursor: pointer; touch-action: manipulation;
+}
+.word-selection-menu button:last-child { border-right: 0; }
+.word-selection-menu button:active { background: #e4e4e9; }
+.word-selection-menu [data-action="delete"] { color: #ff3b30; }
+.word-selection-menu [data-action="toggleBold"] { font-weight: bold; }
+.word-selection-menu [data-action="toggleItalic"] { font-style: italic; }
+.word-selection-menu [data-action="toggleUnderline"] { text-decoration: underline; }
+.word-selection-handle {
+  position: fixed; z-index: 10010; padding: 0; margin: 0; border: 0;
+  width: 30px; height: 30px; background: transparent; cursor: ew-resize;
+  transform: translateX(-50%); touch-action: none; user-select: none;
+}
+.word-selection-handle::before { content: ''; position: absolute; left: 5px; top: 5px; width: 20px; height: 20px; border-radius: 50%; background: #3389d3; }
+.word-selection-handle::after { content: ''; position: absolute; left: 14px; width: 2px; background: #3389d3; }
+.word-selection-handle--start { transform: translate(-50%, -100%); }
+.word-selection-handle--start::after { top: 15px; height: calc(var(--line-height) + 15px); }
+.word-selection-handle--end::after { bottom: 15px; height: calc(var(--line-height) + 15px); }
+body[data-word-editing="true"] .presentation-editor__viewport { -webkit-touch-callout: none; }
+@media (max-width: 350px) { .word-selection-menu { font-size: 12px; } .word-selection-menu button { padding: 0 8px; min-width: 34px; } }

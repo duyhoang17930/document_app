@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'word_ui_tokens.dart';
+import 'word_asset_icon.dart';
+import '../l10n/word_localizations.dart';
+import 'word_tool_groups.dart';
 
 class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
   const WordAppBar({
@@ -23,11 +26,18 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onSave,
     this.onDone,
     this.onSearch,
+    this.onShare,
   });
   final String mode, documentName;
   final List<String> modes;
   final VoidCallback onBack, onToggleFit, onMore;
-  final VoidCallback? onUndo, onRedo, onSelectMode, onSave, onDone, onSearch;
+  final VoidCallback? onUndo,
+      onRedo,
+      onSelectMode,
+      onSave,
+      onDone,
+      onSearch,
+      onShare;
   final ValueChanged<String>? onModeChanged;
   final bool canUndo,
       canRedo,
@@ -37,26 +47,97 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       readOnly;
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-  static IconData modeIcon(String m) => switch (m) {
-    'Edit' => Icons.text_fields_rounded,
-    'Paragraph' => Icons.format_align_left_rounded,
-    'Insert' => Icons.add_box_outlined,
-    'Draw' => Icons.draw_outlined,
-    'Review' => Icons.rate_review_outlined,
-    _ => Icons.article_outlined,
-  };
   static String modeLabel(String m) => m;
   @override
   Widget build(BuildContext context) {
     final s = wordStrings(context);
+    if (!readOnly) {
+      Widget button(String label, String asset, VoidCallback? action) =>
+          SizedBox(
+            width: 34,
+            height: 44,
+            child: IconButton(
+              style: IconButton.styleFrom(
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              tooltip: label,
+              onPressed: action,
+              constraints: const BoxConstraints(minWidth: 34, minHeight: 44),
+              padding: const EdgeInsets.all(6),
+              icon: WordAssetIcon(
+                'word_editor/toolbar/$asset',
+                size: 21,
+                color: action == null ? Colors.white38 : Colors.white,
+              ),
+            ),
+          );
+      return AppBar(
+        backgroundColor: WordUi.blue,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        titleSpacing: 0,
+        leadingWidth: 110,
+        centerTitle: true,
+        leading: Row(
+          children: [
+            button(
+              s.wordDone,
+              'topbar-check',
+              isSaving || isEditingBlocked ? null : onDone,
+            ),
+            button(
+              s.wordUndo,
+              'topbar-undo',
+              canUndo && !isEditingBlocked ? onUndo : null,
+            ),
+            button(
+              s.wordRedo,
+              'topbar-redo',
+              canRedo && !isEditingBlocked ? onRedo : null,
+            ),
+          ],
+        ),
+        title: WordModeSelector(
+          mode: mode,
+          modes: modes.where((value) => value != 'Paragraph').toList(),
+          enabled: !isSaving && !isEditingBlocked,
+          onChanged: onModeChanged ?? (_) => onSelectMode?.call(),
+        ),
+        actions: [
+          button(
+            WordLocalizations.of(context).wordPageNavigation,
+            'topbar-sync',
+            isSaving ? null : onToggleFit,
+          ),
+          button(
+            s.wordMore,
+            'topbar-more-horizontal',
+            isSaving ? null : onMore,
+          ),
+        ],
+      );
+    }
     return AppBar(
       backgroundColor: WordUi.blue,
       foregroundColor: Colors.white,
       titleSpacing: 0,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      toolbarHeight: kToolbarHeight,
+      leadingWidth: 48,
       leading: IconButton(
         tooltip: s.wordBack,
         onPressed: isSaving ? null : onBack,
-        icon: const Icon(Icons.arrow_back_rounded),
+        icon: const RotatedBox(
+          quarterTurns: 2,
+          child: WordAssetIcon(
+            'settings/chevron-right',
+            color: Colors.white,
+            size: 17,
+          ),
+        ),
       ),
       title: Text(
         '$documentName${hasUnsavedChanges ? ' *' : ''}',
@@ -64,30 +145,49 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
           color: Colors.white,
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
+          fontFamily: 'SFProText',
+          fontSize: readOnly ? 17 : 16,
+          fontWeight: FontWeight.w400,
         ),
       ),
       actions: [
-        if (readOnly)
+        if (readOnly) ...[
           IconButton(
             tooltip: s.wordSearch,
             onPressed: onSearch,
-            icon: const Icon(Icons.search_rounded),
+            icon: const WordAssetIcon(
+              'home/search',
+              color: Colors.white,
+              size: 20,
+            ),
           ),
+          IconButton(
+            tooltip: s.wordShare,
+            onPressed: isSaving ? null : onShare,
+            icon: const WordAssetIcon(
+              'word_editor/menu/menu-share',
+              color: Colors.white,
+              size: 23,
+            ),
+          ),
+        ],
         if (!readOnly) ...[
           IconButton(
             tooltip: s.wordSave,
             onPressed: isSaving || isEditingBlocked ? null : onSave,
             icon: isSaving
                 ? const SizedBox.square(
-                    dimension: 22,
+                    dimension: 18,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
                       color: Colors.white,
                     ),
                   )
-                : const Icon(Icons.save_outlined),
+                : const WordAssetIcon(
+                    'word_editor/menu/menu-save',
+                    color: Colors.white,
+                    size: 20,
+                  ),
           ),
           TextButton(
             onPressed: isSaving || isEditingBlocked ? null : onDone,
@@ -102,7 +202,11 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         IconButton(
           tooltip: s.wordMore,
           onPressed: isSaving ? null : onMore,
-          icon: const Icon(Icons.more_horiz_rounded),
+          icon: const WordAssetIcon(
+            'word_editor/toolbar/topbar-more-horizontal',
+            color: Colors.white,
+            size: 20,
+          ),
         ),
       ],
     );

@@ -1417,7 +1417,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get wordPrintPolicy =>
-      'In nội dung cuối trên trang PDF cố định; hệ thống quản lý cách vừa giấy và tùy chọn máy in.';
+      'Chuẩn bị bản xem trước từ nội dung hiện tại để chọn trang và tùy chỉnh bản in.';
 
   @override
   String get wordShareDocx => 'Chia sẻ DOCX';

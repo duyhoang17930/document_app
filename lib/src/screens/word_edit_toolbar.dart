@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'word_ui_tokens.dart';
+import 'word_asset_icon.dart';
+import 'word_ribbon.dart';
 
 class WordEditToolbar extends StatelessWidget {
   const WordEditToolbar({
@@ -74,184 +76,276 @@ class WordEditToolbar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = wordStrings(context);
-    final tools = paragraphTools
-        ? <Widget>[
-            _tool(
-              s.wordAlignLeft,
-              Icons.format_align_left_rounded,
-              () => onAlignmentChanged('left'),
-              alignment == 'left',
-            ),
-            _tool(
-              s.wordAlignCenter,
-              Icons.format_align_center_rounded,
-              () => onAlignmentChanged('center'),
-              alignment == 'center',
-            ),
-            _tool(
-              s.wordAlignRight,
-              Icons.format_align_right_rounded,
-              () => onAlignmentChanged('right'),
-              alignment == 'right',
-            ),
-            _tool(
-              s.wordAlignJustify,
-              Icons.format_align_justify_rounded,
-              () => onAlignmentChanged('both'),
-              alignment == 'both',
-            ),
-            _tool(
-              s.wordBullets,
-              Icons.format_list_bulleted_rounded,
-              onBulletList,
-              isBulletList,
-            ),
-            _tool(
-              s.wordNumbering,
-              Icons.format_list_numbered_rounded,
-              onNumberedList,
-              isNumberedList,
-            ),
-            _tool(
-              s.wordIndentLess,
-              Icons.format_indent_decrease_rounded,
-              onIndentDecrease,
-            ),
-            _tool(
-              s.wordIndentMore,
-              Icons.format_indent_increase_rounded,
-              onIndentIncrease,
-            ),
-          ]
-        : <Widget>[
-            Tooltip(
-              message: s.wordFont,
-              child: InkWell(
-                key: fontFamilyKey,
-                onTap: onFontFamilyTap,
-                borderRadius: WordUi.radius,
-                child: Container(
-                  key: const ValueKey('word-font-button'),
-                  constraints: const BoxConstraints(minHeight: 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(selectedFont),
-                      const Icon(Icons.expand_more_rounded, size: 20),
-                    ],
+    Widget tool(
+      String label,
+      String asset,
+      VoidCallback action, [
+      bool selected = false,
+      Color? swatch,
+    ]) => Semantics(
+      selected: selected,
+      child: Tooltip(
+        message: label,
+        child: Material(
+          color: selected ? WordUi.selected : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          child: SizedBox(
+            width: 34,
+            height: 30,
+            child: IconButton(
+              style: IconButton.styleFrom(
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              tooltip: label,
+              onPressed: action,
+              constraints: const BoxConstraints.tightFor(width: 34, height: 30),
+              padding: const EdgeInsets.all(4),
+              icon: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  WordAssetIcon(
+                    'word_editor/toolbar/$asset',
+                    size: 20,
+                    preserveColors: asset.startsWith('edit-font-size-'),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: .85),
                   ),
-                ),
+                  if (swatch != null)
+                    Container(width: 16, height: 2, color: swatch),
+                ],
               ),
             ),
-            PopupMenuButton<int>(
-              tooltip: s.wordFontSize,
-              initialValue: fontSize,
-              onOpened: onSelectionMenuOpened,
-              onCanceled: onSelectionMenuClosed,
-              onSelected: (size) {
-                onFontSizeChanged(size);
-                onSelectionMenuClosed?.call();
-              },
-              itemBuilder: (_) => [
-                for (final size in {
-                  8,
-                  10,
-                  11,
-                  12,
-                  14,
-                  16,
-                  18,
-                  20,
-                  24,
-                  28,
-                  32,
-                  36,
-                  48,
-                  72,
-                  fontSize,
-                }.toList()..sort())
-                  PopupMenuItem(value: size, child: Text('$size')),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text('$fontSize'),
-              ),
-            ),
-            _tool(s.wordBold, Icons.format_bold_rounded, onToggleBold, isBold),
-            _tool(
-              s.wordItalic,
-              Icons.format_italic_rounded,
-              onToggleItalic,
-              isItalic,
-            ),
-            _tool(
-              s.wordUnderline,
-              Icons.format_underlined_rounded,
-              onToggleUnderline,
-              isUnderlined,
-            ),
-            _tool(
-              s.wordStrike,
-              Icons.format_strikethrough_rounded,
-              onToggleStrikethrough,
-              isStrikethrough,
-            ),
-            _tool(
-              s.wordFontColor,
-              Icons.format_color_text_rounded,
-              onFontColorTap,
-              false,
-              fontColor,
-            ),
-            _tool(
-              s.wordHighlight,
-              Icons.border_color_outlined,
-              onHighlightColorTap,
-              false,
-              highlightColor,
-            ),
-            _tool(s.wordCut, Icons.content_cut_rounded, onCut),
-            _tool(s.wordCopy, Icons.content_copy_rounded, onCopy),
-            _tool(s.wordPaste, Icons.content_paste_rounded, onPaste),
-            _tool(s.wordDelete, Icons.backspace_outlined, onDelete),
-          ];
-    return Material(
-      color: WordUi.surface(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Wrap(spacing: 4, runSpacing: 4, children: tools),
-      ),
-    );
-  }
-
-  Widget _tool(
-    String label,
-    IconData icon,
-    VoidCallback action, [
-    bool selected = false,
-    Color? swatch,
-  ]) => Semantics(
-    selected: selected,
-    child: Tooltip(
-      message: label,
-      child: Material(
-        color: selected ? WordUi.selected : Colors.transparent,
-        borderRadius: WordUi.radius,
-        child: IconButton(
-          onPressed: action,
-          tooltip: label,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          icon: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 22, color: selected ? WordUi.blue : null),
-              if (swatch != null)
-                Container(width: 20, height: 3, color: swatch),
-            ],
           ),
         ),
       ),
-    ),
-  );
+    );
+    Widget divider() => const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 10),
+      child: SizedBox(
+        width: 1,
+        height: 58,
+        child: ColoredBox(color: Color(0xFFE5E5E5)),
+      ),
+    );
+    final alignmentTools = [
+      tool(
+        s.wordAlignLeft,
+        'edit-align-left',
+        () => onAlignmentChanged('left'),
+        alignment == 'left',
+      ),
+      tool(
+        s.wordAlignCenter,
+        'edit-align-center',
+        () => onAlignmentChanged('center'),
+        alignment == 'center',
+      ),
+      tool(
+        s.wordAlignRight,
+        'edit-align-right',
+        () => onAlignmentChanged('right'),
+        alignment == 'right',
+      ),
+      tool(
+        s.wordAlignJustify,
+        'edit-align-justify',
+        () => onAlignmentChanged('both'),
+        alignment == 'both',
+      ),
+    ];
+    return WordRibbon(
+      height: 84,
+      children: [
+        if (!paragraphTools) ...[
+          Column(
+            children: [
+              Row(
+                children: [
+                  tool(s.wordCut, 'edit-cut', onCut),
+                  tool(s.wordPaste, 'edit-paste', onPaste),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  tool(s.wordCopy, 'edit-copy', onCopy),
+                  tool(s.wordDelete, 'edit-delete', onDelete),
+                ],
+              ),
+            ],
+          ),
+          divider(),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Tooltip(
+                    message: s.wordFont,
+                    child: InkWell(
+                      key: fontFamilyKey,
+                      onTap: onFontFamilyTap,
+                      child: Container(
+                        key: const ValueKey('word-font-button'),
+                        width: 138,
+                        height: 30,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: const Color(0xFFE8E8E8)),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                selectedFont,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: wordRibbonText.copyWith(fontSize: 13),
+                              ),
+                            ),
+                            const WordAssetIcon(
+                              'word_editor/toolbar/topbar-dropdown-chevron',
+                              size: 13,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    height: 30,
+                    decoration: BoxDecoration(
+                      border: Border.all(color: const Color(0xFFE8E8E8)),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Row(
+                      children: [
+                        tool(
+                          '${s.wordFontSize} −',
+                          'edit-font-size-minus',
+                          () => onFontSizeChanged((fontSize - 1).clamp(1, 400)),
+                        ),
+                        PopupMenuButton<int>(
+                          tooltip: s.wordFontSize,
+                          initialValue: fontSize,
+                          onOpened: onSelectionMenuOpened,
+                          onCanceled: onSelectionMenuClosed,
+                          onSelected: (size) {
+                            onFontSizeChanged(size);
+                            onSelectionMenuClosed?.call();
+                          },
+                          itemBuilder: (_) => [
+                            for (final size in {
+                              8,
+                              10,
+                              11,
+                              12,
+                              14,
+                              16,
+                              18,
+                              20,
+                              24,
+                              28,
+                              32,
+                              36,
+                              48,
+                              72,
+                              fontSize,
+                            }.toList()..sort())
+                              PopupMenuItem(value: size, child: Text('$size')),
+                          ],
+                          child: SizedBox(
+                            width: 24,
+                            child: Center(
+                              child: Text('$fontSize', style: wordRibbonText),
+                            ),
+                          ),
+                        ),
+                        tool(
+                          '${s.wordFontSize} +',
+                          'edit-font-size-plus',
+                          () => onFontSizeChanged((fontSize + 1).clamp(1, 400)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  tool(s.wordBold, 'edit-bold', onToggleBold, isBold),
+                  tool(s.wordItalic, 'edit-italic', onToggleItalic, isItalic),
+                  tool(
+                    s.wordUnderline,
+                    'edit-underline',
+                    onToggleUnderline,
+                    isUnderlined,
+                  ),
+                  tool(
+                    s.wordStrike,
+                    'edit-strikethrough',
+                    onToggleStrikethrough,
+                    isStrikethrough,
+                  ),
+                  const SizedBox(width: 4),
+                  tool(
+                    s.wordFontColor,
+                    'edit-text-color',
+                    onFontColorTap,
+                    false,
+                    fontColor,
+                  ),
+                  tool(
+                    s.wordHighlight,
+                    'edit-fill-color',
+                    onHighlightColorTap,
+                    false,
+                    highlightColor,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          divider(),
+        ],
+        Column(
+          children: [
+            Row(children: alignmentTools),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                tool(
+                  s.wordBullets,
+                  'edit-bulleted-list',
+                  onBulletList,
+                  isBulletList,
+                ),
+                tool(
+                  s.wordNumbering,
+                  'edit-numbered-list',
+                  onNumberedList,
+                  isNumberedList,
+                ),
+                tool(
+                  s.wordIndentLess,
+                  'edit-decrease-indent',
+                  onIndentDecrease,
+                ),
+                tool(
+                  s.wordIndentMore,
+                  'edit-increase-indent',
+                  onIndentIncrease,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }

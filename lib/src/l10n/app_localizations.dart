@@ -2795,7 +2795,7 @@ abstract class AppLocalizations {
   /// No description provided for @wordPrintPolicy.
   ///
   /// In en, this message translates to:
-  /// **'Prints final content on fixed PDF pages; paper fitting and printer options are managed by the system.'**
+  /// **'Preparing a preview of the current content to choose pages and print settings.'**
   String get wordPrintPolicy;
 
   /// No description provided for @wordShareDocx.

@@ -1,10 +1,13 @@
 part of 'document_editor_page.dart';
 
 extension _WordWorkspaceSession on _DocumentEditorPageState {
-  bool get _canMutateWord => !_readingWord && !_switchingWordMode && mounted;
+  bool get _canMutateWord =>
+      !_readingWord && !_wordFullScreen && !_switchingWordMode && mounted;
 
   Future<void> _enterWordEditing() async {
-    if (!_readingWord ||
+    if (_wordSearchVisible) _closeWordSearch();
+    if (_wordFullScreen ||
+        !_readingWord ||
         _loading ||
         _saving ||
         _wordMediaBusy ||
@@ -27,7 +30,103 @@ extension _WordWorkspaceSession on _DocumentEditorPageState {
     if (!changed) _showCapability(wordStrings(context).wordModeFailed);
   }
 
-  Future<void> _finishWordEditing() async {
+  Future<void> _confirmFinishWordEditing() async {
+    if (_readingWord ||
+        _switchingWordMode ||
+        _saving ||
+        _wordMediaBusy ||
+        _capturingWord ||
+        _wordSavePromptOpen) {
+      return;
+    }
+    if (_nativeWordComposing) {
+      _showCapability(wordStrings(context).wordModeFailed);
+      return;
+    }
+    if (!_hasUnsavedChanges) {
+      await _finishWordEditing();
+      return;
+    }
+    _updateWorkspace(() => _wordSavePromptOpen = true);
+    try {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _offlineWord?.dismissKeyboard();
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+      if (!mounted) return;
+      final choice = await WordSaveChangesDialog.show(context);
+      if (!mounted || choice == null) return;
+      if (choice == WordSaveChoice.save) {
+        await _finishWordEditing();
+      } else {
+        await _discardWordEdits();
+      }
+    } finally {
+      if (mounted) _updateWorkspace(() => _wordSavePromptOpen = false);
+    }
+  }
+
+  Future<void> _discardWordEdits() async {
+    if (_closingWord || _path == null) return;
+    _updateWorkspace(() {
+      _closingWord = true;
+      _switchingWordMode = true;
+    });
+    try {
+      await _wordSaver?.settle();
+      final source = await widget.wordFileStore.read(Uri.file(_path!));
+      // Verify the saved file before releasing the in-memory editing session.
+      await compute(validatedDocxPackage, source);
+      if (!mounted) return;
+      if (!_wordDraftBlocked) {
+        await widget.wordDraftStore.discard(widget.item.id);
+      }
+      if (!mounted) return;
+      _wordSaver?.dispose();
+      _wordSaver = null;
+      _offlineWord?.contentChanges.removeListener(_noteWordChange);
+      _offlineWord?.removeListener(_wordStateChanged);
+      _offlineWord?.dispose();
+      _offlineWord = null;
+      _wordDocument = null;
+      _rebuildViewer = null;
+      _history.clear();
+      _undo = null;
+      _redo = null;
+      _reviewCacheKey = null;
+      _reviewCache = null;
+      _wordRestored = false;
+      _recoveredWordDraft = null;
+      if (!_wordDraftBlocked) _wordRecoveryMessage = null;
+      _wordPreviewInk = null;
+      _wordPreviews = [];
+      _drawingAnchors = [];
+      _drawingHistory.load('{"version":1,"strokes":[]}');
+      _updateWorkspace(() {
+        _viewer = null;
+        _loading = true;
+        _error = null;
+        _readingWord = true;
+        _mode = 'Edit';
+        _wordModeEpoch++;
+        _isDrawingEnabled = false;
+        _wordPageRailVisible = false;
+      });
+      await _open(sourceOverride: source, recoverDraft: false);
+    } catch (_) {
+      if (mounted) {
+        _showCapability(WordLocalizations.of(context).wordDraftFailed);
+      }
+    } finally {
+      if (mounted) {
+        _updateWorkspace(() {
+          _closingWord = false;
+          _switchingWordMode = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _finishWordEditing({bool saveChanges = true}) async {
     if (_readingWord ||
         _switchingWordMode ||
         _saving ||
@@ -47,7 +146,9 @@ extension _WordWorkspaceSession on _DocumentEditorPageState {
       _showCapability(wordStrings(context).wordModeFailed);
       return;
     }
-    if (_hasUnsavedChanges && (!await _saveDocument() || _hasUnsavedChanges)) {
+    if (saveChanges &&
+        _hasUnsavedChanges &&
+        (!await _saveDocument() || _hasUnsavedChanges)) {
       return;
     }
     if (!mounted) return;
@@ -81,12 +182,12 @@ extension _WordWorkspaceSession on _DocumentEditorPageState {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.description_outlined),
+              leading: const WordAssetIcon('word_editor/view/preview'),
               title: Text(s.wordShareDocx),
               onTap: () => Navigator.pop(context, 'docx'),
             ),
             ListTile(
-              leading: const Icon(Icons.picture_as_pdf_outlined),
+              leading: const WordAssetIcon('word_editor/menu/menu-export-pdf'),
               title: Text(s.wordSharePdf),
               onTap: () => Navigator.pop(context, 'pdf'),
             ),
@@ -100,24 +201,18 @@ extension _WordWorkspaceSession on _DocumentEditorPageState {
   }
 
   Future<void> _showWordSearch() async {
+    if (_wordSearchVisible || _wordPageRailTransitioning) return;
+    if (_wordPageRailVisible) await _toggleWordPageRail();
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      sheetAnimationStyle: AnimationStyle(
-        duration: WordUi.motion(context),
-        reverseDuration: WordUi.motion(context),
-      ),
-      builder: (context) => WordSearchSheet(
-        onFind: (query, index) async {
-          if (_offlineWord != null) return _offlineWord!.findText(query, index);
-          return _wordSurfaceKey.currentState?.findText(query, index) ??
-              (count: 0, index: -1);
-        },
-      ),
-    );
+    _updateWorkspace(() => _wordSearchVisible = true);
+  }
+
+  void _closeWordSearch() {
+    if (!_wordSearchVisible) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.hide'));
+    _updateWorkspace(() => _wordSearchVisible = false);
     _offlineWord?.clearPreservedSelection();
   }
 }

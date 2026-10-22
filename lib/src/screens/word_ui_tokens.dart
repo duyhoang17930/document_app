@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:document_app/design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/app_localizations_en.dart';
 import '../l10n/app_localizations_vi.dart';
@@ -15,7 +14,8 @@ abstract final class WordUi {
       Theme.of(context).brightness == Brightness.light
       ? Colors.white
       : Theme.of(context).colorScheme.surface;
-  static const blue = AppTheme.blue;
+  static const blue = Color(0xFF2D6EDF);
+  static const active = Color(0xFF3478FF);
   static const selected = Color(0xFFE8F1FF);
   static const radius = BorderRadius.all(Radius.circular(10));
   static Duration motion(BuildContext context) =>

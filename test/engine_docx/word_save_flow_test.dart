@@ -1,3 +1,4 @@
+import 'package:document_app/src/screens/word_editor_ui.dart';
 import 'dart:io';
 import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
 
@@ -60,8 +61,11 @@ void main() {
       await waitForWordEditor(tester);
       await tester.enterText(find.byType(TextField).first, 'Changed');
       await tester.pump();
-      expect(find.text('test.docx *'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back'));
+      expect(
+        tester.widget<WordAppBar>(find.byType(WordAppBar)).hasUnsavedChanges,
+        isTrue,
+      );
+      tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
       expect(find.text('Unsaved changes'), findsOneWidget);
       await tester.runAsync(() async {

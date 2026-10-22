@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'word_popup_theme.dart';
 import 'word_workspace_chrome.dart';
+import 'word_asset_icon.dart';
 
 const _fonts = [
   'Aptos',
@@ -12,56 +13,38 @@ const _fonts = [
   'Courier New',
 ];
 
-/// A scrollable dropdown attached to the font button, above the document.
+/// A scrollable font picker presented from the bottom of the editor.
 Future<String?> showWordFontMenu(
   BuildContext context, {
-  required GlobalKey anchorKey,
   required String selectedFont,
 }) {
-  final box = anchorKey.currentContext!.findRenderObject()! as RenderBox;
-  final origin = box.localToGlobal(Offset.zero);
-  return showGeneralDialog<String>(
+  final height = (MediaQuery.sizeOf(context).height * .6).clamp(160.0, 440.0);
+  return showModalBottomSheet<String>(
     context: context,
-    barrierDismissible: true,
-    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.transparent,
-    transitionDuration: WordUi.motion(context),
-    pageBuilder: (context, animation, secondaryAnimation) {
-      final media = MediaQuery.of(context);
-      final width = (media.size.width - media.padding.horizontal - 24).clamp(
-        0.0,
-        260.0,
-      );
-      final left = origin.dx.clamp(
-        media.padding.left + 12,
-        media.size.width - media.padding.right - width - 12,
-      );
-      final bottom =
-          media.size.height - media.viewInsets.bottom - media.padding.bottom;
-      final above = origin.dy > bottom / 2;
-      final height =
-          (above
-                  ? origin.dy - media.padding.top - 12
-                  : bottom - origin.dy - box.size.height - 12)
-              .clamp(0.0, 280.0);
-      final top = above
-          ? origin.dy - height - 4
-          : origin.dy + box.size.height + 4;
-      return wordPopupContent(
-        context,
-        (context) => Stack(
-          children: [
-            Positioned(
-              top: top,
-              left: left,
-              width: width,
-              height: height,
-              child: _FontMenu(selectedFont: selectedFont, height: height),
-            ),
-          ],
-        ),
-      );
-    },
+    isScrollControlled: true,
+    requestFocus: false,
+    backgroundColor: Colors.white,
+    barrierColor: Colors.black26,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    clipBehavior: Clip.antiAlias,
+    sheetAnimationStyle: AnimationStyle(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 150),
+      reverseDuration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 80),
+    ),
+    builder: (context) => wordPopupContent(
+      context,
+      (context) => MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: _FontMenu(selectedFont: selectedFont, height: height),
+      ),
+    ),
   );
 }
 
@@ -76,13 +59,19 @@ class _FontMenu extends StatefulWidget {
 }
 
 class _FontMenuState extends State<_FontMenu> {
-  late final ScrollController _scrollController;
+  ScrollController? _scrollController;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_scrollController != null) return;
     final index = _fonts.indexOf(widget.selectedFont);
-    final maxOffset = (_fonts.length * 48 - widget.height).clamp(
+    final listHeight =
+        (widget.height - 76 - MediaQuery.paddingOf(context).bottom).clamp(
+          48.0,
+          widget.height,
+        );
+    final maxOffset = (_fonts.length * 48 - listHeight).clamp(
       0.0,
       double.infinity,
     );
@@ -93,39 +82,74 @@ class _FontMenuState extends State<_FontMenu> {
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _scrollController?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    return SizedBox(
       key: const ValueKey('word-font-menu'),
-      color: Theme.of(context).colorScheme.surface,
-      elevation: 8,
-      borderRadius: BorderRadius.circular(8),
-      clipBehavior: Clip.antiAlias,
-      child: Scrollbar(
-        controller: _scrollController,
-        thumbVisibility: true,
-        child: ListView.builder(
-          key: const ValueKey('word-font-list'),
-          controller: _scrollController,
-          padding: EdgeInsets.zero,
-          itemExtent: 48,
-          itemCount: _fonts.length,
-          itemBuilder: (context, index) {
-            final font = _fonts[index];
-            return ListTile(
-              key: ValueKey('word-font-$font'),
-              selected: widget.selectedFont == font,
-              title: Text(font, style: TextStyle(fontFamily: font)),
-              trailing: widget.selectedFont == font
-                  ? const Icon(Icons.check)
-                  : null,
-              onTap: () => Navigator.pop(context, font),
-            );
-          },
+      height: widget.height,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 32,
+              height: 4,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE1E1E1),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: Text(
+                wordStrings(context).wordFont,
+                style: const TextStyle(
+                  fontFamily: 'SFProText',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Scrollbar(
+                controller: _scrollController,
+                thumbVisibility: true,
+                child: ListView.builder(
+                  key: const ValueKey('word-font-list'),
+                  controller: _scrollController,
+                  padding: const EdgeInsets.only(bottom: 8),
+                  itemExtent: 48,
+                  itemCount: _fonts.length,
+                  itemBuilder: (context, index) {
+                    final font = _fonts[index];
+                    return ListTile(
+                      key: ValueKey('word-font-$font'),
+                      selected: widget.selectedFont == font,
+                      selectedColor: WordUi.active,
+                      selectedTileColor: WordUi.selected,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                      ),
+                      title: Text(font, style: TextStyle(fontFamily: font)),
+                      trailing: widget.selectedFont == font
+                          ? const WordAssetIcon(
+                              'word_editor/toolbar/topbar-check',
+                              color: WordUi.active,
+                              size: 20,
+                            )
+                          : null,
+                      onTap: () => Navigator.pop(context, font),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1415,7 +1415,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wordPrintPolicy =>
-      'Prints final content on fixed PDF pages; paper fitting and printer options are managed by the system.';
+      'Preparing a preview of the current content to choose pages and print settings.';
 
   @override
   String get wordShareDocx => 'Share DOCX';
