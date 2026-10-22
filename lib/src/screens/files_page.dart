@@ -88,11 +88,11 @@ class _FilesPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 156,
+      height: 90,
       child: Stack(
         children: [
           Positioned(
-            top: 35,
+            top: 34,
             right: 20,
             child: Tooltip(
               message: AppLocalizations.of(context).settings,
@@ -103,12 +103,12 @@ class _FilesPageHeader extends StatelessWidget {
                   onTap: () => context.go('/settings'),
                   borderRadius: BorderRadius.circular(10),
                   child: SizedBox(
-                    width: 19,
-                    height: 19,
+                    width: 24,
+                    height: 24,
                     child: AppIconifyMaterial(
                       AppIcons.settings,
                       assetPath: 'assets/icons/home/settings-gear.svg',
-                      size: 19,
+                      size: 24,
                       assetColor: scheme.onSurface,
                       color: scheme.onSurface,
                     ),
@@ -117,18 +117,19 @@ class _FilesPageHeader extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 18,
-            top: 71,
-            child: Text(
-              title,
-              style: TextStyle(
-                fontFamily: AppTypography.displayFamily,
-                fontFamilyFallback: AppTypography.fallbackFamilies,
-                color: scheme.onSurface,
-                fontSize: 32,
-                fontWeight: FontWeight.w700,
-                height: 37 / 32,
+          Positioned.fill(
+            child: Align(
+              alignment: const Alignment(0, 0.18),
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontFamily: AppTypography.displayFamily,
+                  fontFamilyFallback: AppTypography.fallbackFamilies,
+                  color: scheme.onSurface,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  height: 1.15,
+                ),
               ),
             ),
           ),

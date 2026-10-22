@@ -280,9 +280,7 @@ class _StorageProvidersCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: scheme.brightness == Brightness.light
-            ? Colors.white
-            : scheme.surfaceContainer,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(19),
         border: Border(bottom: BorderSide(color: scheme.outlineVariant)),
       ),
@@ -349,12 +347,12 @@ class _FilesProviderRow extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(19),
       child: SizedBox(
-        height: 71,
+        height: 68,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              SizedBox(width: 44, child: Center(child: icon)),
+              SizedBox(width: 40, child: Center(child: icon)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -407,7 +405,7 @@ class _FilesProviderRow extends StatelessWidget {
               ),
               AppIconifyMaterial(
                 trailing,
-                size: 25,
+                size: 21,
                 color: scheme.onSurfaceVariant,
               ),
             ],
@@ -424,7 +422,7 @@ class _FilesProviderDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(left: 68, right: 18),
+      padding: EdgeInsets.only(left: 64, right: 18),
       child: Divider(height: 1, thickness: 1),
     );
   }
@@ -436,7 +434,7 @@ class _ICloudFolderIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AppIconifyMaterial(
     Icons.folder_rounded,
-    size: 39,
+    size: 34,
     color: Color(0xFF168BEE),
   );
 }
@@ -446,7 +444,7 @@ class _GoogleDriveIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(size: const Size(39, 39), painter: _GoogleDrivePainter());
+      CustomPaint(size: const Size(34, 34), painter: _GoogleDrivePainter());
 }
 
 class _GoogleDrivePainter extends CustomPainter {
@@ -493,7 +491,7 @@ class _DropboxIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(size: const Size(39, 39), painter: _DropboxPainter());
+      CustomPaint(size: const Size(34, 34), painter: _DropboxPainter());
 }
 
 class _DropboxPainter extends CustomPainter {

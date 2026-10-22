@@ -772,58 +772,78 @@ class _MobileBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 79,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: Row(
-                  children: [
-                    _item(context, 0),
-                    const SizedBox(width: 12),
-                    _item(context, 1),
-                    const Spacer(),
-                    _item(context, 2),
-                    const SizedBox(width: 12),
-                    _item(context, 3),
-                  ],
+    final scheme = Theme.of(context).colorScheme;
+    return AppGradientBackground(
+      child: Material(
+        color: Colors.transparent,
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            // The extra 18px keeps the complete Add button inside the hit-test
+            // area while it visually overlaps the navigation bar.
+            height: 97,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  top: 18,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.surface,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          _item(context, 0),
+                          const SizedBox(width: 12),
+                          _item(context, 1),
+                          const Spacer(),
+                          _item(context, 2),
+                          const SizedBox(width: 12),
+                          _item(context, 3),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-              Positioned(
-                top: -18,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Tooltip(
-                    message: createLabel,
-                    child: Semantics(
-                      button: true,
-                      label: createLabel,
-                      child: Material(
-                        color: const Color(0xFF278BFA),
-                        elevation: 6,
-                        shadowColor: const Color(0x2B2E92F7),
-                        shape: const CircleBorder(),
-                        child: InkWell(
-                          onTap: onCreate,
-                          customBorder: const CircleBorder(),
-                          child: const SizedBox(
-                            width: 60,
-                            height: 59,
-                            child: Center(child: _CreatePlusIcon()),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Tooltip(
+                      message: createLabel,
+                      child: Semantics(
+                        button: true,
+                        label: createLabel,
+                        child: Material(
+                          color: const Color(0xFF278BFA),
+                          elevation: 6,
+                          shadowColor: const Color(0x2B2E92F7),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            onTap: onCreate,
+                            customBorder: const CircleBorder(),
+                            child: const SizedBox(
+                              width: 60,
+                              height: 59,
+                              child: Center(child: _CreatePlusIcon()),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -845,15 +865,49 @@ class _MobileBottomNavigation extends StatelessWidget {
         label: item.label,
         child: InkWell(
           onTap: () => onDestinationSelected(index),
+          splashFactory: NoSplash.splashFactory,
+          splashColor: Colors.transparent,
+          highlightColor: Colors.transparent,
+          hoverColor: Colors.transparent,
+          focusColor: Colors.transparent,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppIconifyMaterial(
-                active ? item.selectedIcon : item.icon,
-                assetPath: item.assetPath,
-                assetColor: color,
-                size: 18,
-                color: color,
+              SizedBox(
+                width: 24,
+                height: 20,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: .72, end: 1).animate(
+                        CurvedAnimation(
+                          parent: animation,
+                          curve: Curves.easeOutCubic,
+                        ),
+                      ),
+                      child: child,
+                    ),
+                  ),
+                  child: active
+                      ? Icon(
+                          item.selectedIcon,
+                          key: ValueKey('${item.label}-active'),
+                          size: 18,
+                          color: color,
+                        )
+                      : AppIconifyMaterial(
+                          item.icon,
+                          key: ValueKey('${item.label}-inactive'),
+                          assetPath: item.assetPath,
+                          assetColor: color,
+                          size: 18,
+                          color: color,
+                        ),
+                ),
               ),
               const SizedBox(height: 8),
               SizedBox(
