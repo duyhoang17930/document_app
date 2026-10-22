@@ -60,7 +60,9 @@ GoRouter buildAppRouter() {
         path: '/editor',
         builder: (context, state) {
           final extra = state.extra;
-          final item = extra is PdfWordPublished ? extra.item : extra;
+          final args = extra is DocumentEditorArgs ? extra : null;
+          final item = args?.item ??
+              (extra is PdfWordPublished ? extra.item : extra);
           if (item is! FileItem) {
             return ErrorPage(
               message: AppLocalizations.of(context).documentRequired,
@@ -69,6 +71,7 @@ GoRouter buildAppRouter() {
           return DocumentEditorPage(
             item: item,
             initialMode: state.uri.queryParameters['mode'],
+            initialPdfPassword: args?.pdfPassword,
           );
         },
       ),
