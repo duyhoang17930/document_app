@@ -27,6 +27,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onDone,
     this.onSearch,
     this.onShare,
+    this.textScale = 1.0,
   });
   final String mode, documentName;
   final List<String> modes;
@@ -45,6 +46,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       isSaving,
       isEditingBlocked,
       readOnly;
+  final double textScale;
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
   static String modeLabel(String m) => m;

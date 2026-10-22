@@ -419,6 +419,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 height: 320,
                 child: ReorderableListView.builder(
                   itemCount: ordered.length,
+                  // ignore: deprecated_member_use
                   onReorder: (oldIndex, newIndex) {
                     setDialogState(() {
                       if (oldIndex < newIndex) newIndex -= 1;
