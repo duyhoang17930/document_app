@@ -61,6 +61,7 @@ class WordReviewToolbar extends StatelessWidget {
         WordRibbonAction(
           label: s.reviewTrack,
           onPressed: onToggleTrackChanges,
+          selected: trackChanges,
           icon: WordRibbonToggle(
             value: trackChanges,
             onChanged: onToggleTrackChanges,
@@ -69,6 +70,7 @@ class WordReviewToolbar extends StatelessWidget {
         WordRibbonAction(
           label: s.reviewShow,
           onPressed: onToggleShowChanges,
+          selected: showChanges,
           icon: WordRibbonToggle(
             value: showChanges,
             onChanged: onToggleShowChanges,

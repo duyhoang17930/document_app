@@ -82,10 +82,10 @@ class _WordPageRailState extends State<WordPageRail> {
         Container(
           height: 32,
           color: Colors.white,
-          child: const Center(
+          child: Center(
             child: WordAssetIcon(
               'home/filter-sort',
-              color: WordUi.active,
+              color: WordUi.activeColor(context),
               size: 20,
             ),
           ),
@@ -112,7 +112,7 @@ class _WordPageRailState extends State<WordPageRail> {
                         color: Colors.white,
                         border: Border.all(
                           color: widget.current == index + 1
-                              ? WordUi.active
+                              ? WordUi.activeColor(context)
                               : const Color(0xFFD1D1D1),
                           width: widget.current == index + 1 ? 2 : 1,
                         ),

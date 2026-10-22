@@ -1335,13 +1335,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         ? _parseHexColor(_offlineWord!.fontColor, Colors.black)
         : _parseHexColor(_wordDocument?.fontColor ?? '000000', Colors.black);
     const palette = [
-      ('Đen', Colors.black, '#000000'),
-      ('Xám đậm', Color(0xFF424242), '#424242'),
-      ('Đỏ', Color(0xFFE53935), '#E53935'),
-      ('Xanh lam', Color(0xFF1E88E5), '#1E88E5'),
-      ('Xanh lục', Color(0xFF43A047), '#43A047'),
-      ('Cam', Color(0xFFFB8C00), '#FB8C00'),
-      ('Tím', Color(0xFF8E24AA), '#8E24AA'),
+      ('Black', Colors.black, '#000000'),
+      ('Gray', Color(0xFF424242), '#424242'),
+      ('Red', Color(0xFFE53935), '#E53935'),
+      ('Blue', Color(0xFF1E88E5), '#1E88E5'),
+      ('Green', Color(0xFF43A047), '#43A047'),
+      ('Orange', Color(0xFFFB8C00), '#FB8C00'),
+      ('Purple', Color(0xFF8E24AA), '#8E24AA'),
     ];
     await _showWordColorPalette(
       (context) => SafeArea(
@@ -1433,12 +1433,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         : wordHighlightColor(_wordDocument?.highlightColor) ??
               Colors.transparent;
     const palette = [
-      ('Không màu', Colors.transparent, '', 'none'),
-      ('Vàng', Color(0xFFFFFF00), '#FFFF00', 'yellow'),
-      ('Xanh lá sáng', Color(0xFF00FF00), '#00FF00', 'green'),
-      ('Xanh lơ', Color(0xFF00FFFF), '#00FFFF', 'cyan'),
-      ('Hồng', Color(0xFFFF00FF), '#FF00FF', 'magenta'),
-      ('Vàng đậm', Color(0xFF808000), '#808000', 'darkYellow'),
+      ('No color', Colors.transparent, '', 'none'),
+      ('Yellow', Color(0xFFFFFF00), '#FFFF00', 'yellow'),
+      ('Lime', Color(0xFF00FF00), '#00FF00', 'green'),
+      ('Cyan', Color(0xFF00FFFF), '#00FFFF', 'cyan'),
+      ('Magenta', Color(0xFFFF00FF), '#FF00FF', 'magenta'),
+      ('Dark yellow', Color(0xFF808000), '#808000', 'darkYellow'),
     ];
     await _showWordColorPalette(
       (context) => SafeArea(

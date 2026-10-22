@@ -209,7 +209,7 @@ class _WordPrompt extends StatelessWidget {
                       key: confirmKey,
                       onPressed: onConfirm,
                       style: FilledButton.styleFrom(
-                        backgroundColor: WordUi.active,
+                        backgroundColor: WordUi.activeColor(context),
                         foregroundColor: Colors.white,
                         disabledBackgroundColor: const Color(0xFFADC5F8),
                         disabledForegroundColor: Colors.white,

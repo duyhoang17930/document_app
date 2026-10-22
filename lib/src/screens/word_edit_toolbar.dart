@@ -87,7 +87,7 @@ class WordEditToolbar extends StatelessWidget {
       child: Tooltip(
         message: label,
         child: Material(
-          color: selected ? WordUi.selected : Colors.transparent,
+          color: selected ? WordUi.selectedColor(context) : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
           child: SizedBox(
             width: 34,
@@ -107,10 +107,7 @@ class WordEditToolbar extends StatelessWidget {
                   WordAssetIcon(
                     'word_editor/toolbar/$asset',
                     size: 20,
-                    preserveColors: asset.startsWith('edit-font-size-'),
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: .85),
+                    preserveColors: true,
                   ),
                   if (swatch != null)
                     Container(width: 16, height: 2, color: swatch),

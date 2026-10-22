@@ -1,32 +1,27 @@
 import 'package:flutter/material.dart';
 
-/// Word's white toolbars use light floating controls even with a dark app theme.
-/// Scope both the surface and foreground colors together to retain contrast.
+/// Give Word's floating controls the same light/dark surface as the app.
 Widget wordPopupContent(BuildContext context, WidgetBuilder builder) {
   final inherited = Theme.of(context);
-  final colors = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF1B5EBE),
-    brightness: Brightness.light,
-  ).copyWith(surface: Colors.white);
+  final colors = inherited.colorScheme;
   return Theme(
-    data: ThemeData(
-      useMaterial3: inherited.useMaterial3,
+    data: inherited.copyWith(
       colorScheme: colors,
       textTheme: inherited.textTheme.apply(
-        bodyColor: Colors.black87,
-        displayColor: Colors.black87,
+        bodyColor: colors.onSurface,
+        displayColor: colors.onSurface,
       ),
-      popupMenuTheme: const PopupMenuThemeData(
-        color: Colors.white,
+      popupMenuTheme: inherited.popupMenuTheme.copyWith(
+        color: colors.surface,
         surfaceTintColor: Colors.transparent,
-        textStyle: TextStyle(color: Colors.black87),
+        textStyle: TextStyle(color: colors.onSurface),
       ),
-      dialogTheme: const DialogThemeData(
-        backgroundColor: Colors.white,
+      dialogTheme: inherited.dialogTheme.copyWith(
+        backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
       ),
-      bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: Colors.white,
+      bottomSheetTheme: inherited.bottomSheetTheme.copyWith(
+        backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
       ),
     ),

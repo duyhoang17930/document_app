@@ -130,16 +130,16 @@ class _FontMenuState extends State<_FontMenu> {
                     return ListTile(
                       key: ValueKey('word-font-$font'),
                       selected: widget.selectedFont == font,
-                      selectedColor: WordUi.active,
-                      selectedTileColor: WordUi.selected,
+                      selectedColor: WordUi.activeColor(context),
+                      selectedTileColor: WordUi.selectedColor(context),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 24,
                       ),
                       title: Text(font, style: TextStyle(fontFamily: font)),
                       trailing: widget.selectedFont == font
-                          ? const WordAssetIcon(
+                          ? WordAssetIcon(
                               'word_editor/toolbar/topbar-check',
-                              color: WordUi.active,
+                              color: WordUi.activeColor(context),
                               size: 20,
                             )
                           : null,

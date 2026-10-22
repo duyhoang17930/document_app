@@ -34,6 +34,7 @@ class WordDrawToolbar extends StatelessWidget {
         WordRibbonAction(
           label: s.wordDraw,
           onPressed: onToggleDraw,
+          selected: isDrawingEnabled,
           icon: WordRibbonToggle(
             value: isDrawingEnabled,
             onChanged: onToggleDraw,

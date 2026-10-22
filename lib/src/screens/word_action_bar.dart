@@ -101,7 +101,7 @@ class WordActionBar extends StatelessWidget {
                                   color: !enabled
                                       ? Colors.grey
                                       : e.$4
-                                      ? WordUi.active
+                                      ? WordUi.activeColor(context)
                                       : Theme.of(context).colorScheme.onSurface
                                             .withValues(alpha: .8),
                                 ),
@@ -118,7 +118,7 @@ class WordActionBar extends StatelessWidget {
                                     color: !enabled
                                         ? Colors.grey
                                         : e.$4
-                                        ? WordUi.active
+                                        ? WordUi.activeColor(context)
                                         : Theme.of(context)
                                               .colorScheme
                                               .onSurface

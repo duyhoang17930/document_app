@@ -29,12 +29,12 @@ class WordAssetIcon extends StatelessWidget {
           'assets/icons/$asset.svg',
           width: size * 1.5,
           height: size * 1.5,
-          colorFilter: preserveColors
+          // SVG files carry the iOS-style gray/blue palette. Only apply a
+          // filter when a caller explicitly requests a tint (for example,
+          // the white icons on the blue editor header).
+          colorFilter: preserveColors || color == null
               ? null
-              : ColorFilter.mode(
-                  color ?? Theme.of(context).colorScheme.onSurface,
-                  BlendMode.srcIn,
-                ),
+              : ColorFilter.mode(color!, BlendMode.srcIn),
         ),
       ),
     ),

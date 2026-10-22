@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'word_ui_tokens.dart';
 import '../l10n/word_localizations.dart';
 import 'word_asset_icon.dart';
+import 'word_ribbon.dart';
 
 class WordToolGroups extends StatelessWidget {
   const WordToolGroups({
@@ -51,11 +52,13 @@ class WordToolGroups extends StatelessWidget {
                         key: ValueKey('word-group-${entry.$1}'),
                         label: Text(entry.$2),
                         labelStyle: TextStyle(
-                          color: mode == entry.$1 ? WordUi.blue : null,
+                          color: mode == entry.$1
+                              ? WordUi.blueColor(context)
+                              : null,
                         ),
                         selected: mode == entry.$1,
                         onSelected: enabled ? (_) => onChanged(entry.$1) : null,
-                        selectedColor: WordUi.selected,
+                        selectedColor: WordUi.selectedColor(context),
                         showCheckmark: false,
                       ),
                     ),
@@ -99,7 +102,7 @@ class WordModeSelector extends StatelessWidget {
       initialValue: mode,
       onSelected: onChanged,
       color: WordUi.surface(context),
-      iconColor: Colors.black87,
+      iconColor: Theme.of(context).colorScheme.onSurface,
       itemBuilder: (_) => [
         for (final value in modes)
           PopupMenuItem(
@@ -107,7 +110,7 @@ class WordModeSelector extends StatelessWidget {
             value: value,
             child: Text(
               label(value),
-              style: const TextStyle(fontFamily: 'SFProText', fontSize: 14),
+              style: wordRibbonText.copyWith(fontSize: 14),
             ),
           ),
       ],
@@ -115,7 +118,7 @@ class WordModeSelector extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 30),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: WordUi.surface(context),
           borderRadius: BorderRadius.circular(24),
         ),
         child: Row(
@@ -126,19 +129,18 @@ class WordModeSelector extends StatelessWidget {
                 label(mode),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'SFProText',
-                  color: Color(0xFF202020),
+                style: wordRibbonText.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
             const SizedBox(width: 5),
-            const WordAssetIcon(
+            WordAssetIcon(
               'word_editor/toolbar/topbar-mode-chevron',
               size: 14,
-              color: Color(0xFF484848),
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ],
         ),
