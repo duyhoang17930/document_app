@@ -24,7 +24,6 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
 import '../services/document_handoff.dart';
-import '../services/document_printing.dart';
 import '../services/office_pdf_exporter.dart';
 import '../services/word_print_service.dart';
 import 'spreadsheet_formula_dialog.dart';
@@ -91,9 +90,12 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   bool _dispatching = false;
   bool get _isOffice =>
       widget.item.type == DocumentFileType.xlsx ||
-      widget.item.type == DocumentFileType.pptx;
+      widget.item.type == DocumentFileType.pptx ||
+      widget.item.type == DocumentFileType.pdf;
   String get _officeAssetRoot => widget.item.type == DocumentFileType.pptx
       ? 'assets/icons/pptx_editor'
+      : widget.item.type == DocumentFileType.pdf
+      ? 'assets/icons/word_editor'
       : 'assets/icons/excel_editor';
   bool _officePreviewMode = false;
   bool _officeFullScreen = false;
@@ -208,6 +210,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     EditorAction.pen,
     EditorAction.highlight,
     EditorAction.underline,
+    EditorAction.squiggly,
     EditorAction.strikeout,
     EditorAction.redact,
     EditorAction.newSignature,
@@ -543,6 +546,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   }
 
   Future<void> _printOfficeDocument() async {
+    if (widget.item.type == DocumentFileType.pdf) {
+      await _printDocument();
+      return;
+    }
     final spreadsheet = _spreadsheetDocument;
     final presentation = _presentationDocument;
     if (!_isOffice ||
@@ -580,11 +587,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
 
   List<String> get _modes => switch (widget.item.type) {
     DocumentFileType.pdf => const [
-      'Edit',
       'Annotate',
-      'Sign',
-      'Insert',
       'Draw',
+      'Insert',
+      'Sign',
       'Compose',
     ],
     DocumentFileType.docx => const ['Edit', 'Insert', 'Draw', 'Review'],
@@ -603,36 +609,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       _showCapability('Page navigation is available for PDF documents.');
       return;
     }
-    final controller = TextEditingController();
-    final route = DialogRoute<int>(
-      context: context,
-      animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).goToPage),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            hintText: AppLocalizations.of(context).uiPageNumber,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, int.tryParse(controller.text)),
-            child: Text(AppLocalizations.of(context).uiGo),
-          ),
-        ],
-      ),
+    final page = await WordGoToPageDialog.show(
+      context,
+      totalPages: source.adapter.pageCount,
     );
-    final page = await Navigator.of(context).push(route);
-    await route.completed;
-    controller.dispose();
     if (!mounted ||
         page == null ||
         page < 1 ||
@@ -788,7 +768,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
 
   void _setOfficePreviewMode(bool previewMode) {
     if (_officePreviewMode == previewMode ||
-        (_spreadsheetDocument == null && _presentationDocument == null)) {
+        (_spreadsheetDocument == null &&
+            _presentationDocument == null &&
+            _pdfSource == null)) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -908,6 +890,8 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 onMode: (mode) => setState(() => _mode = mode.command),
                 onSheets: isExcel
                     ? _showExcelSheetPicker
+                    : widget.item.type == DocumentFileType.pdf
+                    ? _goToPage
                     : _goToPresentationPage,
                 onShare: _shareOfficeDocument,
                 onMore: _showEditorMenu,
@@ -989,10 +973,14 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 accent: accent,
                 previewMode: _officePreviewMode,
                 enabled: !_loading && !_saving && _error == null,
-                onPreview: isExcel ? _goToExcelPage : _goToPresentationPage,
+                onPreview: isExcel
+                    ? _goToExcelPage
+                    : widget.item.type == DocumentFileType.pdf
+                    ? _goToPage
+                    : _goToPresentationPage,
                 onEdit: () => _setOfficePreviewMode(false),
-                present: !isExcel,
-                onFullscreen: isExcel
+                present: widget.item.type == DocumentFileType.pptx,
+                onFullscreen: widget.item.type != DocumentFileType.pptx
                     ? _toggleOfficeFullScreen
                     : _startPresentation,
                 onPrint: _printOfficeDocument,
@@ -1033,6 +1021,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                           twoRows: isOffice ? false : null,
                           compact: false,
                           minHeight: isOffice ? 84 : null,
+                          iconSize: widget.item.type == DocumentFileType.pdf
+                              ? 20
+                              : null,
                           isEnabled: _supports,
                           isSelected: _actionSelected,
                           isMixed: _actionMixed,
@@ -1065,17 +1056,6 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                     presentation: widget.item.type == DocumentFileType.pptx,
                     pdf: widget.item.type == DocumentFileType.pdf,
                     onAction: _handleContextAction,
-                  ),
-                if (!_loading &&
-                    _pdfSource != null &&
-                    {'Insert', 'Sign', 'Draw', 'Annotate'}.contains(_mode) &&
-                    _pdfSource!.adapter.placement == null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    child: Text(AppLocalizations.of(context).pdfSelectionHelp),
                   ),
                 Expanded(
                   child: _loading

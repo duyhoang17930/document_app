@@ -36,12 +36,14 @@ class EditorActionButton extends StatelessWidget {
     this.iconOnly = false,
     this.dense = false,
     this.compact = false,
+    this.iconSize,
     super.key,
   });
   final EditorActionView action;
   final bool iconOnly;
   final bool dense;
   final bool compact;
+  final double? iconSize;
   @override
   Widget build(BuildContext context) {
     final colors = OfficeAppColors.of(context);
@@ -92,7 +94,7 @@ class EditorActionButton extends StatelessWidget {
                             action.customIcon ??
                             AppIconifyMaterial(
                               action.mixed ? Icons.remove_rounded : action.icon,
-                              size: dense || compact ? 20 : 24,
+                              size: iconSize ?? (dense || compact ? 20 : 24),
                               color: action.onPressed == null
                                   ? Theme.of(context).disabledColor
                                   : foreground,

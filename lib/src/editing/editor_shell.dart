@@ -90,6 +90,7 @@ class EditorRibbon extends StatelessWidget {
     this.twoRows,
     this.compact = false,
     this.minHeight,
+    this.iconSize,
     super.key,
   });
   final EditorKind kind;
@@ -103,6 +104,7 @@ class EditorRibbon extends StatelessWidget {
   final bool? twoRows;
   final bool compact;
   final double? minHeight;
+  final double? iconSize;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -111,6 +113,7 @@ class EditorRibbon extends StatelessWidget {
         twoRows: twoRows ?? (mode == EditorMode.edit && kind != EditorKind.pdf),
         compact: compact,
         minHeight: minHeight,
+        iconSize: iconSize,
         actions: [
           for (final action in editorActions(kind, mode))
             EditorActionView(

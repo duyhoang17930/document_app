@@ -126,11 +126,13 @@ final class PdfEngine implements DocumentEngine<PdfSource> {
 class PdfEditorViewer extends StatefulWidget {
   const PdfEditorViewer({
     required this.source,
+    this.readOnly = false,
     this.onSelectionChanged,
     super.key,
   });
 
   final PdfSource source;
+  final bool readOnly;
   final VoidCallback? onSelectionChanged;
 
   @override
@@ -195,7 +197,7 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
           passwordProvider: () => widget.source.password,
           params: PdfViewerParams(
             pageOverlaysBuilder: (context, pageRect, page) => [
-              if (_placing)
+              if (_placing && !widget.readOnly)
                 Positioned.fill(
                   child: PdfPlacementOverlay(
                     adapter: widget.source.adapter,
@@ -229,84 +231,90 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
             },
           ),
         ),
-        Positioned(
-          left: 8,
-          right: 8,
-          bottom: 8,
-          child: Material(
-            color: Theme.of(context).colorScheme.surface.withValues(alpha: .95),
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: () => setState(() {
-                      _placing = !_placing;
-                      _pointerMode = PdfPointerMode.select;
-                    }),
-                    icon: AppIconifyMaterial(
-                      _placing ? Icons.close_rounded : Icons.crop_free_rounded,
-                    ),
-                    label: Text(
-                      _placing
-                          ? AppLocalizations.of(context).done
-                          : AppLocalizations.of(context).select,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: AppLocalizations.of(context).pdfMoveItem,
-                    isSelected: _placing && _pointerMode == PdfPointerMode.move,
-                    icon: const AppIconifyMaterial(Icons.open_with_rounded),
-                    onPressed: () => setState(() {
-                      _placing =
-                          !(_placing && _pointerMode == PdfPointerMode.move);
-                      _pointerMode = PdfPointerMode.move;
-                    }),
-                  ),
-                  IconButton(
-                    tooltip: AppLocalizations.of(context).pdfEraseItem,
-                    isSelected:
-                        _placing && _pointerMode == PdfPointerMode.erase,
-                    icon: const AppIconifyMaterial(
-                      Icons.auto_fix_normal_rounded,
-                    ),
-                    onPressed: () => setState(() {
-                      _placing =
-                          !(_placing && _pointerMode == PdfPointerMode.erase);
-                      _pointerMode = PdfPointerMode.erase;
-                    }),
-                  ),
-                  // The controller's value is unavailable until pdfrx attaches
-                  // its viewer state, including while reloading the document.
-                  ListenableBuilder(
-                    listenable: widget.source.viewer,
-                    builder: (context, child) => Text(
-                      AppLocalizations.of(context).pdfPageStatus(
-                        _pageNumber.clamp(1, widget.source.adapter.pageCount),
-                        widget.source.adapter.pageCount,
-                        widget.source.viewer.isReady
-                            ? (widget.source.viewer.currentZoom * 100).round()
-                            : 100,
+        if (!widget.readOnly)
+          Positioned(
+            left: 8,
+            right: 8,
+            bottom: 8,
+            child: Material(
+              color: Theme.of(
+                context,
+              ).colorScheme.surface.withValues(alpha: .95),
+              borderRadius: BorderRadius.circular(16),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    FilledButton.tonalIcon(
+                      onPressed: () => setState(() {
+                        _placing = !_placing;
+                        _pointerMode = PdfPointerMode.select;
+                      }),
+                      icon: AppIconifyMaterial(
+                        _placing
+                            ? Icons.close_rounded
+                            : Icons.crop_free_rounded,
+                      ),
+                      label: Text(
+                        _placing
+                            ? AppLocalizations.of(context).done
+                            : AppLocalizations.of(context).select,
                       ),
                     ),
-                  ),
-                  if (widget.source.adapter.placement != null)
-                    Text(AppLocalizations.of(context).pdfAreaSelected),
-                  if (widget.source.hasSearch)
-                    Text(
-                      AppLocalizations.of(
-                        context,
-                      ).pdfSearchStatus(widget.source.searchMatchCount),
+                    IconButton(
+                      tooltip: AppLocalizations.of(context).pdfMoveItem,
+                      isSelected:
+                          _placing && _pointerMode == PdfPointerMode.move,
+                      icon: const AppIconifyMaterial(Icons.open_with_rounded),
+                      onPressed: () => setState(() {
+                        _placing =
+                            !(_placing && _pointerMode == PdfPointerMode.move);
+                        _pointerMode = PdfPointerMode.move;
+                      }),
                     ),
-                ],
+                    IconButton(
+                      tooltip: AppLocalizations.of(context).pdfEraseItem,
+                      isSelected:
+                          _placing && _pointerMode == PdfPointerMode.erase,
+                      icon: const AppIconifyMaterial(
+                        Icons.delete_outline_rounded,
+                      ),
+                      onPressed: () => setState(() {
+                        _placing =
+                            !(_placing && _pointerMode == PdfPointerMode.erase);
+                        _pointerMode = PdfPointerMode.erase;
+                      }),
+                    ),
+                    // The controller's value is unavailable until pdfrx attaches
+                    // its viewer state, including while reloading the document.
+                    ListenableBuilder(
+                      listenable: widget.source.viewer,
+                      builder: (context, child) => Text(
+                        AppLocalizations.of(context).pdfPageStatus(
+                          _pageNumber.clamp(1, widget.source.adapter.pageCount),
+                          widget.source.adapter.pageCount,
+                          widget.source.viewer.isReady
+                              ? (widget.source.viewer.currentZoom * 100).round()
+                              : 100,
+                        ),
+                      ),
+                    ),
+                    if (widget.source.adapter.placement != null)
+                      Text(AppLocalizations.of(context).pdfAreaSelected),
+                    if (widget.source.hasSearch)
+                      Text(
+                        AppLocalizations.of(
+                          context,
+                        ).pdfSearchStatus(widget.source.searchMatchCount),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

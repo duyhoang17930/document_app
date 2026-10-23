@@ -102,6 +102,7 @@ class WordModeSelector extends StatelessWidget {
           ? () async {
               final selected = await showModalBottomSheet<String>(
                 context: context,
+                isScrollControlled: true,
                 showDragHandle: true,
                 backgroundColor: Theme.of(
                   context,
@@ -115,75 +116,85 @@ class WordModeSelector extends StatelessWidget {
                 builder: (sheetContext) {
                   final colors = Theme.of(sheetContext).colorScheme;
                   return SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 22),
-                            child: Text(
-                              l.wordToolsTitle,
-                              style: Theme.of(sheetContext).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          Material(
-                            color: colors.surface,
-                            borderRadius: BorderRadius.circular(24),
-                            clipBehavior: Clip.antiAlias,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                for (
-                                  var index = 0;
-                                  index < modes.length;
-                                  index++
-                                ) ...[
-                                  if (index > 0)
-                                    Divider(
-                                      height: 1,
-                                      thickness: 1,
-                                      indent: 24,
-                                      endIndent: 24,
-                                      color: colors.outlineVariant.withValues(
-                                        alpha: .35,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(sheetContext).height * .85,
+                      ),
+                      child: SingleChildScrollView(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 22),
+                                child: Text(
+                                  l.wordToolsTitle,
+                                  style: Theme.of(sheetContext)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              Material(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(24),
+                                clipBehavior: Clip.antiAlias,
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (
+                                      var index = 0;
+                                      index < modes.length;
+                                      index++
+                                    ) ...[
+                                      if (index > 0)
+                                        Divider(
+                                          height: 1,
+                                          thickness: 1,
+                                          indent: 24,
+                                          endIndent: 24,
+                                          color: colors.outlineVariant
+                                              .withValues(alpha: .35),
+                                        ),
+                                      ListTile(
+                                        key: ValueKey(
+                                          'word-group-${modes[index]}',
+                                        ),
+                                        minVerticalPadding: 12,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 24,
+                                            ),
+                                        leading: Icon(
+                                          _wordModeIcon(modes[index]),
+                                          size: 26,
+                                        ),
+                                        title: Text(
+                                          label(modes[index]),
+                                          style: Theme.of(
+                                            sheetContext,
+                                          ).textTheme.titleMedium,
+                                        ),
+                                        trailing: modes[index] == mode
+                                            ? Icon(
+                                                Icons.check_rounded,
+                                                color: colors.primary,
+                                                size: 28,
+                                              )
+                                            : const SizedBox(width: 28),
+                                        onTap: () => Navigator.pop(
+                                          sheetContext,
+                                          modes[index],
+                                        ),
                                       ),
-                                    ),
-                                  ListTile(
-                                    key: ValueKey('word-group-${modes[index]}'),
-                                    minVerticalPadding: 12,
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                    ),
-                                    leading: Icon(
-                                      _wordModeIcon(modes[index]),
-                                      size: 26,
-                                    ),
-                                    title: Text(
-                                      label(modes[index]),
-                                      style: Theme.of(
-                                        sheetContext,
-                                      ).textTheme.titleMedium,
-                                    ),
-                                    trailing: modes[index] == mode
-                                        ? Icon(
-                                            Icons.check_rounded,
-                                            color: colors.primary,
-                                            size: 28,
-                                          )
-                                        : const SizedBox(width: 28),
-                                    onTap: () => Navigator.pop(
-                                      sheetContext,
-                                      modes[index],
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   );

@@ -174,6 +174,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           late Widget Function() rebuild;
           rebuild = () => PdfEditorViewer(
             source: model,
+            readOnly: _officePreviewMode,
             onSelectionChanged: () {
               if (mounted) _updateState(() {});
             },

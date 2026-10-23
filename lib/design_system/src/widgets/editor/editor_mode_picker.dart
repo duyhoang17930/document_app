@@ -39,6 +39,7 @@ class EditorModePicker<T> extends StatelessWidget {
               : () async {
                   final selected = await showModalBottomSheet<T>(
                     context: context,
+                    isScrollControlled: true,
                     showDragHandle: true,
                     backgroundColor: colors.surfaceContainerLow,
                     barrierColor: Colors.black.withValues(alpha: .32),
@@ -50,78 +51,84 @@ class EditorModePicker<T> extends StatelessWidget {
                     clipBehavior: Clip.antiAlias,
                     sheetAnimationStyle: AppMotion.sheet(context),
                     builder: (sheetContext) => SafeArea(
-                      top: false,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 22),
-                              child: Text(
-                                sheetTitle,
-                                style: Theme.of(sheetContext)
-                                    .textTheme
-                                    .titleLarge
-                                    ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                            Material(
-                              color: colors.surface,
-                              borderRadius: BorderRadius.circular(24),
-                              clipBehavior: Clip.antiAlias,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  for (
-                                    var index = 0;
-                                    index < values.length;
-                                    index++
-                                  ) ...[
-                                    if (index > 0)
-                                      Divider(
-                                        height: 1,
-                                        thickness: 1,
-                                        indent: 24,
-                                        endIndent: 24,
-                                        color: colors.outlineVariant.withValues(
-                                          alpha: .35,
-                                        ),
-                                      ),
-                                    ListTile(
-                                      minVerticalPadding: 12,
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                            horizontal: 24,
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight:
+                              MediaQuery.sizeOf(sheetContext).height * .85,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 22),
+                                  child: Text(
+                                    sheetTitle,
+                                    style: Theme.of(sheetContext)
+                                        .textTheme
+                                        .titleLarge
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                                Material(
+                                  color: colors.surface,
+                                  borderRadius: BorderRadius.circular(24),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      for (
+                                        var index = 0;
+                                        index < values.length;
+                                        index++
+                                      ) ...[
+                                        if (index > 0)
+                                          Divider(
+                                            height: 1,
+                                            thickness: 1,
+                                            indent: 24,
+                                            endIndent: 24,
+                                            color: colors.outlineVariant
+                                                .withValues(alpha: .35),
                                           ),
-                                      leading: Icon(
-                                        _modeIcon(values[index]),
-                                        size: 26,
-                                        color: colors.onSurface,
-                                      ),
-                                      title: Text(
-                                        label(values[index]),
-                                        style: Theme.of(
-                                          sheetContext,
-                                        ).textTheme.titleMedium,
-                                      ),
-                                      trailing: values[index] == value
-                                          ? Icon(
-                                              Icons.check_rounded,
-                                              color: colors.primary,
-                                              size: 28,
-                                            )
-                                          : const SizedBox(width: 28),
-                                      onTap: () => Navigator.pop(
-                                        sheetContext,
-                                        values[index],
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
+                                        ListTile(
+                                          minVerticalPadding: 12,
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 24,
+                                              ),
+                                          leading: Icon(
+                                            _modeIcon(values[index]),
+                                            size: 26,
+                                            color: colors.onSurface,
+                                          ),
+                                          title: Text(
+                                            label(values[index]),
+                                            style: Theme.of(
+                                              sheetContext,
+                                            ).textTheme.titleMedium,
+                                          ),
+                                          trailing: values[index] == value
+                                              ? Icon(
+                                                  Icons.check_rounded,
+                                                  color: colors.primary,
+                                                  size: 28,
+                                                )
+                                              : const SizedBox(width: 28),
+                                          onTap: () => Navigator.pop(
+                                            sheetContext,
+                                            values[index],
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),

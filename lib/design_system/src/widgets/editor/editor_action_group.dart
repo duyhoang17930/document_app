@@ -6,18 +6,24 @@ class EditorActionGroup extends StatelessWidget {
     required this.actions,
     this.twoRows = false,
     this.compact = false,
+    this.iconSize,
     super.key,
   });
   final List<EditorActionView> actions;
   final bool twoRows;
   final bool compact;
+  final double? iconSize;
   @override
   Widget build(BuildContext context) {
     if (!twoRows) {
       return Row(
         children: [
           for (final action in actions)
-            EditorActionButton(action: action, compact: compact),
+            EditorActionButton(
+              action: action,
+              compact: compact,
+              iconSize: iconSize,
+            ),
         ],
       );
     }

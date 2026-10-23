@@ -567,6 +567,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get editorUnderline => 'Gạch chân';
 
   @override
+  String get editorSquiggly => 'Gạch chân gợn sóng';
+
+  @override
   String get editorStrike => 'Gạch ngang';
 
   @override
@@ -974,10 +977,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get noRecentTools => 'Các công cụ bạn sử dụng sẽ xuất hiện ở đây.';
 
   @override
-  String get pdfSelectionHelp =>
-      'Nhấn Chọn, sau đó kéo một vùng trên trang để bật các công cụ này.';
-
-  @override
   String get editorSaveAs => 'Lưu thành bản mới';
 
   @override
@@ -1001,6 +1000,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không thể lưu tài liệu. Các thay đổi vẫn chưa được lưu; hãy thử lại.';
 
   @override
+  String get editorStorageUnavailable =>
+      'Bộ nhớ tài liệu chưa sẵn sàng. Hãy thử lại.';
+
+  @override
   String wordSaveFailureCode(String phase) {
     return 'Bước gặp lỗi: $phase.';
   }
@@ -1008,10 +1011,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get editorLibraryUpdateFailed =>
       'Đã lưu tệp nhưng chưa cập nhật được thư viện tài liệu.';
-
-  @override
-  String get editorStorageUnavailable =>
-      'Bộ nhớ tài liệu chưa sẵn sàng. Hãy thử lại.';
 
   @override
   String get wordMediaInsertImage => 'Hình ảnh';

@@ -9,12 +9,14 @@ class EditorChromeRibbon extends StatelessWidget {
     this.twoRows = false,
     this.compact = false,
     this.minHeight,
+    this.iconSize,
     super.key,
   });
   final List<EditorActionView> actions;
   final bool twoRows;
   final bool compact;
   final double? minHeight;
+  final double? iconSize;
   @override
   Widget build(BuildContext context) {
     final colors = OfficeAppColors.of(context);
@@ -55,6 +57,7 @@ class EditorChromeRibbon extends StatelessWidget {
                   actions: entry.value,
                   twoRows: twoRows,
                   compact: compact,
+                  iconSize: iconSize,
                 ),
               ],
             ],

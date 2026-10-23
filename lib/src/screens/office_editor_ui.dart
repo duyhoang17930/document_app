@@ -69,7 +69,7 @@ class OfficeEditorAppBar extends StatelessWidget
           fallbackIcon,
           assetPath: '$assetRoot/toolbar/$asset.svg',
           assetColor: onPressed == null ? Colors.white54 : Colors.white,
-          size: 20,
+          size: 21,
         ),
       );
     }
@@ -123,7 +123,7 @@ class OfficeEditorAppBar extends StatelessWidget
               Icons.ios_share_rounded,
               assetPath: '$assetRoot/menu/menu-share.svg',
               assetColor: Colors.white,
-              size: 20,
+              size: 21,
             ),
           )
         else
@@ -139,7 +139,7 @@ class OfficeEditorAppBar extends StatelessWidget
             Icons.more_horiz_rounded,
             assetPath: '$assetRoot/toolbar/topbar-more-horizontal.svg',
             assetColor: Colors.white,
-            size: 20,
+            size: 21,
           ),
         ),
       ],
@@ -168,14 +168,19 @@ class _OfficeModeSelector extends StatelessWidget {
     return EditorModePicker<EditorMode>(
       value: value,
       values: values,
-      label: (mode) => mode.label(l),
-      tooltip: value.label(l),
+      label: (mode) => _label(mode, l),
+      tooltip: _label(value, l),
       sheetTitle: l.tools,
       onChanged: enabled ? onChanged : null,
       compact: true,
       dropdownAssetPath: '$assetRoot/toolbar/topbar-dropdown-chevron.svg',
     );
   }
+
+  String _label(EditorMode mode, AppLocalizations l) =>
+      assetRoot.contains('word_editor') && mode == EditorMode.annotate
+      ? l.editorNote
+      : mode.label(l);
 }
 
 class OfficeActionBar extends StatelessWidget {
@@ -319,13 +324,21 @@ class OfficeMoreMenu {
     String assetRoot = 'assets/icons/excel_editor',
     required bool canSave,
     required bool canShare,
+    bool canConvert = true,
   }) {
     final word = wordStrings(context);
     final wordLabels = WordLocalizations.of(context);
     final entries = <(String, String, String, bool, bool)>[
       (word.wordSave, 'menu-save', 'save', canSave, false),
       (word.wordSaveAs, 'menu-save-as', 'saveAs', canSave, false),
-      (wordLabels.wordConvertToPdf, 'menu-export-pdf', 'convert', true, false),
+      if (canConvert)
+        (
+          wordLabels.wordConvertToPdf,
+          'menu-export-pdf',
+          'convert',
+          true,
+          false,
+        ),
       (wordLabels.wordGoToPageTitle, 'menu-go-to-page', 'page', true, false),
       (word.wordPrint, 'menu-print', 'print', true, false),
       (word.wordShare, 'menu-share', 'share', canShare, false),

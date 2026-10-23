@@ -1154,6 +1154,12 @@ abstract class AppLocalizations {
   /// **'Underline'**
   String get editorUnderline;
 
+  /// No description provided for @editorSquiggly.
+  ///
+  /// In en, this message translates to:
+  /// **'Wavy underline'**
+  String get editorSquiggly;
+
   /// No description provided for @editorStrike.
   ///
   /// In en, this message translates to:
@@ -1964,12 +1970,6 @@ abstract class AppLocalizations {
   /// **'Tools you use will appear here.'**
   String get noRecentTools;
 
-  /// No description provided for @pdfSelectionHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap Select, then drag an area on the page to enable these tools.'**
-  String get pdfSelectionHelp;
-
   /// No description provided for @editorSaveAs.
   ///
   /// In en, this message translates to:
@@ -2006,6 +2006,12 @@ abstract class AppLocalizations {
   /// **'Could not save document. Changes remain unsaved; please try again.'**
   String get editorSaveFailed;
 
+  /// No description provided for @editorStorageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Document storage is unavailable. Please try again.'**
+  String get editorStorageUnavailable;
+
   /// No description provided for @wordSaveFailureCode.
   ///
   /// In en, this message translates to:
@@ -2017,12 +2023,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file was saved, but the document library could not be updated.'**
   String get editorLibraryUpdateFailed;
-
-  /// No description provided for @editorStorageUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Document storage is unavailable. Please try again.'**
-  String get editorStorageUnavailable;
 
   /// No description provided for @wordMediaInsertImage.
   ///

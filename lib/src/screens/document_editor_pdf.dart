@@ -101,6 +101,8 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         adapter.addMarkup(PdfMarkupKind.highlight);
       case 'Underline':
         adapter.addMarkup(PdfMarkupKind.underline);
+      case 'Squiggly':
+        adapter.addMarkup(PdfMarkupKind.squiggly);
       case 'Strikeout':
         adapter.addMarkup(PdfMarkupKind.strikeOut);
       case 'Redact':

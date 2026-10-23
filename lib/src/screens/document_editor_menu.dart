@@ -9,7 +9,11 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         context,
         assetRoot: _officeAssetRoot,
         canSave: _save != null,
-        canShare: _spreadsheetDocument != null || _presentationDocument != null,
+        canShare:
+            _spreadsheetDocument != null ||
+            _presentationDocument != null ||
+            _pdfSource != null,
+        canConvert: widget.item.type != DocumentFileType.pdf,
       );
     } else {
       action = await _showStandardEditorMenu();
@@ -168,6 +172,10 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
   }
 
   Future<void> _shareOfficeDocument() async {
+    if (widget.item.type == DocumentFileType.pdf) {
+      await _sharePdf();
+      return;
+    }
     final path = _path;
     if (path == null || !await _saveDocument() || !mounted) return;
     try {
@@ -274,7 +282,13 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         password: password,
       );
     }
-    await printPdfBytes(bytes, name: widget.item.name);
+    if (!mounted) return;
+    await WordPrintSheet.show(
+      context,
+      preparePdf: () async => bytes,
+      name: widget.item.name,
+      service: const WordPrintService(),
+    );
   }
 
   Future<void> _convertToPdf() async {

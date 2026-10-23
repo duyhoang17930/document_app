@@ -400,6 +400,9 @@ class WordLocalizations {
   String get editorSavedCopy => _isVietnamese
       ? 'Đã lưu thành tệp mới. Tài liệu gốc vẫn đang mở.'
       : 'Saved as a new local file. The original document remains open.';
+  String get editorStorageUnavailable => _isVietnamese
+      ? 'Bộ nhớ tài liệu chưa sẵn sàng. Hãy thử lại.'
+      : 'Document storage is unavailable. Please try again.';
   String get editorSaveFailed => _isVietnamese
       ? 'Không thể lưu tài liệu. Các thay đổi vẫn chưa được lưu; hãy thử lại.'
       : 'Could not save document. Changes remain unsaved; please try again.';
@@ -410,9 +413,6 @@ class WordLocalizations {
   String get editorLibraryUpdateFailed => _isVietnamese
       ? 'Đã lưu tệp nhưng chưa cập nhật được thư viện tài liệu.'
       : 'The file was saved, but the document library could not be updated.';
-  String get editorStorageUnavailable => _isVietnamese
-      ? 'Bộ nhớ tài liệu chưa sẵn sàng. Hãy thử lại.'
-      : 'Document storage is unavailable. Please try again.';
   String get wordDraftSaving =>
       _isVietnamese ? "Đang lưu bản nháp…" : "Saving draft\u2026";
   String get wordDraftSaved => _isVietnamese
