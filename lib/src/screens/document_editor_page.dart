@@ -755,6 +755,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       _exitPromptOpen = true;
       final choice = await showDialog<String>(
         context: context,
+        animationStyle: AppMotion.dialog(context),
         builder: (context) => AlertDialog(
           title: Text(wordStrings(context).wordUnsaved),
           content: Text(wordStrings(context).wordLeavePrompt),
@@ -1545,6 +1546,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     unawaited(_offlineWord?.dismissKeyboard());
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       isScrollControlled: true,
       backgroundColor: Colors.white,
       barrierColor: Colors.black.withValues(alpha: .14),
@@ -1742,6 +1744,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Future<void> _deleteDocument() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: const Text('Delete document?'),
         content: const Text('This file will be removed from the app.'),

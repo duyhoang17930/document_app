@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
 
 Future<List<List<Offset>>?> showInkCaptureDialog(
@@ -8,6 +9,7 @@ Future<List<List<Offset>>?> showInkCaptureDialog(
 }) {
   return showDialog<List<List<Offset>>>(
     context: context,
+    animationStyle: AppMotion.dialog(context),
     builder: (context) =>
         InkCaptureDialog(color: color, strokeWidth: strokeWidth),
   );

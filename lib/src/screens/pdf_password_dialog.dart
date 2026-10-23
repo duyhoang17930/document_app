@@ -15,6 +15,7 @@ Future<String?> promptPdfPassword(
     if (!context.mounted) return null;
     final route = DialogRoute<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       barrierColor: Colors.black.withValues(alpha: .5),
       builder: (dialogContext) => AppPasswordDialog(
         title: 'Input password to open PDF',

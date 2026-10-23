@@ -5,6 +5,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
     final controller = TextEditingController(text: _selectionRange);
     final route = DialogRoute<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: const Text('Select range'),
         content: TextField(
@@ -91,6 +92,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
     );
     final result = await showDialog<Set<String>>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           title: Text('Filter ${_SpreadsheetGridState._columnName(column)}'),
@@ -195,6 +197,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
   Future<void> _sheetMenu(SpreadsheetSheet sheet) async {
     final action = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Wrap(
@@ -228,6 +231,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
       final controller = TextEditingController(text: sheet.name);
       final route = DialogRoute<String>(
         context: context,
+        animationStyle: AppMotion.dialog(context),
         builder: (context) => AlertDialog(
           title: Text(AppLocalizations.of(context).uiRenameSheet),
           content: TextField(controller: controller, autofocus: true),

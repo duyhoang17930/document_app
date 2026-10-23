@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import '../services/word_pdf/word_pdf_progress.dart';
 import '../services/word_pdf/word_pdf_task.dart';
 import 'word_pdf_progress_dialog.dart';
@@ -24,6 +25,7 @@ class WordPdfDialogSession<T> {
     _navigator = navigator;
     final route = DialogRoute<T>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       barrierDismissible: false,
       barrierColor: Colors.black38,
       requestFocus: false,

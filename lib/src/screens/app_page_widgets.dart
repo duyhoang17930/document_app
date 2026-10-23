@@ -185,11 +185,14 @@ class _FilterTypeCard extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
-      child: InkWell(
+      child: AppPressable(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: AppMotion.resolve(
+            context,
+            const Duration(milliseconds: 160),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 11),
           decoration: BoxDecoration(
             color: selected ? scheme.primaryContainer : scheme.surface,
@@ -376,7 +379,7 @@ class _FilesProviderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(19),
       child: SizedBox(
@@ -584,7 +587,7 @@ class _FileGridCard extends ConsumerWidget {
     final showExtensions = ref.watch(showExtensionsProvider);
     final scheme = Theme.of(context).colorScheme;
     return Card(
-      child: InkWell(
+      child: AppPressable(
         borderRadius: AppRadius.card,
         onTap: onTap,
         child: Padding(
@@ -626,8 +629,14 @@ class _FileGridCard extends ConsumerWidget {
                     IconButton(
                       tooltip: AppLocalizations.of(context).favorite,
                       onPressed: onFavorite,
-                      icon: AppIconifyMaterial(
-                        item.isFavorite ? Icons.star : Icons.star_border,
+                      icon: AnimatedSwitcher(
+                        duration: AppMotion.resolve(context, AppMotion.press),
+                        transitionBuilder: (child, animation) =>
+                            ScaleTransition(scale: animation, child: child),
+                        child: AppIconifyMaterial(
+                          key: ValueKey(item.isFavorite),
+                          item.isFavorite ? Icons.star : Icons.star_border,
+                        ),
                       ),
                       visualDensity: VisualDensity.compact,
                     ),
@@ -905,51 +914,61 @@ class _TemplateKindChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: Material(
-        color: selected
-            ? const Color(0xFFD9E9FF)
-            : Theme.of(context).colorScheme.surfaceContainerLowest,
+        color: Colors.transparent,
         borderRadius: AppRadius.pill,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: AppRadius.pill,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: resolved,
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: Center(
-                      child: Text(
-                        letter,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          height: 1,
+        child: AnimatedContainer(
+          duration: AppMotion.resolve(
+            context,
+            const Duration(milliseconds: 180),
+          ),
+          decoration: BoxDecoration(
+            color: selected
+                ? const Color(0xFFD9E9FF)
+                : Theme.of(context).colorScheme.surfaceContainerLowest,
+            borderRadius: AppRadius.pill,
+          ),
+          child: AppPressable(
+            onTap: onTap,
+            borderRadius: AppRadius.pill,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: resolved,
+                        borderRadius: BorderRadius.circular(7),
+                      ),
+                      child: Center(
+                        child: Text(
+                          letter,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            height: 1,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 7),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: selected
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.onSurface,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w400,
+                  const SizedBox(width: 7),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: selected
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).colorScheme.onSurface,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -973,7 +992,7 @@ class _TemplateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       width: 116,
-      child: InkWell(
+      child: AppPressable(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
         child: Column(

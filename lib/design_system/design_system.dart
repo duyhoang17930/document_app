@@ -9,6 +9,7 @@ export 'src/widgets/document_type_badge.dart';
 export 'src/theme/document_colors.dart';
 export 'src/widgets/app_action_sheet.dart';
 export 'src/widgets/app_announcement_bar.dart';
+export 'src/widgets/app_pressable.dart';
 export 'src/widgets/app_empty_state.dart';
 export 'src/widgets/app_surface.dart';
 export 'src/widgets/text_input_dialog.dart';

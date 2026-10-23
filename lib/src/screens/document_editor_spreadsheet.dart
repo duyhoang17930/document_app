@@ -263,6 +263,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
   ) async {
     final function = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: ListView(
@@ -294,6 +295,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
     final replace = TextEditingController();
     final route = DialogRoute<List<String>>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).uiFindAndReplace),
         content: Column(

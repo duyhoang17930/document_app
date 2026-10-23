@@ -112,6 +112,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
   void _showPageActions(int index) {
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Wrap(

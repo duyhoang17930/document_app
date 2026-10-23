@@ -1,6 +1,7 @@
 import '../app_iconify.dart';
 import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
+import '../../theme/app_motion.dart';
 
 Future<Color?> showEditorColorPicker(
   BuildContext context, {
@@ -11,6 +12,7 @@ Future<Color?> showEditorColorPicker(
   Color? current,
 }) => showDialog<Color>(
   context: context,
+  animationStyle: AppMotion.dialog(context),
   builder: (_) => _ColorPicker(
     title: title,
     cancelLabel: cancelLabel,

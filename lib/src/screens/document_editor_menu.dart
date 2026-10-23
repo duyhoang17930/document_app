@@ -6,6 +6,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     final l = AppLocalizations.of(context);
     final action = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       isScrollControlled: true,
       builder: (context) => SafeArea(
@@ -150,6 +151,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     );
     final route = DialogRoute<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).saveAs),
         content: TextField(controller: controller, autofocus: true),
@@ -263,6 +265,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
   Future<void> _deleteDocument() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).uiDeleteDocument),
         content: Text(AppLocalizations.of(context).deleteConfirmation),

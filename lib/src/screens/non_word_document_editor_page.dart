@@ -400,6 +400,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         final l = AppLocalizations.of(context);
         final choice = await showDialog<bool>(
           context: context,
+          animationStyle: AppMotion.dialog(context),
           builder: (context) => AlertDialog(
             title: Text(l.unsavedChanges),
             actions: [
@@ -551,6 +552,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     final controller = TextEditingController();
     final route = DialogRoute<int>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).goToPage),
         content: TextField(

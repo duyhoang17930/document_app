@@ -43,6 +43,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
   Future<void> _preview(LocalTemplateDefinition template) async {
     final create = await showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Row(
           children: [

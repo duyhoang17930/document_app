@@ -437,6 +437,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
     final ordered = List<FileItem>.from(items);
     return showDialog<List<FileItem>>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
@@ -494,6 +495,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
     String? error;
     final dialogRoute = DialogRoute<(int?, int?, String)>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
           return AlertDialog(
@@ -625,6 +627,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
   Future<(String, String?, PdfLockOptions)?> _promptLockCredentials() async {
     final dialogRoute = DialogRoute<(String, String?, PdfLockOptions)>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       barrierColor: Colors.black.withValues(alpha: .5),
       builder: (dialogContext) => AppPasswordDialog(
         title: 'Input password to lock PDF',
@@ -655,6 +658,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
   }) async {
     final dialogRoute = DialogRoute<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       barrierColor: Colors.black.withValues(alpha: .5),
       builder: (dialogContext) => AppPasswordDialog(
         title: title,

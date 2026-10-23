@@ -150,6 +150,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _showFilter() async {
     final result = await showModalBottomSheet<_FilterResult>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -265,72 +266,101 @@ class _HomePageState extends State<HomePage> {
     final bottomPadding = 20.0;
     return DecoratedBox(
       decoration: BoxDecoration(gradient: AppGradients.background(context)),
-      child: _searching
-          ? _HomeSearchView(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              recent: _recent,
-              favoritesOnly: _favoritesOnly,
-              grid: _grid,
-              onChanged: _updateSearch,
-              onCancel: _cancelSearch,
-              onFavoritesChanged: (value) {
-                setState(() => _favoritesOnly = value);
-                _loadRecent();
-              },
-              onToggleView: () => setState(() => _grid = !_grid),
-              onOpen: _open,
-              onFavorite: _toggleFavorite,
-              onMenu: _showFileMenu,
-              bottomPadding: bottomPadding,
-            )
-          : _selecting
-          ? _HomeSelectionView(
-              recent: _recent,
-              selected: _selected,
-              onDone: _leaveSelection,
-              onSelectAll: _toggleSelectAll,
-              onToggleSelection: _toggleSelection,
-              onDelete: _bulkDelete,
-              onPrint: _bulkPrint,
-              onShare: _bulkShare,
-            )
-          : ListView(
-              padding: EdgeInsets.only(bottom: bottomPadding),
-              children: [
-                _HomeHeader(
-                  title: l10n.workspaceTitle,
-                  onSearchTap: _startSearch,
-                ),
-                _HomeRecentTools(
-                  recent: _recentTools,
-                  onViewAll: () => context.go('/tools'),
-                  onOpen: _openingTool ? null : _openTool,
-                ),
-                _HomeDocumentsSection(
+      child: AnimatedSwitcher(
+        duration: AppMotion.resolve(context, AppMotion.enter),
+        reverseDuration: AppMotion.resolve(context, AppMotion.exit),
+        switchInCurve: AppMotion.curve,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, .025),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: _searching
+            ? KeyedSubtree(
+                key: const ValueKey('home-search'),
+                child: _HomeSearchView(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
                   recent: _recent,
                   favoritesOnly: _favoritesOnly,
                   grid: _grid,
-                  selecting: _selecting,
-                  selected: _selected,
-                  canOutput: canOutput,
+                  onChanged: _updateSearch,
+                  onCancel: _cancelSearch,
                   onFavoritesChanged: (value) {
                     setState(() => _favoritesOnly = value);
                     _loadRecent();
                   },
-                  onFilter: _showFilter,
                   onToggleView: () => setState(() => _grid = !_grid),
-                  onToggleSelection: _enterSelection,
                   onOpen: _open,
-                  onToggleSelectionForFile: _toggleSelection,
                   onFavorite: _toggleFavorite,
                   onMenu: _showFileMenu,
+                  bottomPadding: bottomPadding,
+                ),
+              )
+            : _selecting
+            ? KeyedSubtree(
+                key: const ValueKey('home-selection'),
+                child: _HomeSelectionView(
+                  recent: _recent,
+                  selected: _selected,
+                  onDone: _leaveSelection,
+                  onSelectAll: _toggleSelectAll,
+                  onToggleSelection: _toggleSelection,
                   onDelete: _bulkDelete,
                   onPrint: _bulkPrint,
                   onShare: _bulkShare,
                 ),
-              ],
-            ),
+              )
+            : KeyedSubtree(
+                key: const ValueKey('home-main'),
+                child: RefreshIndicator(
+                  onRefresh: _loadRecent,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.only(bottom: bottomPadding),
+                    children: [
+                      _HomeHeader(
+                        title: l10n.workspaceTitle,
+                        onSearchTap: _startSearch,
+                      ),
+                      _HomeRecentTools(
+                        recent: _recentTools,
+                        onViewAll: () => context.go('/tools'),
+                        onOpen: _openingTool ? null : _openTool,
+                      ),
+                      _HomeDocumentsSection(
+                        recent: _recent,
+                        favoritesOnly: _favoritesOnly,
+                        grid: _grid,
+                        selecting: _selecting,
+                        selected: _selected,
+                        canOutput: canOutput,
+                        onFavoritesChanged: (value) {
+                          setState(() => _favoritesOnly = value);
+                          _loadRecent();
+                        },
+                        onFilter: _showFilter,
+                        onToggleView: () => setState(() => _grid = !_grid),
+                        onToggleSelection: _enterSelection,
+                        onOpen: _open,
+                        onToggleSelectionForFile: _toggleSelection,
+                        onFavorite: _toggleFavorite,
+                        onMenu: _showFileMenu,
+                        onDelete: _bulkDelete,
+                        onPrint: _bulkPrint,
+                        onShare: _bulkShare,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
     );
   }
 }
@@ -639,7 +669,7 @@ class _HomeSearchTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
@@ -792,7 +822,7 @@ class _SelectionHeaderButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Center(
         child: FittedBox(
@@ -922,7 +952,7 @@ class _SelectionAction extends StatelessWidget {
     final color = enabled
         ? (activeColor ?? scheme.primary)
         : scheme.onSurfaceVariant.withValues(alpha: .34);
-    return InkWell(
+    return AppPressable(
       onTap: enabled ? onTap : null,
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
@@ -1098,7 +1128,7 @@ class _HomeToolShortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(15),
       child: Padding(
@@ -1209,9 +1239,10 @@ class _HomeDocumentsSection extends ConsumerWidget {
     final double gridCardHeight = gridRows == 0
         ? 357.0
         : (58 + (gridRows * 190) + ((gridRows - 1) * 12) + 20).toDouble();
-    final double listCardHeight = recent.length <= 4
-        ? 357.0
-        : (59 + (recent.length * 75) + 8).toDouble();
+    // Leave enough room for every non-scrollable row plus the list's padding.
+    final double listCardHeight = (78 + (recent.length * 75)) > 357
+        ? (78 + (recent.length * 75)).toDouble()
+        : 357.0;
     final double documentCardHeight = grid
         ? (gridCardHeight > 357 ? gridCardHeight : 357.0)
         : listCardHeight;
@@ -1322,54 +1353,61 @@ class _HomeDocumentsSection extends ConsumerWidget {
                         ),
                       ),
                     ),
-                  if (grid && recent.isNotEmpty)
+                  if (recent.isNotEmpty)
                     Positioned.fill(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(14, 58, 14, 20),
-                        child: GridView.builder(
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 200,
-                                mainAxisExtent: 190,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                              ),
-                          itemCount: recent.length,
-                          itemBuilder: (context, index) {
-                            final item = recent[index];
-                            return _FileGridCard(
-                              item: item,
-                              selected: selected.contains(item.id),
-                              selecting: selecting,
-                              onTap: () => selecting
-                                  ? onToggleSelectionForFile(item.id)
-                                  : onOpen(item),
-                              onFavorite: () => onFavorite(item),
-                              onMenu: () => onMenu(item),
-                            );
-                          },
+                        child: AnimatedSwitcher(
+                          duration: AppMotion.resolve(context, AppMotion.enter),
+                          switchInCurve: AppMotion.curve,
+                          child: grid
+                              ? GridView.builder(
+                                  key: const ValueKey('document-grid'),
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithMaxCrossAxisExtent(
+                                        maxCrossAxisExtent: 200,
+                                        mainAxisExtent: 190,
+                                        crossAxisSpacing: 12,
+                                        mainAxisSpacing: 12,
+                                      ),
+                                  itemCount: recent.length,
+                                  itemBuilder: (context, index) {
+                                    final item = recent[index];
+                                    return _FileGridCard(
+                                      item: item,
+                                      selected: selected.contains(item.id),
+                                      selecting: selecting,
+                                      onTap: () => selecting
+                                          ? onToggleSelectionForFile(item.id)
+                                          : onOpen(item),
+                                      onFavorite: () => onFavorite(item),
+                                      onMenu: () => onMenu(item),
+                                    );
+                                  },
+                                )
+                              : ListView.builder(
+                                  key: const ValueKey('document-list'),
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: recent.length,
+                                  itemExtent: 75,
+                                  itemBuilder: (context, index) {
+                                    final item = recent[index];
+                                    return _HomeDocumentRow(
+                                      item: item,
+                                      selected: selected.contains(item.id),
+                                      selecting: selecting,
+                                      onTap: () => selecting
+                                          ? onToggleSelectionForFile(item.id)
+                                          : onOpen(item),
+                                      onFavorite: () => onFavorite(item),
+                                      onMenu: () => onMenu(item),
+                                    );
+                                  },
+                                ),
                         ),
                       ),
                     ),
-                  if (!grid && recent.isNotEmpty)
-                    for (var index = 0; index < recent.length; index++)
-                      Positioned(
-                        left: 14,
-                        right: 14,
-                        top: 59 + (index * 75),
-                        height: 65,
-                        child: _HomeDocumentRow(
-                          item: recent[index],
-                          selected: selected.contains(recent[index].id),
-                          selecting: selecting,
-                          onTap: () => selecting
-                              ? onToggleSelectionForFile(recent[index].id)
-                              : onOpen(recent[index]),
-                          onFavorite: () => onFavorite(recent[index]),
-                          onMenu: () => onMenu(recent[index]),
-                        ),
-                      ),
                   if (!grid && selecting && selected.isNotEmpty)
                     Positioned(
                       left: 14,
@@ -1409,10 +1447,11 @@ class _HomeSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppMotion.resolve(context, const Duration(milliseconds: 180)),
         width: width,
         constraints: width == null ? const BoxConstraints(minWidth: 90) : null,
         height: 34,
@@ -1460,7 +1499,7 @@ class _HomeToolbarButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: AppPressable(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
@@ -1504,7 +1543,7 @@ class _HomeDocumentRow extends ConsumerWidget {
     final showExtensions = ref.watch(showExtensionsProvider);
     return SizedBox(
       height: 66,
-      child: InkWell(
+      child: AppPressable(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Row(
@@ -1614,18 +1653,26 @@ class _HomeDocumentAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: AppPressable(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
           width: 24,
           height: 30,
-          child: AppIconifyMaterial(
-            icon,
-            assetPath: assetPath,
-            assetColor: assetColor,
-            size: 21,
-            color: color,
+          child: AnimatedSwitcher(
+            duration: AppMotion.resolve(context, AppMotion.press),
+            transitionBuilder: (child, animation) => ScaleTransition(
+              scale: animation,
+              child: FadeTransition(opacity: animation, child: child),
+            ),
+            child: AppIconifyMaterial(
+              key: ValueKey(icon.codePoint),
+              icon,
+              assetPath: assetPath,
+              assetColor: assetColor,
+              size: 21,
+              color: color,
+            ),
           ),
         ),
       ),

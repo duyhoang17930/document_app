@@ -89,6 +89,7 @@ class WordPrintSheet extends StatefulWidget {
     required WordPrintService service,
   }) => showModalBottomSheet<bool>(
     context: context,
+    sheetAnimationStyle: AppMotion.sheet(context),
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: _background,
