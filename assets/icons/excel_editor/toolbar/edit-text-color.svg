@@ -1,3 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-<text x="18" y="42" font-size="36" font-family="Arial, sans-serif" fill="#8E8E93">A</text><path d="M18 50h22" stroke="#8E8E93" stroke-width="3" stroke-linecap="round"/><path d="M44 28l-6 6-6-6" stroke="#8E8E93" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+<path d="M1167 0 1006 412H364L202 0H4L579 1409H796L1362 0ZM685 1265 676 1237Q651 1154 602 1024L422 561H949L768 1026Q740 1095 712 1182Z" transform="translate(15.000 43.000) scale(0.0190430 -0.0190430)" fill="#35383B"/>
+<path d="M17 51L48 51" fill="none" stroke="#35383B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M49 26l6 0 -3 4Z" fill="#35383B" stroke="none" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

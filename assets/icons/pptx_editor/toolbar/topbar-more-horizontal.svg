@@ -1,3 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-<circle cx="18" cy="32" r="3" fill="white"/><circle cx="32" cy="32" r="3" fill="white"/><circle cx="46" cy="32" r="3" fill="white"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+<circle cx="17" cy="32" r="3.4" stroke="none" stroke-width="0" fill="#FFFFFF"/>
+<circle cx="32" cy="32" r="3.4" stroke="none" stroke-width="0" fill="#FFFFFF"/>
+<circle cx="47" cy="32" r="3.4" stroke="none" stroke-width="0" fill="#FFFFFF"/>
 </svg>

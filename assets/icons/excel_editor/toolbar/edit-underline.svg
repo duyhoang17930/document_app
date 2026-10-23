@@ -1,3 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-<text x="18" y="42" font-size="36" font-family="Arial, sans-serif" fill="#8E8E93">U</text><path d="M18 50h28" stroke="#8E8E93" stroke-width="3" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+<path d="M731 -20Q558 -20 429.0 43.0Q300 106 229.0 226.0Q158 346 158 512V1409H349V528Q349 335 447.0 235.0Q545 135 730 135Q920 135 1025.5 238.5Q1131 342 1131 541V1409H1321V530Q1321 359 1248.5 235.0Q1176 111 1043.5 45.5Q911 -20 731 -20Z" transform="translate(16.000 43.000) scale(0.0190430 -0.0190430)" fill="#35383B"/>
+<path d="M16 50L48 50" fill="none" stroke="#35383B" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round" />
 </svg>
