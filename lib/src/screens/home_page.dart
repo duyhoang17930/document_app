@@ -1323,8 +1323,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
                       tooltip: l10n.select,
                       icon: selecting
                           ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      assetPath: 'assets/icons/home/select-items.svg',
+                          : Icons.check_circle_outline_rounded,
                       size: 18,
                       selected: selecting,
                       onTap: onToggleSelection,
