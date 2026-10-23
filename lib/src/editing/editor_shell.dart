@@ -60,6 +60,7 @@ class EditorHeader extends StatelessWidget implements PreferredSizeWidget {
         values: modes,
         label: (value) => value.label(l),
         tooltip: mode.label(l),
+        sheetTitle: l.tools,
         onChanged: busy ? null : onMode,
         dropdownAssetPath: toolbarAssetRoot == null
             ? null

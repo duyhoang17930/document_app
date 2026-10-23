@@ -107,6 +107,8 @@ class PresentationVisual {
     this.borderWidth = 0,
     this.fontSize = 18,
     this.fontColor = '000000',
+    this.fontFamily = 'Arial',
+    this.textAlign = 'l',
     this.bold = false,
     this.italic = false,
     this.underline = false,
@@ -117,7 +119,7 @@ class PresentationVisual {
   });
   final bool editable, unsupported;
   final PresentationChart? chart;
-  final String id, text, preset, fontColor;
+  final String id, text, preset, fontColor, fontFamily, textAlign;
   final double left, top, width, height, borderWidth, fontSize;
   final String? fill, border;
   final Uint8List? image;
@@ -314,6 +316,10 @@ class PresentationDocument {
           fontColor:
               descendant(textProperties, 'srgbClr')?.getAttribute('val') ??
               '000000',
+          fontFamily:
+              descendant(textProperties, 'latin')?.getAttribute('typeface') ??
+              'Arial',
+          textAlign: descendant(object, 'pPr')?.getAttribute('algn') ?? 'l',
           bold: textProperties?.getAttribute('b') == '1',
           italic: textProperties?.getAttribute('i') == '1',
           underline:
@@ -828,6 +834,103 @@ class PresentationDocument {
       underline: properties?.getAttribute('u') == 'sng',
       strikeThrough: properties?.getAttribute('strike') == 'sng',
     );
+  }
+
+  void formatSelectedText(
+    String partName, {
+    String? fontFamily,
+    double? fontSize,
+    String? color,
+    String? fill,
+    String? alignment,
+  }) {
+    if (selectedObjectId == null) return;
+    package.patchXml(partName, (document) {
+      final root = _textRoot(document);
+      XmlElement ensure(XmlElement parent, String name) {
+        final found = parent.childElements
+            .where((e) => e.name.local == name)
+            .firstOrNull;
+        if (found != null) return found;
+        final result = XmlElement(XmlName('a:$name'));
+        if (name == 'pPr' || name == 'rPr') {
+          parent.children.insert(0, result);
+        } else {
+          parent.children.add(result);
+        }
+        return result;
+      }
+
+      void setColor(XmlElement properties, String value) {
+        properties.children.removeWhere(
+          (e) =>
+              e is XmlElement &&
+              {
+                'solidFill',
+                'noFill',
+                'gradFill',
+                'pattFill',
+                'blipFill',
+                'grpFill',
+              }.contains(e.name.local),
+        );
+        properties.children.insert(
+          0,
+          XmlElement(XmlName('a:solidFill'), [], [
+            XmlElement(XmlName('a:srgbClr'), [
+              XmlAttribute(
+                XmlName('val'),
+                value.replaceAll('#', '').toUpperCase(),
+              ),
+            ]),
+          ]),
+        );
+      }
+
+      if (fill != null) {
+        final properties = root.childElements
+            .where((e) => e.name.local == 'spPr')
+            .firstOrNull;
+        if (properties != null) setColor(properties, fill);
+      }
+      for (final paragraph
+          in root.descendants
+              .whereType<XmlElement>()
+              .where((e) => e.name.local == 'p')
+              .toList()) {
+        if (alignment != null) {
+          ensure(paragraph, 'pPr').setAttribute('algn', alignment);
+        }
+        final properties = <XmlElement>[
+          ensure(ensure(paragraph, 'pPr'), 'defRPr'),
+          ensure(paragraph, 'endParaRPr'),
+        ];
+        for (final run
+            in paragraph.childElements
+                .where((e) => e.name.local == 'r')
+                .toList()) {
+          properties.add(ensure(run, 'rPr'));
+        }
+        for (final prop in properties) {
+          if (fontFamily != null) {
+            ensure(prop, 'latin').setAttribute('typeface', fontFamily);
+          }
+          if (fontSize != null) {
+            prop.setAttribute('sz', '${(fontSize.clamp(8, 96) * 100).round()}');
+          }
+          if (color != null) setColor(prop, color);
+        }
+      }
+    });
+  }
+
+  void deleteSelectedObject(String partName) {
+    if (selectedObjectId == null) return;
+    package.patchXml(partName, (document) {
+      final shape = _textRoot(document);
+      shape.parent?.children.remove(shape);
+    });
+    selectedObjectId = null;
   }
 
   void toggleTextStyle(String partName, String action) {

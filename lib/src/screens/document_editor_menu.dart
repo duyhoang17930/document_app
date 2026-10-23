@@ -4,11 +4,12 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
   Future<void> _showEditorMenu() async {
     if (_saving) return;
     late final String? action;
-    if (widget.item.type == DocumentFileType.xlsx) {
-      action = await ExcelMoreMenu.show(
+    if (_isOffice) {
+      action = await OfficeMoreMenu.show(
         context,
+        assetRoot: _officeAssetRoot,
         canSave: _save != null,
-        canShare: _spreadsheetDocument != null,
+        canShare: _spreadsheetDocument != null || _presentationDocument != null,
       );
     } else {
       action = await _showStandardEditorMenu();
@@ -26,12 +27,14 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       case 'page':
         if (widget.item.type == DocumentFileType.xlsx) {
           await _goToExcelPage();
+        } else if (widget.item.type == DocumentFileType.pptx) {
+          await _goToPresentationPage();
         } else {
           await _goToPage();
         }
       case 'print':
-        if (widget.item.type == DocumentFileType.xlsx) {
-          await _printExcelDocument();
+        if (_isOffice) {
+          await _printOfficeDocument();
         } else {
           await _printDocument();
         }
@@ -164,7 +167,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     _refreshViewer();
   }
 
-  Future<void> _shareExcel() async {
+  Future<void> _shareOfficeDocument() async {
     final path = _path;
     if (path == null || !await _saveDocument() || !mounted) return;
     try {
@@ -217,30 +220,10 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
 
   Future<void> _saveAs() async {
     _spreadsheetSession?.commit();
-    final controller = TextEditingController(
-      text: 'Copy of ${widget.item.name}',
+    final name = await WordSaveAsDialog.show(
+      context,
+      documentName: widget.item.name,
     );
-    final route = DialogRoute<String>(
-      context: context,
-      animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).saveAs),
-        content: TextField(controller: controller, autofocus: true),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(AppLocalizations.of(context).save),
-          ),
-        ],
-      ),
-    );
-    final name = await Navigator.of(context).push(route);
-    await route.completed;
-    controller.dispose();
     final path = _path;
     final service = LocalDocumentLibrary.instance.fileService;
     if (!mounted ||

@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:document_app/design_system/design_system.dart';
 import '../editing/editor_action.dart';
 import '../l10n/app_localizations.dart';
-import 'excel_editor_assets.dart';
 import '../l10n/word_localizations.dart';
 import 'word_ui_tokens.dart';
 
-class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const ExcelEditorAppBar({
+class OfficeEditorAppBar extends StatelessWidget
+    implements PreferredSizeWidget {
+  const OfficeEditorAppBar({
     super.key,
+    this.assetRoot = 'assets/icons/excel_editor',
     required this.accent,
     required this.mode,
     required this.modes,
@@ -27,6 +28,7 @@ class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onMore,
   });
 
+  final String assetRoot;
   final Color accent;
   final EditorMode mode;
   final List<EditorMode> modes;
@@ -50,6 +52,11 @@ class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
         _ => Icons.more_horiz_rounded,
       };
       return IconButton(
+        key: asset == 'topbar-undo'
+            ? const ValueKey('editor-undo')
+            : asset == 'topbar-redo'
+            ? const ValueKey('editor-redo')
+            : null,
         tooltip: label,
         onPressed: busy ? null : onPressed,
         style: IconButton.styleFrom(
@@ -60,7 +67,7 @@ class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
         padding: const EdgeInsets.all(6),
         icon: AppIconifyMaterial(
           fallbackIcon,
-          assetPath: ExcelEditorAssets.toolbar(asset),
+          assetPath: '$assetRoot/toolbar/$asset.svg',
           assetColor: onPressed == null ? Colors.white54 : Colors.white,
           size: 20,
         ),
@@ -74,6 +81,7 @@ class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       titleSpacing: 0,
+      centerTitle: assetRoot.contains('pptx_editor'),
       leadingWidth: previewMode ? 48 : 126,
       leading: previewMode
           ? IconButton(
@@ -99,7 +107,8 @@ class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
       title: previewMode
           ? Text(WordLocalizations.of(context).wordPreview)
-          : _ExcelModeSelector(
+          : _OfficeModeSelector(
+              assetRoot: assetRoot,
               value: mode,
               values: modes,
               enabled: !busy,
@@ -112,7 +121,7 @@ class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
             onPressed: busy ? null : onShare,
             icon: AppIconifyMaterial(
               Icons.ios_share_rounded,
-              assetPath: ExcelEditorAssets.menu('menu-share'),
+              assetPath: '$assetRoot/menu/menu-share.svg',
               assetColor: Colors.white,
               size: 20,
             ),
@@ -128,7 +137,7 @@ class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
           onPressed: busy ? null : onMore,
           icon: AppIconifyMaterial(
             Icons.more_horiz_rounded,
-            assetPath: ExcelEditorAssets.toolbar('topbar-more-horizontal'),
+            assetPath: '$assetRoot/toolbar/topbar-more-horizontal.svg',
             assetColor: Colors.white,
             size: 20,
           ),
@@ -138,14 +147,16 @@ class ExcelEditorAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-class _ExcelModeSelector extends StatelessWidget {
-  const _ExcelModeSelector({
+class _OfficeModeSelector extends StatelessWidget {
+  const _OfficeModeSelector({
+    required this.assetRoot,
     required this.value,
     required this.values,
     required this.enabled,
     required this.onChanged,
   });
 
+  final String assetRoot;
   final EditorMode value;
   final List<EditorMode> values;
   final bool enabled;
@@ -154,65 +165,37 @@ class _ExcelModeSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return PopupMenuButton<EditorMode>(
-      enabled: enabled,
-      tooltip: l.select,
-      onSelected: onChanged,
-      color: Colors.white,
-      itemBuilder: (context) => [
-        for (final mode in values)
-          PopupMenuItem(value: mode, child: Text(mode.label(l))),
-      ],
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 32),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                value.label(l),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF202124),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(width: 5),
-            AppIconifyMaterial(
-              Icons.expand_more_rounded,
-              assetPath: ExcelEditorAssets.toolbar('topbar-dropdown-chevron'),
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-              size: 14,
-            ),
-          ],
-        ),
-      ),
+    return EditorModePicker<EditorMode>(
+      value: value,
+      values: values,
+      label: (mode) => mode.label(l),
+      tooltip: value.label(l),
+      sheetTitle: l.tools,
+      onChanged: enabled ? onChanged : null,
+      compact: true,
+      dropdownAssetPath: '$assetRoot/toolbar/topbar-dropdown-chevron.svg',
     );
   }
 }
 
-class ExcelActionBar extends StatelessWidget {
-  const ExcelActionBar({
+class OfficeActionBar extends StatelessWidget {
+  const OfficeActionBar({
     super.key,
+    this.assetRoot = 'assets/icons/excel_editor',
     required this.accent,
     required this.previewMode,
     required this.enabled,
     required this.onPreview,
     required this.onEdit,
     required this.onFullscreen,
+    this.present = false,
     required this.onPrint,
   });
 
+  final String assetRoot;
   final Color accent;
   final bool previewMode, enabled;
+  final bool present;
   final VoidCallback onPreview, onEdit, onFullscreen, onPrint;
 
   @override
@@ -247,8 +230,12 @@ class ExcelActionBar extends StatelessWidget {
       ),
       (labels.wordEditLabel, Icons.edit_outlined, onEdit, !previewMode, null),
       (
-        labels.wordFullScreen,
-        Icons.fullscreen_rounded,
+        present
+            ? (Localizations.localeOf(context).languageCode == 'vi'
+                  ? 'Tr?nh chi?u'
+                  : 'Present')
+            : labels.wordFullScreen,
+        present ? Icons.slideshow_rounded : Icons.fullscreen_rounded,
         onFullscreen,
         false,
         null,
@@ -258,7 +245,7 @@ class ExcelActionBar extends StatelessWidget {
         Icons.print_outlined,
         onPrint,
         false,
-        ExcelEditorAssets.menu('menu-print'),
+        '$assetRoot/menu/menu-print.svg',
       ),
     ];
     return Container(
@@ -324,11 +311,12 @@ class ExcelActionBar extends StatelessWidget {
   }
 }
 
-class ExcelMoreMenu {
-  const ExcelMoreMenu._();
+class OfficeMoreMenu {
+  const OfficeMoreMenu._();
 
   static Future<String?> show(
     BuildContext context, {
+    String assetRoot = 'assets/icons/excel_editor',
     required bool canSave,
     required bool canShare,
   }) {
@@ -438,7 +426,7 @@ class ExcelMoreMenu {
                               const SizedBox(width: 12),
                               AppIconifyMaterial(
                                 Icons.more_horiz_rounded,
-                                assetPath: ExcelEditorAssets.menu(entry.$2),
+                                assetPath: '$assetRoot/menu/${entry.$2}.svg',
                                 assetColor: color,
                                 size: 19,
                               ),

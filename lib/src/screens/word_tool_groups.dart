@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'word_ui_tokens.dart';
 import '../l10n/word_localizations.dart';
 import 'word_asset_icon.dart';
@@ -95,25 +96,103 @@ class WordModeSelector extends StatelessWidget {
       'Review' => l.wordReviewLabel,
       _ => value,
     };
-    return PopupMenuButton<String>(
+    return InkWell(
       key: const ValueKey('word-mode-selector'),
-      enabled: enabled,
-      tooltip: l.wordSelectMode,
-      initialValue: mode,
-      onSelected: onChanged,
-      color: WordUi.surface(context),
-      iconColor: Theme.of(context).colorScheme.onSurface,
-      itemBuilder: (_) => [
-        for (final value in modes)
-          PopupMenuItem(
-            key: ValueKey('word-group-$value'),
-            value: value,
-            child: Text(
-              label(value),
-              style: wordRibbonText.copyWith(fontSize: 14),
-            ),
-          ),
-      ],
+      onTap: enabled
+          ? () async {
+              final selected = await showModalBottomSheet<String>(
+                context: context,
+                showDragHandle: true,
+                backgroundColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerLow,
+                barrierColor: Colors.black.withValues(alpha: .32),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                sheetAnimationStyle: AppMotion.sheet(context),
+                builder: (sheetContext) {
+                  final colors = Theme.of(sheetContext).colorScheme;
+                  return SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 22),
+                            child: Text(
+                              l.wordToolsTitle,
+                              style: Theme.of(sheetContext).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          Material(
+                            color: colors.surface,
+                            borderRadius: BorderRadius.circular(24),
+                            clipBehavior: Clip.antiAlias,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (
+                                  var index = 0;
+                                  index < modes.length;
+                                  index++
+                                ) ...[
+                                  if (index > 0)
+                                    Divider(
+                                      height: 1,
+                                      thickness: 1,
+                                      indent: 24,
+                                      endIndent: 24,
+                                      color: colors.outlineVariant.withValues(
+                                        alpha: .35,
+                                      ),
+                                    ),
+                                  ListTile(
+                                    key: ValueKey('word-group-${modes[index]}'),
+                                    minVerticalPadding: 12,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 24,
+                                    ),
+                                    leading: Icon(
+                                      _wordModeIcon(modes[index]),
+                                      size: 26,
+                                    ),
+                                    title: Text(
+                                      label(modes[index]),
+                                      style: Theme.of(
+                                        sheetContext,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    trailing: modes[index] == mode
+                                        ? Icon(
+                                            Icons.check_rounded,
+                                            color: colors.primary,
+                                            size: 28,
+                                          )
+                                        : const SizedBox(width: 28),
+                                    onTap: () => Navigator.pop(
+                                      sheetContext,
+                                      modes[index],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+              if (selected != null) onChanged(selected);
+            }
+          : null,
+      borderRadius: BorderRadius.circular(24),
       child: Container(
         constraints: const BoxConstraints(minHeight: 30),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
@@ -148,3 +227,12 @@ class WordModeSelector extends StatelessWidget {
     );
   }
 }
+
+IconData _wordModeIcon(String mode) => switch (mode) {
+  'Edit' => Icons.edit_outlined,
+  'Insert' => Icons.add_box_outlined,
+  'Paragraph' => Icons.tune_rounded,
+  'Draw' => Icons.draw_outlined,
+  'Review' => Icons.rate_review_outlined,
+  _ => Icons.build_outlined,
+};

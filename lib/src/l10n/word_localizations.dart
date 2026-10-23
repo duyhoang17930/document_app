@@ -38,6 +38,7 @@ class WordLocalizations {
   String get wordPageNavigation =>
       _isVietnamese ? 'Điều hướng trang' : 'Page navigation';
   String get wordSelectMode => _isVietnamese ? 'Chọn công cụ' : 'Select tools';
+  String get wordToolsTitle => _isVietnamese ? 'Công cụ' : 'Tools';
   String get wordDrawThickness => _isVietnamese ? 'Độ dày' : 'Thickness';
   String get wordDrawColors => _isVietnamese ? 'Màu sắc' : 'Colors';
   String get wordCustomColor => _isVietnamese ? 'Màu tùy chọn' : 'Custom color';
@@ -99,14 +100,16 @@ class WordLocalizations {
 
   String wordMode(String mode) => _isVietnamese
       ? {
-          'Edit': 'Chỉnh sửa',
-          'Insert': 'Chèn',
-          'Draw': 'Vẽ',
-          'Review': 'Đánh giá',
-        }[mode] ?? mode
+              'Edit': 'Chỉnh sửa',
+              'Insert': 'Chèn',
+              'Draw': 'Vẽ',
+              'Review': 'Đánh giá',
+            }[mode] ??
+            mode
       : mode;
 
-  String wordUi(String key) => (_isVietnamese
+  String wordUi(String key) =>
+      (_isVietnamese
           ? {
               'chooseMode': 'Chọn chế độ',
               'viewMode': 'Chế độ xem',

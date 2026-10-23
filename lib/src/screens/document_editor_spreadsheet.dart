@@ -28,6 +28,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
         final color = await showDocumentColorPicker(
           context,
           current: _editorColor(hex),
+          title: action == 'Fill color' ? l.editorFillColor : l.editorTextColor,
         );
         if (color == null || !mounted) return;
         _applySpreadsheetMutation(

@@ -36,8 +36,9 @@ import '../widgets/signature_capture_dialog.dart';
 import '../widgets/document_color_picker.dart';
 import '../widgets/presentation_shape_picker.dart';
 import 'pptx_editor_assets.dart';
+import 'pptx_ribbon.dart';
 import 'excel_editor_assets.dart';
-import 'excel_editor_ui.dart';
+import 'office_editor_ui.dart';
 import 'word_document_dialogs.dart';
 import 'word_print_sheet.dart';
 import 'pdf_editor_assets.dart';
@@ -88,8 +89,14 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   bool _loading = true;
   bool _saving = false;
   bool _dispatching = false;
-  bool _excelPreviewMode = false;
-  bool _excelFullScreen = false;
+  bool get _isOffice =>
+      widget.item.type == DocumentFileType.xlsx ||
+      widget.item.type == DocumentFileType.pptx;
+  String get _officeAssetRoot => widget.item.type == DocumentFileType.pptx
+      ? 'assets/icons/pptx_editor'
+      : 'assets/icons/excel_editor';
+  bool _officePreviewMode = false;
+  bool _officeFullScreen = false;
   bool _transientActionApplied = false;
   String _mode = 'Edit';
   PdfSource? _pdfSource;
@@ -460,9 +467,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         : _modes.first;
     // Word opens in its read-only preview unless navigation explicitly asks
     // for an editing mode. Keep Excel's launch behavior consistent.
-    _excelPreviewMode =
-        widget.item.type == DocumentFileType.xlsx &&
-        !_modes.contains(widget.initialMode);
+    _officePreviewMode = _isOffice && !_modes.contains(widget.initialMode);
     _open();
   }
 
@@ -537,10 +542,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
   }
 
-  Future<void> _printExcelDocument() async {
+  Future<void> _printOfficeDocument() async {
     final spreadsheet = _spreadsheetDocument;
-    if (widget.item.type != DocumentFileType.xlsx ||
-        spreadsheet == null ||
+    final presentation = _presentationDocument;
+    if (!_isOffice ||
+        (spreadsheet == null && presentation == null) ||
         _loading ||
         _saving ||
         _dispatching) {
@@ -553,8 +559,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     try {
       await WordPrintSheet.show(
         context,
-        preparePdf: () =>
-            OfficePdfExporter.spreadsheet(spreadsheet, preserveLayout: true),
+        preparePdf: () => spreadsheet != null
+            ? OfficePdfExporter.spreadsheet(spreadsheet, preserveLayout: true)
+            : OfficePdfExporter.presentation(presentation!),
         name: widget.item.name,
         service: const WordPrintService(),
       );
@@ -562,7 +569,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: 'Could not prepare spreadsheet for printing: $error',
+          message: 'Could not prepare document for printing: $error',
           kind: AppAnnouncementKind.error,
         );
       }
@@ -655,6 +662,47 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     );
   }
 
+  Future<void> _startPresentation() async {
+    final document = _presentationDocument;
+    if (document == null || document.slidePartNames.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            backgroundColor: Colors.black,
+            body: SlideCanvas(
+              document: document,
+              selectedSlide: _selectedPresentationSlide,
+              readOnly: true,
+              presenting: true,
+              onSelectionChanged: (part) => _selectedPresentationSlide = part,
+            ),
+          ),
+        ),
+      );
+    } finally {
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      if (mounted) _refreshViewer();
+    }
+  }
+
+  Future<void> _goToPresentationPage() async {
+    final document = _presentationDocument;
+    if (document == null || document.slidePartNames.isEmpty || _loading) return;
+    final parts = document.slidePartNames;
+    final page = await WordGoToPageDialog.show(
+      context,
+      totalPages: parts.length,
+    );
+    if (!mounted || page == null || page > parts.length) return;
+    _officePreviewMode = true;
+    _selectedPresentationSlide = parts[page - 1];
+    _refreshViewer();
+  }
+
   Future<void> _handleContextAction(String action) async {
     if (widget.item.type == DocumentFileType.pdf) {
       await _handlePdfAction(action);
@@ -718,7 +766,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         _viewer = SpreadsheetGrid(
           document: spreadsheet,
           session: _spreadsheetSession,
-          readOnly: _excelPreviewMode,
+          readOnly: _officePreviewMode,
           onSelectionChanged: (address) =>
               _updateState(() => _selectedSpreadsheetCell = address),
         );
@@ -727,29 +775,37 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
     final presentation = _presentationDocument;
     if (presentation != null) {
-      setState(() => _viewer = SlideCanvas(document: presentation));
+      setState(
+        () => _viewer = SlideCanvas(
+          document: presentation,
+          readOnly: _officePreviewMode,
+          compact: true,
+          selectedSlide: _selectedPresentationSlide,
+        ),
+      );
     }
   }
 
-  void _setExcelPreviewMode(bool previewMode) {
-    if (_excelPreviewMode == previewMode || _spreadsheetDocument == null) {
+  void _setOfficePreviewMode(bool previewMode) {
+    if (_officePreviewMode == previewMode ||
+        (_spreadsheetDocument == null && _presentationDocument == null)) {
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
     _spreadsheetSession?.commit();
     final rebuild = _rebuildViewer;
     setState(() {
-      _excelPreviewMode = previewMode;
+      _officePreviewMode = previewMode;
       if (rebuild != null) _viewer = rebuild();
     });
   }
 
-  void _toggleExcelFullScreen() {
-    if (!_excelFullScreen) {
+  void _toggleOfficeFullScreen() {
+    if (!_officeFullScreen) {
       FocusManager.instance.primaryFocus?.unfocus();
       _spreadsheetSession?.commit();
     }
-    setState(() => _excelFullScreen = !_excelFullScreen);
+    setState(() => _officeFullScreen = !_officeFullScreen);
   }
 
   Future<void> _showDocumentDetails() async {
@@ -818,21 +874,23 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     final accent = _accent(context);
     final isWord = widget.item.type == DocumentFileType.docx;
     final isExcel = widget.item.type == DocumentFileType.xlsx;
+    final isOffice = _isOffice;
     return PopScope(
       canPop: isWord || _allowLeave,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
-          if (isExcel && _excelFullScreen) {
-            setState(() => _excelFullScreen = false);
+          if (isOffice && _officeFullScreen) {
+            setState(() => _officeFullScreen = false);
           } else {
             _leave();
           }
         }
       },
       child: Scaffold(
-        backgroundColor: isExcel ? Colors.white : null,
-        appBar: isExcel && !_excelFullScreen
-            ? ExcelEditorAppBar(
+        backgroundColor: isOffice ? Colors.white : null,
+        appBar: isOffice && !_officeFullScreen
+            ? OfficeEditorAppBar(
+                assetRoot: _officeAssetRoot,
                 accent: accent,
                 mode: _typedMode,
                 modes: [
@@ -840,19 +898,21 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                     if (_modes.contains(mode.command)) mode,
                 ],
                 busy: _saving || _dispatching,
-                previewMode: _excelPreviewMode,
+                previewMode: _officePreviewMode,
                 canUndo: _canUndo,
                 canRedo: _canRedo,
                 onBack: _leave,
-                onDone: () => _setExcelPreviewMode(true),
+                onDone: () => _setOfficePreviewMode(true),
                 onUndo: _canUndo ? _undo : null,
                 onRedo: _canRedo ? _redo : null,
                 onMode: (mode) => setState(() => _mode = mode.command),
-                onSheets: _showExcelSheetPicker,
-                onShare: _shareExcel,
+                onSheets: isExcel
+                    ? _showExcelSheetPicker
+                    : _goToPresentationPage,
+                onShare: _shareOfficeDocument,
                 onMore: _showEditorMenu,
               )
-            : _excelFullScreen
+            : _officeFullScreen
             ? null
             : isWord
             ? AppBar(
@@ -922,15 +982,20 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 onMenu: _showEditorMenu,
                 onMode: (mode) => setState(() => _mode = mode.command),
               ),
-        bottomNavigationBar: isExcel && !_excelFullScreen && _excelPreviewMode
-            ? ExcelActionBar(
+        bottomNavigationBar:
+            isOffice && !_officeFullScreen && _officePreviewMode
+            ? OfficeActionBar(
+                assetRoot: _officeAssetRoot,
                 accent: accent,
-                previewMode: _excelPreviewMode,
+                previewMode: _officePreviewMode,
                 enabled: !_loading && !_saving && _error == null,
-                onPreview: () => _setExcelPreviewMode(true),
-                onEdit: () => _setExcelPreviewMode(false),
-                onFullscreen: _toggleExcelFullScreen,
-                onPrint: _printExcelDocument,
+                onPreview: isExcel ? _goToExcelPage : _goToPresentationPage,
+                onEdit: () => _setOfficePreviewMode(false),
+                present: !isExcel,
+                onFullscreen: isExcel
+                    ? _toggleOfficeFullScreen
+                    : _startPresentation,
+                onPrint: _printOfficeDocument,
               )
             : null,
         body: Stack(
@@ -953,35 +1018,45 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                     onAction: _handleTopAction,
                   ),
                 if (!isWord &&
-                    (!isExcel || (!_excelPreviewMode && !_excelFullScreen)))
-                  EditorRibbon(
-                    kind: _kind,
-                    mode: _typedMode,
-                    twoRows: isExcel ? false : null,
-                    compact: false,
-                    minHeight: isExcel ? 84 : null,
-                    isEnabled: _supports,
-                    isSelected: _actionSelected,
-                    isMixed: _actionMixed,
-                    value: _actionValue,
-                    disabledReason: (action) =>
-                        _kind == EditorKind.pdf &&
-                            _needsPdfPlacement(action) &&
-                            _pdfSource?.adapter.placement == null
-                        ? AppLocalizations.of(context).uiSelectPdfArea
-                        : _kind == EditorKind.sheet
-                        ? AppLocalizations.of(context).editorSelectRange
-                        : _kind == EditorKind.slide
-                        ? AppLocalizations.of(context).editorSelectObject
-                        : null,
-                    onAction: _dispatch,
-                    assetPathFor: switch (widget.item.type) {
-                      DocumentFileType.pptx => PptxEditorAssets.toolbarFor,
-                      DocumentFileType.xlsx => ExcelEditorAssets.toolbarFor,
-                      DocumentFileType.pdf => PdfEditorAssets.toolbarFor,
-                      _ => null,
-                    },
-                  )
+                    (!isOffice || (!_officePreviewMode && !_officeFullScreen)))
+                  widget.item.type == DocumentFileType.pptx
+                      ? PptxRibbon(
+                          mode: _typedMode,
+                          isEnabled: _supports,
+                          onAction: _dispatch,
+                          selected: _selectedSlideVisual,
+                          onFormat: _formatPresentationText,
+                        )
+                      : EditorRibbon(
+                          kind: _kind,
+                          mode: _typedMode,
+                          twoRows: isOffice ? false : null,
+                          compact: false,
+                          minHeight: isOffice ? 84 : null,
+                          isEnabled: _supports,
+                          isSelected: _actionSelected,
+                          isMixed: _actionMixed,
+                          value: _actionValue,
+                          disabledReason: (action) =>
+                              _kind == EditorKind.pdf &&
+                                  _needsPdfPlacement(action) &&
+                                  _pdfSource?.adapter.placement == null
+                              ? AppLocalizations.of(context).uiSelectPdfArea
+                              : _kind == EditorKind.sheet
+                              ? AppLocalizations.of(context).editorSelectRange
+                              : _kind == EditorKind.slide
+                              ? AppLocalizations.of(context).editorSelectObject
+                              : null,
+                          onAction: _dispatch,
+                          assetPathFor: switch (widget.item.type) {
+                            DocumentFileType.pptx =>
+                              PptxEditorAssets.toolbarFor,
+                            DocumentFileType.xlsx =>
+                              ExcelEditorAssets.toolbarFor,
+                            DocumentFileType.pdf => PdfEditorAssets.toolbarFor,
+                            _ => null,
+                          },
+                        )
                 else if (isWord)
                   _ContextToolbar(
                     mode: _mode,
@@ -1016,7 +1091,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                           children: [
                             Expanded(
                               child: Padding(
-                                padding: const EdgeInsets.all(AppSpacing.md),
+                                padding: EdgeInsets.all(
+                                  widget.item.type == DocumentFileType.pptx
+                                      ? 0
+                                      : AppSpacing.md,
+                                ),
                                 child: _viewer,
                               ),
                             ),
@@ -1025,7 +1104,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 ),
               ],
             ),
-            if (isExcel && _excelFullScreen)
+            if (isOffice && _officeFullScreen)
               Positioned(
                 top: MediaQuery.paddingOf(context).top + 8,
                 right: 12,
@@ -1035,7 +1114,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                   borderRadius: BorderRadius.circular(12),
                   child: IconButton(
                     tooltip: WordLocalizations.of(context).wordExitFullScreen,
-                    onPressed: _toggleExcelFullScreen,
+                    onPressed: _toggleOfficeFullScreen,
                     icon: const AppIconifyMaterial(
                       Icons.fullscreen_exit_rounded,
                     ),
