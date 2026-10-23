@@ -737,6 +737,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorStrikeout => 'Strikeout';
 
   @override
+  String get editorMarkText => 'Mark text';
+
+  @override
+  String get editorMarkArea => 'Mark area';
+
+  @override
   String get editorRedact => 'Redact';
 
   @override

@@ -233,6 +233,8 @@
   "editorErase": "Erase",
   "editorHighlight": "Highlight",
   "editorStrikeout": "Strikeout",
+  "editorMarkText": "Mark text",
+  "editorMarkArea": "Mark area",
   "editorRedact": "Redact",
   "editorApply": "Apply",
   "editorDelete": "Delete",

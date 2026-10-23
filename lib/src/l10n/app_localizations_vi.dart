@@ -738,6 +738,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get editorStrikeout => 'Gạch bỏ';
 
   @override
+  String get editorMarkText => 'Đánh dấu văn bản';
+
+  @override
+  String get editorMarkArea => 'Đánh dấu khu vực';
+
+  @override
   String get editorRedact => 'Che xóa nội dung';
 
   @override

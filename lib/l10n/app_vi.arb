@@ -233,6 +233,8 @@
   "editorErase": "Tẩy",
   "editorHighlight": "Tô sáng",
   "editorStrikeout": "Gạch bỏ",
+  "editorMarkText": "Đánh dấu văn bản",
+  "editorMarkArea": "Đánh dấu khu vực",
   "editorRedact": "Che xóa nội dung",
   "editorApply": "Áp dụng",
   "editorDelete": "Xóa",

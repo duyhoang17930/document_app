@@ -67,7 +67,7 @@ class OfficeEditorAppBar extends StatelessWidget
         padding: const EdgeInsets.all(6),
         icon: AppIconifyMaterial(
           fallbackIcon,
-          assetPath: '$assetRoot/toolbar/$asset.svg',
+          assetPath: _toolbarIconPath(assetRoot, asset),
           assetColor: onPressed == null ? Colors.white54 : Colors.white,
           size: 21,
         ),
@@ -137,7 +137,7 @@ class OfficeEditorAppBar extends StatelessWidget
           onPressed: busy ? null : onMore,
           icon: AppIconifyMaterial(
             Icons.more_horiz_rounded,
-            assetPath: '$assetRoot/toolbar/topbar-more-horizontal.svg',
+            assetPath: _toolbarIconPath(assetRoot, 'topbar-more-horizontal'),
             assetColor: Colors.white,
             size: 21,
           ),
@@ -174,6 +174,17 @@ class _OfficeModeSelector extends StatelessWidget {
       onChanged: enabled ? onChanged : null,
       compact: true,
       dropdownAssetPath: '$assetRoot/toolbar/topbar-dropdown-chevron.svg',
+      iconAssetFor: assetRoot.contains('word_editor')
+          ? (mode) => switch (mode) {
+              EditorMode.annotate =>
+                '$assetRoot/toolbar/word-tool-annotate.svg',
+              EditorMode.draw => '$assetRoot/toolbar/word-tool-draw.svg',
+              EditorMode.insert => '$assetRoot/toolbar/word-tool-insert.svg',
+              EditorMode.sign => '$assetRoot/toolbar/word-tool-sign.svg',
+              EditorMode.compose => '$assetRoot/toolbar/word-tool-edit.svg',
+              _ => null,
+            }
+          : null,
     );
   }
 
@@ -182,6 +193,11 @@ class _OfficeModeSelector extends StatelessWidget {
       ? l.editorNote
       : mode.label(l);
 }
+
+String _toolbarIconPath(String assetRoot, String iconName) =>
+    assetRoot.contains('word_editor') && iconName == 'topbar-sync'
+    ? 'assets/icons/pptx_editor/toolbar/topbar-sync.svg'
+    : '$assetRoot/toolbar/$iconName.svg';
 
 class OfficeActionBar extends StatelessWidget {
   const OfficeActionBar({

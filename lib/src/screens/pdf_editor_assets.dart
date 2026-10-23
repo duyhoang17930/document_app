@@ -7,51 +7,54 @@ abstract final class PdfEditorAssets {
 
   static String toolbarFrom(String root, String name) => '$root/$name.svg';
 
-  static String? toolbarFor(EditorAction action) => switch (action) {
-    EditorAction.text => toolbarFrom(
-      'assets/icons/pptx_editor/toolbar',
-      'insert-text',
-    ),
+  static String? toolbarFor(
+    EditorAction action, {
+    String? mode,
+  }) => switch (action) {
+    EditorAction.text => toolbarFrom(toolbarRoot, 'word-insert-text'),
     EditorAction.image => toolbarFrom(
       'assets/icons/pptx_editor/toolbar',
       'insert-image',
     ),
-    EditorAction.note => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'review-comment',
-    ),
-    EditorAction.color => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'draw-color',
-    ),
-    EditorAction.thickness => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'draw-thickness',
-    ),
-    EditorAction.erase => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'draw-delete',
-    ),
+    EditorAction.note => toolbarFrom(toolbarRoot, 'word-insert-note'),
+    EditorAction.color => toolbarFrom(toolbarRoot, 'word-draw-color'),
+    EditorAction.thickness => toolbarFrom(toolbarRoot, 'word-draw-thickness'),
+    EditorAction.pen => toolbarFrom(toolbarRoot, 'word-draw-toggle'),
+    EditorAction.erase => toolbarFrom(toolbarRoot, 'word-draw-delete'),
     EditorAction.highlight => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'edit-fill-color',
+      toolbarRoot,
+      'word-annotate-highlight',
     ),
     EditorAction.underline => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'edit-underline',
+      toolbarRoot,
+      'word-annotate-underline',
     ),
+    EditorAction.squiggly => toolbarFrom(toolbarRoot, 'word-annotate-squiggly'),
     EditorAction.strikeout => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'edit-strikethrough',
+      toolbarRoot,
+      'word-annotate-strikethrough',
     ),
-    EditorAction.delete => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'edit-delete',
+    EditorAction.markText => toolbarFrom(toolbarRoot, 'word-edit-mark-text'),
+    EditorAction.markArea ||
+    EditorAction.redact => toolbarFrom(toolbarRoot, 'word-edit-mark-area'),
+    EditorAction.delete => toolbarFrom(toolbarRoot, switch (mode) {
+      'Annotate' => 'word-annotate-delete',
+      'Draw' => 'word-draw-delete',
+      'Insert' => 'word-insert-delete',
+      _ => 'word-edit-delete',
+    }),
+    EditorAction.apply => toolbarFrom(toolbarRoot, 'word-edit-apply'),
+    EditorAction.link => toolbarFrom(toolbarRoot, 'word-insert-link'),
+    EditorAction.stamp => toolbarFrom(toolbarRoot, 'word-insert-stamp'),
+    EditorAction.attachment => toolbarFrom(
+      toolbarRoot,
+      'word-insert-attachment',
     ),
-    EditorAction.apply => toolbarFrom(
-      'assets/icons/word_editor/toolbar',
-      'review-accept',
+    EditorAction.newSignature => toolbarFrom(
+      toolbarRoot,
+      'word-sign-new-signature',
     ),
+    EditorAction.history => toolbarFrom(toolbarRoot, 'word-sign-history'),
     _ => null,
   };
 }

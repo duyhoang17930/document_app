@@ -212,6 +212,8 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     EditorAction.underline,
     EditorAction.squiggly,
     EditorAction.strikeout,
+    EditorAction.markText,
+    EditorAction.markArea,
     EditorAction.redact,
     EditorAction.newSignature,
     EditorAction.history,
@@ -1044,7 +1046,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                               PptxEditorAssets.toolbarFor,
                             DocumentFileType.xlsx =>
                               ExcelEditorAssets.toolbarFor,
-                            DocumentFileType.pdf => PdfEditorAssets.toolbarFor,
+                            DocumentFileType.pdf =>
+                              (action) => PdfEditorAssets.toolbarFor(
+                                action,
+                                mode: _mode,
+                              ),
                             _ => null,
                           },
                         )

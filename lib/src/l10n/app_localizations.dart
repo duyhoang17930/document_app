@@ -1496,6 +1496,18 @@ abstract class AppLocalizations {
   /// **'Strikeout'**
   String get editorStrikeout;
 
+  /// No description provided for @editorMarkText.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark text'**
+  String get editorMarkText;
+
+  /// No description provided for @editorMarkArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark area'**
+  String get editorMarkArea;
+
   /// No description provided for @editorRedact.
   ///
   /// In en, this message translates to:

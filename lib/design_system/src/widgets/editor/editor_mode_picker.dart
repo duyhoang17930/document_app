@@ -13,6 +13,7 @@ class EditorModePicker<T> extends StatelessWidget {
     required this.onChanged,
     this.compact = false,
     this.dropdownAssetPath,
+    this.iconAssetFor,
     super.key,
   });
   final T value;
@@ -23,6 +24,7 @@ class EditorModePicker<T> extends StatelessWidget {
   final ValueChanged<T>? onChanged;
   final bool compact;
   final String? dropdownAssetPath;
+  final String? Function(T)? iconAssetFor;
 
   @override
   Widget build(BuildContext context) {
@@ -99,10 +101,9 @@ class EditorModePicker<T> extends StatelessWidget {
                                               const EdgeInsets.symmetric(
                                                 horizontal: 24,
                                               ),
-                                          leading: Icon(
-                                            _modeIcon(values[index]),
-                                            size: 26,
-                                            color: colors.onSurface,
+                                          leading: _modeLeading(
+                                            sheetContext,
+                                            values[index],
                                           ),
                                           title: Text(
                                             label(values[index]),
@@ -171,6 +172,24 @@ class EditorModePicker<T> extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _modeLeading(BuildContext context, T mode) {
+    final icon = _modeIcon(mode);
+    final assetPath = iconAssetFor?.call(mode);
+    if (assetPath == null) {
+      return Icon(
+        icon,
+        size: 26,
+        color: Theme.of(context).colorScheme.onSurface,
+      );
+    }
+    return AppIconifyMaterial(
+      icon,
+      assetPath: assetPath,
+      size: 26,
+      assetColor: Theme.of(context).colorScheme.onSurface,
     );
   }
 }

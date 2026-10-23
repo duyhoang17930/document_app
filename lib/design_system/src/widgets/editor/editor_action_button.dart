@@ -55,6 +55,34 @@ class EditorActionButton extends StatelessWidget {
       action.label,
       if (action.value != null) action.value!,
     ].join(': ');
+    final renderedIconSize = iconSize ?? (dense || compact ? 20.0 : 24.0);
+    final icon = AppIconifyMaterial(
+      action.mixed ? Icons.remove_rounded : action.icon,
+      size: iconSize != null && action.assetPath != null
+          ? renderedIconSize * 1.5
+          : renderedIconSize,
+      color: action.onPressed == null
+          ? Theme.of(context).disabledColor
+          : foreground,
+      assetPath: action.assetPath,
+      // Keep the supplied SVG palette when an action is selected. Tinting
+      // with srcIn would flatten multi-tone artwork into one solid color.
+      assetColor: action.onPressed == null
+          ? Theme.of(context).disabledColor
+          : null,
+    );
+    final iconWidget = iconSize != null && action.assetPath != null
+        ? SizedBox.square(
+            dimension: renderedIconSize,
+            child: OverflowBox(
+              minWidth: 0,
+              minHeight: 0,
+              maxWidth: renderedIconSize * 1.5,
+              maxHeight: renderedIconSize * 1.5,
+              child: icon,
+            ),
+          )
+        : icon;
     return Semantics(
       button: true,
       enabled: action.onPressed != null,
@@ -90,23 +118,7 @@ class EditorActionButton extends StatelessWidget {
                     children: [
                       Opacity(
                         opacity: action.onPressed == null ? .4 : 1,
-                        child:
-                            action.customIcon ??
-                            AppIconifyMaterial(
-                              action.mixed ? Icons.remove_rounded : action.icon,
-                              size: iconSize ?? (dense || compact ? 20 : 24),
-                              color: action.onPressed == null
-                                  ? Theme.of(context).disabledColor
-                                  : foreground,
-                              assetPath: action.assetPath,
-                              // Keep the supplied SVG palette when an action
-                              // is selected. Tinting with srcIn turns every
-                              // painted part of multi-tone icons into one
-                              // solid color.
-                              assetColor: action.onPressed == null
-                                  ? Theme.of(context).disabledColor
-                                  : null,
-                            ),
+                        child: action.customIcon ?? iconWidget,
                       ),
                       if (!iconOnly) ...[
                         SizedBox(height: dense || compact ? 2 : 4),

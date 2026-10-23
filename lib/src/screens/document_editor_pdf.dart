@@ -106,6 +106,8 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
       case 'Strikeout':
         adapter.addMarkup(PdfMarkupKind.strikeOut);
       case 'Redact':
+      case 'Mark text':
+      case 'Mark area':
         adapter.addRedaction();
       case 'Apply':
         if (!await _confirmPdfOperation(l.editorApply, l.pdfRedactionWarning)) {
