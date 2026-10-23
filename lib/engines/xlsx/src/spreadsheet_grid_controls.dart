@@ -28,10 +28,10 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
                 })) {
                   Navigator.pop(context, value);
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Range must be within A1:XFD1048576.'),
-                    ),
+                  AppAnnouncementBar.show(
+                    context,
+                    message: 'Range must be within A1:XFD1048576.',
+                    kind: AppAnnouncementKind.error,
                   );
                 }
               }

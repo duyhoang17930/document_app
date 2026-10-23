@@ -673,16 +673,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
           await _updateSavedWordMetadata();
       if (mounted) {
         final strings = WordLocalizations.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              !libraryUpdated
-                  ? strings.editorLibraryUpdateFailed
-                  : _hasUnsavedChanges
-                  ? strings.editorSnapshotSaved
-                  : strings.editorSaved,
-            ),
-          ),
+        AppAnnouncementBar.show(
+          context,
+          message: !libraryUpdated
+              ? strings.editorLibraryUpdateFailed
+              : _hasUnsavedChanges
+              ? strings.editorSnapshotSaved
+              : strings.editorSaved,
+          kind: libraryUpdated
+              ? AppAnnouncementKind.success
+              : AppAnnouncementKind.warning,
         );
       }
       return true;
@@ -699,26 +699,22 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 if (web != null && web.exportTrace.isNotEmpty)
                   'requestId': web.exportTrace.last['requestId'],
               });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            action: diagnostic == null
-                ? null
-                : SnackBarAction(
-                    label: WordLocalizations.of(
-                      context,
-                    ).wordCopySaveDiagnostics,
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: diagnostic));
-                    },
-                  ),
-            content: Text(
-              [
-                WordLocalizations.of(context).editorSaveFailed,
-                if (_wordSaver?.failureDetail case final String phase)
-                  WordLocalizations.of(context).wordSaveFailureCode(phase),
-              ].join(' '),
-            ),
-          ),
+        AppAnnouncementBar.show(
+          context,
+          message: [
+            WordLocalizations.of(context).editorSaveFailed,
+            if (_wordSaver?.failureDetail case final String phase)
+              WordLocalizations.of(context).wordSaveFailureCode(phase),
+          ].join(' '),
+          kind: AppAnnouncementKind.error,
+          actionLabel: diagnostic == null
+              ? null
+              : WordLocalizations.of(context).wordCopySaveDiagnostics,
+          onAction: diagnostic == null
+              ? null
+              : () async {
+                  await Clipboard.setData(ClipboardData(text: diagnostic));
+                },
         );
       }
       return false;
@@ -1775,9 +1771,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   void _showCapability(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    AppAnnouncementBar.show(context, message: message);
   }
 
   void _refreshViewer() {

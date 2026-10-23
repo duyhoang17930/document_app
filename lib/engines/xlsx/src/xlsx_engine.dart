@@ -788,9 +788,11 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       final edit = widget.document.edit(mutation);
       if (edit != null) (widget.onEdit ?? _session.onEdit)?.call(edit);
     } on Object catch (error) {
-      ScaffoldMessenger.of(
+      AppAnnouncementBar.show(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+        message: error.toString(),
+        kind: AppAnnouncementKind.error,
+      );
     }
     _session.refresh();
     if (mounted) setState(() {});

@@ -149,7 +149,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
   }
 
   void _message(String value) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    AppAnnouncementBar.show(context, message: value);
   }
 
   @override

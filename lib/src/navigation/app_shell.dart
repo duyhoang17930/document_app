@@ -238,9 +238,11 @@ class AppShell extends StatelessWidget {
             }
           } catch (error) {
             if (context.mounted) {
-              ScaffoldMessenger.of(
+              AppAnnouncementBar.show(
                 context,
-              ).showSnackBar(SnackBar(content: Text(l10n.scanFailed)));
+                message: l10n.scanFailed,
+                kind: AppAnnouncementKind.error,
+              );
             }
           }
         },
@@ -283,8 +285,10 @@ class AppShell extends StatelessWidget {
       if (context.mounted) context.go('/home');
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).importFailed)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).importFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
     }

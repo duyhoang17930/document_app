@@ -162,12 +162,10 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
     }
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            action == _FileAction.rename ? l.renameFailed : l.actionFailed,
-          ),
-        ),
+      AppAnnouncementBar.show(
+        context,
+        message: action == _FileAction.rename ? l.renameFailed : l.actionFailed,
+        kind: AppAnnouncementKind.error,
       );
     }
   }

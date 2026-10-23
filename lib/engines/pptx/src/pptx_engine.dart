@@ -120,10 +120,10 @@ class _SlideCanvasState extends State<SlideCanvas> {
       action();
     } catch (_) {
       widget.document.restore(before);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).unsupportedMessage),
-        ),
+      AppAnnouncementBar.show(
+        context,
+        message: AppLocalizations.of(context).unsupportedMessage,
+        kind: AppAnnouncementKind.warning,
       );
       return;
     }

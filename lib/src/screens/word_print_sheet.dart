@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf_document/pdf_document.dart' as reader;
 import 'package:printing/printing.dart';
 import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
+import 'package:document_app/design_system/design_system.dart';
 
 import '../l10n/word_localizations.dart';
 import '../services/word_print_service.dart';
@@ -268,15 +269,13 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _t(
-                'Không thể chuẩn bị bản in. Vui lòng thử lại.',
-                'Could not prepare the print job. Please retry.',
-              ),
-            ),
+        AppAnnouncementBar.show(
+          context,
+          message: _t(
+            'Không thể chuẩn bị bản in. Vui lòng thử lại.',
+            'Could not prepare the print job. Please retry.',
           ),
+          kind: AppAnnouncementKind.error,
         );
       }
     } finally {

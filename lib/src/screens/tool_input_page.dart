@@ -619,9 +619,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppAnnouncementBar.show(context, message: message);
   }
 
   Future<(String, String?, PdfLockOptions)?> _promptLockCredentials() async {

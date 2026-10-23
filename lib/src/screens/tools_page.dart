@@ -373,8 +373,10 @@ Future<void> _launchTool(BuildContext context, _ToolSpec tool) async {
     }
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).actionFailed)),
+      AppAnnouncementBar.show(
+        context,
+        message: AppLocalizations.of(context).actionFailed,
+        kind: AppAnnouncementKind.error,
       );
     }
   }

@@ -250,9 +250,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppAnnouncementBar.show(context, message: message);
   }
 
   @override

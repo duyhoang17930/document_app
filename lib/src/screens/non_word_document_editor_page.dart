@@ -473,15 +473,19 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       if (!_dirty) await _clearDraft();
       await _refreshRepositoryMetadata();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).savedLocally)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).savedLocally,
+          kind: AppAnnouncementKind.success,
         );
       }
       return true;
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save document: $error')),
+        AppAnnouncementBar.show(
+          context,
+          message: 'Could not save document: $error',
+          kind: AppAnnouncementKind.error,
         );
       }
       return false;
@@ -510,8 +514,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       await Printing.sharePdf(bytes: bytes, filename: widget.item.name);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share document: $error')),
+        AppAnnouncementBar.show(
+          context,
+          message: 'Could not share document: $error',
+          kind: AppAnnouncementKind.error,
         );
       }
     }
@@ -533,9 +539,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   };
 
   void _showCapability(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppAnnouncementBar.show(context, message: message);
   }
 
   Future<void> _goToPage() async {

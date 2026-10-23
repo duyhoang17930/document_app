@@ -193,8 +193,10 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       await LocalDocumentLibrary.instance.repository.save(item);
       await LocalDocumentLibrary.instance.persistMetadata();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).uiSavedCopy)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).uiSavedCopy,
+          kind: AppAnnouncementKind.success,
         );
       }
     } catch (_) {

@@ -67,9 +67,11 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
       final saved = await service.importBytes(bytes: data.$2, name: data.$1);
       await library.repository.save(saved);
       if (mounted) {
-        ScaffoldMessenger.of(
+        AppAnnouncementBar.show(
           context,
-        ).showSnackBar(SnackBar(content: Text('Imported ${saved.name}')));
+          message: 'Imported ${saved.name}',
+          kind: AppAnnouncementKind.success,
+        );
       }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());
@@ -88,9 +90,11 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
       if (file.bytes == null) throw StateError('Could not read selected file.');
       await cloud.upload(file.name, file.bytes!, folder: folders.last.$1);
       if (mounted) {
-        ScaffoldMessenger.of(
+        AppAnnouncementBar.show(
           context,
-        ).showSnackBar(SnackBar(content: Text('Uploaded ${file.name}')));
+          message: 'Uploaded ${file.name}',
+          kind: AppAnnouncementKind.success,
+        );
       }
     } catch (e) {
       if (mounted) setState(() => error = e.toString());

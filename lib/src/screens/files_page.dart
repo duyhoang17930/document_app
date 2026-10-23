@@ -55,8 +55,10 @@ class _FilesPageState extends State<FilesPage> {
       if (mounted) context.go('/home');
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).importFailed)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).importFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
     } finally {
