@@ -571,7 +571,6 @@ class _FileGridCard extends ConsumerWidget {
     required this.selected,
     required this.selecting,
     required this.onTap,
-    required this.onFavorite,
     required this.onMenu,
   });
 
@@ -579,76 +578,104 @@ class _FileGridCard extends ConsumerWidget {
   final bool selected;
   final bool selecting;
   final VoidCallback onTap;
-  final VoidCallback onFavorite;
   final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final showExtensions = ref.watch(showExtensionsProvider);
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      child: AppPressable(
-        borderRadius: AppRadius.card,
-        onTap: onTap,
+    final dateText = _homeFileAge(
+      item.lastOpenedAt ?? item.modifiedAt,
+      Localizations.localeOf(context).languageCode == 'vi',
+    );
+    return AppPressable(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: selecting && selected
+              ? scheme.primaryContainer.withValues(alpha: .55)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(child: _FileThumbnail(item: item, large: true)),
-              Text(
-                _displayName(item, showExtensions),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                _homeFileMetadata(context, item),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: AppTypography.textFamily,
-                  fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: scheme.onSurfaceVariant,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w400,
+              Expanded(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: _FileThumbnail(
+                    item: item,
+                    large: true,
+                    compactPage: true,
+                  ),
                 ),
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (selecting)
-                    AppIconifyMaterial(
-                      selected
-                          ? Icons.check_circle
-                          : Icons.radio_button_unchecked,
-                      size: 18,
-                    ),
-                  if (!selecting) ...[
-                    IconButton(
-                      tooltip: AppLocalizations.of(context).favorite,
-                      onPressed: onFavorite,
-                      icon: AnimatedSwitcher(
-                        duration: AppMotion.resolve(context, AppMotion.press),
-                        transitionBuilder: (child, animation) =>
-                            ScaleTransition(scale: animation, child: child),
-                        child: AppIconifyMaterial(
-                          key: ValueKey(item.isFavorite),
-                          item.isFavorite ? Icons.star : Icons.star_border,
-                        ),
-                      ),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    IconButton(
-                      tooltip: AppLocalizations.of(context).more,
-                      onPressed: onMenu,
-                      icon: const AppIconifyMaterial(Icons.more_horiz),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ],
-                ],
+              const SizedBox(height: 2),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 29),
+                child: Text(
+                  _displayName(item, showExtensions),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                    height: 1.15,
+                  ),
+                ),
               ),
+              const SizedBox(height: 1),
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 12),
+                child: Text(
+                  dateText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: AppTypography.textFamily,
+                    fontFamilyFallback: AppTypography.fallbackFamilies,
+                    color: scheme.onSurfaceVariant.withValues(alpha: .72),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 1),
+              if (selecting)
+                Align(
+                  alignment: Alignment.center,
+                  child: AppIconifyMaterial(
+                    selected
+                        ? Icons.check_circle
+                        : Icons.radio_button_unchecked,
+                    size: 17,
+                    color: selected ? scheme.primary : scheme.onSurfaceVariant,
+                  ),
+                )
+              else
+                Align(
+                  alignment: Alignment.center,
+                  child: IconButton(
+                    tooltip: AppLocalizations.of(context).more,
+                    onPressed: onMenu,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 40,
+                      height: 26,
+                    ),
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    icon: AppIconifyMaterial(
+                      Icons.more_horiz,
+                      size: 17,
+                      color: scheme.onSurfaceVariant.withValues(alpha: .72),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -670,20 +697,18 @@ class _FileThumbnail extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final size = large ? 72.0 : 48.0;
+    final size = large ? 70.0 : 48.0;
     final child = SizedBox(
-      width: compactPage ? (large ? 72 : 35) : size,
-      height: compactPage ? (large ? 88 : 52) : size,
+      width: compactPage ? (large ? 70 : 35) : size,
+      height: compactPage ? (large ? 94 : 52) : (large ? 94 : size),
       child: _buildThumbnail(context, ref),
     );
     return ClipRRect(borderRadius: AppRadius.thumbnail, child: child);
   }
 
   Widget _buildThumbnail(BuildContext context, WidgetRef ref) {
-    final fallback = compactPage
-        ? _DocumentPageFallback(item.type)
-        : _DocumentTypeIcon(item.type, size: large ? 42 : 30);
-    final fit = compactPage ? BoxFit.cover : BoxFit.contain;
+    final fallback = _filePlaceholder(context);
+    final fit = compactPage && !large ? BoxFit.cover : BoxFit.contain;
     if (!ref.watch(showThumbnailsProvider)) {
       return fallback;
     }
@@ -720,63 +745,25 @@ class _FileThumbnail extends ConsumerWidget {
     }
     return Center(child: fallback);
   }
-}
 
-class _DocumentPageFallback extends StatelessWidget {
-  const _DocumentPageFallback(this.type);
-
-  final DocumentFileType type;
-
-  @override
-  Widget build(BuildContext context) {
-    final semantic = switch (type) {
-      DocumentFileType.docx => DocumentSemanticColor.word,
-      DocumentFileType.xlsx => DocumentSemanticColor.sheet,
-      DocumentFileType.pptx => DocumentSemanticColor.slide,
-      DocumentFileType.pdf => DocumentSemanticColor.pdf,
-      DocumentFileType.image => DocumentSemanticColor.image,
-      DocumentFileType.unknown => DocumentSemanticColor.unknown,
+  Widget _filePlaceholder(BuildContext context) {
+    final layout = large ? 'grid' : 'list';
+    final format = switch (item.type) {
+      DocumentFileType.pdf => 'pdf',
+      DocumentFileType.docx => 'word',
+      DocumentFileType.xlsx => 'excel',
+      DocumentFileType.pptx => 'pptx',
+      _ => null,
     };
-    final color = semantic.resolve(Theme.of(context).colorScheme);
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      child: Stack(
-        children: [
-          Align(
-            alignment: Alignment.topCenter,
-            child: Container(height: 7, color: color),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(5, 14, 5, 5),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppIconifyMaterial(
-                  AppIcons.document(semantic),
-                  size: 16,
-                  color: color,
-                ),
-                const Spacer(),
-                for (final width in [1.0, .78, .92])
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: width,
-                      child: Container(
-                        height: 2,
-                        decoration: BoxDecoration(
-                          color: color.withValues(alpha: .28),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    if (format == null) {
+      return Center(child: _DocumentTypeIcon(item.type, size: large ? 34 : 30));
+    }
+
+    return Image.asset(
+      'assets/images/file_placeholders/${layout}_$format.png',
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) =>
+          _DocumentTypeIcon(item.type, size: large ? 34 : 30),
     );
   }
 }
@@ -789,7 +776,7 @@ String _displayName(FileItem item, bool showExtensions) {
 
 String _homeFileMetadata(BuildContext context, FileItem item) {
   final isVietnamese = Localizations.localeOf(context).languageCode == 'vi';
-  return '${_homeFileAge(item.modifiedAt, isVietnamese)} · '
+  return '${_homeFileAge(item.lastOpenedAt ?? item.modifiedAt, isVietnamese)} · '
       '${_homeFileSize(item.sizeBytes)}';
 }
 

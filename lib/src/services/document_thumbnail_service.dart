@@ -20,7 +20,7 @@ class DocumentThumbnailService {
     final location = item.location;
     if (location is! SandboxLocation) return Future.value();
     final key =
-        '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}';
+        '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}:grid-v2';
     final cached = _cache[key];
     if (cached != null) return cached;
     if (_cache.length >= 64) _cache.remove(_cache.keys.first);
@@ -41,7 +41,7 @@ class DocumentThumbnailService {
       final document = await PdfDocument.openData(bytes);
       try {
         if (document.pages.isEmpty) return null;
-        final rendered = await document.pages.first.render(fullWidth: 144);
+        final rendered = await document.pages.first.render(fullWidth: 288);
         if (rendered == null) return null;
         try {
           final image = await rendered.createImage();
@@ -58,7 +58,7 @@ class DocumentThumbnailService {
         await document.dispose();
       }
     } catch (_) {
-      // Locked, unavailable or unsupported documents retain their type icon.
+      // Locked, unavailable or unsupported documents use the bundled placeholder.
       return null;
     }
   }
