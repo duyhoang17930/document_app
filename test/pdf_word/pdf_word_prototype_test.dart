@@ -40,7 +40,7 @@ void main() {
   test('prototype text and scan create real editable DOCX', () async {
     final dir = await Directory.systemTemp.createTemp('pdf-word-prototype-');
     addTearDown(() => dir.delete(recursive: true));
-    Pdfrx.getCacheDirectory = () => dir.path;
+    Pdfrx.cacheDirectoryPath = dir.path;
     Pdfrx.pdfiumModulePath = File(
       'build/native_assets/linux/libpdfium.so',
     ).absolute.path;

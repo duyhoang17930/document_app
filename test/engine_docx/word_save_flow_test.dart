@@ -13,7 +13,7 @@ import '../support/word_test_helpers.dart';
 
 void main() {
   configureWordTestStorage();
-  for (final action in ['Discard and exit', 'Save and exit', 'Keep editing']) {
+  for (final action in ['Discard', 'Save', 'Keep editing']) {
     testWidgets('Word back: $action', (tester) async {
       late Directory directory;
       late File file;
@@ -67,23 +67,41 @@ void main() {
       );
       tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
-      expect(find.text('Unsaved changes'), findsOneWidget);
       await tester.runAsync(() async {
-        await tester.tap(find.text(action));
+        if (action == 'Keep editing') {
+          await tester.tapAt(const Offset(10, 10));
+        } else if (action == 'Save') {
+          await tester.tap(find.byKey(const ValueKey('word-save-choice-save')));
+        } else {
+          await tester.tap(
+            find.byKey(const ValueKey('word-save-choice-discard')),
+          );
+        }
         await tester.pump();
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
       await waitForWordSave(tester);
       if (action == 'Keep editing') {
         expect(find.byType(DocumentEditorPage), findsOneWidget);
+        expect(
+          tester.widget<WordAppBar>(find.byType(WordAppBar)).readOnly,
+          isFalse,
+        );
       } else {
+        expect(find.byType(DocumentEditorPage), findsOneWidget);
+        expect(
+          tester.widget<WordAppBar>(find.byType(WordAppBar)).readOnly,
+          isTrue,
+        );
+        tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
+        await tester.pumpAndSettle();
         expect(find.byType(DocumentEditorPage), findsNothing);
       }
       await tester.runAsync(() async {
         final model = await const DocxEngine().open(Uri.file(file.path));
         expect(
           model.plainText,
-          action == 'Save and exit' ? 'Changed' : 'Original',
+          action == 'Save' ? 'Changed' : 'Original',
         );
       });
       await tester.pumpWidget(const SizedBox.shrink());

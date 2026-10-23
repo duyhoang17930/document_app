@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'word_ui_tokens.dart';
 import '../l10n/word_localizations.dart';
 import 'word_asset_icon.dart';
@@ -95,54 +98,214 @@ class WordModeSelector extends StatelessWidget {
       'Review' => l.wordReviewLabel,
       _ => value,
     };
-    return PopupMenuButton<String>(
-      key: const ValueKey('word-mode-selector'),
+    return Semantics(
+      button: true,
       enabled: enabled,
-      tooltip: l.wordSelectMode,
-      initialValue: mode,
-      onSelected: onChanged,
-      color: WordUi.surface(context),
-      iconColor: Theme.of(context).colorScheme.onSurface,
-      itemBuilder: (_) => [
-        for (final value in modes)
-          PopupMenuItem(
-            key: ValueKey('word-group-$value'),
-            value: value,
-            child: Text(
-              label(value),
-              style: wordRibbonText.copyWith(fontSize: 14),
+      label: l.wordSelectMode,
+      child: Tooltip(
+        message: l.wordSelectMode,
+        child: InkWell(
+          key: const ValueKey('word-mode-selector'),
+          borderRadius: BorderRadius.circular(24),
+          onTap: !enabled
+              ? null
+              : () async {
+                  FocusManager.instance.primaryFocus?.unfocus();
+                  unawaited(
+                    SystemChannels.textInput.invokeMethod<void>(
+                      'TextInput.hide',
+                    ),
+                  );
+                  final selected = await showModalBottomSheet<String>(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: _modeSheetBackground(context),
+                    elevation: 0,
+                    barrierColor: Colors.black.withValues(alpha: .32),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    constraints: BoxConstraints(
+                      maxWidth: 600,
+                      maxHeight: MediaQuery.sizeOf(context).height * .85,
+                    ),
+                    sheetAnimationStyle: AnimationStyle(
+                      duration: WordUi.motion(context),
+                      reverseDuration: WordUi.motion(context),
+                    ),
+                    builder: (_) =>
+                        _WordModeSheet(mode: mode, modes: modes, label: label),
+                  );
+                  if (context.mounted && selected != null) onChanged(selected);
+                },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 30),
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+            decoration: BoxDecoration(
+              color: WordUi.surface(context),
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    label(mode),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: wordRibbonText.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 5),
+                WordAssetIcon(
+                  'word_editor/toolbar/topbar-mode-chevron',
+                  size: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ],
             ),
           ),
-      ],
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 30),
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-        decoration: BoxDecoration(
-          color: WordUi.surface(context),
-          borderRadius: BorderRadius.circular(24),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                label(mode),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: wordRibbonText.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+Color _modeSheetBackground(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? WordUi.surface(context)
+    : const Color(0xFFF8F8F8);
+
+class _WordModeSheet extends StatelessWidget {
+  const _WordModeSheet({
+    required this.mode,
+    required this.modes,
+    required this.label,
+  });
+
+  final String mode;
+  final List<String> modes;
+  final String Function(String) label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = theme.colorScheme.onSurface;
+    final entries = [
+      for (final value in ['Edit', 'Draw', 'Insert', 'Review'])
+        if (modes.contains(value)) value,
+    ];
+    String icon(String value) => switch (value) {
+      'Edit' => 'word_editor/view/edit',
+      'Draw' => 'word_editor/toolbar/mode-draw',
+      'Insert' => 'word_editor/toolbar/mode-insert',
+      _ => 'word_editor/toolbar/mode-review',
+    };
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 18),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 7, 14, 0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 32,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: foreground.withValues(alpha: .09),
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
-            ),
-            const SizedBox(width: 5),
-            WordAssetIcon(
-              'word_editor/toolbar/topbar-mode-chevron',
-              size: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.only(top: 11, bottom: 22),
+                child: Text(
+                  wordStrings(context).wordTools,
+                  style: wordRibbonText.copyWith(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: foreground,
+                  ),
+                ),
+              ),
+              Material(
+                color: theme.brightness == Brightness.dark
+                    ? theme.colorScheme.surfaceContainerHigh
+                    : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < entries.length; i++) ...[
+                      if (i > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: foreground.withValues(alpha: .035),
+                          ),
+                        ),
+                      Semantics(
+                        selected:
+                            entries[i] == mode ||
+                            (mode == 'Paragraph' && entries[i] == 'Edit'),
+                        child: InkWell(
+                          key: ValueKey('word-group-${entries[i]}'),
+                          onTap: () => Navigator.pop(context, entries[i]),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 22,
+                              vertical: 16,
+                            ),
+                            child: Row(
+                              children: [
+                                WordAssetIcon(
+                                  icon(entries[i]),
+                                  size: 20,
+                                  color: foreground,
+                                ),
+                                const SizedBox(width: 20),
+                                Expanded(
+                                  child: Text(
+                                    label(entries[i]),
+                                    style: wordRibbonText.copyWith(
+                                      fontSize: 16,
+                                      color: foreground,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                if (entries[i] == mode ||
+                                    (mode == 'Paragraph' &&
+                                        entries[i] == 'Edit'))
+                                  WordAssetIcon(
+                                    'word_editor/toolbar/topbar-check',
+                                    size: 20,
+                                    color: WordUi.activeColor(context),
+                                  )
+                                else
+                                  const SizedBox(width: 20),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

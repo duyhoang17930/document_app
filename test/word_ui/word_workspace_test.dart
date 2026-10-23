@@ -88,6 +88,14 @@ void main() {
     addTearDown(t.view.resetDevicePixelRatio);
     addTearDown(t.view.resetPhysicalSize);
     await t.runAsync(() async {
+      await (FontLoader(AppTypography.textFamily)
+            ..addFont(
+              rootBundle.load('assets/fonts/sf_pro/SF-Pro-Text-Regular.otf'),
+            )
+            ..addFont(
+              rootBundle.load('assets/fonts/sf_pro/SF-Pro-Text-Semibold.otf'),
+            ))
+          .load();
       await (FontLoader('SFProText')..addFont(
             rootBundle.load('assets/fonts/sf_pro/SF-Pro-Text-Regular.otf'),
           ))
@@ -760,6 +768,7 @@ void main() {
     expect(find.byType(WordActionBar), findsNothing);
     await t.tap(find.byKey(const ValueKey('word-mode-selector')));
     await t.pumpAndSettle();
+    await screenshot(t, 'edit-modes-vi');
     expect(find.byKey(const ValueKey('word-group-Paragraph')), findsNothing);
     await t.tap(find.byKey(const ValueKey('word-group-Insert')));
     await t.pumpAndSettle();

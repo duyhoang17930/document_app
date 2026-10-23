@@ -7,6 +7,7 @@ import 'package:document_app/src/services/word_pdf/word_pdf_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../support/word_test_helpers.dart';
 import 'word_pdf_storage_test.dart' show testPdf;
@@ -36,7 +37,7 @@ void main() {
   configureWordTestStorage();
   for (final cancel in [false, true]) {
     testWidgets(
-      'file-list DOCX modal publishes only its current result; cancel=$cancel',
+      'file-list DOCX check and conversion publish only its current result; cancel=$cancel',
       (t) async {
         final library = LocalDocumentLibrary.instance;
         final renderer = _Renderer();
@@ -75,19 +76,29 @@ void main() {
         );
         addTearDown(router.dispose);
         await t.pumpWidget(
-          MaterialApp.router(
-            routerConfig: router,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
+          ProviderScope(
+            child: MaterialApp.router(
+              routerConfig: router,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+            ),
           ),
         );
         await wait(t, () => find.text(source.name).evaluate().isNotEmpty);
-        await t.ensureVisible(find.text('Continue'));
-        await t.tap(find.text('Continue'));
+        await t.ensureVisible(find.text(source.name));
+        await t.tap(find.text(source.name));
         await t.pump();
         await t.pump(const Duration(milliseconds: 300));
+        await wait(t, () {
+          final button = find.byKey(const ValueKey('word-pdf-confirm-convert'));
+          return button.evaluate().isNotEmpty &&
+              t.widget<FilledButton>(button).onPressed != null;
+        });
+        expect(renderer.snapshot, isNull);
+        await t.tap(find.byKey(const ValueKey('word-pdf-confirm-convert')));
+        await t.pump();
         await wait(t, () => renderer.report != null);
-        expect(find.byType(Dialog), findsOneWidget);
+        expect(find.byType(Dialog), findsNothing);
         expect(renderer.snapshot, original);
         renderer.report!(
           const WordPdfProgress(
@@ -97,10 +108,23 @@ void main() {
           ),
         );
         await t.pump();
-        expect(find.text('67%'), findsOneWidget);
+        expect(
+          t
+              .widget<LinearProgressIndicator>(
+                find.byType(LinearProgressIndicator),
+              )
+              .value,
+          8 / 12,
+        );
         if (cancel) {
           await t.tap(find.text('Cancel conversion'));
-          await wait(t, () => find.byType(Dialog).evaluate().isEmpty);
+          await wait(
+            t,
+            () => find
+                .byKey(const ValueKey('word-pdf-converting'))
+                .evaluate()
+                .isEmpty,
+          );
           expect(received, isNull);
         } else {
           renderer.gate.complete();

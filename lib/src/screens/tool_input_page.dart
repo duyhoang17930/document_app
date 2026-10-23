@@ -450,6 +450,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                 height: 320,
                 child: ReorderableListView.builder(
                   itemCount: ordered.length,
+                  // ignore: deprecated_member_use
                   onReorder: (oldIndex, newIndex) {
                     setDialogState(() {
                       if (oldIndex < newIndex) newIndex -= 1;
@@ -534,9 +535,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
                           child: TextField(
                             controller: endController,
                             keyboardType: TextInputType.number,
-                            decoration: InputDecoration(
-                              labelText: l.uiEndPage,
-                            ),
+                            decoration: InputDecoration(labelText: l.uiEndPage),
                           ),
                         ),
                       ],

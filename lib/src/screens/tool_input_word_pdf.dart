@@ -3,11 +3,18 @@ part of 'app_pages.dart';
 extension _WordPdfTool on _ToolInputPageState {
   Future<void> _convertSelectedWord(FileItem source) async {
     if (_wordPdfDialog != null) return;
+    Uint8List? checkedSnapshot;
+    Future<Uint8List> snapshotForConversion() async => checkedSnapshot ??=
+        await const OfflineDocumentToolService().readBytes(source);
     final session = WordPdfDialogSession<FileItem>(
       work: (cancel, report) async {
-        final bytes = await OfflineDocumentToolService(
-          wordPdf: widget.wordPdf,
-        ).officeToPdf(source, cancellation: cancel, onWordPdfProgress: report);
+        final snapshot = await snapshotForConversion();
+        cancel.check();
+        final bytes = await widget.wordPdf.convert(
+          snapshot,
+          cancellation: cancel,
+          onProgress: report,
+        );
         cancel.check();
         report(const WordPdfProgress(WordPdfStage.saving));
         return widget.wordPdfPublisher.save(
@@ -19,7 +26,11 @@ extension _WordPdfTool on _ToolInputPageState {
     );
     _wordPdfDialog = session;
     try {
-      final item = await session.show(context, source.name);
+      final item = await session.show(
+        context,
+        source.name,
+        previewBytes: snapshotForConversion,
+      );
       if (mounted && item != null) await context.push('/result', extra: item);
     } finally {
       session.dispose();
