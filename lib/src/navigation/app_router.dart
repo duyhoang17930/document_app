@@ -109,7 +109,6 @@ GoRouter buildAppRouter() {
           }
           return ConversionResultPage(
             item: item,
-            warnings: extra is PdfWordPublished ? extra.warnings : const [],
           );
         },
       ),

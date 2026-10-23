@@ -19,7 +19,7 @@ void main() {
     () async {
       final root = await Directory.systemTemp.createTemp('pdf-word-browser-');
       addTearDown(() => root.delete(recursive: true));
-      Pdfrx.cacheDirectoryPath = root.path;
+      Pdfrx.getCacheDirectory = () => root.path;
       Pdfrx.pdfiumModulePath = File(
         'build/native_assets/linux/libpdfium.so',
       ).absolute.path;

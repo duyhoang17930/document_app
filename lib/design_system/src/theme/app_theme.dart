@@ -15,6 +15,7 @@ abstract final class AppSpacing {
 abstract final class AppRadius {
   static const BorderRadius action = BorderRadius.all(Radius.circular(8));
   static const BorderRadius badge = BorderRadius.all(Radius.circular(12));
+  static const BorderRadius thumbnail = BorderRadius.all(Radius.circular(8));
   static const BorderRadius menu = BorderRadius.all(Radius.circular(16));
   static const BorderRadius card = BorderRadius.all(Radius.circular(20));
   static const BorderRadius sheet = BorderRadius.all(Radius.circular(24));

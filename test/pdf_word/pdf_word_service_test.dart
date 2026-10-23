@@ -47,7 +47,7 @@ void main() {
   late ByteData fontData;
   setUpAll(() async {
     await root.create(recursive: true);
-    Pdfrx.cacheDirectoryPath = root.path;
+    Pdfrx.getCacheDirectory = () => root.path;
     Pdfrx.pdfiumModulePath = File(
       'build/native_assets/linux/libpdfium.so',
     ).absolute.path;

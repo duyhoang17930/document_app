@@ -544,8 +544,8 @@ class _HomeSearchView extends StatelessWidget {
                       icon: grid
                           ? Icons.view_list_outlined
                           : Icons.grid_view_outlined,
-                      assetPath: 'assets/icons/home/grid-view.svg',
                       size: 22,
+                      selected: grid,
                       onTap: onToggleView,
                     ),
                   ],
@@ -1019,7 +1019,7 @@ class _HomeRecentTools extends StatelessWidget {
                   AppIconifyMaterial(
                     Icons.grid_view_outlined,
                     assetPath: 'assets/icons/home/recent-tools.svg',
-                    size: 16,
+                    size: 26,
                     assetColor: scheme.primary,
                     color: scheme.primary,
                   ),
@@ -1281,38 +1281,46 @@ class _HomeDocumentsSection extends ConsumerWidget {
             ),
           ),
           Positioned(
-            left: 265,
-            top: 29,
-            child: _HomeToolbarButton(
-              tooltip: l10n.filter,
-              icon: Icons.tune_rounded,
-              assetPath: 'assets/icons/home/filter-sort.svg',
-              size: 19,
-              onTap: onFilter,
-            ),
-          ),
-          Positioned(
-            left: 313,
-            top: 30,
-            child: _HomeToolbarButton(
-              tooltip: l10n.toggleView,
-              icon: grid ? Icons.view_list_outlined : Icons.grid_view_outlined,
-              assetPath: 'assets/icons/home/grid-view.svg',
-              size: 17,
-              onTap: onToggleView,
-            ),
-          ),
-          Positioned(
-            left: 359,
-            top: 30,
-            child: _HomeToolbarButton(
-              tooltip: l10n.select,
-              icon: selecting
-                  ? Icons.check_box_rounded
-                  : Icons.check_box_outline_blank_rounded,
-              assetPath: 'assets/icons/home/select-items.svg',
-              size: 18,
-              onTap: onToggleSelection,
+            top: 20,
+            right: 10,
+            child: SizedBox(
+              height: 36,
+              child: Align(
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _HomeToolbarButton(
+                      tooltip: l10n.filter,
+                      icon: Icons.tune_rounded,
+                      assetPath: 'assets/icons/home/filter-sort.svg',
+                      size: 19,
+                      onTap: onFilter,
+                    ),
+                    const SizedBox(width: 8),
+                    _HomeToolbarButton(
+                      tooltip: l10n.toggleView,
+                      icon: grid
+                          ? Icons.view_list_outlined
+                          : Icons.grid_view_outlined,
+                      size: 17,
+                      selected: grid,
+                      onTap: onToggleView,
+                    ),
+                    const SizedBox(width: 8),
+                    _HomeToolbarButton(
+                      tooltip: l10n.select,
+                      icon: selecting
+                          ? Icons.check_circle_rounded
+                          : Icons.radio_button_unchecked_rounded,
+                      assetPath: 'assets/icons/home/select-items.svg',
+                      size: 18,
+                      selected: selecting,
+                      onTap: onToggleSelection,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
           Positioned(
@@ -1486,6 +1494,7 @@ class _HomeToolbarButton extends StatelessWidget {
     required this.onTap,
     this.size = 21,
     this.assetPath,
+    this.selected = false,
   });
 
   final String tooltip;
@@ -1493,23 +1502,37 @@ class _HomeToolbarButton extends StatelessWidget {
   final VoidCallback onTap;
   final double size;
   final String? assetPath;
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final iconColor = selected ? scheme.primary : scheme.onSurfaceVariant;
     return Tooltip(
       message: tooltip,
       child: AppPressable(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: 24,
-          height: 28,
+        borderRadius: BorderRadius.circular(10),
+        splashColor: scheme.primary.withValues(alpha: .18),
+        highlightColor: scheme.primary.withValues(alpha: .12),
+        child: AnimatedContainer(
+          duration: AppMotion.resolve(
+            context,
+            const Duration(milliseconds: 160),
+          ),
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? scheme.primaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
           child: AppIconifyMaterial(
             icon,
             assetPath: assetPath,
+            assetColor: assetPath == null ? null : iconColor,
             size: size,
-            color: scheme.onSurface,
+            color: iconColor,
           ),
         ),
       ),
@@ -1606,7 +1629,9 @@ class _HomeDocumentRow extends ConsumerWidget {
                 icon: item.isFavorite
                     ? Icons.star_rounded
                     : Icons.star_border_rounded,
-                assetPath: 'assets/icons/home/favorite-star.svg',
+                assetPath: item.isFavorite
+                    ? 'assets/icons/home/favorite-star-filled.svg'
+                    : 'assets/icons/home/favorite-star.svg',
                 assetColor: item.isFavorite
                     ? const Color(0xFFFFB62D)
                     : scheme.onSurfaceVariant,

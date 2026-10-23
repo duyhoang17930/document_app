@@ -278,7 +278,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
                           fontWeight: FontWeight.w600,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Nhập mật khẩu',
+                          hintText: l.uiPassword,
                           hintStyle: TextStyle(
                             color: scheme.onSurfaceVariant.withValues(
                               alpha: .42,

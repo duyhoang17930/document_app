@@ -75,6 +75,7 @@ class _FilesPageState extends State<FilesPage> {
       ),
       children: [
         _FilesPageHeader(title: l10n.files),
+        const SizedBox(height: 12),
         _StorageProvidersCard(onImport: _importFile),
       ],
     );
@@ -90,7 +91,7 @@ class _FilesPageHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return SizedBox(
-      height: 88,
+      height: 112,
       child: Stack(
         children: [
           Positioned(
@@ -101,19 +102,18 @@ class _FilesPageHeader extends StatelessWidget {
               onPressed: () => context.push('/settings'),
             ),
           ),
-          Positioned.fill(
-            child: Align(
-              alignment: const Alignment(0, 0.18),
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontFamily: AppTypography.displayFamily,
-                  fontFamilyFallback: AppTypography.fallbackFamilies,
-                  color: scheme.onSurface,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                  height: 34 / 28,
-                ),
+          Positioned(
+            left: 18,
+            top: 71,
+            child: Text(
+              title,
+              style: TextStyle(
+                fontFamily: AppTypography.displayFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: scheme.onSurface,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                height: 37 / 32,
               ),
             ),
           ),
