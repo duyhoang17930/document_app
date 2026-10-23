@@ -19,7 +19,7 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _initialize() async {
-    final service = await LocalDocumentLibrary.instance.initialize();
+    final service = await LocalDocumentLibrary.instance.initializeForDisplay();
     if (!mounted) return;
     _fileService = service;
   }

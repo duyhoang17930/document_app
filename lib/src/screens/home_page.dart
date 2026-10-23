@@ -38,13 +38,29 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _loadRecent() async {
     final version = ++_loadVersion;
-    await LocalDocumentLibrary.instance.initialize();
-    final recent = await LocalDocumentLibrary.instance.repository.list(
-      query: _query,
-      favoritesOnly: _favoritesOnly,
-      type: _type,
-    );
-    final tools = await LocalDocumentLibrary.instance.recentTools();
+    await LocalDocumentLibrary.instance.initializeForDisplay();
+    await _refreshRecent(version);
+    unawaited(_refreshAfterMaintenance(version));
+  }
+
+  Future<void> _refreshAfterMaintenance(int version) async {
+    await WidgetsBinding.instance.endOfFrame;
+    await LocalDocumentLibrary.instance.startMaintenance();
+    if (mounted && version == _loadVersion) await _refreshRecent(version);
+  }
+
+  Future<void> _refreshRecent(int version) async {
+    final library = LocalDocumentLibrary.instance;
+    final results = await Future.wait<Object>([
+      library.repository.list(
+        query: _query,
+        favoritesOnly: _favoritesOnly,
+        type: _type,
+      ),
+      library.recentTools(),
+    ]);
+    final recent = results[0] as List<FileItem>;
+    final tools = results[1] as List<String>;
     if (mounted && version == _loadVersion) {
       setState(() {
         _recent = recent;

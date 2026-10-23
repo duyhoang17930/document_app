@@ -33,8 +33,9 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
 
   Future<void> _load() async {
     try {
-      await LocalDocumentLibrary.instance.initialize();
-      final files = await LocalDocumentLibrary.instance.repository.list();
+      final library = LocalDocumentLibrary.instance;
+      await library.initialize();
+      final files = await library.repository.list();
       if (mounted) {
         setState(() {
           _files = files

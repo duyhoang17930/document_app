@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -5,9 +7,8 @@ import 'src/app.dart';
 
 export 'src/app.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  WidgetsFlutterBinding.ensureInitialized();
-  await pdfrxFlutterInitialize();
   runApp(const MainApp());
+  unawaited(pdfrxFlutterInitialize());
 }
