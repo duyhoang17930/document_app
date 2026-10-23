@@ -361,12 +361,18 @@ Future<void> _launchTool(BuildContext context, _ToolSpec tool) async {
     if (tool.action == 'scan') {
       final pages = await const CunningScannerService().scan();
       if (pages.isNotEmpty && context.mounted) {
-        await context.push('/scan-review', extra: pages);
+        // The Tools branch stays mounted beneath pushed routes. Do not keep
+        // its launch lock until that route is eventually popped: routes such
+        // as the output screen can replace the stack with `go('/home')`,
+        // leaving the original push future pending and the Tools page locked.
+        unawaited(context.push('/scan-review', extra: pages));
       }
     } else {
-      await context.push(
-        '/tool-input',
-        extra: ToolInputArgs(action: tool.action, label: tool.label),
+      unawaited(
+        context.push(
+          '/tool-input',
+          extra: ToolInputArgs(action: tool.action, label: tool.label),
+        ),
       );
     }
   } catch (_) {
