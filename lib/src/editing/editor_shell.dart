@@ -86,6 +86,9 @@ class EditorRibbon extends StatelessWidget {
     this.isMixed,
     this.value,
     this.assetPathFor,
+    this.twoRows,
+    this.compact = false,
+    this.minHeight,
     super.key,
   });
   final EditorKind kind;
@@ -96,12 +99,17 @@ class EditorRibbon extends StatelessWidget {
   final String? Function(EditorAction)? assetPathFor;
   final ValueChanged<EditorAction> onAction;
   final String? Function(EditorAction)? disabledReason;
+  final bool? twoRows;
+  final bool compact;
+  final double? minHeight;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return EditorChromeTransition(
       child: EditorChromeRibbon(
-        twoRows: mode == EditorMode.edit && kind != EditorKind.pdf,
+        twoRows: twoRows ?? (mode == EditorMode.edit && kind != EditorKind.pdf),
+        compact: compact,
+        minHeight: minHeight,
         actions: [
           for (final action in editorActions(kind, mode))
             EditorActionView(

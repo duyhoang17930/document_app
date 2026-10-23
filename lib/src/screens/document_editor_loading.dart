@@ -109,6 +109,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           Widget rebuild() => SpreadsheetGrid(
             document: model,
             session: session,
+            readOnly: _excelPreviewMode,
             onSelectionChanged: (address) =>
                 _updateState(() => _selectedSpreadsheetCell = address),
           );

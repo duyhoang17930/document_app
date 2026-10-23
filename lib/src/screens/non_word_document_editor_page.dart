@@ -25,6 +25,8 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 import '../services/local_document_library.dart';
 import '../services/document_handoff.dart';
 import '../services/document_printing.dart';
+import '../services/office_pdf_exporter.dart';
+import '../services/word_print_service.dart';
 import 'spreadsheet_formula_dialog.dart';
 import 'spreadsheet_pdf_options.dart';
 import '../services/offline_document_tool_service.dart';
@@ -35,7 +37,11 @@ import '../widgets/document_color_picker.dart';
 import '../widgets/presentation_shape_picker.dart';
 import 'pptx_editor_assets.dart';
 import 'excel_editor_assets.dart';
+import 'excel_editor_ui.dart';
+import 'word_document_dialogs.dart';
+import 'word_print_sheet.dart';
 import 'pdf_editor_assets.dart';
+import '../l10n/word_localizations.dart';
 
 part 'document_editor_loading.dart';
 part 'document_editor_menu.dart';
@@ -82,6 +88,8 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   bool _loading = true;
   bool _saving = false;
   bool _dispatching = false;
+  bool _excelPreviewMode = false;
+  bool _excelFullScreen = false;
   bool _transientActionApplied = false;
   String _mode = 'Edit';
   PdfSource? _pdfSource;
@@ -450,6 +458,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     _mode = _modes.contains(widget.initialMode)
         ? widget.initialMode!
         : _modes.first;
+    // Word opens in its read-only preview unless navigation explicitly asks
+    // for an editing mode. Keep Excel's launch behavior consistent.
+    _excelPreviewMode =
+        widget.item.type == DocumentFileType.xlsx &&
+        !_modes.contains(widget.initialMode);
     _open();
   }
 
@@ -524,6 +537,40 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
   }
 
+  Future<void> _printExcelDocument() async {
+    final spreadsheet = _spreadsheetDocument;
+    if (widget.item.type != DocumentFileType.xlsx ||
+        spreadsheet == null ||
+        _loading ||
+        _saving ||
+        _dispatching) {
+      return;
+    }
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    _spreadsheetSession?.commit();
+    setState(() => _dispatching = true);
+    try {
+      await WordPrintSheet.show(
+        context,
+        preparePdf: () =>
+            OfficePdfExporter.spreadsheet(spreadsheet, preserveLayout: true),
+        name: widget.item.name,
+        service: const WordPrintService(),
+      );
+    } catch (error) {
+      if (mounted) {
+        AppAnnouncementBar.show(
+          context,
+          message: 'Could not prepare spreadsheet for printing: $error',
+          kind: AppAnnouncementKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _dispatching = false);
+    }
+  }
+
   List<String> get _modes => switch (widget.item.type) {
     DocumentFileType.pdf => const [
       'Edit',
@@ -588,6 +635,26 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     await source.viewer.goToPage(pageNumber: page);
   }
 
+  Future<void> _goToExcelPage() async {
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet == null || _loading || _dispatching) return;
+    final totalPages = spreadsheet.sheets.length.clamp(1, 100000);
+    final target = await WordGoToPageDialog.show(
+      context,
+      totalPages: totalPages,
+    );
+    if (!mounted || target == null) return;
+    final sheet = spreadsheet.sheets[target - 1];
+    _spreadsheetSession?.commit();
+    _spreadsheetSession?.selectSheet(sheet.part);
+    _selectedSpreadsheetCell = 'A1';
+    _sheetStyleCacheKey = null;
+    _refreshViewer();
+    _showCapability(
+      WordLocalizations.of(context).wordGoToPageMoved(target, totalPages),
+    );
+  }
+
   Future<void> _handleContextAction(String action) async {
     if (widget.item.type == DocumentFileType.pdf) {
       await _handlePdfAction(action);
@@ -647,7 +714,15 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
     final spreadsheet = _spreadsheetDocument;
     if (spreadsheet != null) {
-      setState(() => _viewer = SpreadsheetGrid(document: spreadsheet));
+      setState(() {
+        _viewer = SpreadsheetGrid(
+          document: spreadsheet,
+          session: _spreadsheetSession,
+          readOnly: _excelPreviewMode,
+          onSelectionChanged: (address) =>
+              _updateState(() => _selectedSpreadsheetCell = address),
+        );
+      });
       return;
     }
     final presentation = _presentationDocument;
@@ -656,39 +731,43 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
   }
 
-  void _showDocumentDetails() {
-    showModalBottomSheet<void>(
-      context: context,
-      sheetAnimationStyle: AppMotion.sheet(context),
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.item.name,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text('${widget.item.sizeBytes} bytes'),
-              Text(widget.item.type.name.toUpperCase()),
-              const SizedBox(height: AppSpacing.md),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(AppLocalizations.of(context).close),
-              ),
-            ],
-          ),
-        ),
-      ),
+  void _setExcelPreviewMode(bool previewMode) {
+    if (_excelPreviewMode == previewMode || _spreadsheetDocument == null) {
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    _spreadsheetSession?.commit();
+    final rebuild = _rebuildViewer;
+    setState(() {
+      _excelPreviewMode = previewMode;
+      if (rebuild != null) _viewer = rebuild();
+    });
+  }
+
+  void _toggleExcelFullScreen() {
+    if (!_excelFullScreen) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      _spreadsheetSession?.commit();
+    }
+    setState(() => _excelFullScreen = !_excelFullScreen);
+  }
+
+  Future<void> _showDocumentDetails() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    var sizeBytes = widget.item.sizeBytes;
+    final path = _path;
+    if (path != null) {
+      try {
+        sizeBytes = await File(path).length();
+      } on FileSystemException {
+        // Keep the library metadata if the file cannot be inspected.
+      }
+    }
+    if (!mounted) return;
+    await WordFileInfoSheet.show(
+      context,
+      item: widget.item,
+      sizeBytes: sizeBytes,
     );
   }
 
@@ -738,13 +817,44 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
     final accent = _accent(context);
     final isWord = widget.item.type == DocumentFileType.docx;
+    final isExcel = widget.item.type == DocumentFileType.xlsx;
     return PopScope(
       canPop: isWord || _allowLeave,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _leave();
+        if (!didPop) {
+          if (isExcel && _excelFullScreen) {
+            setState(() => _excelFullScreen = false);
+          } else {
+            _leave();
+          }
+        }
       },
       child: Scaffold(
-        appBar: isWord
+        backgroundColor: isExcel ? Colors.white : null,
+        appBar: isExcel && !_excelFullScreen
+            ? ExcelEditorAppBar(
+                accent: accent,
+                mode: _typedMode,
+                modes: [
+                  for (final mode in EditorMode.values)
+                    if (_modes.contains(mode.command)) mode,
+                ],
+                busy: _saving || _dispatching,
+                previewMode: _excelPreviewMode,
+                canUndo: _canUndo,
+                canRedo: _canRedo,
+                onBack: _leave,
+                onDone: () => _setExcelPreviewMode(true),
+                onUndo: _canUndo ? _undo : null,
+                onRedo: _canRedo ? _redo : null,
+                onMode: (mode) => setState(() => _mode = mode.command),
+                onSheets: _showExcelSheetPicker,
+                onShare: _shareExcel,
+                onMore: _showEditorMenu,
+              )
+            : _excelFullScreen
+            ? null
+            : isWord
             ? AppBar(
                 backgroundColor: accent,
                 foregroundColor: Colors.white,
@@ -812,90 +922,126 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 onMenu: _showEditorMenu,
                 onMode: (mode) => setState(() => _mode = mode.command),
               ),
-        body: Column(
-          children: [
-            if (isWord)
-              _EditorToolbar(
+        bottomNavigationBar: isExcel && !_excelFullScreen && _excelPreviewMode
+            ? ExcelActionBar(
                 accent: accent,
-                canSave: _save != null,
-                canUndo: _canUndo,
-                canRedo: _canRedo,
-                onUndo: _undo,
-                onRedo: _redo,
-                mode: _mode,
-                modes: _modes,
-                onModeChanged: (value) {
-                  if (value != null) setState(() => _mode = value);
-                },
-                onAction: _handleTopAction,
-              ),
-            if (!isWord)
-              EditorRibbon(
-                kind: _kind,
-                mode: _typedMode,
-                isEnabled: _supports,
-                isSelected: _actionSelected,
-                isMixed: _actionMixed,
-                value: _actionValue,
-                disabledReason: (action) =>
-                    _kind == EditorKind.pdf &&
-                        _needsPdfPlacement(action) &&
-                        _pdfSource?.adapter.placement == null
-                    ? AppLocalizations.of(context).uiSelectPdfArea
-                    : _kind == EditorKind.sheet
-                    ? AppLocalizations.of(context).editorSelectRange
-                    : _kind == EditorKind.slide
-                    ? AppLocalizations.of(context).editorSelectObject
-                    : null,
-                onAction: _dispatch,
-                assetPathFor: switch (widget.item.type) {
-                  DocumentFileType.pptx => PptxEditorAssets.toolbarFor,
-                  DocumentFileType.xlsx => ExcelEditorAssets.toolbarFor,
-                  DocumentFileType.pdf => PdfEditorAssets.toolbarFor,
-                  _ => null,
-                },
+                previewMode: _excelPreviewMode,
+                enabled: !_loading && !_saving && _error == null,
+                onPreview: () => _setExcelPreviewMode(true),
+                onEdit: () => _setExcelPreviewMode(false),
+                onFullscreen: _toggleExcelFullScreen,
+                onPrint: _printExcelDocument,
               )
-            else
-              _ContextToolbar(
-                mode: _mode,
-                accent: accent,
-                spreadsheet: widget.item.type == DocumentFileType.xlsx,
-                presentation: widget.item.type == DocumentFileType.pptx,
-                pdf: widget.item.type == DocumentFileType.pdf,
-                onAction: _handleContextAction,
-              ),
-            if (!_loading &&
-                _pdfSource != null &&
-                {'Insert', 'Sign', 'Draw', 'Annotate'}.contains(_mode) &&
-                _pdfSource!.adapter.placement == null)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Text(AppLocalizations.of(context).pdfSelectionHelp),
-              ),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Text(_error!, textAlign: TextAlign.center),
-                      ),
-                    )
-                  : Column(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: _viewer,
-                          ),
-                        ),
-                      ],
+            : null,
+        body: Stack(
+          children: [
+            Column(
+              children: [
+                if (isWord)
+                  _EditorToolbar(
+                    accent: accent,
+                    canSave: _save != null,
+                    canUndo: _canUndo,
+                    canRedo: _canRedo,
+                    onUndo: _undo,
+                    onRedo: _redo,
+                    mode: _mode,
+                    modes: _modes,
+                    onModeChanged: (value) {
+                      if (value != null) setState(() => _mode = value);
+                    },
+                    onAction: _handleTopAction,
+                  ),
+                if (!isWord &&
+                    (!isExcel || (!_excelPreviewMode && !_excelFullScreen)))
+                  EditorRibbon(
+                    kind: _kind,
+                    mode: _typedMode,
+                    twoRows: isExcel ? false : null,
+                    compact: false,
+                    minHeight: isExcel ? 84 : null,
+                    isEnabled: _supports,
+                    isSelected: _actionSelected,
+                    isMixed: _actionMixed,
+                    value: _actionValue,
+                    disabledReason: (action) =>
+                        _kind == EditorKind.pdf &&
+                            _needsPdfPlacement(action) &&
+                            _pdfSource?.adapter.placement == null
+                        ? AppLocalizations.of(context).uiSelectPdfArea
+                        : _kind == EditorKind.sheet
+                        ? AppLocalizations.of(context).editorSelectRange
+                        : _kind == EditorKind.slide
+                        ? AppLocalizations.of(context).editorSelectObject
+                        : null,
+                    onAction: _dispatch,
+                    assetPathFor: switch (widget.item.type) {
+                      DocumentFileType.pptx => PptxEditorAssets.toolbarFor,
+                      DocumentFileType.xlsx => ExcelEditorAssets.toolbarFor,
+                      DocumentFileType.pdf => PdfEditorAssets.toolbarFor,
+                      _ => null,
+                    },
+                  )
+                else if (isWord)
+                  _ContextToolbar(
+                    mode: _mode,
+                    accent: accent,
+                    spreadsheet: widget.item.type == DocumentFileType.xlsx,
+                    presentation: widget.item.type == DocumentFileType.pptx,
+                    pdf: widget.item.type == DocumentFileType.pdf,
+                    onAction: _handleContextAction,
+                  ),
+                if (!_loading &&
+                    _pdfSource != null &&
+                    {'Insert', 'Sign', 'Draw', 'Annotate'}.contains(_mode) &&
+                    _pdfSource!.adapter.placement == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.sm,
                     ),
+                    child: Text(AppLocalizations.of(context).pdfSelectionHelp),
+                  ),
+                Expanded(
+                  child: _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : _error != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            child: Text(_error!, textAlign: TextAlign.center),
+                          ),
+                        )
+                      : Column(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(AppSpacing.md),
+                                child: _viewer,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
             ),
+            if (isExcel && _excelFullScreen)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 8,
+                right: 12,
+                child: Material(
+                  color: Colors.white,
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(12),
+                  child: IconButton(
+                    tooltip: WordLocalizations.of(context).wordExitFullScreen,
+                    onPressed: _toggleExcelFullScreen,
+                    icon: const AppIconifyMaterial(
+                      Icons.fullscreen_exit_rounded,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

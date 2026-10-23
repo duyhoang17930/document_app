@@ -3,8 +3,57 @@ part of 'non_word_document_editor_page.dart';
 extension _EditorMenu on _NonWordDocumentEditorPageState {
   Future<void> _showEditorMenu() async {
     if (_saving) return;
+    late final String? action;
+    if (widget.item.type == DocumentFileType.xlsx) {
+      action = await ExcelMoreMenu.show(
+        context,
+        canSave: _save != null,
+        canShare: _spreadsheetDocument != null,
+      );
+    } else {
+      action = await _showStandardEditorMenu();
+    }
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'save':
+        await _saveDocument();
+      case 'saveToApp':
+        await _saveDocument();
+      case 'saveAs':
+        await _saveAs();
+      case 'convert':
+        await _convertToPdf();
+      case 'page':
+        if (widget.item.type == DocumentFileType.xlsx) {
+          await _goToExcelPage();
+        } else {
+          await _goToPage();
+        }
+      case 'print':
+        if (widget.item.type == DocumentFileType.xlsx) {
+          await _printExcelDocument();
+        } else {
+          await _printDocument();
+        }
+      case 'share':
+        if (widget.item.type == DocumentFileType.pdf) {
+          await _sharePdf();
+        } else if (await _saveDocument() && mounted) {
+          final bytes = await File(_path!).readAsBytes();
+          if (mounted) {
+            await DocumentHandoff.share(context, bytes, widget.item.name);
+          }
+        }
+      case 'info':
+        await _showDocumentDetails();
+      case 'delete':
+        await _deleteDocument();
+    }
+  }
+
+  Future<String?> _showStandardEditorMenu() {
     final l = AppLocalizations.of(context);
-    final action = await showModalBottomSheet<String>(
+    return showModalBottomSheet<String>(
       context: context,
       sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
@@ -35,13 +84,6 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
                 'convert',
                 assetPath: _officeMenuAsset('convert'),
               ),
-              if (widget.item.type == DocumentFileType.xlsx)
-                _menuItem(
-                  'Save to App',
-                  Icons.file_download_outlined,
-                  'save',
-                  assetPath: ExcelEditorAssets.menuFor('saveToApp'),
-                ),
               _menuItem(
                 l.goToPage,
                 Icons.find_in_page_outlined,
@@ -78,31 +120,60 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         ),
       ),
     );
-    if (!mounted || action == null) return;
-    switch (action) {
-      case 'save':
-        await _saveDocument();
-      case 'saveAs':
-        await _saveAs();
-      case 'convert':
-        await _convertToPdf();
-      case 'page':
-        await _goToPage();
-      case 'print':
-        await _printDocument();
-      case 'share':
-        if (widget.item.type == DocumentFileType.pdf) {
-          await _sharePdf();
-        } else if (await _saveDocument() && mounted) {
-          final bytes = await File(_path!).readAsBytes();
-          if (mounted) {
-            await DocumentHandoff.share(context, bytes, widget.item.name);
-          }
-        }
-      case 'info':
-        _showDocumentDetails();
-      case 'delete':
-        await _deleteDocument();
+  }
+
+  Future<void> _showExcelSheetPicker() async {
+    final document = _spreadsheetDocument;
+    if (document == null) return;
+    final selectedPart = await showModalBottomSheet<String>(
+      context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final sheet in document.sheets)
+              ListTile(
+                leading: AppIconifyMaterial(
+                  Icons.grid_on_rounded,
+                  assetPath: ExcelEditorAssets.toolbar('formula-fx'),
+                  assetColor: document.sheetPart == sheet.part
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+                title: Text(sheet.name),
+                selected: document.sheetPart == sheet.part,
+                trailing: document.sheetPart == sheet.part
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                      )
+                    : null,
+                onTap: () => Navigator.pop(context, sheet.part),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || selectedPart == null) return;
+    _spreadsheetSession?.commit();
+    _spreadsheetSession?.selectSheet(selectedPart);
+    _selectedSpreadsheetCell = 'A1';
+    _sheetStyleCacheKey = null;
+    _refreshViewer();
+  }
+
+  Future<void> _shareExcel() async {
+    final path = _path;
+    if (path == null || !await _saveDocument() || !mounted) return;
+    try {
+      final bytes = await File(path).readAsBytes();
+      if (mounted) {
+        await DocumentHandoff.share(context, bytes, widget.item.name);
+      }
+    } catch (_) {
+      if (mounted) _showCapability(AppLocalizations.of(context).actionFailed);
     }
   }
 

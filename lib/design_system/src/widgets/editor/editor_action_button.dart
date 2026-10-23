@@ -35,11 +35,13 @@ class EditorActionButton extends StatelessWidget {
     required this.action,
     this.iconOnly = false,
     this.dense = false,
+    this.compact = false,
     super.key,
   });
   final EditorActionView action;
   final bool iconOnly;
   final bool dense;
+  final bool compact;
   @override
   Widget build(BuildContext context) {
     final colors = OfficeAppColors.of(context);
@@ -70,9 +72,14 @@ class EditorActionButton extends StatelessWidget {
             key: ValueKey('editor-action-${action.id}'),
             onTap: action.onPressed,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              constraints: BoxConstraints(
+                minWidth: compact ? 44 : 48,
+                minHeight: compact ? 40 : 48,
+              ),
               child: Padding(
-                padding: dense
+                padding: compact
+                    ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
+                    : dense
                     ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
                     : const EdgeInsets.all(8),
                 child: ExcludeSemantics(
@@ -85,7 +92,7 @@ class EditorActionButton extends StatelessWidget {
                             action.customIcon ??
                             AppIconifyMaterial(
                               action.mixed ? Icons.remove_rounded : action.icon,
-                              size: dense ? 20 : 24,
+                              size: dense || compact ? 20 : 24,
                               color: action.onPressed == null
                                   ? Theme.of(context).disabledColor
                                   : foreground,
@@ -100,7 +107,7 @@ class EditorActionButton extends StatelessWidget {
                             ),
                       ),
                       if (!iconOnly) ...[
-                        SizedBox(height: dense ? 2 : 4),
+                        SizedBox(height: dense || compact ? 2 : 4),
                         if (dense)
                           Flexible(
                             child: Text(
@@ -125,6 +132,7 @@ class EditorActionButton extends StatelessWidget {
                             style:
                                 (action.labelStyle ?? EditorTypography.control)
                                     .copyWith(
+                                      fontSize: compact ? 11 : null,
                                       color: action.onPressed == null
                                           ? Theme.of(context).disabledColor
                                           : foreground,
