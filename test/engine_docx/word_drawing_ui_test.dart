@@ -138,7 +138,7 @@ void main() {
         bar(t).onBack();
         await t.pumpAndSettle();
         if (pass == 0) {
-          await t.tap(find.text('Save and exit'));
+          await t.tap(find.byKey(const ValueKey('word-save-choice-save')));
           await waitForWordSave(t);
         }
         await t.tap(find.text('Open'));
@@ -192,9 +192,10 @@ void main() {
       expect(overlay(t).drawingModel.encode(), ink);
       bar(t).onBack();
       await t.pumpAndSettle();
-      expect(find.text('Unsaved changes'), findsOneWidget);
-      await t.tap(find.text('Save and exit'));
+      await t.tap(find.byKey(const ValueKey('word-save-choice-save')));
       await waitForWordSave(t);
+      bar(t).onBack();
+      await t.pumpAndSettle();
       expect(find.byType(DocumentEditorPage), findsNothing);
       await t.runAsync(() async {
         final bytes = await file.readAsBytes();
@@ -225,11 +226,11 @@ void main() {
     },
   );
 
-  for (final action in ['Discard and exit', 'Save and exit']) {
+  for (final action in ['Discard', 'Save']) {
     testWidgets('$action preserves source on discard or failed save', (
       t,
     ) async {
-      await open(t, store: action == 'Save and exit' ? _FailingStore() : null);
+      await open(t, store: action == 'Save' ? _FailingStore() : null);
       late Uint8List before;
       await t.runAsync(() async {
         before = await file.readAsBytes();
@@ -237,12 +238,15 @@ void main() {
       await draw(t);
       bar(t).onBack();
       await t.pumpAndSettle();
-      await t.tap(find.text(action));
+      await t.tap(find.byKey(ValueKey('word-save-choice-${action.toLowerCase()}')));
       await waitForWordSave(t);
-      if (action == 'Save and exit') {
+      if (action == 'Save') {
         expect(find.byType(DocumentEditorPage), findsOneWidget);
         expect(bar(t).hasUnsavedChanges, isTrue);
       } else {
+        expect(bar(t).readOnly, isTrue);
+        bar(t).onBack();
+        await t.pumpAndSettle();
         expect(find.byType(DocumentEditorPage), findsNothing);
       }
       await t.runAsync(() async {

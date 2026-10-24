@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
+import 'package:cunning_document_scanner/cunning_document_scanner.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -38,7 +40,7 @@ class WordMediaActions {
       final bytes = await pickImage(camera);
       if (!context.mounted || !isCurrent() || bytes == null) return;
       final data = await compute(prepareWordImage, bytes);
-      if (!context.mounted) return;
+      if (!context.mounted || !isCurrent()) return;
       if (web != null) {
         await _run(replace ? 'replaceImage' : 'insertImage', {
           'src': 'data:image/png;base64,${base64Encode(data.bytes)}',
@@ -120,13 +122,18 @@ class WordMediaActions {
 
 Future<Uint8List?> pickWordImage(bool camera) async {
   if (camera) {
-    final pages = await const CunningScannerService().scan(maxPages: 1);
+    final pages = await CunningScannerService(
+      iosScannerOptions: IosScannerOptions(
+        imageFormat: IosImageFormat.jpg,
+        jpgCompressionQuality: 0.9,
+      ),
+    ).scan(maxPages: 1);
     if (pages.isEmpty) return null;
-    final file = File(pages.first.path);
-    if (await file.length() > 20 * 1024 * 1024) {
-      throw const FormatException('Image too large.');
-    }
-    return file.readAsBytes();
+    final path = pages.first.path;
+    final file = path.startsWith('file:')
+        ? File.fromUri(Uri.parse(path))
+        : File(path);
+    return _readWordCameraImage(file);
   }
   final result = await FilePicker.pickFiles(
     type: FileType.custom,
@@ -155,4 +162,40 @@ Future<Uint8List?> pickWordImage(bool camera) async {
     throw const FormatException('Image too large.');
   }
   return source.readAsBytes();
+}
+
+Future<Uint8List> _readWordCameraImage(File file) async {
+  // Camera/scanner output can exceed the imported-image pixel limit (or the
+  // PNG byte limit). Decode at document resolution before the shared validator
+  // and before sending base64 through the WebView bridge.
+  if (await file.length() > 64 * 1024 * 1024) {
+    throw const FormatException('Image too large.');
+  }
+  final buffer = await ui.ImmutableBuffer.fromUint8List(
+    await file.readAsBytes(),
+  );
+  final codec = await ui.instantiateImageCodecWithSize(
+    buffer,
+    getTargetSize: (width, height) {
+      const maxSide = 2048;
+      if (width <= maxSide && height <= maxSide) {
+        return const ui.TargetImageSize();
+      }
+      return width >= height
+          ? const ui.TargetImageSize(width: maxSide)
+          : const ui.TargetImageSize(height: maxSide);
+    },
+  );
+  try {
+    final frame = await codec.getNextFrame();
+    try {
+      final png = await frame.image.toByteData(format: ui.ImageByteFormat.png);
+      if (png == null) throw const FormatException('Invalid camera image.');
+      return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+    } finally {
+      frame.image.dispose();
+    }
+  } finally {
+    codec.dispose();
+  }
 }

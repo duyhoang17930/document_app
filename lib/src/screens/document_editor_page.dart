@@ -752,50 +752,21 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
 
   Future<void> _requestExit() async {
     if (_saving || _wordMediaBusy || _exitPromptOpen || _closingWord) return;
-    if (_hasUnsavedChanges) {
-      _exitPromptOpen = true;
-      final choice = await showDialog<String>(
-        context: context,
-        animationStyle: AppMotion.dialog(context),
-        builder: (context) => AlertDialog(
-          title: Text(wordStrings(context).wordUnsaved),
-          content: Text(wordStrings(context).wordLeavePrompt),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(wordStrings(context).wordKeepEditing),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'discard'),
-              child: Text(wordStrings(context).wordDiscardExit),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, 'save'),
-              child: Text(wordStrings(context).wordSaveExit),
-            ),
-          ],
-        ),
-      );
-      _exitPromptOpen = false;
-      if (!mounted || choice == null) return;
-      if (choice == 'discard' && _wordSaver != null) {
-        setState(() => _closingWord = true);
-        try {
-          await _wordSaver!.settle();
-          if (!_wordDraftBlocked) {
-            await widget.wordDraftStore.discard(widget.item.id);
-          }
-        } catch (_) {
-          if (mounted) setState(() => _closingWord = false);
-          if (mounted) {
-            _showCapability(WordLocalizations.of(context).wordDraftFailed);
-          }
-          return;
+    if (!_readingWord) {
+      if (_hasUnsavedChanges) {
+        _exitPromptOpen = true;
+        final choice = await WordSaveChangesDialog.show(context);
+        _exitPromptOpen = false;
+        if (!mounted || choice == null) return;
+        if (choice == WordSaveChoice.save) {
+          await _finishWordEditing();
+        } else {
+          await _discardWordEdits();
         }
+      } else {
+        await _finishWordEditing();
       }
-      if (choice == 'save' && (!await _saveDocument() || _hasUnsavedChanges)) {
-        return;
-      }
+      return;
     }
     if (!mounted) return;
     if (_wordSaver != null && !_hasUnsavedChanges && !_wordDraftBlocked) {
