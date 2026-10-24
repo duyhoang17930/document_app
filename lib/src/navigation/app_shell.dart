@@ -13,21 +13,35 @@ import '../services/local_document_library.dart';
 final homeSelectionMode = ValueNotifier<bool>(false);
 
 class AppShell extends StatelessWidget {
-  const AppShell({required this.location, required this.child, super.key});
+  const AppShell({
+    required this.location,
+    required this.child,
+    this.navigationShell,
+    super.key,
+  });
 
   final String location;
   final Widget child;
+  final StatefulNavigationShell? navigationShell;
 
-  int get _selectedIndex => location.startsWith('/templates')
-      ? 3
-      : switch (location) {
-          '/files' => 1,
-          '/tools' => 2,
-          '/templates' => 3,
-          _ => 0,
-        };
+  int get _selectedIndex =>
+      navigationShell?.currentIndex ??
+      (location.startsWith('/templates')
+          ? 3
+          : switch (location) {
+              '/files' => 1,
+              '/tools' => 2,
+              '/templates' => 3,
+              _ => 0,
+            });
 
   void _goToIndex(BuildContext context, int index) {
+    AppMotion.selectionFeedback();
+    final shell = navigationShell;
+    if (shell != null) {
+      shell.goBranch(index, initialLocation: index == shell.currentIndex);
+      return;
+    }
     const paths = ['/home', '/files', '/tools', '/templates'];
     context.go(paths[index]);
   }
@@ -201,6 +215,7 @@ class AppShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: .12),
@@ -238,9 +253,11 @@ class AppShell extends StatelessWidget {
             }
           } catch (error) {
             if (context.mounted) {
-              ScaffoldMessenger.of(
+              AppAnnouncementBar.show(
                 context,
-              ).showSnackBar(SnackBar(content: Text(l10n.scanFailed)));
+                message: l10n.scanFailed,
+                kind: AppAnnouncementKind.error,
+              );
             }
           }
         },
@@ -283,8 +300,10 @@ class AppShell extends StatelessWidget {
       if (context.mounted) context.go('/home');
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).importFailed)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).importFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
     }
@@ -836,13 +855,12 @@ class _MobileBottomNavigation extends StatelessWidget {
         selected: active,
         button: true,
         label: item.label,
-        child: InkWell(
+        child: AppPressable(
           onTap: () => onDestinationSelected(index),
+          borderRadius: BorderRadius.circular(14),
           splashFactory: NoSplash.splashFactory,
           splashColor: Colors.transparent,
           highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
-          focusColor: Colors.transparent,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -850,7 +868,10 @@ class _MobileBottomNavigation extends StatelessWidget {
                 width: 24,
                 height: 22,
                 child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
+                  duration: AppMotion.resolve(
+                    context,
+                    const Duration(milliseconds: 260),
+                  ),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeIn,
                   transitionBuilder: (child, animation) => FadeTransition(

@@ -101,9 +101,13 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         adapter.addMarkup(PdfMarkupKind.highlight);
       case 'Underline':
         adapter.addMarkup(PdfMarkupKind.underline);
+      case 'Squiggly':
+        adapter.addMarkup(PdfMarkupKind.squiggly);
       case 'Strikeout':
         adapter.addMarkup(PdfMarkupKind.strikeOut);
       case 'Redact':
+      case 'Mark text':
+      case 'Mark area':
         adapter.addRedaction();
       case 'Apply':
         if (!await _confirmPdfOperation(l.editorApply, l.pdfRedactionWarning)) {
@@ -212,6 +216,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     final l = AppLocalizations.of(context);
     return await showDialog<bool>(
           context: context,
+          animationStyle: AppMotion.dialog(context),
           builder: (context) => AlertDialog(
             title: Text(title),
             scrollable: true,
@@ -238,6 +243,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     }
     final signature = await showModalBottomSheet<SavedSignature>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: ListView(
@@ -275,6 +281,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     final second = TextEditingController(text: secondHint);
     final route = DialogRoute<({double first, double second})>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           title: Text(title),
@@ -364,6 +371,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     final controller = TextEditingController();
     final route = DialogRoute<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Text(title),
         content: TextField(

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-
-<path d="M32 14v24" stroke="#222222" stroke-width="3" stroke-linecap="round"/>
-<path d="M24 22l8-8 8 8" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M18 30v12a6 6 0 0 0 6 6h16a6 6 0 0 0 6-6V30" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" role="img" aria-label="Chia se - Share">
+  <title>Chia se - Share</title>
+  <g stroke="#080808" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 7v24.1M16.8 14.4 24 7l7.2 7.4"/>
+    <path d="M14.7 19.2h-1.2c-4.4 0-6.9 2.4-6.9 7v8.7c0 4.5 2.7 7.1 7.2 7.1h20.4c4.5 0 7.2-2.6 7.2-7.1v-8.7c0-4.6-2.5-7-7-7h-1"/>
+  </g>
 </svg>

@@ -50,9 +50,11 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        AppAnnouncementBar.show(
           context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+          message: '$error',
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -96,9 +98,11 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
       );
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        AppAnnouncementBar.show(
           context,
-        ).showSnackBar(SnackBar(content: Text('$error')));
+          message: '$error',
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -108,6 +112,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
   void _showPageActions(int index) {
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Wrap(
@@ -264,9 +269,11 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
       if (rect != null && mounted) setState(() => _crops[page.path] = rect);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        AppAnnouncementBar.show(
           context,
-        ).showSnackBar(SnackBar(content: Text('Could not crop image: $error')));
+          message: 'Could not crop image: $error',
+          kind: AppAnnouncementKind.error,
+        );
       }
     }
   }

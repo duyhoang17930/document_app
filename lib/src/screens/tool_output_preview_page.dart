@@ -91,7 +91,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   }
 
   void _message(String value) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+    AppAnnouncementBar.show(context, message: value);
   }
 
   List<ToolSuccessAction> _actions(AppLocalizations l) {

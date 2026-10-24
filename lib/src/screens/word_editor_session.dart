@@ -173,10 +173,7 @@ extension _WordWorkspaceSession on _DocumentEditorPageState {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      sheetAnimationStyle: AnimationStyle(
-        duration: WordUi.motion(context),
-        reverseDuration: WordUi.motion(context),
-      ),
+      sheetAnimationStyle: AppMotion.sheet(context),
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

@@ -21,6 +21,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
         final l = AppLocalizations.of(context);
         final restore = await showDialog<bool>(
           context: context,
+          animationStyle: AppMotion.dialog(context),
           barrierDismissible: false,
           builder: (context) => AlertDialog(
             title: Text(l.unsavedChanges),
@@ -108,6 +109,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           Widget rebuild() => SpreadsheetGrid(
             document: model,
             session: session,
+            readOnly: _officePreviewMode,
             onSelectionChanged: (address) =>
                 _updateState(() => _selectedSpreadsheetCell = address),
           );
@@ -136,6 +138,8 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           late Widget Function() rebuild;
           rebuild = () => SlideCanvas(
             document: model,
+            readOnly: _officePreviewMode,
+            compact: true,
             selectedSlide: _selectedPresentationSlide,
             onSelectionChanged: (part) =>
                 _updateState(() => _selectedPresentationSlide = part),
@@ -170,6 +174,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           late Widget Function() rebuild;
           rebuild = () => PdfEditorViewer(
             source: model,
+            readOnly: _officePreviewMode,
             onSelectionChanged: () {
               if (mounted) _updateState(() {});
             },
@@ -227,6 +232,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
         var obscure = true;
         final route = DialogRoute<String>(
           context: context,
+          animationStyle: AppMotion.dialog(context),
           barrierColor: Colors.black.withValues(alpha: .5),
           builder: (dialogContext) => StatefulBuilder(
             builder: (context, setDialogState) {

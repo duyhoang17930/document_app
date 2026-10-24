@@ -5,6 +5,7 @@ enum _FileAction {
   rename,
   duplicate,
   move,
+  favorite,
   info,
   share,
   export,
@@ -16,6 +17,7 @@ Future<bool> _confirmFileDelete(BuildContext context) async {
   final l = AppLocalizations.of(context);
   return await showDialog<bool>(
         context: context,
+        animationStyle: AppMotion.dialog(context),
         builder: (context) => AlertDialog(
           title: Text(l.delete),
           content: Text(l.deleteConfirmation),
@@ -54,7 +56,11 @@ Future<String?> _fileTextInput(
   );
 }
 
-Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
+Future<void> showLibraryFileActions(
+  BuildContext context,
+  FileItem item, {
+  Future<void> Function(FileItem item)? onFavorite,
+}) async {
   final l = AppLocalizations.of(context);
   final pdf =
       item.type == DocumentFileType.pdf && item.location is SandboxLocation;
@@ -65,6 +71,13 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
     (_FileAction.info, Icons.info_outline, l.fileInfo),
     (_FileAction.delete, Icons.delete_outline, l.delete),
   ];
+  if (onFavorite != null) {
+    entries.insert(0, (
+      _FileAction.favorite,
+      item.isFavorite ? Icons.star : Icons.star_outline,
+      l.favorite,
+    ));
+  }
   final action = await showModalBottomSheet<_FileAction>(
     context: context,
     useRootNavigator: true,
@@ -129,6 +142,8 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
         );
         if (folder == null || folder.isEmpty) return;
         await library.repository.save(item.copyWith(folderId: folder));
+      case _FileAction.favorite:
+        await onFavorite?.call(item);
       case _FileAction.info:
         await showModalBottomSheet<void>(
           context: context,
@@ -162,12 +177,10 @@ Future<void> showLibraryFileActions(BuildContext context, FileItem item) async {
     }
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            action == _FileAction.rename ? l.renameFailed : l.actionFailed,
-          ),
-        ),
+      AppAnnouncementBar.show(
+        context,
+        message: action == _FileAction.rename ? l.renameFailed : l.actionFailed,
+        kind: AppAnnouncementKind.error,
       );
     }
   }

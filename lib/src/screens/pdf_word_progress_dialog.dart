@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import '../services/pdf_word/pdf_word_model.dart';
 import '../services/pdf_word/pdf_word_task.dart';
 import 'pdf_word_strings.dart';
@@ -26,6 +27,7 @@ Future<T?> showPdfWordConversion<T>(
 
   route = DialogRoute<T>(
     context: context,
+    animationStyle: AppMotion.dialog(context),
     barrierDismissible: false,
     builder: (context) => PdfWordProgressDialog(
       task: task,

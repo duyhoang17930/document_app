@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-
-<path d="M13 19h23v30H13z" stroke="#222222" stroke-width="3" stroke-linejoin="round"/>
-<path d="M28 15h23v30H28z" stroke="#222222" stroke-width="3" stroke-linejoin="round"/>
-<path d="M39 20v16" stroke="#222222" stroke-width="3" stroke-linecap="round"/>
-<path d="M33 31l6 6 6-6" stroke="#222222" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" role="img" aria-label="Luu thanh - Save as">
+  <title>Luu thanh - Save as</title>
+  <g stroke="#080808" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M37.8 19.5 H38.0 Q42 19.5 42 24 V35 Q42 41.4 35.8 41.4 H19.9 Q15.4 41.4 14.2 37.7"/>
+    <path d="M12.8 17.6 H12.6 Q8.3 17.6 8.3 21.9 V31.6 Q8.3 36.9 13.6 36.9 H30.8 Q36.1 36.9 36.1 31.6 V21.9 Q36.1 17.6 31.8 17.6 H31.6"/>
+    <path d="M22.1 7.1 V29.6 M15.3 22.8 L22.1 29.6 L28.9 22.8"/>
+  </g>
 </svg>

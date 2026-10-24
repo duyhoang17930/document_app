@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_motion.dart';
+
 class TextInputDialog extends StatefulWidget {
   const TextInputDialog({
     super.key,
@@ -39,6 +41,7 @@ class TextInputDialog extends StatefulWidget {
   }) {
     return showDialog<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       barrierDismissible: barrierDismissible,
       builder: (context) => TextInputDialog(
         title: title,

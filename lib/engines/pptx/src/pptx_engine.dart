@@ -4,6 +4,7 @@ import 'chart_preview.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:document_app/core/document_app_core.dart';
@@ -61,14 +62,23 @@ class SlideCanvas extends StatefulWidget {
     this.onEdit,
     this.onSelectionChanged,
     this.selectedSlide,
+    bool readOnly = false,
+    bool compact = false,
+    bool presenting = false,
     super.key,
-  });
+  }) : _readOnly = readOnly,
+       _compact = compact,
+       _presenting = presenting;
 
   final PresentationDocument document;
   final void Function(PresentationSnapshot before, PresentationSnapshot after)?
   onEdit;
   final ValueChanged<String>? onSelectionChanged;
   final String? selectedSlide;
+  final bool? _readOnly, _compact, _presenting;
+  bool get readOnly => _readOnly ?? false;
+  bool get compact => _compact ?? false;
+  bool get presenting => _presenting ?? false;
 
   @override
   State<SlideCanvas> createState() => _SlideCanvasState();
@@ -77,6 +87,11 @@ class SlideCanvas extends StatefulWidget {
 class _SlideCanvasState extends State<SlideCanvas> {
   late final Map<String, TextEditingController> _controllers;
   String? _selectedPart;
+  final _previewScroll = ScrollController();
+  bool _pendingPreviewScroll = true;
+  double _previewExtent = 0;
+  late final PageController _pages;
+  int _pageIndex = 0;
 
   @override
   void initState() {
@@ -84,11 +99,19 @@ class _SlideCanvasState extends State<SlideCanvas> {
     _controllers = {};
     _selectedPart =
         widget.selectedSlide ?? widget.document.slidePartNames.firstOrNull;
+    _pageIndex = widget.document.slidePartNames
+        .indexOf(_selectedPart ?? '')
+        .clamp(0, 100000);
+    _pages = PageController(initialPage: _pageIndex);
   }
 
   @override
   void didUpdateWidget(covariant SlideCanvas oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.selectedSlide != oldWidget.selectedSlide ||
+        widget.readOnly != oldWidget.readOnly) {
+      _pendingPreviewScroll = true;
+    }
     if (widget.selectedSlide != null) _selectedPart = widget.selectedSlide;
     _syncControllers();
   }
@@ -115,15 +138,16 @@ class _SlideCanvasState extends State<SlideCanvas> {
   }
 
   void _mutate(VoidCallback action) {
+    if (widget.readOnly) return;
     final before = widget.document.snapshot();
     try {
       action();
     } catch (_) {
       widget.document.restore(before);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).unsupportedMessage),
-        ),
+      AppAnnouncementBar.show(
+        context,
+        message: AppLocalizations.of(context).unsupportedMessage,
+        kind: AppAnnouncementKind.warning,
       );
       return;
     }
@@ -134,6 +158,8 @@ class _SlideCanvasState extends State<SlideCanvas> {
 
   @override
   void dispose() {
+    _previewScroll.dispose();
+    _pages.dispose();
     for (final controller in _controllers.values) {
       controller.dispose();
     }
@@ -175,7 +201,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
       border: format.border
           ? Border.all(color: Theme.of(context).colorScheme.primary, width: 2)
           : null,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(
+        widget.compact || widget.presenting ? 0 : 12,
+      ),
     );
   }
 
@@ -192,7 +220,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
               width: object.width * constraints.maxWidth,
               height: object.height * constraints.maxHeight,
               child: GestureDetector(
-                onTap: !object.editable
+                onTap: widget.readOnly || !object.editable
                     ? null
                     : () {
                         _selectedPart = part;
@@ -200,7 +228,8 @@ class _SlideCanvasState extends State<SlideCanvas> {
                         widget.onSelectionChanged?.call(part);
                         setState(_syncControllers);
                       },
-                onDoubleTap: object.editable && object.image == null
+                onDoubleTap:
+                    !widget.readOnly && object.editable && object.image == null
                     ? () => _editObject(part, object)
                     : null,
                 child: object.chart != null
@@ -235,11 +264,21 @@ class _SlideCanvasState extends State<SlideCanvas> {
                           strokeWidth: object.borderWidth,
                         ),
                         child: Align(
-                          alignment: Alignment.center,
+                          alignment: switch (object.textAlign) {
+                            'ctr' => Alignment.center,
+                            'r' => Alignment.centerRight,
+                            _ => Alignment.centerLeft,
+                          },
                           child: Text(
                             object.text,
-                            textAlign: TextAlign.center,
+                            textAlign: switch (object.textAlign) {
+                              'ctr' => TextAlign.center,
+                              'r' => TextAlign.right,
+                              'just' => TextAlign.justify,
+                              _ => TextAlign.left,
+                            },
                             style: TextStyle(
+                              fontFamily: object.fontFamily,
                               fontSize:
                                   (object.fontSize *
                                           constraints.maxWidth /
@@ -281,6 +320,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
     );
     final route = DialogRoute<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: const Text('Edit text'),
         content: SizedBox(
@@ -310,9 +350,213 @@ class _SlideCanvasState extends State<SlideCanvas> {
     if (mounted && text != null) setState(() => _replaceText(part, text));
   }
 
+  Widget _slidePage(String part) => AspectRatio(
+    aspectRatio:
+        widget.document.slideSize.width / widget.document.slideSize.height,
+    child: DecoratedBox(
+      decoration: _slideDecoration(part),
+      child: _slideContent(part),
+    ),
+  );
+
+  void _turnPage(int delta) {
+    final target = (_pageIndex + delta).clamp(
+      0,
+      widget.document.slidePartNames.length - 1,
+    );
+    _pages.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+    );
+  }
+
+  Widget _presentation(List<String> parts) => Focus(
+    autofocus: true,
+    onKeyEvent: (_, event) {
+      if (event is! KeyDownEvent) return KeyEventResult.ignored;
+      if (event.logicalKey == LogicalKeyboardKey.escape) {
+        Navigator.of(context).maybePop();
+      } else if ([
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowDown,
+        LogicalKeyboardKey.space,
+      ].contains(event.logicalKey)) {
+        _turnPage(1);
+      } else if ([
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.arrowUp,
+      ].contains(event.logicalKey)) {
+        _turnPage(-1);
+      } else {
+        return KeyEventResult.ignored;
+      }
+      return KeyEventResult.handled;
+    },
+    child: ColoredBox(
+      color: Colors.black,
+      child: Stack(
+        children: [
+          PageView.builder(
+            controller: _pages,
+            itemCount: parts.length,
+            onPageChanged: (index) {
+              setState(() => _pageIndex = index);
+              widget.onSelectionChanged?.call(parts[index]);
+            },
+            itemBuilder: (_, index) => LayoutBuilder(
+              builder: (context, bounds) {
+                final ratio =
+                    widget.document.slideSize.width /
+                    widget.document.slideSize.height;
+                final width = bounds.maxWidth.clamp(
+                  0.0,
+                  bounds.maxHeight * ratio,
+                );
+                return Center(
+                  child: SizedBox(
+                    width: width,
+                    child: _slidePage(parts[index]),
+                  ),
+                );
+              },
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 4,
+            child: SafeArea(
+              child: IconButton(
+                key: const ValueKey('presentation-close'),
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                color: Colors.white,
+                style: IconButton.styleFrom(backgroundColor: Colors.black54),
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Center(
+                child: Material(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(24),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        key: const ValueKey('presentation-previous'),
+                        tooltip: AppLocalizations.of(context).editorPrevious,
+                        color: Colors.white,
+                        disabledColor: Colors.white30,
+                        onPressed: _pageIndex > 0 ? () => _turnPage(-1) : null,
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Text(
+                        '${_pageIndex + 1} / ${parts.length}',
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      IconButton(
+                        key: const ValueKey('presentation-next'),
+                        tooltip: AppLocalizations.of(context).editorNext,
+                        color: Colors.white,
+                        disabledColor: Colors.white30,
+                        onPressed: _pageIndex < parts.length - 1
+                            ? () => _turnPage(1)
+                            : null,
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final parts = widget.document.slidePartNames;
+    if (widget.presenting && parts.isNotEmpty) return _presentation(parts);
+    if (widget.readOnly || widget.compact) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final ratio =
+              widget.document.slideSize.width /
+              widget.document.slideSize.height;
+          final extent =
+              (constraints.maxWidth - (widget.compact ? 0 : 24)).clamp(
+                    1.0,
+                    double.infinity,
+                  ) /
+                  ratio +
+              (widget.compact ? 8 : 44);
+          if (_pendingPreviewScroll || _previewExtent != extent) {
+            _pendingPreviewScroll = false;
+            _previewExtent = extent;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted || !_previewScroll.hasClients) return;
+              final index = parts
+                  .indexOf(_selectedPart ?? '')
+                  .clamp(0, parts.length);
+              _previewScroll.jumpTo(
+                (index * extent).clamp(
+                  0.0,
+                  _previewScroll.position.maxScrollExtent,
+                ),
+              );
+            });
+          }
+          return ListView.builder(
+            controller: _previewScroll,
+            padding: EdgeInsets.symmetric(horizontal: widget.compact ? 0 : 12),
+            itemExtent: extent,
+            itemCount: parts.length,
+            itemBuilder: (context, index) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!widget.compact)
+                  SizedBox(
+                    height: 28,
+                    child: Center(
+                      child: Text('${index + 1} / ${parts.length}'),
+                    ),
+                  ),
+                AspectRatio(
+                  aspectRatio: ratio,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(
+                      widget.compact || widget.presenting ? 0 : 12,
+                    ),
+                    child: DecoratedBox(
+                      decoration: _slideDecoration(parts[index]),
+                      child: Padding(
+                        padding: EdgeInsets.all(widget.compact ? 0 : 20),
+                        child: GestureDetector(
+                          onTap: () {
+                            _selectedPart = parts[index];
+                            widget.document.selectedObjectId = null;
+                            widget.onSelectionChanged?.call(parts[index]);
+                          },
+                          child: _slideContent(parts[index]),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -413,6 +657,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                                 final l = AppLocalizations.of(context);
                                 final confirmed = await showDialog<bool>(
                                   context: context,
+                                  animationStyle: AppMotion.dialog(context),
                                   builder: (context) => AlertDialog(
                                     title: Text(l.delete),
                                     content: Text(l.deleteConfirmation),
@@ -473,7 +718,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       child: DecoratedBox(
                         decoration: _slideDecoration(part),
                         child: Padding(
-                          padding: const EdgeInsets.all(20),
+                          padding: EdgeInsets.all(widget.compact ? 0 : 20),
                           child: _slideContent(part),
                         ),
                       ),

@@ -1,4 +1,5 @@
 import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
@@ -43,8 +44,10 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).actionFailed)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
     } finally {

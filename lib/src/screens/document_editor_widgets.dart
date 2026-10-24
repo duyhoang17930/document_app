@@ -27,9 +27,7 @@ class _EditorToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedMode = modes.contains(mode)
-        ? mode
-        : (modes.isEmpty ? null : modes.first);
+    final l = AppLocalizations.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
@@ -49,17 +47,15 @@ class _EditorToolbar extends StatelessWidget {
             icon: const AppIconifyMaterial(Icons.redo_rounded),
           ),
           const Spacer(),
-          DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: selectedMode,
-              borderRadius: AppRadius.button,
-              items: [
-                for (final item in modes)
-                  DropdownMenuItem(value: item, child: Text(item)),
-              ],
-              onChanged: onModeChanged,
+          if (modes.isNotEmpty)
+            EditorModePicker<String>(
+              value: modes.contains(mode) ? mode : modes.first,
+              values: modes,
+              label: (value) => value,
+              tooltip: mode,
+              sheetTitle: l.tools,
+              onChanged: (value) => onModeChanged(value),
             ),
-          ),
           const SizedBox(width: AppSpacing.sm),
           IconButton(
             tooltip: canSave ? 'Export' : 'Preview',

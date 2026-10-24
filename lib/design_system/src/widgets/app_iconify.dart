@@ -48,8 +48,7 @@ class AppIconifyMaterial extends StatelessWidget {
                     ? null
                     : ColorFilter.mode(svgColor, BlendMode.srcIn),
                 errorBuilder: (context, error, stackTrace) => Icon(
-                  _cupertinoByCodePoint[icon.codePoint] ??
-                      CupertinoIcons.circle,
+                  _cupertinoByCodePoint[icon.codePoint] ?? icon,
                   size: size,
                   color: fallbackColor,
                 ),
@@ -59,9 +58,9 @@ class AppIconifyMaterial extends StatelessWidget {
             : icon == Icons.workspace_premium_outlined
             ? Iconify(_outlineIcon(Lucide.crown), size: size, color: color)
             : Icon(
-                _cupertinoByCodePoint[icon.codePoint] ?? CupertinoIcons.circle,
+                _cupertinoByCodePoint[icon.codePoint] ?? icon,
                 size: size,
-                color: color,
+                color: fallbackColor,
               ),
         // Keeps existing icon-based accessibility and widget tests stable;
         // this Material glyph is transparent and never painted.
@@ -93,6 +92,7 @@ final Map<int, IconData> _cupertinoByCodePoint = <int, IconData>{
   Icons.approval_rounded.codePoint: CupertinoIcons.checkmark_shield,
   Icons.archive_outlined.codePoint: CupertinoIcons.archivebox,
   Icons.arrow_back.codePoint: CupertinoIcons.arrow_left,
+  Icons.arrow_back_rounded.codePoint: CupertinoIcons.arrow_left,
   Icons.arrow_downward_rounded.codePoint: CupertinoIcons.arrow_down,
   Icons.arrow_forward.codePoint: CupertinoIcons.arrow_right,
   Icons.arrow_forward_rounded.codePoint: CupertinoIcons.arrow_right,
@@ -193,6 +193,8 @@ final Map<int, IconData> _cupertinoByCodePoint = <int, IconData>{
   Icons.find_in_page_outlined.codePoint: CupertinoIcons.doc_text_search,
   Icons.find_replace_rounded.codePoint: CupertinoIcons.search,
   Icons.fit_screen_rounded.codePoint: CupertinoIcons.fullscreen,
+  Icons.fullscreen_rounded.codePoint: CupertinoIcons.fullscreen,
+  Icons.fullscreen_exit_rounded.codePoint: CupertinoIcons.fullscreen_exit,
   Icons.flip_to_back_rounded.codePoint: CupertinoIcons.doc_text,
   Icons.flip_to_front_rounded.codePoint: CupertinoIcons.doc_text,
   Icons.folder.codePoint: CupertinoIcons.folder,
@@ -220,8 +222,8 @@ final Map<int, IconData> _cupertinoByCodePoint = <int, IconData>{
   Icons.format_strikethrough.codePoint: CupertinoIcons.square_pencil,
   Icons.format_underlined.codePoint: CupertinoIcons.underline,
   Icons.format_underlined_rounded.codePoint: CupertinoIcons.underline,
-  Icons.functions.codePoint: CupertinoIcons.circle,
-  Icons.functions_rounded.codePoint: CupertinoIcons.circle,
+  Icons.functions.codePoint: CupertinoIcons.function,
+  Icons.functions_rounded.codePoint: CupertinoIcons.function,
   Icons.grid_on.codePoint: CupertinoIcons.square_grid_2x2,
   Icons.grid_view_outlined.codePoint: CupertinoIcons.square_grid_2x2,
   Icons.handyman_outlined.codePoint: CupertinoIcons.hammer,

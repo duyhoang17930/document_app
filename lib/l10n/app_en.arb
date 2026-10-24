@@ -176,6 +176,7 @@
   "editorBold": "Bold",
   "editorItalic": "Italic",
   "editorUnderline": "Underline",
+  "editorSquiggly": "Wavy underline",
   "editorStrike": "Strike",
   "editorFontSize": "Font size",
   "editorTextColor": "Text color",
@@ -232,6 +233,8 @@
   "editorErase": "Erase",
   "editorHighlight": "Highlight",
   "editorStrikeout": "Strikeout",
+  "editorMarkText": "Mark text",
+  "editorMarkArea": "Mark area",
   "editorRedact": "Redact",
   "editorApply": "Apply",
   "editorDelete": "Delete",
@@ -311,7 +314,6 @@
   "uiSelectPdfArea": "Select an area on a page first.",
   "uiSavedCopy": "Saved as a new local file.",
   "noRecentTools": "Tools you use will appear here.",
-  "pdfSelectionHelp": "Tap Select, then drag an area on the page to enable these tools.",
   "editorSaveAs": "Save as",
   "editorCopyName": "Copy of {name}",
   "@editorCopyName": {
@@ -325,6 +327,7 @@
   "editorSnapshotSaved": "Document snapshot saved. Newer changes are still unsaved.",
   "editorSavedCopy": "Saved as a new local file. The original document remains open.",
   "editorSaveFailed": "Could not save document. Changes remain unsaved; please try again.",
+  "editorStorageUnavailable": "Document storage is unavailable. Please try again.",
   "wordSaveFailureCode": "Failed step: {phase}.",
   "@wordSaveFailureCode": {
     "placeholders": {
@@ -334,7 +337,6 @@
     }
   },
   "editorLibraryUpdateFailed": "The file was saved, but the document library could not be updated.",
-  "editorStorageUnavailable": "Document storage is unavailable. Please try again.",
   "wordMediaInsertImage": "Image",
   "wordMediaCamera": "Camera",
   "wordMediaReplaceImage": "Replace image",

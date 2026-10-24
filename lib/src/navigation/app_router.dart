@@ -26,29 +26,51 @@ GoRouter buildAppRouter() {
               : const LibraryPickerArgs(),
         ),
       ),
-      ShellRoute(
-        builder: (context, state, child) =>
-            AppShell(location: state.matchedLocation, child: child),
-        routes: [
-          GoRoute(path: '/home', builder: (context, state) => const HomePage()),
-          GoRoute(
-            path: '/files',
-            builder: (context, state) => const FilesPage(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) => AppShell(
+          location: state.matchedLocation,
+          navigationShell: navigationShell,
+          child: navigationShell,
+        ),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                builder: (context, state) => const HomePage(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/tools',
-            builder: (context, state) => const ToolsPage(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/files',
+                builder: (context, state) => const FilesPage(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/templates',
-            builder: (context, state) => const TemplatesPage(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/tools',
+                builder: (context, state) => const ToolsPage(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/templates/category/:category',
-            builder: (context, state) => TemplatesPage(
-              category: state.pathParameters['category'],
-              kind: state.uri.queryParameters['kind'] ?? 'docx',
-            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/templates',
+                builder: (context, state) => const TemplatesPage(),
+              ),
+              GoRoute(
+                path: '/templates/category/:category',
+                builder: (context, state) => TemplatesPage(
+                  category: state.pathParameters['category'],
+                  kind: state.uri.queryParameters['kind'] ?? 'docx',
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -61,8 +83,8 @@ GoRouter buildAppRouter() {
         builder: (context, state) {
           final extra = state.extra;
           final args = extra is DocumentEditorArgs ? extra : null;
-          final item = args?.item ??
-              (extra is PdfWordPublished ? extra.item : extra);
+          final item =
+              args?.item ?? (extra is PdfWordPublished ? extra.item : extra);
           if (item is! FileItem) {
             return ErrorPage(
               message: AppLocalizations.of(context).documentRequired,

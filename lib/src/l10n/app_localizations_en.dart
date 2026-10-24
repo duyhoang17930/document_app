@@ -566,6 +566,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorUnderline => 'Underline';
 
   @override
+  String get editorSquiggly => 'Wavy underline';
+
+  @override
   String get editorStrike => 'Strike';
 
   @override
@@ -732,6 +735,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorStrikeout => 'Strikeout';
+
+  @override
+  String get editorMarkText => 'Mark text';
+
+  @override
+  String get editorMarkArea => 'Mark area';
 
   @override
   String get editorRedact => 'Redact';
@@ -973,10 +982,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noRecentTools => 'Tools you use will appear here.';
 
   @override
-  String get pdfSelectionHelp =>
-      'Tap Select, then drag an area on the page to enable these tools.';
-
-  @override
   String get editorSaveAs => 'Save as';
 
   @override
@@ -1000,6 +1005,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save document. Changes remain unsaved; please try again.';
 
   @override
+  String get editorStorageUnavailable =>
+      'Document storage is unavailable. Please try again.';
+
+  @override
   String wordSaveFailureCode(String phase) {
     return 'Failed step: $phase.';
   }
@@ -1007,10 +1016,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get editorLibraryUpdateFailed =>
       'The file was saved, but the document library could not be updated.';
-
-  @override
-  String get editorStorageUnavailable =>
-      'Document storage is unavailable. Please try again.';
 
   @override
   String get wordMediaInsertImage => 'Image';

@@ -3,9 +3,66 @@ part of 'non_word_document_editor_page.dart';
 extension _EditorMenu on _NonWordDocumentEditorPageState {
   Future<void> _showEditorMenu() async {
     if (_saving) return;
+    late final String? action;
+    if (_isOffice) {
+      action = await OfficeMoreMenu.show(
+        context,
+        assetRoot: _officeAssetRoot,
+        canSave: _save != null,
+        canShare:
+            _spreadsheetDocument != null ||
+            _presentationDocument != null ||
+            _pdfSource != null,
+        canConvert: widget.item.type != DocumentFileType.pdf,
+      );
+    } else {
+      action = await _showStandardEditorMenu();
+    }
+    if (!mounted || action == null) return;
+    switch (action) {
+      case 'save':
+        await _saveDocument();
+      case 'saveToApp':
+        await _saveDocument();
+      case 'saveAs':
+        await _saveAs();
+      case 'convert':
+        await _convertToPdf();
+      case 'page':
+        if (widget.item.type == DocumentFileType.xlsx) {
+          await _goToExcelPage();
+        } else if (widget.item.type == DocumentFileType.pptx) {
+          await _goToPresentationPage();
+        } else {
+          await _goToPage();
+        }
+      case 'print':
+        if (_isOffice) {
+          await _printOfficeDocument();
+        } else {
+          await _printDocument();
+        }
+      case 'share':
+        if (widget.item.type == DocumentFileType.pdf) {
+          await _sharePdf();
+        } else if (await _saveDocument() && mounted) {
+          final bytes = await File(_path!).readAsBytes();
+          if (mounted) {
+            await DocumentHandoff.share(context, bytes, widget.item.name);
+          }
+        }
+      case 'info':
+        await _showDocumentDetails();
+      case 'delete':
+        await _deleteDocument();
+    }
+  }
+
+  Future<String?> _showStandardEditorMenu() {
     final l = AppLocalizations.of(context);
-    final action = await showModalBottomSheet<String>(
+    return showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       isScrollControlled: true,
       builder: (context) => SafeArea(
@@ -34,13 +91,6 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
                 'convert',
                 assetPath: _officeMenuAsset('convert'),
               ),
-              if (widget.item.type == DocumentFileType.xlsx)
-                _menuItem(
-                  'Save to App',
-                  Icons.file_download_outlined,
-                  'save',
-                  assetPath: ExcelEditorAssets.menuFor('saveToApp'),
-                ),
               _menuItem(
                 l.goToPage,
                 Icons.find_in_page_outlined,
@@ -77,31 +127,64 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         ),
       ),
     );
-    if (!mounted || action == null) return;
-    switch (action) {
-      case 'save':
-        await _saveDocument();
-      case 'saveAs':
-        await _saveAs();
-      case 'convert':
-        await _convertToPdf();
-      case 'page':
-        await _goToPage();
-      case 'print':
-        await _printDocument();
-      case 'share':
-        if (widget.item.type == DocumentFileType.pdf) {
-          await _sharePdf();
-        } else if (await _saveDocument() && mounted) {
-          final bytes = await File(_path!).readAsBytes();
-          if (mounted) {
-            await DocumentHandoff.share(context, bytes, widget.item.name);
-          }
-        }
-      case 'info':
-        _showDocumentDetails();
-      case 'delete':
-        await _deleteDocument();
+  }
+
+  Future<void> _showExcelSheetPicker() async {
+    final document = _spreadsheetDocument;
+    if (document == null) return;
+    final selectedPart = await showModalBottomSheet<String>(
+      context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final sheet in document.sheets)
+              ListTile(
+                leading: AppIconifyMaterial(
+                  Icons.grid_on_rounded,
+                  assetPath: ExcelEditorAssets.toolbar('formula-fx'),
+                  assetColor: document.sheetPart == sheet.part
+                      ? Theme.of(context).colorScheme.primary
+                      : null,
+                ),
+                title: Text(sheet.name),
+                selected: document.sheetPart == sheet.part,
+                trailing: document.sheetPart == sheet.part
+                    ? Icon(
+                        Icons.check_rounded,
+                        color: Theme.of(context).colorScheme.primary,
+                      )
+                    : null,
+                onTap: () => Navigator.pop(context, sheet.part),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || selectedPart == null) return;
+    _spreadsheetSession?.commit();
+    _spreadsheetSession?.selectSheet(selectedPart);
+    _selectedSpreadsheetCell = 'A1';
+    _sheetStyleCacheKey = null;
+    _refreshViewer();
+  }
+
+  Future<void> _shareOfficeDocument() async {
+    if (widget.item.type == DocumentFileType.pdf) {
+      await _sharePdf();
+      return;
+    }
+    final path = _path;
+    if (path == null || !await _saveDocument() || !mounted) return;
+    try {
+      final bytes = await File(path).readAsBytes();
+      if (mounted) {
+        await DocumentHandoff.share(context, bytes, widget.item.name);
+      }
+    } catch (_) {
+      if (mounted) _showCapability(AppLocalizations.of(context).actionFailed);
     }
   }
 
@@ -145,29 +228,10 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
 
   Future<void> _saveAs() async {
     _spreadsheetSession?.commit();
-    final controller = TextEditingController(
-      text: 'Copy of ${widget.item.name}',
+    final name = await WordSaveAsDialog.show(
+      context,
+      documentName: widget.item.name,
     );
-    final route = DialogRoute<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).saveAs),
-        content: TextField(controller: controller, autofocus: true),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: Text(AppLocalizations.of(context).save),
-          ),
-        ],
-      ),
-    );
-    final name = await Navigator.of(context).push(route);
-    await route.completed;
-    controller.dispose();
     final path = _path;
     final service = LocalDocumentLibrary.instance.fileService;
     if (!mounted ||
@@ -193,8 +257,10 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       await LocalDocumentLibrary.instance.repository.save(item);
       await LocalDocumentLibrary.instance.persistMetadata();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).uiSavedCopy)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).uiSavedCopy,
+          kind: AppAnnouncementKind.success,
         );
       }
     } catch (_) {
@@ -216,7 +282,13 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         password: password,
       );
     }
-    await printPdfBytes(bytes, name: widget.item.name);
+    if (!mounted) return;
+    await WordPrintSheet.show(
+      context,
+      preparePdf: () async => bytes,
+      name: widget.item.name,
+      service: const WordPrintService(),
+    );
   }
 
   Future<void> _convertToPdf() async {
@@ -261,6 +333,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
   Future<void> _deleteDocument() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).uiDeleteDocument),
         content: Text(AppLocalizations.of(context).deleteConfirmation),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import 'package:document_app/features/settings/settings.dart';
 
 import 'l10n/app_localizations.dart';
 import 'navigation/app_router.dart';
+import 'services/local_document_library.dart';
 import 'services/file_value_store.dart';
 import 'widgets/app_splash_screen.dart';
 
@@ -41,6 +44,7 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   @override
   void initState() {
     super.initState();
+    unawaited(LocalDocumentLibrary.instance.initializeForDisplay());
     _restoreSettings();
   }
 

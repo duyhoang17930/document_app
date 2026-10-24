@@ -16,6 +16,7 @@ extension _WordRecovery on _DocumentEditorPageState {
     final conflict = draft.kind == WordDraftKind.conflict;
     final choice = await showDialog<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       barrierDismissible: false,
       builder: (context) => AlertDialog(
         title: Text(strings.wordDraftRecovery),

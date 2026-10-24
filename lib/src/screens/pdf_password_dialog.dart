@@ -17,6 +17,7 @@ Future<String?> promptPdfPassword(
     final l = AppLocalizations.of(context);
     final route = DialogRoute<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       barrierColor: Colors.black.withValues(alpha: .5),
       builder: (dialogContext) => AppPasswordDialog(
         title: l.pdfPassword,

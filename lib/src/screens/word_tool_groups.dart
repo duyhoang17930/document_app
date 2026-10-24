@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'word_ui_tokens.dart';
 import '../l10n/word_localizations.dart';
 import 'word_asset_icon.dart';
@@ -132,10 +133,7 @@ class WordModeSelector extends StatelessWidget {
                       maxWidth: 600,
                       maxHeight: MediaQuery.sizeOf(context).height * .85,
                     ),
-                    sheetAnimationStyle: AnimationStyle(
-                      duration: WordUi.motion(context),
-                      reverseDuration: WordUi.motion(context),
-                    ),
+                    sheetAnimationStyle: AppMotion.sheet(context),
                     builder: (_) =>
                         _WordModeSheet(mode: mode, modes: modes, label: label),
                   );

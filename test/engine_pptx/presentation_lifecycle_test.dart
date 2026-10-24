@@ -5,6 +5,40 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:xml/xml.dart';
 
 void main() {
+  test(
+    'text toolbar formatting survives save and delete supports undo snapshot',
+    () {
+      final document = PresentationDocument(
+        OoxmlPackage.open(LocalDocumentFactory.pptx()),
+      );
+      final part = document.slidePartNames.first;
+      document.insertShape(part, 'Text box');
+      final id = document.selectedObjectId;
+      document.formatSelectedText(
+        part,
+        fontFamily: 'Verdana',
+        fontSize: 32,
+        color: '#123456',
+        fill: '#ABCDEF',
+        alignment: 'r',
+      );
+      final saved = document.snapshot();
+      final reopened = PresentationDocument(
+        OoxmlPackage.open(saved.packageBytes),
+      );
+      final visual = reopened.visualObjects(part).firstWhere((o) => o.id == id);
+      expect(visual.fontFamily, 'Verdana');
+      expect(visual.fontSize, 32);
+      expect(visual.fontColor, '123456');
+      expect(visual.fill, 'ABCDEF');
+      expect(visual.textAlign, 'r');
+      document.deleteSelectedObject(part);
+      expect(document.visualObjects(part).any((o) => o.id == id), isFalse);
+      document.restore(saved);
+      expect(document.visualObjects(part).any((o) => o.id == id), isTrue);
+    },
+  );
+
   test('visual cache invalidates after edits and undo restores content', () {
     final document = PresentationDocument(
       OoxmlPackage.open(LocalDocumentFactory.pptx()),

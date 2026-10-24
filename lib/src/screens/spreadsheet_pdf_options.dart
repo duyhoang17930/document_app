@@ -1,9 +1,11 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 Future<bool?> chooseSpreadsheetPdfLayout(
   BuildContext context,
 ) => showDialog<bool>(
   context: context,
+  animationStyle: AppMotion.dialog(context),
   builder: (context) => AlertDialog(
     title: const Text('Spreadsheet PDF'),
     content: const Text(

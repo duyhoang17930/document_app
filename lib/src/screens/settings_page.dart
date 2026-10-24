@@ -24,8 +24,10 @@ class SettingsPage extends ConsumerWidget {
         await repository.save(snapshot);
       } catch (_) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context).actionFailed)),
+          AppAnnouncementBar.show(
+            context,
+            message: AppLocalizations.of(context).actionFailed,
+            kind: AppAnnouncementKind.error,
           );
         }
       }
@@ -50,6 +52,7 @@ class SettingsPage extends ConsumerWidget {
   void _info(BuildContext context, String title, String message) {
     showDialog<void>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Text(title),
         content: SingleChildScrollView(child: Text(message)),
@@ -76,6 +79,7 @@ class SettingsPage extends ConsumerWidget {
       if (nativeComposerOpened || !context.mounted) return;
       final fallbackBody = await showModalBottomSheet<String>(
         context: context,
+        sheetAnimationStyle: AppMotion.sheet(context),
         useRootNavigator: true,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -121,6 +125,7 @@ Content:
     final selected = ref.read(localeProvider);
     final value = await showModalBottomSheet<Locale>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -149,6 +154,7 @@ Content:
     ];
     final value = await showModalBottomSheet<ThemeMode>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -172,6 +178,7 @@ Content:
         : '${l.appName}\n${l.shareAppDescriptionOnly}';
     final shouldShare = await showModalBottomSheet<bool>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -968,9 +975,15 @@ class _SettingsToggle extends StatelessWidget {
       toggled: value,
       label: 'Toggle setting',
       child: GestureDetector(
-        onTap: () => onChanged(!value),
+        onTap: () {
+          AppMotion.selectionFeedback();
+          onChanged(!value);
+        },
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: AppMotion.resolve(
+            context,
+            const Duration(milliseconds: 160),
+          ),
           width: 44,
           height: 26,
           padding: const EdgeInsets.all(2),
@@ -981,7 +994,10 @@ class _SettingsToggle extends StatelessWidget {
             borderRadius: BorderRadius.circular(22),
           ),
           child: AnimatedAlign(
-            duration: const Duration(milliseconds: 160),
+            duration: AppMotion.resolve(
+              context,
+              const Duration(milliseconds: 160),
+            ),
             alignment: value ? Alignment.centerRight : Alignment.centerLeft,
             child: Container(
               width: 22,

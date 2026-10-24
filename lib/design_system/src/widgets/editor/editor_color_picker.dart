@@ -1,6 +1,6 @@
-import '../app_iconify.dart';
 import 'package:flutter/material.dart';
-import '../../theme/app_theme.dart';
+import '../../theme/app_motion.dart';
+import '../app_iconify.dart';
 
 Future<Color?> showEditorColorPicker(
   BuildContext context, {
@@ -9,19 +9,52 @@ Future<Color?> showEditorColorPicker(
   required String applyLabel,
   required String invalidLabel,
   Color? current,
-}) => showDialog<Color>(
+  bool allowTransparent = false,
+  List<Color>? palette,
+}) => showModalBottomSheet<Color>(
   context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  backgroundColor: Theme.of(context).colorScheme.surface,
+  barrierColor: Colors.black.withValues(alpha: .32),
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+  ),
+  clipBehavior: Clip.antiAlias,
+  sheetAnimationStyle: AppMotion.sheet(context),
   builder: (_) => _ColorPicker(
     title: title,
     cancelLabel: cancelLabel,
     applyLabel: applyLabel,
     invalidLabel: invalidLabel,
     current: current,
+    allowTransparent: allowTransparent,
+    palette: palette,
   ),
 );
 
 String editorColorHex(Color color) =>
     '#${(color.toARGB32() & 0xffffff).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+const _palette = <Color>[
+  Color(0xffffffff),
+  Color(0xffbdbdbd),
+  Color(0xff858585),
+  Color(0xff424242),
+  Color(0xffffff00),
+  Color(0xff00e600),
+  Color(0xff00d9e8),
+  Color(0xff1010ef),
+  Color(0xfff20d17),
+  Color(0xff990000),
+  Color(0xff898900),
+  Color(0xff078c17),
+  Color(0xffec00d9),
+  Color(0xff17137f),
+  Color(0xff850080),
+  Color(0xff000000),
+  Color(0xffa52a2a),
+];
 
 class _ColorPicker extends StatefulWidget {
   const _ColorPicker({
@@ -30,112 +63,190 @@ class _ColorPicker extends StatefulWidget {
     required this.applyLabel,
     required this.invalidLabel,
     this.current,
+    this.allowTransparent = false,
+    this.palette,
   });
   final String title, cancelLabel, applyLabel, invalidLabel;
   final Color? current;
+  final bool allowTransparent;
+  final List<Color>? palette;
+
   @override
   State<_ColorPicker> createState() => _ColorPickerState();
 }
 
 class _ColorPickerState extends State<_ColorPicker> {
-  late final _input = TextEditingController(
-    text: editorColorHex(widget.current ?? Colors.black),
-  );
-  String? _error;
-  @override
-  void dispose() {
-    _input.dispose();
-    super.dispose();
-  }
-
-  void _apply() {
-    final value = _input.text.trim().replaceFirst('#', '');
-    if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) {
-      setState(() => _error = widget.invalidLabel);
-      return;
-    }
-    Navigator.pop(context, Color(0xff000000 | int.parse(value, radix: 16)));
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.title),
-    content: SingleChildScrollView(
-      child: SizedBox(
-        width: 280,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _input,
-              decoration: InputDecoration(
-                labelText: '#RRGGBB',
-                errorText: _error,
-              ),
-              onSubmitted: (_) => _apply(),
+  Future<void> _customColor() async {
+    final input = TextEditingController(
+      text: editorColorHex(widget.current ?? Colors.black),
+    );
+    String? error;
+    final selected = await showDialog<Color>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: Text(widget.title),
+          content: TextField(
+            controller: input,
+            autofocus: true,
+            decoration: InputDecoration(labelText: '#RRGGBB', errorText: error),
+            onSubmitted: (_) => _submit(
+              dialogContext,
+              input,
+              setDialogState,
+              (value) => error = value,
             ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final color in const [
-                  Colors.black,
-                  Colors.white,
-                  Colors.red,
-                  Colors.orange,
-                  Colors.yellow,
-                  Colors.green,
-                  Colors.teal,
-                  Colors.blue,
-                  Colors.indigo,
-                  Colors.purple,
-                  Colors.pink,
-                  Colors.grey,
-                ])
-                  Semantics(
-                    label: editorColorHex(color),
-                    button: true,
-                    selected: widget.current == color,
-                    child: Tooltip(
-                      message: editorColorHex(color),
-                      child: InkWell(
-                        borderRadius: AppRadius.badge,
-                        onTap: () => Navigator.pop(context, color),
-                        child: Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: AppRadius.badge,
-                            border: Border.all(
-                              color: Theme.of(context).colorScheme.outline,
-                            ),
-                          ),
-                          child: widget.current == color
-                              ? AppIconifyMaterial(
-                                  Icons.check_rounded,
-                                  color: color.computeLuminance() > .5
-                                      ? Colors.black
-                                      : Colors.white,
-                                )
-                              : null,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(widget.cancelLabel),
+            ),
+            FilledButton(
+              onPressed: () => _submit(
+                dialogContext,
+                input,
+                setDialogState,
+                (value) => error = value,
+              ),
+              child: Text(widget.applyLabel),
             ),
           ],
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(widget.cancelLabel),
+    );
+    input.dispose();
+    if (selected != null && mounted) Navigator.pop(context, selected);
+  }
+
+  void _submit(
+    BuildContext context,
+    TextEditingController input,
+    void Function(void Function()) setDialogState,
+    void Function(String?) setError,
+  ) {
+    final value = input.text.trim().replaceFirst('#', '');
+    if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) {
+      setDialogState(() => setError(widget.invalidLabel));
+      return;
+    }
+    setDialogState(() => setError(null));
+    Navigator.pop(context, Color(0xff000000 | int.parse(value, radix: 16)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 6, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 28),
+              child: Text(
+                widget.title,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                const spacing = 14.0;
+                final diameter = ((constraints.maxWidth - spacing * 5) / 6)
+                    .clamp(42.0, 58.0);
+                return Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: spacing,
+                  runSpacing: 20,
+                  children: [
+                    if (widget.allowTransparent)
+                      _swatch(Colors.transparent, diameter, colors),
+                    for (final color in (widget.palette ?? _palette))
+                      _swatch(color, diameter, colors),
+                    if (widget.palette == null)
+                      Semantics(
+                        label: widget.title,
+                        button: true,
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _customColor,
+                          child: Container(
+                            width: diameter,
+                            height: diameter,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: SweepGradient(
+                                colors: [
+                                  Colors.red,
+                                  Colors.yellow,
+                                  Colors.green,
+                                  Colors.cyan,
+                                  Colors.blue,
+                                  Colors.purple,
+                                  Colors.red,
+                                ],
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.colorize_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
-      FilledButton(onPressed: _apply, child: Text(widget.applyLabel)),
-    ],
-  );
+    );
+  }
+
+  Widget _swatch(Color color, double diameter, ColorScheme colors) {
+    final selected = widget.current?.toARGB32() == color.toARGB32();
+    final transparent = color == Colors.transparent;
+    return Semantics(
+      label: transparent ? 'No color' : editorColorHex(color),
+      button: true,
+      selected: selected,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => Navigator.pop(context, color),
+        child: Container(
+          width: diameter,
+          height: diameter,
+          decoration: BoxDecoration(
+            color: transparent ? colors.surfaceContainerHighest : color,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: color == Colors.white || transparent
+                  ? colors.outlineVariant
+                  : color,
+              width: color == Colors.white || transparent ? 1 : 0,
+            ),
+          ),
+          child: selected
+              ? AppIconifyMaterial(
+                  Icons.check_rounded,
+                  color: transparent || color.computeLuminance() > .5
+                      ? Colors.black
+                      : Colors.white,
+                )
+              : transparent
+              ? Icon(
+                  Icons.format_color_reset_rounded,
+                  color: colors.onSurfaceVariant,
+                )
+              : null,
+        ),
+      ),
+    );
+  }
 }

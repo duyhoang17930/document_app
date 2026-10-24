@@ -5,6 +5,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
     final controller = TextEditingController(text: _selectionRange);
     final route = DialogRoute<String>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: const Text('Select range'),
         content: TextField(
@@ -28,10 +29,10 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
                 })) {
                   Navigator.pop(context, value);
                 } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Range must be within A1:XFD1048576.'),
-                    ),
+                  AppAnnouncementBar.show(
+                    context,
+                    message: 'Range must be within A1:XFD1048576.',
+                    kind: AppAnnouncementKind.error,
                   );
                 }
               }
@@ -60,14 +61,14 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
         _verticalController.jumpTo(
           (_rowOffsets[point.$2 - 1] - _rowOffsets[_frozenRows]).clamp(
             0,
-            _verticalController.position.maxScrollExtent,
+            _maxScrollExtent(_verticalController),
           ),
         );
       }
       if (_horizontalController.hasClients) {
         _horizontalController.jumpTo(
           (_columnOffsets[point.$1] - _SpreadsheetGridState._rowHeaderWidth)
-              .clamp(0, _horizontalController.position.maxScrollExtent),
+              .clamp(0, _maxScrollExtent(_horizontalController)),
         );
       }
     });
@@ -91,6 +92,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
     );
     final result = await showDialog<Set<String>>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AlertDialog(
           title: Text('Filter ${_SpreadsheetGridState._columnName(column)}'),
@@ -143,58 +145,118 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
     }
   }
 
-  Widget _sheetBar(BuildContext context, List<SpreadsheetSheet> sheets) => Row(
-    children: [
-      IconButton(
-        onPressed: () => _mutate(() => widget.document.addSheet()),
-        icon: const AppIconifyMaterial(Icons.add),
-        tooltip: AppLocalizations.of(context).uiAddSheet,
-      ),
-      Expanded(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final sheet in sheets)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: GestureDetector(
-                    onLongPress: () => _sheetMenu(sheet),
-                    child: ChoiceChip(
-                      label: Text(sheet.name),
-                      selected: widget.document.sheetPart == sheet.part,
-                      onSelected: (_) {
-                        _finishEditing();
-                        _session.selectSheet(sheet.part);
-                        _updateState(() {
-                          _activeAddress = 'A1';
-                          _selectionRange = 'A1';
-                          _selectionAnchor = 'A1';
-                        });
-                        widget.onSelectionChanged?.call('A1');
-                      },
-                    ),
-                  ),
+  Widget _sheetBar(BuildContext context, List<SpreadsheetSheet> sheets) {
+    final colors = Theme.of(context).colorScheme;
+    return Material(
+      color: OfficeAppColors.of(context).editorChrome,
+      child: Container(
+        height: 36,
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: colors.outlineVariant)),
+        ),
+        child: Row(
+          children: [
+            IconButton.filledTonal(
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              onPressed: widget.readOnly
+                  ? null
+                  : () => _mutate(() => widget.document.addSheet()),
+              icon: const AppIconifyMaterial(Icons.add_rounded),
+              tooltip: AppLocalizations.of(context).uiAddSheet,
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final sheet in sheets)
+                      GestureDetector(
+                        onLongPress: widget.readOnly
+                            ? null
+                            : () => _sheetMenu(sheet),
+                        child: InkWell(
+                          onTap: () {
+                            _finishEditing();
+                            _session.selectSheet(sheet.part);
+                            _updateState(() {
+                              _activeAddress = 'A1';
+                              _selectionRange = 'A1';
+                              _selectionAnchor = 'A1';
+                            });
+                            widget.onSelectionChanged?.call('A1');
+                          },
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 68),
+                            height: 36,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: widget.document.sheetPart == sheet.part
+                                      ? colors.primary
+                                      : Colors.transparent,
+                                  width: 2,
+                                ),
+                              ),
+                            ),
+                            child: Text(
+                              sheet.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: widget.document.sheetPart == sheet.part
+                                    ? colors.primary
+                                    : colors.onSurfaceVariant,
+                                fontWeight:
+                                    widget.document.sheetPart == sheet.part
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
+              ),
+            ),
+            IconButton(
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              onPressed: widget.readOnly
+                  ? null
+                  : () async {
+                      final address = _activeAddress;
+                      _finishEditing();
+                      final formula = await promptSpreadsheetFormula(
+                        context,
+                        'SUM',
+                      );
+                      if (formula != null && mounted) {
+                        _setValue(address, formula);
+                      }
+                    },
+              tooltip: 'Insert SUM formula',
+              // Keep the native formula glyph here. AppIconify maps this
+              // code point to a Cupertino glyph that appears as a circle.
+              icon: Icon(
+                Icons.functions_rounded,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       ),
-      TextButton(
-        onPressed: () async {
-          final address = _activeAddress;
-          _finishEditing();
-          final formula = await promptSpreadsheetFormula(context, 'SUM');
-          if (formula != null && mounted) _setValue(address, formula);
-        },
-        child: const Text('SUM'),
-      ),
-    ],
-  );
+    );
+  }
 
   Future<void> _sheetMenu(SpreadsheetSheet sheet) async {
     final action = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: Wrap(
@@ -228,6 +290,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
       final controller = TextEditingController(text: sheet.name);
       final route = DialogRoute<String>(
         context: context,
+        animationStyle: AppMotion.dialog(context),
         builder: (context) => AlertDialog(
           title: Text(AppLocalizations.of(context).uiRenameSheet),
           content: TextField(controller: controller, autofocus: true),

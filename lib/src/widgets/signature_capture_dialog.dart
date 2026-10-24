@@ -2,10 +2,12 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 
 Future<Uint8List?> showSignatureCaptureDialog(BuildContext context) {
   return showDialog<Uint8List>(
     context: context,
+    animationStyle: AppMotion.dialog(context),
     builder: (context) => const SignatureCaptureDialog(),
   );
 }

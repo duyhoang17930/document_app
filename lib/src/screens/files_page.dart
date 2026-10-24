@@ -19,7 +19,7 @@ class _FilesPageState extends State<FilesPage> {
   }
 
   Future<void> _initialize() async {
-    final service = await LocalDocumentLibrary.instance.initialize();
+    final service = await LocalDocumentLibrary.instance.initializeForDisplay();
     if (!mounted) return;
     _fileService = service;
   }
@@ -55,8 +55,10 @@ class _FilesPageState extends State<FilesPage> {
       if (mounted) context.go('/home');
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).importFailed)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).importFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
     } finally {

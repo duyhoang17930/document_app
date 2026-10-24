@@ -40,6 +40,7 @@ import 'non_word_document_editor_page.dart';
 import 'word_editor_ui.dart';
 import 'word_asset_icon.dart';
 import 'word_page_indicator.dart';
+import '../l10n/app_localizations.dart';
 import 'word_document_dialogs.dart';
 import 'word_draw_settings.dart';
 import 'word_page_rail.dart';
@@ -673,16 +674,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
           await _updateSavedWordMetadata();
       if (mounted) {
         final strings = WordLocalizations.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              !libraryUpdated
-                  ? strings.editorLibraryUpdateFailed
-                  : _hasUnsavedChanges
-                  ? strings.editorSnapshotSaved
-                  : strings.editorSaved,
-            ),
-          ),
+        AppAnnouncementBar.show(
+          context,
+          message: !libraryUpdated
+              ? strings.editorLibraryUpdateFailed
+              : _hasUnsavedChanges
+              ? strings.editorSnapshotSaved
+              : strings.editorSaved,
+          kind: libraryUpdated
+              ? AppAnnouncementKind.success
+              : AppAnnouncementKind.warning,
         );
       }
       return true;
@@ -699,26 +700,22 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 if (web != null && web.exportTrace.isNotEmpty)
                   'requestId': web.exportTrace.last['requestId'],
               });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            action: diagnostic == null
-                ? null
-                : SnackBarAction(
-                    label: WordLocalizations.of(
-                      context,
-                    ).wordCopySaveDiagnostics,
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: diagnostic));
-                    },
-                  ),
-            content: Text(
-              [
-                WordLocalizations.of(context).editorSaveFailed,
-                if (_wordSaver?.failureDetail case final String phase)
-                  WordLocalizations.of(context).wordSaveFailureCode(phase),
-              ].join(' '),
-            ),
-          ),
+        AppAnnouncementBar.show(
+          context,
+          message: [
+            WordLocalizations.of(context).editorSaveFailed,
+            if (_wordSaver?.failureDetail case final String phase)
+              WordLocalizations.of(context).wordSaveFailureCode(phase),
+          ].join(' '),
+          kind: AppAnnouncementKind.error,
+          actionLabel: diagnostic == null
+              ? null
+              : WordLocalizations.of(context).wordCopySaveDiagnostics,
+          onAction: diagnostic == null
+              ? null
+              : () async {
+                  await Clipboard.setData(ClipboardData(text: diagnostic));
+                },
         );
       }
       return false;
@@ -1239,68 +1236,6 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     }
   }
 
-  Future<void> _showWordColorPalette(WidgetBuilder builder) {
-    final box =
-        _wordToolbarKey.currentContext!.findRenderObject()! as RenderBox;
-    final origin = box.localToGlobal(Offset.zero);
-    final media = MediaQuery.of(context);
-    final bottom =
-        media.size.height - media.viewInsets.bottom - media.padding.bottom;
-    final below = origin.dy + box.size.height + 4;
-    final minTop = media.padding.top + kToolbarHeight;
-    final maxTop = (bottom - 40).clamp(minTop, media.size.height);
-    final top = (bottom - below >= 240 ? below : origin.dy - 300).clamp(
-      minTop,
-      maxTop,
-    );
-    return showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black26,
-      transitionDuration: WordUi.motion(context),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        final media = MediaQuery.of(context);
-        final availableHeight =
-            (media.size.height -
-                    media.viewInsets.bottom -
-                    media.padding.bottom -
-                    top -
-                    12)
-                .clamp(0.0, media.size.height);
-        return wordPopupContent(
-          context,
-          (context) => Stack(
-            children: [
-              Positioned(
-                top: top,
-                left: 12,
-                right: 12,
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: 420,
-                      maxHeight: availableHeight,
-                    ),
-                    child: Material(
-                      key: const ValueKey('word-color-palette'),
-                      elevation: 8,
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      clipBehavior: Clip.antiAlias,
-                      child: SingleChildScrollView(child: builder(context)),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Future<void> _showFontColorSheet() async {
     if (!_canMutateWord) return;
     final epoch = _wordModeEpoch;
@@ -1309,92 +1244,29 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     final currentColor = _offlineWord != null
         ? _parseHexColor(_offlineWord!.fontColor, Colors.black)
         : _parseHexColor(_wordDocument?.fontColor ?? '000000', Colors.black);
-    const palette = [
-      ('Black', Colors.black, '#000000'),
-      ('Gray', Color(0xFF424242), '#424242'),
-      ('Red', Color(0xFFE53935), '#E53935'),
-      ('Blue', Color(0xFF1E88E5), '#1E88E5'),
-      ('Green', Color(0xFF43A047), '#43A047'),
-      ('Orange', Color(0xFFFB8C00), '#FB8C00'),
-      ('Purple', Color(0xFF8E24AA), '#8E24AA'),
-    ];
-    await _showWordColorPalette(
-      (context) => SafeArea(
-        top: false,
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                wordStrings(context).wordFontColor,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final (label, color, hex) in palette)
-                    Semantics(
-                      label: wordPaletteName(context, label),
-                      selected: currentColor == color,
-                      child: Tooltip(
-                        message: wordPaletteName(context, label),
-                        child: InkWell(
-                          key: ValueKey('word-color-$label'),
-                          onTap: () {
-                            if (!_canMutateWord || epoch != _wordModeEpoch) {
-                              return;
-                            }
-                            Navigator.pop(context);
-                            setState(() => _fontColor = color);
-                            if (!_canMutateWord || epoch != _wordModeEpoch) {
-                              return;
-                            }
-                            if (_offlineWord != null) {
-                              _offlineWord!.setFontColor(hex);
-                            } else if (_wordDocument != null) {
-                              _editWord(() => _wordDocument!.setFontColor(hex));
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: currentColor == color
-                                    ? Colors.blue.shade900
-                                    : Colors.black12,
-                                width: currentColor == color ? 3 : 1,
-                              ),
-                            ),
-                            child: currentColor == color
-                                ? const WordAssetIcon(
-                                    'word_editor/toolbar/topbar-check',
-                                    size: 20,
-                                    color: Colors.white,
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    final l = AppLocalizations.of(context);
+    final color = await showEditorColorPicker(
+      context,
+      title: wordStrings(context).wordFontColor,
+      cancelLabel: l.cancel,
+      applyLabel: l.editorApply,
+      invalidLabel: l.actionFailed,
+      current: currentColor,
     );
+    if (color == null ||
+        !mounted ||
+        !_canMutateWord ||
+        epoch != _wordModeEpoch) {
+      _offlineWord?.clearPreservedSelection();
+      return;
+    }
+    final hex = editorColorHex(color);
+    setState(() => _fontColor = color);
+    if (_offlineWord != null) {
+      _offlineWord!.setFontColor(hex);
+    } else if (_wordDocument != null) {
+      _editWord(() => _wordDocument!.setFontColor(hex));
+    }
     _offlineWord?.clearPreservedSelection();
   }
 
@@ -1407,107 +1279,47 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         ? _parseHighlightColor(_offlineWord!.highlightColor, Colors.transparent)
         : wordHighlightColor(_wordDocument?.highlightColor) ??
               Colors.transparent;
-    const palette = [
-      ('No color', Colors.transparent, '', 'none'),
-      ('Yellow', Color(0xFFFFFF00), '#FFFF00', 'yellow'),
-      ('Lime', Color(0xFF00FF00), '#00FF00', 'green'),
-      ('Cyan', Color(0xFF00FFFF), '#00FFFF', 'cyan'),
-      ('Magenta', Color(0xFFFF00FF), '#FF00FF', 'magenta'),
-      ('Dark yellow', Color(0xFF808000), '#808000', 'darkYellow'),
+    final l = AppLocalizations.of(context);
+    final palette = [
+      const Color(0xFFFFFF00),
+      const Color(0xFF00FF00),
+      const Color(0xFF00FFFF),
+      const Color(0xFFFF00FF),
+      const Color(0xFF808000),
     ];
-    await _showWordColorPalette(
-      (context) => SafeArea(
-        top: false,
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                wordStrings(context).wordHighlight,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final (label, color, hex, val) in palette)
-                    Semantics(
-                      label: wordPaletteName(context, label),
-                      selected: currentColor == color,
-                      child: Tooltip(
-                        message: wordPaletteName(context, label),
-                        child: InkWell(
-                          key: ValueKey('word-color-$label'),
-                          onTap: () {
-                            if (!_canMutateWord || epoch != _wordModeEpoch) {
-                              return;
-                            }
-                            Navigator.pop(context);
-                            setState(() => _highlightColor = color);
-                            if (!_canMutateWord || epoch != _wordModeEpoch) {
-                              return;
-                            }
-                            if (_offlineWord != null) {
-                              _offlineWord!.setHighlightColor(hex);
-                            } else if (_wordDocument != null) {
-                              _editWord(
-                                () => _wordDocument!.setHighlightColor(val),
-                              );
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: color == Colors.transparent
-                                  ? Colors.grey.shade100
-                                  : color,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: currentColor == color
-                                    ? Colors.blue.shade900
-                                    : Colors.black12,
-                                width: currentColor == color ? 3 : 1,
-                              ),
-                            ),
-                            child: color == Colors.transparent
-                                ? (currentColor == color
-                                      ? const WordAssetIcon(
-                                          'word_editor/toolbar/topbar-check',
-                                          size: 20,
-                                          color: Colors.black87,
-                                        )
-                                      : const WordAssetIcon(
-                                          'word_editor/toolbar/edit-fill-color',
-                                          size: 18,
-                                          color: Colors.black54,
-                                        ))
-                                : (currentColor == color
-                                      ? const WordAssetIcon(
-                                          'word_editor/toolbar/topbar-check',
-                                          size: 20,
-                                          color: Colors.black87,
-                                        )
-                                      : null),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    final color = await showEditorColorPicker(
+      context,
+      title: wordStrings(context).wordHighlight,
+      cancelLabel: l.cancel,
+      applyLabel: l.editorApply,
+      invalidLabel: l.actionFailed,
+      current: currentColor,
+      allowTransparent: true,
+      palette: palette,
     );
+    if (color == null ||
+        !mounted ||
+        !_canMutateWord ||
+        epoch != _wordModeEpoch) {
+      _offlineWord?.clearPreservedSelection();
+      return;
+    }
+    final value = switch (color.toARGB32()) {
+      0xFFFFFF00 => 'yellow',
+      0xFF00FF00 => 'green',
+      0xFF00FFFF => 'cyan',
+      0xFFFF00FF => 'magenta',
+      0xFF808000 => 'darkYellow',
+      _ => 'none',
+    };
+    setState(() => _highlightColor = color);
+    if (_offlineWord != null) {
+      _offlineWord!.setHighlightColor(
+        value == 'none' ? '' : editorColorHex(color),
+      );
+    } else if (_wordDocument != null) {
+      _editWord(() => _wordDocument!.setHighlightColor(value));
+    }
     _offlineWord?.clearPreservedSelection();
   }
 
@@ -1521,6 +1333,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     unawaited(_offlineWord?.dismissKeyboard());
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       isScrollControlled: true,
       backgroundColor: Colors.white,
       barrierColor: Colors.black.withValues(alpha: .14),
@@ -1718,6 +1531,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Future<void> _deleteDocument() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: const Text('Delete document?'),
         content: const Text('This file will be removed from the app.'),
@@ -1747,9 +1561,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }
 
   void _showCapability(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    AppAnnouncementBar.show(context, message: message);
   }
 
   void _refreshViewer() {

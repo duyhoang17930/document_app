@@ -38,13 +38,29 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _loadRecent() async {
     final version = ++_loadVersion;
-    await LocalDocumentLibrary.instance.initialize();
-    final recent = await LocalDocumentLibrary.instance.repository.list(
-      query: _query,
-      favoritesOnly: _favoritesOnly,
-      type: _type,
-    );
-    final tools = await LocalDocumentLibrary.instance.recentTools();
+    await LocalDocumentLibrary.instance.initializeForDisplay();
+    await _refreshRecent(version);
+    unawaited(_refreshAfterMaintenance(version));
+  }
+
+  Future<void> _refreshAfterMaintenance(int version) async {
+    await WidgetsBinding.instance.endOfFrame;
+    await LocalDocumentLibrary.instance.startMaintenance();
+    if (mounted && version == _loadVersion) await _refreshRecent(version);
+  }
+
+  Future<void> _refreshRecent(int version) async {
+    final library = LocalDocumentLibrary.instance;
+    final results = await Future.wait<Object>([
+      library.repository.list(
+        query: _query,
+        favoritesOnly: _favoritesOnly,
+        type: _type,
+      ),
+      library.recentTools(),
+    ]);
+    final recent = results[0] as List<FileItem>;
+    final tools = results[1] as List<String>;
     if (mounted && version == _loadVersion) {
       setState(() {
         _recent = recent;
@@ -86,12 +102,12 @@ class _HomePageState extends State<HomePage> {
     await _loadRecent();
   }
 
-  Future<void> _toggleFavorite(FileItem item) async {
+  Future<void> _toggleFavorite(FileItem item, {bool refresh = true}) async {
     await LocalDocumentLibrary.instance.repository.save(
       item.copyWith(isFavorite: !item.isFavorite),
     );
     await LocalDocumentLibrary.instance.persistMetadata();
-    await _loadRecent();
+    if (refresh) await _loadRecent();
   }
 
   Future<void> _delete(FileItem item) async {
@@ -103,7 +119,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _showFileMenu(FileItem item) async {
-    await showLibraryFileActions(context, item);
+    await showLibraryFileActions(
+      context,
+      item,
+      onFavorite: (item) => _toggleFavorite(item, refresh: false),
+    );
     await _loadRecent();
   }
 
@@ -134,6 +154,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _showFilter() async {
     final result = await showModalBottomSheet<_FilterResult>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -234,9 +255,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    AppAnnouncementBar.show(context, message: message);
   }
 
   @override
@@ -250,73 +269,104 @@ class _HomePageState extends State<HomePage> {
         selectedItems.single.type == DocumentFileType.pdf;
     final bottomPadding = 20.0;
     return DecoratedBox(
-      decoration: BoxDecoration(gradient: AppGradients.background(context)),
-      child: _searching
-          ? _HomeSearchView(
-              controller: _searchController,
-              focusNode: _searchFocusNode,
-              recent: _recent,
-              favoritesOnly: _favoritesOnly,
-              grid: _grid,
-              onChanged: _updateSearch,
-              onCancel: _cancelSearch,
-              onFavoritesChanged: (value) {
-                setState(() => _favoritesOnly = value);
-                _loadRecent();
-              },
-              onToggleView: () => setState(() => _grid = !_grid),
-              onOpen: _open,
-              onFavorite: _toggleFavorite,
-              onMenu: _showFileMenu,
-              bottomPadding: bottomPadding,
-            )
-          : _selecting
-          ? _HomeSelectionView(
-              recent: _recent,
-              selected: _selected,
-              onDone: _leaveSelection,
-              onSelectAll: _toggleSelectAll,
-              onToggleSelection: _toggleSelection,
-              onDelete: _bulkDelete,
-              onPrint: _bulkPrint,
-              onShare: _bulkShare,
-            )
-          : ListView(
-              padding: EdgeInsets.only(bottom: bottomPadding),
-              children: [
-                _HomeHeader(
-                  title: l10n.workspaceTitle,
-                  onSearchTap: _startSearch,
-                ),
-                _HomeRecentTools(
-                  recent: _recentTools,
-                  onViewAll: () => context.go('/tools'),
-                  onOpen: _openingTool ? null : _openTool,
-                ),
-                _HomeDocumentsSection(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerLowest,
+      ),
+      child: AnimatedSwitcher(
+        duration: AppMotion.resolve(context, AppMotion.enter),
+        reverseDuration: AppMotion.resolve(context, AppMotion.exit),
+        switchInCurve: AppMotion.curve,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (child, animation) => FadeTransition(
+          opacity: animation,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, .025),
+              end: Offset.zero,
+            ).animate(animation),
+            child: child,
+          ),
+        ),
+        child: _searching
+            ? KeyedSubtree(
+                key: const ValueKey('home-search'),
+                child: _HomeSearchView(
+                  controller: _searchController,
+                  focusNode: _searchFocusNode,
                   recent: _recent,
                   favoritesOnly: _favoritesOnly,
                   grid: _grid,
-                  selecting: _selecting,
-                  selected: _selected,
-                  canOutput: canOutput,
+                  onChanged: _updateSearch,
+                  onCancel: _cancelSearch,
                   onFavoritesChanged: (value) {
                     setState(() => _favoritesOnly = value);
                     _loadRecent();
                   },
-                  onFilter: _showFilter,
                   onToggleView: () => setState(() => _grid = !_grid),
-                  onToggleSelection: _enterSelection,
                   onOpen: _open,
-                  onToggleSelectionForFile: _toggleSelection,
                   onFavorite: _toggleFavorite,
                   onMenu: _showFileMenu,
+                  bottomPadding: bottomPadding,
+                ),
+              )
+            : _selecting
+            ? KeyedSubtree(
+                key: const ValueKey('home-selection'),
+                child: _HomeSelectionView(
+                  recent: _recent,
+                  selected: _selected,
+                  onDone: _leaveSelection,
+                  onSelectAll: _toggleSelectAll,
+                  onToggleSelection: _toggleSelection,
                   onDelete: _bulkDelete,
                   onPrint: _bulkPrint,
                   onShare: _bulkShare,
                 ),
-              ],
-            ),
+              )
+            : KeyedSubtree(
+                key: const ValueKey('home-main'),
+                child: RefreshIndicator(
+                  onRefresh: _loadRecent,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.only(bottom: bottomPadding),
+                    children: [
+                      _HomeHeader(
+                        title: l10n.workspaceTitle,
+                        onSearchTap: _startSearch,
+                      ),
+                      _HomeRecentTools(
+                        recent: _recentTools,
+                        onViewAll: () => context.go('/tools'),
+                        onOpen: _openingTool ? null : _openTool,
+                      ),
+                      _HomeDocumentsSection(
+                        recent: _recent,
+                        favoritesOnly: _favoritesOnly,
+                        grid: _grid,
+                        selecting: _selecting,
+                        selected: _selected,
+                        canOutput: canOutput,
+                        onFavoritesChanged: (value) {
+                          setState(() => _favoritesOnly = value);
+                          _loadRecent();
+                        },
+                        onFilter: _showFilter,
+                        onToggleView: () => setState(() => _grid = !_grid),
+                        onToggleSelection: _enterSelection,
+                        onOpen: _open,
+                        onToggleSelectionForFile: _toggleSelection,
+                        onFavorite: _toggleFavorite,
+                        onMenu: _showFileMenu,
+                        onDelete: _bulkDelete,
+                        onPrint: _bulkPrint,
+                        onShare: _bulkShare,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
     );
   }
 }
@@ -422,11 +472,11 @@ class _HomeSearchView extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final rowHeight = recent.isEmpty
         ? 196.0
-        : (102 + (recent.length * 75)).toDouble();
-    final gridRows = (recent.length + 1) ~/ 2;
+        : (102 + (recent.length * 84)).toDouble();
+    final gridRows = (recent.length + 2) ~/ 3;
     final gridHeight = recent.isEmpty
         ? 196.0
-        : (102 + (gridRows * 190) + ((gridRows - 1) * 12)).toDouble();
+        : (102 + (gridRows * 184) + ((gridRows - 1) * 6)).toDouble();
 
     return ListView(
       padding: EdgeInsets.only(bottom: bottomPadding),
@@ -564,11 +614,11 @@ class _HomeSearchView extends StatelessWidget {
                   child: GridView.builder(
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 200,
-                          mainAxisExtent: 190,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisExtent: 184,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 6,
                         ),
                     itemCount: recent.length,
                     itemBuilder: (context, index) {
@@ -578,7 +628,6 @@ class _HomeSearchView extends StatelessWidget {
                         selected: false,
                         selecting: false,
                         onTap: () => onOpen(item),
-                        onFavorite: () => onFavorite(item),
                         onMenu: () => onMenu(item),
                       );
                     },
@@ -589,7 +638,7 @@ class _HomeSearchView extends StatelessWidget {
                   child: ListView.builder(
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: recent.length,
-                    itemExtent: 75,
+                    itemExtent: 84,
                     itemBuilder: (context, index) {
                       final item = recent[index];
                       return _HomeDocumentRow(
@@ -625,7 +674,7 @@ class _HomeSearchTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
@@ -736,7 +785,7 @@ class _HomeSelectionView extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: SizedBox(
-                  height: 75,
+                  height: 84,
                   child: _HomeDocumentRow(
                     item: item,
                     selected: isSelected,
@@ -778,7 +827,7 @@ class _SelectionHeaderButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       child: Center(
         child: FittedBox(
@@ -908,7 +957,7 @@ class _SelectionAction extends StatelessWidget {
     final color = enabled
         ? (activeColor ?? scheme.primary)
         : scheme.onSurfaceVariant.withValues(alpha: .34);
-    return InkWell(
+    return AppPressable(
       onTap: enabled ? onTap : null,
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
@@ -1084,7 +1133,7 @@ class _HomeToolShortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(15),
       child: Padding(
@@ -1191,13 +1240,20 @@ class _HomeDocumentsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final gridRows = (recent.length + 1) ~/ 2;
+    final gridRows = (recent.length + 2) ~/ 3;
+    final listEntries = _homeDocumentListEntries(recent);
+    final listHeaderCount = listEntries
+        .where((entry) => entry.group != null)
+        .length;
     final double gridCardHeight = gridRows == 0
         ? 357.0
-        : (58 + (gridRows * 190) + ((gridRows - 1) * 12) + 20).toDouble();
-    final double listCardHeight = recent.length <= 4
-        ? 357.0
-        : (59 + (recent.length * 75) + 8).toDouble();
+        : (58 + (gridRows * 184) + ((gridRows - 1) * 6) + 20).toDouble();
+    // Leave enough room for every section label, row, and the list's padding.
+    final listContentHeight =
+        44 + (recent.length * 84) + (listHeaderCount * 38);
+    final double listCardHeight = listContentHeight > 357
+        ? listContentHeight.toDouble()
+        : 357.0;
     final double documentCardHeight = grid
         ? (gridCardHeight > 357 ? gridCardHeight : 357.0)
         : listCardHeight;
@@ -1267,8 +1323,7 @@ class _HomeDocumentsSection extends ConsumerWidget {
                       tooltip: l10n.select,
                       icon: selecting
                           ? Icons.check_circle_rounded
-                          : Icons.radio_button_unchecked_rounded,
-                      assetPath: 'assets/icons/home/select-items.svg',
+                          : Icons.check_circle_outline_rounded,
                       size: 18,
                       selected: selecting,
                       onTap: onToggleSelection,
@@ -1290,19 +1345,20 @@ class _HomeDocumentsSection extends ConsumerWidget {
               ),
               child: Stack(
                 children: [
-                  Positioned(
-                    left: 14,
-                    top: 28,
-                    child: Text(
-                      l10n.recentDocuments,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        height: 14 / 12,
+                  if (grid)
+                    Positioned(
+                      left: 14,
+                      top: 28,
+                      child: Text(
+                        l10n.recentDocuments,
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          height: 14 / 12,
+                        ),
                       ),
                     ),
-                  ),
                   if (recent.isEmpty)
                     Center(
                       child: FittedBox(
@@ -1316,54 +1372,78 @@ class _HomeDocumentsSection extends ConsumerWidget {
                         ),
                       ),
                     ),
-                  if (grid && recent.isNotEmpty)
+                  if (recent.isNotEmpty)
                     Positioned.fill(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 58, 14, 20),
-                        child: GridView.builder(
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              const SliverGridDelegateWithMaxCrossAxisExtent(
-                                maxCrossAxisExtent: 200,
-                                mainAxisExtent: 190,
-                                crossAxisSpacing: 12,
-                                mainAxisSpacing: 12,
-                              ),
-                          itemCount: recent.length,
-                          itemBuilder: (context, index) {
-                            final item = recent[index];
-                            return _FileGridCard(
-                              item: item,
-                              selected: selected.contains(item.id),
-                              selecting: selecting,
-                              onTap: () => selecting
-                                  ? onToggleSelectionForFile(item.id)
-                                  : onOpen(item),
-                              onFavorite: () => onFavorite(item),
-                              onMenu: () => onMenu(item),
-                            );
-                          },
+                        padding: EdgeInsets.fromLTRB(
+                          14,
+                          grid ? 58 : 24,
+                          14,
+                          20,
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: AppMotion.resolve(context, AppMotion.enter),
+                          switchInCurve: AppMotion.curve,
+                          child: grid
+                              ? GridView.builder(
+                                  key: const ValueKey('document-grid'),
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 3,
+                                        mainAxisExtent: 184,
+                                        crossAxisSpacing: 10,
+                                        mainAxisSpacing: 6,
+                                      ),
+                                  itemCount: recent.length,
+                                  itemBuilder: (context, index) {
+                                    final item = recent[index];
+                                    return _FileGridCard(
+                                      item: item,
+                                      selected: selected.contains(item.id),
+                                      selecting: selecting,
+                                      onTap: () => selecting
+                                          ? onToggleSelectionForFile(item.id)
+                                          : onOpen(item),
+                                      onMenu: () => onMenu(item),
+                                    );
+                                  },
+                                )
+                              : ListView.builder(
+                                  key: const ValueKey('document-list'),
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: listEntries.length,
+                                  itemBuilder: (context, index) {
+                                    final entry = listEntries[index];
+                                    final group = entry.group;
+                                    if (group != null) {
+                                      return _HomeDocumentDateHeader(
+                                        label: switch (group) {
+                                          _HomeDocumentDateGroup.today =>
+                                            l10n.today,
+                                          _HomeDocumentDateGroup.lastWeek =>
+                                            l10n.lastWeek,
+                                          _HomeDocumentDateGroup.earlier =>
+                                            l10n.olderFiles,
+                                        },
+                                      );
+                                    }
+                                    final item = entry.item!;
+                                    return _HomeDocumentRow(
+                                      item: item,
+                                      selected: selected.contains(item.id),
+                                      selecting: selecting,
+                                      onTap: () => selecting
+                                          ? onToggleSelectionForFile(item.id)
+                                          : onOpen(item),
+                                      onFavorite: () => onFavorite(item),
+                                      onMenu: () => onMenu(item),
+                                    );
+                                  },
+                                ),
                         ),
                       ),
                     ),
-                  if (!grid && recent.isNotEmpty)
-                    for (var index = 0; index < recent.length; index++)
-                      Positioned(
-                        left: 14,
-                        right: 14,
-                        top: 59 + (index * 75),
-                        height: 65,
-                        child: _HomeDocumentRow(
-                          item: recent[index],
-                          selected: selected.contains(recent[index].id),
-                          selecting: selecting,
-                          onTap: () => selecting
-                              ? onToggleSelectionForFile(recent[index].id)
-                              : onOpen(recent[index]),
-                          onFavorite: () => onFavorite(recent[index]),
-                          onMenu: () => onMenu(recent[index]),
-                        ),
-                      ),
                   if (!grid && selecting && selected.isNotEmpty)
                     Positioned(
                       left: 14,
@@ -1403,10 +1483,11 @@ class _HomeSegment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
+    return AppPressable(
       onTap: onTap,
       borderRadius: BorderRadius.circular(999),
-      child: Container(
+      child: AnimatedContainer(
+        duration: AppMotion.resolve(context, const Duration(milliseconds: 180)),
         width: width,
         constraints: width == null ? const BoxConstraints(minWidth: 90) : null,
         height: 34,
@@ -1457,29 +1538,93 @@ class _HomeToolbarButton extends StatelessWidget {
     final iconColor = selected ? scheme.primary : scheme.onSurfaceVariant;
     return Tooltip(
       message: tooltip,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(10),
-          splashColor: scheme.primary.withValues(alpha: .18),
-          highlightColor: scheme.primary.withValues(alpha: .12),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            width: 32,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? scheme.primaryContainer : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: AppIconifyMaterial(
-              icon,
-              assetPath: assetPath,
-              assetColor: assetPath == null ? null : iconColor,
-              size: size,
-              color: iconColor,
-            ),
+      child: AppPressable(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        splashColor: scheme.primary.withValues(alpha: .18),
+        highlightColor: scheme.primary.withValues(alpha: .12),
+        child: AnimatedContainer(
+          duration: AppMotion.resolve(
+            context,
+            const Duration(milliseconds: 160),
+          ),
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? scheme.primaryContainer : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: AppIconifyMaterial(
+            icon,
+            assetPath: assetPath,
+            assetColor: assetPath == null ? null : iconColor,
+            size: size,
+            color: iconColor,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _HomeDocumentDateGroup { today, lastWeek, earlier }
+
+class _HomeDocumentListEntry {
+  const _HomeDocumentListEntry.header(this.group) : item = null;
+  const _HomeDocumentListEntry.file(this.item) : group = null;
+
+  final _HomeDocumentDateGroup? group;
+  final FileItem? item;
+}
+
+List<_HomeDocumentListEntry> _homeDocumentListEntries(List<FileItem> files) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final entries = <_HomeDocumentListEntry>[];
+  _HomeDocumentDateGroup? previousGroup;
+
+  for (final item in files) {
+    final modifiedAt = (item.lastOpenedAt ?? item.modifiedAt).toLocal();
+    final modifiedDay = DateTime(
+      modifiedAt.year,
+      modifiedAt.month,
+      modifiedAt.day,
+    );
+    final ageInDays = today.difference(modifiedDay).inDays;
+    final group = ageInDays <= 0
+        ? _HomeDocumentDateGroup.today
+        : ageInDays < 7
+        ? _HomeDocumentDateGroup.lastWeek
+        : _HomeDocumentDateGroup.earlier;
+
+    if (group != previousGroup) {
+      entries.add(_HomeDocumentListEntry.header(group));
+      previousGroup = group;
+    }
+    entries.add(_HomeDocumentListEntry.file(item));
+  }
+  return entries;
+}
+
+class _HomeDocumentDateHeader extends StatelessWidget {
+  const _HomeDocumentDateHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 38,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: scheme.onSurfaceVariant.withValues(alpha: .64),
+            fontSize: 13,
+            fontWeight: FontWeight.w400,
           ),
         ),
       ),
@@ -1512,15 +1657,15 @@ class _HomeDocumentRow extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final showExtensions = ref.watch(showExtensionsProvider);
     return SizedBox(
-      height: 66,
-      child: InkWell(
+      height: 84,
+      child: AppPressable(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Row(
           children: [
             Container(
-              width: 35,
-              height: 52,
+              width: 36,
+              height: 46,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: scheme.surfaceContainerLowest,
@@ -1541,19 +1686,40 @@ class _HomeDocumentRow extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: scheme.onSurface,
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w400,
                       height: 1.3,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _homeFileMetadata(context, item),
-                    style: TextStyle(
-                      color: scheme.onSurfaceVariant,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w400,
-                    ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          _homeFileAge(
+                            item.lastOpenedAt ?? item.modifiedAt,
+                            Localizations.localeOf(context).languageCode ==
+                                'vi',
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: scheme.onSurfaceVariant,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Text(
+                        _homeFileSize(item.sizeBytes),
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1568,6 +1734,7 @@ class _HomeDocumentRow extends ConsumerWidget {
                     assetColor: selected
                         ? scheme.primary
                         : scheme.onSurfaceVariant,
+                    size: 19,
                     color: selected ? scheme.primary : scheme.onSurfaceVariant,
                   )
             else ...[
@@ -1587,7 +1754,7 @@ class _HomeDocumentRow extends ConsumerWidget {
                     : scheme.onSurfaceVariant,
                 onTap: onFavorite,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 6),
               _HomeDocumentAction(
                 tooltip: l10n.more,
                 icon: Icons.more_horiz_rounded,
@@ -1625,18 +1792,28 @@ class _HomeDocumentAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: InkWell(
+      child: AppPressable(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
-          width: 24,
-          height: 30,
-          child: AppIconifyMaterial(
-            icon,
-            assetPath: assetPath,
-            assetColor: assetColor,
-            size: 21,
-            color: color,
+          width: 40,
+          height: 44,
+          child: Center(
+            child: AnimatedSwitcher(
+              duration: AppMotion.resolve(context, AppMotion.press),
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: animation,
+                child: FadeTransition(opacity: animation, child: child),
+              ),
+              child: AppIconifyMaterial(
+                key: ValueKey(icon.codePoint),
+                icon,
+                assetPath: assetPath,
+                assetColor: assetColor,
+                size: 18,
+                color: color,
+              ),
+            ),
           ),
         ),
       ),

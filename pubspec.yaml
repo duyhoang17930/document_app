@@ -73,9 +73,11 @@ flutter:
     - assets/icons/word_editor/toolbar/
     - assets/icons/pptx_editor/menu/
     - assets/icons/pptx_editor/toolbar/
+    - assets/icons/pptx_editor/shapes/
     - assets/icons/excel_editor/menu/
     - assets/icons/excel_editor/toolbar/
     - assets/images/
+    - assets/images/file_placeholders/
     - assets/templates/raw/pptx/
     - assets/templates/raw/docx/
     - assets/templates/raw/xlsx/

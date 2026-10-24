@@ -43,6 +43,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
   Future<void> _preview(LocalTemplateDefinition template) async {
     final create = await showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Row(
           children: [
@@ -136,8 +137,10 @@ class _TemplatesPageState extends State<TemplatesPage> {
       if (mounted) await context.push('/editor', extra: item);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not create template: $error')),
+        AppAnnouncementBar.show(
+          context,
+          message: 'Could not create template: $error',
+          kind: AppAnnouncementKind.error,
         );
       }
     } finally {
@@ -165,9 +168,11 @@ class _TemplatesPageState extends State<TemplatesPage> {
       if (mounted) await context.push('/editor', extra: item);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(
+        AppAnnouncementBar.show(
           context,
-        ).showSnackBar(SnackBar(content: Text(l.actionFailed)));
+          message: l.actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
