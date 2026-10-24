@@ -62,8 +62,13 @@ Future<void> showLibraryFileActions(
   Future<void> Function(FileItem item)? onFavorite,
 }) async {
   final l = AppLocalizations.of(context);
-  final pdf =
-      item.type == DocumentFileType.pdf && item.location is SandboxLocation;
+  final printable = const {
+    DocumentFileType.pdf,
+    DocumentFileType.docx,
+    DocumentFileType.xlsx,
+    DocumentFileType.pptx,
+    DocumentFileType.image,
+  }.contains(item.type);
   final entries = <(_FileAction, IconData, String)>[
     (_FileAction.rename, Icons.drive_file_rename_outline, l.rename),
     (_FileAction.share, Icons.ios_share_outlined, l.shareTool),
@@ -97,7 +102,7 @@ Future<void> showLibraryFileActions(
             icon: entry.$2,
             label: entry.$3,
             destructive: entry.$1 == _FileAction.delete,
-            state: !pdf && entry.$1 == _FileAction.print
+            state: !printable && entry.$1 == _FileAction.print
                 ? UiActionState(
                     status: UiActionStatus.unsupported,
                     message: l.singlePdfRequired,
@@ -166,10 +171,18 @@ Future<void> showLibraryFileActions(
         );
       case _FileAction.print:
         const tool = OfflineDocumentToolService();
-        final password = await promptPdfPassword(context, item, tool);
-        if (password == null) return;
+        final password = item.type == DocumentFileType.pdf
+            ? await promptPdfPassword(context, item, tool)
+            : '';
+        if (password == null || !context.mounted) return;
         final bytes = await tool.printablePdf(item, password: password);
-        await printPdfBytes(bytes, name: item.name);
+        if (!context.mounted) return;
+        await WordPrintSheet.show(
+          context,
+          pdf: bytes,
+          name: item.name,
+          service: const WordPrintService(),
+        );
       case _FileAction.delete:
         if (!await _confirmFileDelete(context)) return;
         await service.delete(item);

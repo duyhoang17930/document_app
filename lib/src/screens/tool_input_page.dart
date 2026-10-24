@@ -328,14 +328,12 @@ class _ToolInputPageState extends State<ToolInputPage> {
             password: password,
             onProgress: _updateProgress,
           );
-          await _showOutput(
-            ToolOutputPart(
-              bytes: bytes,
-              type: DocumentFileType.pdf,
-              name: source.type == DocumentFileType.pdf
-                  ? source.name
-                  : '${_withoutExtension(source.name)}.pdf',
-            ),
+          if (!mounted) return;
+          await WordPrintSheet.show(
+            context,
+            pdf: bytes,
+            name: source.name,
+            service: const WordPrintService(),
           );
           return;
         case 'compress':
