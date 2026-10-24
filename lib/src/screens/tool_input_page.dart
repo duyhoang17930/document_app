@@ -32,6 +32,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
   bool _loading = true;
   bool _busy = false;
   bool _cancelRequested = false;
+  int? _progressCompleted, _progressTotal;
   WordPdfDialogSession<FileItem>? _wordPdfDialog;
   PdfWordTask<PdfWordPublished>? _pdfWordTask;
   String? _progressLabel;
@@ -132,6 +133,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
     setState(() {
       _busy = true;
       _cancelRequested = false;
+      _progressCompleted = null;
+      _progressTotal = null;
       _progressLabel = l.wordPdfPreparing;
     });
     try {
@@ -394,7 +397,9 @@ class _ToolInputPageState extends State<ToolInputPage> {
     } on WordPdfCancelled {
       // No output is published when the user cancels.
     } on PdfToolCancelled {
-      if (mounted) _showMessage('PDF operation cancelled.');
+      if (mounted && !_cancelRequested) {
+        _showMessage('PDF operation cancelled.');
+      }
     } on PdfToolFailure catch (error) {
       if (mounted) _showMessage(error.message);
     } catch (error) {
@@ -403,6 +408,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
       if (mounted) {
         setState(() {
           _busy = false;
+          _progressCompleted = null;
+          _progressTotal = null;
           _progressLabel = null;
         });
       }
@@ -423,13 +430,38 @@ class _ToolInputPageState extends State<ToolInputPage> {
     if (!mounted) return;
     await context.push(
       '/tool-preview',
-      extra: ToolOutputDraft(primary: primary, more: more),
+      extra: ToolOutputDraft(
+        primary: primary,
+        more: more,
+        conversion: const {
+          'imageToPdf',
+          'excelToPdf',
+          'pptToPdf',
+          'pdfToImage',
+        }.contains(widget.args.action),
+      ),
     );
+  }
+
+  bool get _showConversionProgress =>
+      _busy &&
+      const {
+        'imageToPdf',
+        'excelToPdf',
+        'pptToPdf',
+        'pdfToImage',
+      }.contains(widget.args.action);
+
+  void _cancelConversion() {
+    if (!mounted || _cancelRequested) return;
+    setState(() => _cancelRequested = true);
   }
 
   void _updateProgress(int completed, int total) {
     if (!mounted) return;
     setState(() {
+      _progressCompleted = completed;
+      _progressTotal = total > 0 ? total : null;
       _progressLabel = total > 0
           ? 'Processing $completed of $total…'
           : 'Processing…';
@@ -727,6 +759,32 @@ class _ToolInputPageState extends State<ToolInputPage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    if (_showConversionProgress) {
+      final selected = _available
+          .where((item) => _selected.contains(item.id))
+          .toList();
+      final asset = switch (widget.args.action) {
+        'imageToPdf' => 'images_to_pdf.png',
+        'excelToPdf' => 'excel_to_pdf.png',
+        'pptToPdf' => 'ppt_to_pdf.png',
+        _ => 'pdf_to_image.png',
+      };
+      return ToolConversionProgressPage(
+        title: widget.args.label,
+        fileName: selected.length == 1
+            ? selected.single.name
+            : '${selected.length} files',
+        asset: 'assets/icons/word_office_transparent/$asset',
+        progressLabel: _cancelRequested
+            ? l.wordPdfCancelPending
+            : _progressLabel ?? l.wordPdfPreparing,
+        completed: _progressCompleted,
+        total: _progressTotal,
+        cancelling: _cancelRequested,
+        onCancel: _cancelConversion,
+        strings: l,
+      );
+    }
     return Scaffold(
       backgroundColor: scheme.surface,
       body: SafeArea(

@@ -306,7 +306,9 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
         : () => _saveLocally();
 
     return ToolSuccessLayout(
-      successTitle: l10n.actionSucceeded,
+      successTitle: widget.draft.conversion
+          ? l10n.conversionSuccess
+          : l10n.actionSucceeded,
       fileName: _selected.name,
       preview: _thumbnail(_selected),
       primaryLabel: primaryLabel,

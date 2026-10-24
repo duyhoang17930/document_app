@@ -24,9 +24,11 @@ final class ToolOutputDraft {
   ToolOutputDraft({
     required ToolOutputPart primary,
     List<ToolOutputPart> more = const [],
+    this.conversion = false,
   }) : parts = [primary, ...more];
 
   final List<ToolOutputPart> parts;
+  final bool conversion;
 
   ToolOutputPart get primary => parts.first;
 }
