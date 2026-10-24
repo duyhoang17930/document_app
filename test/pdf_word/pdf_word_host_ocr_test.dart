@@ -47,7 +47,7 @@ void main() {
     () async {
       final root = Directory('/tmp/pdf-word-real-ocr');
       await root.create(recursive: true);
-      Pdfrx.getCacheDirectory = () => root.path;
+      Pdfrx.cacheDirectoryPath = root.path;
       Pdfrx.pdfiumModulePath = File(
         'build/native_assets/linux/libpdfium.so',
       ).absolute.path;
