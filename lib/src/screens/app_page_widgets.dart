@@ -982,29 +982,42 @@ class _TemplateCard extends StatelessWidget {
       child: AppPressable(
         borderRadius: BorderRadius.circular(12),
         onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SizedBox(
-              height: 160,
-              child: _TemplatePreviewPaper(template: template),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              showFileName
-                  ? '${template.fileName}.${template.extension}'
-                  : template.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: AppTypography.textFamily,
-                fontFamilyFallback: AppTypography.fallbackFamilies,
-                fontSize: 14,
-                height: 1.25,
-              ),
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final titleFontSize =
+                14 * MediaQuery.textScalerOf(context).scale(1);
+            final titleHeight = titleFontSize * 1.25 * 2;
+            final previewHeight = constraints.maxHeight.isFinite
+                ? (constraints.maxHeight - 12 - titleHeight)
+                      .clamp(48.0, 160.0)
+                      .toDouble()
+                : 160.0;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                SizedBox(
+                  height: previewHeight,
+                  child: _TemplatePreviewPaper(template: template),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  showFileName
+                      ? '${template.fileName}.${template.extension}'
+                      : template.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: AppTypography.textFamily,
+                    fontFamilyFallback: AppTypography.fallbackFamilies,
+                    fontSize: 14,
+                    height: 1.25,
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

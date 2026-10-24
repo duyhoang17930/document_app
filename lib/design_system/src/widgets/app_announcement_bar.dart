@@ -15,7 +15,12 @@ abstract final class AppAnnouncementBar {
     String? actionLabel,
     VoidCallback? onAction,
   }) {
-    return ScaffoldMessenger.of(context).showSnackBar(
+    final messenger = ScaffoldMessenger.of(context);
+    // Feedback is transient state: a newer result should replace an older
+    // announcement instead of waiting behind it in the SnackBar queue.
+    messenger.clearSnackBars();
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return messenger.showSnackBar(
       SnackBar(
         content: _AnnouncementCard(
           message: message,
@@ -27,7 +32,7 @@ abstract final class AppAnnouncementBar {
         elevation: 0,
         padding: EdgeInsets.zero,
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+        margin: EdgeInsets.fromLTRB(14, 0, 14, 12 + bottomInset),
         duration: duration,
         dismissDirection: DismissDirection.down,
       ),
@@ -95,8 +100,6 @@ class _AnnouncementCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   message,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: scheme.onSurface,
                     fontFamily: AppTypography.textFamily,

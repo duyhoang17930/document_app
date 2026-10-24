@@ -19,6 +19,9 @@ class _HomePageState extends State<HomePage> {
   bool _searching = false;
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
+  final _mainScrollController = ScrollController();
+  final _searchScrollController = ScrollController();
+  final _scrollRegistration = TabScrollRegistration(0);
   final Set<String> _selected = <String>{};
   int _loadVersion = 0;
 
@@ -31,8 +34,11 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     homeSelectionMode.value = false;
+    _scrollRegistration.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _mainScrollController.dispose();
+    _searchScrollController.dispose();
     super.dispose();
   }
 
@@ -222,7 +228,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     if (item.id.isEmpty || item.location is! SandboxLocation) {
-      _showMessage('Select a PDF to print.');
+      _showMessage(AppLocalizations.of(context).singlePdfRequired);
       return;
     }
     await printPdfBytes(
@@ -245,7 +251,7 @@ class _HomePageState extends State<HomePage> {
       ),
     );
     if (item.id.isEmpty || item.location is! SandboxLocation) {
-      _showMessage('Select a PDF to share.');
+      _showMessage(AppLocalizations.of(context).singlePdfRequired);
       return;
     }
     await Printing.sharePdf(
@@ -260,6 +266,11 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    _scrollRegistration.update(
+      context,
+      _searching ? _searchScrollController : _mainScrollController,
+      enabled: !_selecting,
+    );
     final l10n = AppLocalizations.of(context);
     final selectedItems = _recent
         .where((f) => _selected.contains(f.id))
@@ -267,106 +278,106 @@ class _HomePageState extends State<HomePage> {
     final canOutput =
         selectedItems.length == 1 &&
         selectedItems.single.type == DocumentFileType.pdf;
-    final bottomPadding = 20.0;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      ),
-      child: AnimatedSwitcher(
-        duration: AppMotion.resolve(context, AppMotion.enter),
-        reverseDuration: AppMotion.resolve(context, AppMotion.exit),
-        switchInCurve: AppMotion.curve,
-        switchOutCurve: Curves.easeIn,
-        transitionBuilder: (child, animation) => FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, .025),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
+    // The body extends behind the floating glass nav. Keep the final content
+    // scrollable above its 78px surface plus a small visual clearance.
+    final bottomPadding = 96.0;
+    return AnimatedSwitcher(
+      duration: AppMotion.resolve(context, AppMotion.enter),
+      reverseDuration: AppMotion.resolve(context, AppMotion.exit),
+      switchInCurve: AppMotion.curve,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, .025),
+            end: Offset.zero,
+          ).animate(animation),
+          child: child,
         ),
-        child: _searching
-            ? KeyedSubtree(
-                key: const ValueKey('home-search'),
-                child: _HomeSearchView(
-                  controller: _searchController,
-                  focusNode: _searchFocusNode,
-                  recent: _recent,
-                  favoritesOnly: _favoritesOnly,
-                  grid: _grid,
-                  onChanged: _updateSearch,
-                  onCancel: _cancelSearch,
-                  onFavoritesChanged: (value) {
-                    setState(() => _favoritesOnly = value);
-                    _loadRecent();
-                  },
-                  onToggleView: () => setState(() => _grid = !_grid),
-                  onOpen: _open,
-                  onFavorite: _toggleFavorite,
-                  onMenu: _showFileMenu,
-                  bottomPadding: bottomPadding,
-                ),
-              )
-            : _selecting
-            ? KeyedSubtree(
-                key: const ValueKey('home-selection'),
-                child: _HomeSelectionView(
-                  recent: _recent,
-                  selected: _selected,
-                  onDone: _leaveSelection,
-                  onSelectAll: _toggleSelectAll,
-                  onToggleSelection: _toggleSelection,
-                  onDelete: _bulkDelete,
-                  onPrint: _bulkPrint,
-                  onShare: _bulkShare,
-                ),
-              )
-            : KeyedSubtree(
-                key: const ValueKey('home-main'),
-                child: RefreshIndicator(
-                  onRefresh: _loadRecent,
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: EdgeInsets.only(bottom: bottomPadding),
-                    children: [
-                      _HomeHeader(
-                        title: l10n.workspaceTitle,
-                        onSearchTap: _startSearch,
-                      ),
-                      _HomeRecentTools(
-                        recent: _recentTools,
-                        onViewAll: () => context.go('/tools'),
-                        onOpen: _openingTool ? null : _openTool,
-                      ),
-                      _HomeDocumentsSection(
-                        recent: _recent,
-                        favoritesOnly: _favoritesOnly,
-                        grid: _grid,
-                        selecting: _selecting,
-                        selected: _selected,
-                        canOutput: canOutput,
-                        onFavoritesChanged: (value) {
-                          setState(() => _favoritesOnly = value);
-                          _loadRecent();
-                        },
-                        onFilter: _showFilter,
-                        onToggleView: () => setState(() => _grid = !_grid),
-                        onToggleSelection: _enterSelection,
-                        onOpen: _open,
-                        onToggleSelectionForFile: _toggleSelection,
-                        onFavorite: _toggleFavorite,
-                        onMenu: _showFileMenu,
-                        onDelete: _bulkDelete,
-                        onPrint: _bulkPrint,
-                        onShare: _bulkShare,
-                      ),
-                    ],
-                  ),
+      ),
+      child: _searching
+          ? KeyedSubtree(
+              key: const ValueKey('home-search'),
+              child: _HomeSearchView(
+                scrollController: _searchScrollController,
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                recent: _recent,
+                favoritesOnly: _favoritesOnly,
+                grid: _grid,
+                onChanged: _updateSearch,
+                onCancel: _cancelSearch,
+                onFavoritesChanged: (value) {
+                  setState(() => _favoritesOnly = value);
+                  _loadRecent();
+                },
+                onToggleView: () => setState(() => _grid = !_grid),
+                onOpen: _open,
+                onFavorite: _toggleFavorite,
+                onMenu: _showFileMenu,
+                bottomPadding: bottomPadding,
+              ),
+            )
+          : _selecting
+          ? KeyedSubtree(
+              key: const ValueKey('home-selection'),
+              child: _HomeSelectionView(
+                recent: _recent,
+                selected: _selected,
+                onDone: _leaveSelection,
+                onSelectAll: _toggleSelectAll,
+                onToggleSelection: _toggleSelection,
+                onDelete: _bulkDelete,
+                onPrint: _bulkPrint,
+                onShare: _bulkShare,
+              ),
+            )
+          : KeyedSubtree(
+              key: const ValueKey('home-main'),
+              child: RefreshIndicator(
+                onRefresh: _loadRecent,
+                child: ListView(
+                  key: const PageStorageKey<String>('home-main-scroll'),
+                  controller: _mainScrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(bottom: bottomPadding),
+                  children: [
+                    _HomeHeader(
+                      title: l10n.workspaceTitle,
+                      onSearchTap: _startSearch,
+                    ),
+                    _HomeRecentTools(
+                      recent: _recentTools,
+                      onViewAll: () => context.go('/tools'),
+                      onOpen: _openingTool ? null : _openTool,
+                    ),
+                    _HomeDocumentsSection(
+                      recent: _recent,
+                      favoritesOnly: _favoritesOnly,
+                      grid: _grid,
+                      selecting: _selecting,
+                      selected: _selected,
+                      canOutput: canOutput,
+                      onFavoritesChanged: (value) {
+                        setState(() => _favoritesOnly = value);
+                        _loadRecent();
+                      },
+                      onFilter: _showFilter,
+                      onToggleView: () => setState(() => _grid = !_grid),
+                      onToggleSelection: _enterSelection,
+                      onOpen: _open,
+                      onToggleSelectionForFile: _toggleSelection,
+                      onFavorite: _toggleFavorite,
+                      onMenu: _showFileMenu,
+                      onDelete: _bulkDelete,
+                      onPrint: _bulkPrint,
+                      onShare: _bulkShare,
+                    ),
+                  ],
                 ),
               ),
-      ),
+            ),
     );
   }
 }
@@ -437,6 +448,7 @@ class _HomeSearch extends StatelessWidget {
 
 class _HomeSearchView extends StatelessWidget {
   const _HomeSearchView({
+    required this.scrollController,
     required this.controller,
     required this.focusNode,
     required this.recent,
@@ -452,6 +464,7 @@ class _HomeSearchView extends StatelessWidget {
     required this.bottomPadding,
   });
 
+  final ScrollController scrollController;
   final TextEditingController controller;
   final FocusNode focusNode;
   final List<FileItem> recent;
@@ -479,6 +492,8 @@ class _HomeSearchView extends StatelessWidget {
         : (102 + (gridRows * 184) + ((gridRows - 1) * 6)).toDouble();
 
     return ListView(
+      key: const PageStorageKey<String>('home-search-scroll'),
+      controller: scrollController,
       padding: EdgeInsets.only(bottom: bottomPadding),
       children: [
         SizedBox(

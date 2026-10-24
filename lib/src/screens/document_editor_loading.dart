@@ -211,11 +211,11 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
         const Duration(seconds: 10),
         (_) => _persistDraft(),
       );
-    } catch (error) {
+    } catch (_) {
       if (!mounted) return;
       _updateState(() {
         _loading = false;
-        _error = error.toString();
+        _error = AppLocalizations.of(context).actionFailed;
       });
     }
   }

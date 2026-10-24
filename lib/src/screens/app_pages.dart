@@ -33,6 +33,7 @@ import 'cloud_files_page.dart';
 import '../services/cloud_documents.dart';
 import 'pdf_password_dialog.dart';
 import '../navigation/app_shell.dart';
+import '../navigation/tab_scroll_coordinator.dart';
 import 'spreadsheet_pdf_options.dart';
 import 'word_pdf_dialog_session.dart';
 import 'word_print_sheet.dart';

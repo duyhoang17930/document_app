@@ -666,14 +666,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       if (widget.item.type == DocumentFileType.docx) {
         logWordOpen('flutter_viewer_attached');
       }
-    } catch (error) {
+    } catch (_) {
       if (widget.item.type == DocumentFileType.docx) {
-        logWordOpen('failed errorType=${error.runtimeType}');
+        logWordOpen('failed');
       }
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = error.toString();
+        _error = AppLocalizations.of(context).actionFailed;
       });
     }
   }
@@ -1497,7 +1497,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Future<void> _printDocument() async {
     final path = _path;
     if (path == null) {
-      _showCapability('Document path is unavailable.');
+      _showCapability(AppLocalizations.of(context).actionFailed);
       return;
     }
     if (widget.item.type == DocumentFileType.docx) {
@@ -1505,9 +1505,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return;
     }
     if (widget.item.type != DocumentFileType.pdf) {
-      _showCapability(
-        'Printing is currently available for PDF and Word documents.',
-      );
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
@@ -1519,18 +1517,18 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return;
     }
     if (widget.item.type == DocumentFileType.pdf) {
-      _showCapability('This document is already a PDF.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     if (widget.item.type != DocumentFileType.docx &&
         widget.item.type != DocumentFileType.xlsx &&
         widget.item.type != DocumentFileType.pptx) {
-      _showCapability('This file type cannot be converted offline.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     final service = LocalDocumentLibrary.instance.fileService;
     if (service == null) {
-      _showCapability('Local storage is unavailable.');
+      _showCapability(AppLocalizations.of(context).editorStorageUnavailable);
       return;
     }
     try {
@@ -1545,8 +1543,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       await LocalDocumentLibrary.instance.repository.save(result);
       await LocalDocumentLibrary.instance.persistMetadata();
       if (mounted) context.push('/result', extra: result);
-    } catch (error) {
-      if (mounted) _showCapability('Could not convert this file: $error');
+    } catch (_) {
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
@@ -1582,9 +1585,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     }
   }
 
-  void _showCapability(String message) {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    AppAnnouncementBar.show(context, message: message);
+  void _showCapability(
+    String message, {
+    AppAnnouncementKind kind = AppAnnouncementKind.info,
+  }) {
+    AppAnnouncementBar.show(context, message: message, kind: kind);
   }
 
   void _refreshViewer() {
@@ -1775,167 +1780,179 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                     ),
                   ),
                 Expanded(
-                  child: _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _error != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(_error!),
-                          ),
-                        )
-                      : Row(
-                          children: [
-                            Expanded(
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: IgnorePointer(
-                                      ignoring:
-                                          _wordMediaBusy ||
-                                          _switchingWordMode ||
-                                          !(_offlineWord?.modeCertain ?? true),
-                                      child: _viewer,
-                                    ),
-                                  ),
-                                  Positioned.fill(
-                                    child: WordDrawingOverlay(
-                                      paintStoredInk: false,
-                                      isDrawMode:
-                                          !_readingWord && _mode == 'Draw',
-                                      isDrawingEnabled:
-                                          _isDrawingEnabled && _canMutateWord,
-                                      drawColor: _drawColor,
-                                      strokeWidth: _strokeWidth,
-                                      drawingModel: _drawingModel,
-                                      onDrawingChanged: _commitDrawing,
-                                      anchors:
-                                          _offlineWord?.drawingAnchors ??
-                                          _drawingAnchors,
-                                      enabled: _canMutateWord && !blocked,
-                                    ),
-                                  ),
-                                  if (_wordSaver?.status ==
-                                          WordDraftStatus.failed ||
-                                      _wordRecoveryMessage != null)
-                                    Positioned(
-                                      top: 8,
-                                      left: 12,
-                                      right: 12,
-                                      child: Material(
-                                        color: const Color(0xFFFFF1D6),
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8),
-                                          child: Text(
-                                            status,
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  if (!_readingWord && _mode == 'Review')
-                                    Positioned(
-                                      bottom: 8,
-                                      left: 12,
-                                      right: 12,
-                                      child: Material(
-                                        elevation:
-                                            _review.comments.isEmpty &&
-                                                _review.changes.isEmpty
-                                            ? 0
-                                            : 3,
-                                        color: WordUi.surface(context),
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: WordReviewPanel(
-                                          state: _review,
-                                          onEditComment: _editReviewComment,
-                                          onDeleteComment: (id) => _runReview(
-                                            'deleteComment',
-                                            {'id': id},
-                                          ),
-                                          onChange: (id) => _runReview(
-                                            'selectChange',
-                                            {'id': id},
-                                          ),
-                                          onComment: (id) => _runReview(
-                                            'selectComment',
-                                            {'id': id},
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  if (_readingWord &&
-                                      !_wordFullScreen &&
-                                      !_wordSearchVisible &&
-                                      !_wordPageRailVisible)
-                                    Positioned(
-                                      top: 16,
-                                      left: 16,
-                                      child: WordPageIndicator(
-                                        current:
-                                            _offlineWord?.currentPage ??
-                                            _nativePageInfo.currentPage,
-                                        total:
-                                            _offlineWord?.pageCount ??
-                                            _nativePageInfo.pageCount,
-                                        onTap: _toggleWordPageRail,
-                                      ),
-                                    ),
-                                  if (_wordFullScreen)
-                                    Positioned(
-                                      top:
-                                          MediaQuery.paddingOf(context).top +
-                                          12,
-                                      right: 12,
-                                      child: Material(
-                                        color: WordUi.surface(context),
-                                        borderRadius: BorderRadius.circular(12),
-                                        elevation: 3,
-                                        child: IconButton(
-                                          key: const ValueKey(
-                                            'word-exit-fullscreen',
-                                          ),
-                                          tooltip: WordLocalizations.of(
-                                            context,
-                                          ).wordExitFullScreen,
-                                          onPressed: _toggleWordFullScreen,
-                                          icon: const WordAssetIcon(
-                                            'word_editor/view/fullscreen',
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                  child: DocumentLoadingOverlay(
+                    loading: _loading,
+                    backgroundColor: Colors.white,
+                    child: _loading
+                        ? const SizedBox.expand()
+                        : _error != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(_error!),
                             ),
-                            if (_wordPageRailVisible && !_wordFullScreen)
-                              WordPageRail(
-                                current:
-                                    _offlineWord?.currentPage ??
-                                    _nativePageInfo.currentPage,
-                                total:
-                                    _offlineWord?.pageCount ??
-                                    _nativePageInfo.pageCount,
-                                texts:
-                                    _offlineWord?.pagePreviewTexts ??
-                                    (_wordDocument?.plainText.split('\f') ??
-                                        const []),
-                                images:
-                                    _offlineWord?.pagePreviewImages ?? const {},
-                                useImages: _offlineWord != null,
-                                imagesFailed:
-                                    _offlineWord?.pagePreviewsFailed ?? false,
-                                strokes: _drawingModel.strokes,
-                                anchors:
-                                    _offlineWord?.drawingAnchors ??
-                                    _drawingAnchors,
-                                onPage: _selectWordRailPage,
-                                onClose: _toggleWordPageRail,
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        ignoring:
+                                            _wordMediaBusy ||
+                                            _switchingWordMode ||
+                                            !(_offlineWord?.modeCertain ??
+                                                true),
+                                        child: _viewer,
+                                      ),
+                                    ),
+                                    Positioned.fill(
+                                      child: WordDrawingOverlay(
+                                        paintStoredInk: false,
+                                        isDrawMode:
+                                            !_readingWord && _mode == 'Draw',
+                                        isDrawingEnabled:
+                                            _isDrawingEnabled && _canMutateWord,
+                                        drawColor: _drawColor,
+                                        strokeWidth: _strokeWidth,
+                                        drawingModel: _drawingModel,
+                                        onDrawingChanged: _commitDrawing,
+                                        anchors:
+                                            _offlineWord?.drawingAnchors ??
+                                            _drawingAnchors,
+                                        enabled: _canMutateWord && !blocked,
+                                      ),
+                                    ),
+                                    if (_wordSaver?.status ==
+                                            WordDraftStatus.failed ||
+                                        _wordRecoveryMessage != null)
+                                      Positioned(
+                                        top: 8,
+                                        left: 12,
+                                        right: 12,
+                                        child: Material(
+                                          color: const Color(0xFFFFF1D6),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(8),
+                                            child: Text(
+                                              status,
+                                              maxLines: 3,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (!_readingWord && _mode == 'Review')
+                                      Positioned(
+                                        bottom: 8,
+                                        left: 12,
+                                        right: 12,
+                                        child: Material(
+                                          elevation:
+                                              _review.comments.isEmpty &&
+                                                  _review.changes.isEmpty
+                                              ? 0
+                                              : 3,
+                                          color: WordUi.surface(context),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          child: WordReviewPanel(
+                                            state: _review,
+                                            onEditComment: _editReviewComment,
+                                            onDeleteComment: (id) => _runReview(
+                                              'deleteComment',
+                                              {'id': id},
+                                            ),
+                                            onChange: (id) => _runReview(
+                                              'selectChange',
+                                              {'id': id},
+                                            ),
+                                            onComment: (id) => _runReview(
+                                              'selectComment',
+                                              {'id': id},
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (_readingWord &&
+                                        !_wordFullScreen &&
+                                        !_wordSearchVisible &&
+                                        !_wordPageRailVisible)
+                                      Positioned(
+                                        top: 16,
+                                        left: 16,
+                                        child: WordPageIndicator(
+                                          current:
+                                              _offlineWord?.currentPage ??
+                                              _nativePageInfo.currentPage,
+                                          total:
+                                              _offlineWord?.pageCount ??
+                                              _nativePageInfo.pageCount,
+                                          onTap: _toggleWordPageRail,
+                                        ),
+                                      ),
+                                    if (_wordFullScreen)
+                                      Positioned(
+                                        top:
+                                            MediaQuery.paddingOf(context).top +
+                                            12,
+                                        right: 12,
+                                        child: Material(
+                                          color: WordUi.surface(context),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          elevation: 3,
+                                          child: IconButton(
+                                            key: const ValueKey(
+                                              'word-exit-fullscreen',
+                                            ),
+                                            tooltip: WordLocalizations.of(
+                                              context,
+                                            ).wordExitFullScreen,
+                                            onPressed: _toggleWordFullScreen,
+                                            icon: const WordAssetIcon(
+                                              'word_editor/view/fullscreen',
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
-                          ],
-                        ),
+                              if (_wordPageRailVisible && !_wordFullScreen)
+                                WordPageRail(
+                                  current:
+                                      _offlineWord?.currentPage ??
+                                      _nativePageInfo.currentPage,
+                                  total:
+                                      _offlineWord?.pageCount ??
+                                      _nativePageInfo.pageCount,
+                                  texts:
+                                      _offlineWord?.pagePreviewTexts ??
+                                      (_wordDocument?.plainText.split('\f') ??
+                                          const []),
+                                  images:
+                                      _offlineWord?.pagePreviewImages ??
+                                      const {},
+                                  useImages: _offlineWord != null,
+                                  imagesFailed:
+                                      _offlineWord?.pagePreviewsFailed ?? false,
+                                  strokes: _drawingModel.strokes,
+                                  anchors:
+                                      _offlineWord?.drawingAnchors ??
+                                      _drawingAnchors,
+                                  onPage: _selectWordRailPage,
+                                  onClose: _toggleWordPageRail,
+                                ),
+                            ],
+                          ),
+                  ),
                 ),
               ],
             );

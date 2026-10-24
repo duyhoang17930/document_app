@@ -17,6 +17,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
   String? _categoryView;
   List<String> _recentIds = const [];
   TextEditingController? _searchController;
+  final _scrollController = ScrollController();
+  final _scrollRegistration = TabScrollRegistration(3);
 
   TextEditingController get _search =>
       _searchController ??= TextEditingController();
@@ -31,6 +33,8 @@ class _TemplatesPageState extends State<TemplatesPage> {
 
   @override
   void dispose() {
+    _scrollRegistration.dispose();
+    _scrollController.dispose();
     _searchController?.dispose();
     super.dispose();
   }
@@ -119,10 +123,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
           ? LocalDocumentTemplateLibrary.bytes(template.id)
           : await LocalDocumentTemplateLibrary.assetBytes(template.id) ??
                 LocalDocumentTemplateLibrary.bytes(template.id);
-      final item = await service.importBytes(
-        bytes: bytes,
-        name: name,
-      );
+      final item = await service.importBytes(bytes: bytes, name: name);
       await library.repository.save(item);
       await library.recordTemplateUse(template.id);
       await library.markOpened(item);
@@ -135,11 +136,11 @@ class _TemplatesPageState extends State<TemplatesPage> {
         });
       }
       if (mounted) await context.push('/editor', extra: item);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: 'Could not create template: $error',
+          message: AppLocalizations.of(context).actionFailed,
           kind: AppAnnouncementKind.error,
         );
       }
@@ -188,8 +189,25 @@ class _TemplatesPageState extends State<TemplatesPage> {
     });
   }
 
+  void _backFromCategory() {
+    if (widget.category != null) {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/templates');
+      }
+      return;
+    }
+    setState(() => _categoryView = null);
+  }
+
   @override
   Widget build(BuildContext context) {
+    _scrollRegistration.update(
+      context,
+      _scrollController,
+      enabled: widget.category == null,
+    );
     final l10n = AppLocalizations.of(context);
     final templates = LocalDocumentTemplateLibrary.definitions
         .where(
@@ -208,59 +226,56 @@ class _TemplatesPageState extends State<TemplatesPage> {
           LocalDocumentTemplateLibrary.definition(id),
     ];
 
-    return DecoratedBox(
-      decoration: BoxDecoration(gradient: AppGradients.background(context)),
-      child: ListView(
-        padding: EdgeInsets.only(
-          bottom: 112 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          if (_categoryView == null)
-            _TemplateHeader(
-              title: l10n.templates,
-              controller: _search,
-              onChanged: (value) => setState(() => _query = value),
-            )
-          else
-            _TemplateCategoryHeader(
-              title: _categoryView!,
-              controller: _search,
-              onBack: () => setState(() => _categoryView = null),
-              onChanged: (value) => setState(() => _query = value),
-            ),
-          Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              borderRadius: _categoryView == null
-                  ? const BorderRadius.vertical(top: Radius.circular(28))
-                  : BorderRadius.zero,
-            ),
-            padding: _categoryView == null
-                ? const EdgeInsets.fromLTRB(16, 16, 16, 24)
-                : const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: _categoryView == null
-                ? _TemplateCatalog(
-                    kind: _kind,
-                    categories: categories,
-                    recentTemplates: recentTemplates,
-                    filtered: templates,
-                    busy: _busy,
-                    onKindChanged: _setKind,
-                    onCreateBlank: _createBlank,
-                    onPreview: _preview,
-                    onViewAll: (category) => context.push(
-                      '/templates/category/${Uri.encodeComponent(category)}?kind=$_kind',
-                    ),
-                  )
-                : _TemplateCategoryView(
-                    templates: templates
-                        .where((template) => template.category == _categoryView)
-                        .toList(),
-                    onPreview: _preview,
-                  ),
+    return ListView(
+      key: const PageStorageKey<String>('templates-root-scroll'),
+      controller: _scrollController,
+      padding: const EdgeInsets.only(bottom: 96),
+      children: [
+        if (_categoryView == null)
+          _TemplateHeader(
+            title: l10n.templates,
+            controller: _search,
+            onChanged: (value) => setState(() => _query = value),
+          )
+        else
+          _TemplateCategoryHeader(
+            title: _categoryView!,
+            controller: _search,
+            onBack: _backFromCategory,
+            onChanged: (value) => setState(() => _query = value),
           ),
-        ],
-      ),
+        Container(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            borderRadius: _categoryView == null
+                ? const BorderRadius.vertical(top: Radius.circular(28))
+                : BorderRadius.zero,
+          ),
+          padding: _categoryView == null
+              ? const EdgeInsets.fromLTRB(16, 16, 16, 24)
+              : const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: _categoryView == null
+              ? _TemplateCatalog(
+                  kind: _kind,
+                  categories: categories,
+                  recentTemplates: recentTemplates,
+                  filtered: templates,
+                  busy: _busy,
+                  onKindChanged: _setKind,
+                  onCreateBlank: _createBlank,
+                  onPreview: _preview,
+                  onViewAll: (category) => context.push(
+                    '/templates/category/${Uri.encodeComponent(category)}?kind=$_kind',
+                  ),
+                )
+              : _TemplateCategoryView(
+                  templates: templates
+                      .where((template) => template.category == _categoryView)
+                      .toList(),
+                  onPreview: _preview,
+                ),
+        ),
+      ],
     );
   }
 }
@@ -512,7 +527,7 @@ class _TemplateCategoryView extends StatelessWidget {
           itemBuilder: (context, index) => _TemplateCard(
             template: templates[index],
             onTap: () => onPreview(templates[index]),
-            showFileName: true,
+            showFileName: false,
           ),
         ),
       ],
@@ -555,24 +570,30 @@ class _TemplateSection extends StatelessWidget {
               ),
             ),
             if (onViewAll != null)
-              InkWell(
+              AppPressable(
                 onTap: onViewAll,
                 borderRadius: BorderRadius.circular(10),
-                child: Row(
-                  children: [
-                    Text(
-                      moreLabel,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontSize: 15,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 3,
+                    vertical: 4,
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        moreLabel,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                    AppIconifyMaterial(
-                      Icons.chevron_right,
-                      size: 17,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ],
+                      AppIconifyMaterial(
+                        Icons.chevron_right,
+                        size: 17,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -582,6 +603,7 @@ class _TemplateSection extends StatelessWidget {
           height: 222,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
             itemCount: templates.length,
             separatorBuilder: (context, index) => const SizedBox(width: 12),
             itemBuilder: (context, index) => _TemplateCard(

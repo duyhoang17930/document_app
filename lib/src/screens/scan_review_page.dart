@@ -48,11 +48,11 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
           ),
         );
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: '$error',
+          message: AppLocalizations.of(context).actionFailed,
           kind: AppAnnouncementKind.error,
         );
       }
@@ -96,11 +96,11 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
           baseName: 'Scan-${DateTime.now().millisecondsSinceEpoch}',
         ),
       );
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: '$error',
+          message: AppLocalizations.of(context).actionFailed,
           kind: AppAnnouncementKind.error,
         );
       }
@@ -267,11 +267,11 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
         ),
       );
       if (rect != null && mounted) setState(() => _crops[page.path] = rect);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: 'Could not crop image: $error',
+          message: AppLocalizations.of(context).actionFailed,
           kind: AppAnnouncementKind.error,
         );
       }

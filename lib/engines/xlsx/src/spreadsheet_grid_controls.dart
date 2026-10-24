@@ -31,7 +31,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
                 } else {
                   AppAnnouncementBar.show(
                     context,
-                    message: 'Range must be within A1:XFD1048576.',
+                    message: AppLocalizations.of(context).editorSelectRange,
                     kind: AppAnnouncementKind.error,
                   );
                 }

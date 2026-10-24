@@ -500,11 +500,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         );
       }
       return true;
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: 'Could not save document: $error',
+          message: AppLocalizations.of(context).editorSaveFailed,
           kind: AppAnnouncementKind.error,
         );
       }
@@ -532,11 +532,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     try {
       final bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
       await Printing.sharePdf(bytes: bytes, filename: widget.item.name);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: 'Could not share document: $error',
+          message: AppLocalizations.of(context).actionFailed,
           kind: AppAnnouncementKind.error,
         );
       }
@@ -570,11 +570,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         name: widget.item.name,
         service: const WordPrintService(),
       );
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: 'Could not prepare document for printing: $error',
+          message: AppLocalizations.of(context).actionFailed,
           kind: AppAnnouncementKind.error,
         );
       }
@@ -597,14 +597,17 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     _ => const ['Preview'],
   };
 
-  void _showCapability(String message) {
-    AppAnnouncementBar.show(context, message: message);
+  void _showCapability(
+    String message, {
+    AppAnnouncementKind kind = AppAnnouncementKind.info,
+  }) {
+    AppAnnouncementBar.show(context, message: message, kind: kind);
   }
 
   Future<void> _goToPage() async {
     final source = _pdfSource;
     if (source == null) {
-      _showCapability('Page navigation is available for PDF documents.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     final page = await WordGoToPageDialog.show(
@@ -720,7 +723,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       _refreshViewer();
       return;
     }
-    _showCapability('$action is not available for this document yet.');
+    _showCapability(AppLocalizations.of(context).unsupportedMessage);
   }
 
   void _handleTopAction(String action) {
@@ -1060,29 +1063,33 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                     onAction: _handleContextAction,
                   ),
                 Expanded(
-                  child: _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _error != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.lg),
-                            child: Text(_error!, textAlign: TextAlign.center),
-                          ),
-                        )
-                      : Column(
-                          children: [
-                            Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.all(
-                                  widget.item.type == DocumentFileType.pptx
-                                      ? 0
-                                      : AppSpacing.md,
-                                ),
-                                child: _viewer,
-                              ),
+                  child: DocumentLoadingOverlay(
+                    loading: _loading,
+                    backgroundColor: Colors.white,
+                    child: _loading
+                        ? const SizedBox.expand()
+                        : _error != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              child: Text(_error!, textAlign: TextAlign.center),
                             ),
-                          ],
-                        ),
+                          )
+                        : Column(
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.all(
+                                    widget.item.type == DocumentFileType.pptx
+                                        ? 0
+                                        : AppSpacing.md,
+                                  ),
+                                  child: _viewer,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import '../l10n/app_localizations.dart';
 import '../services/cloud_documents.dart';
 import '../services/local_document_library.dart';
 
@@ -45,8 +46,10 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
       }
     } on CloudCancelled {
       /* Closing sign-in leaves local documents untouched. */
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = AppLocalizations.of(context).actionFailed);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -69,12 +72,14 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: 'Imported ${saved.name}',
+          message: AppLocalizations.of(context).actionSucceeded,
           kind: AppAnnouncementKind.success,
         );
       }
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = AppLocalizations.of(context).actionFailed);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -92,12 +97,14 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: 'Uploaded ${file.name}',
+          message: AppLocalizations.of(context).actionSucceeded,
           kind: AppAnnouncementKind.success,
         );
       }
-    } catch (e) {
-      if (mounted) setState(() => error = e.toString());
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = AppLocalizations.of(context).actionFailed);
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -129,8 +136,13 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
                           folders.removeRange(1, folders.length);
                         });
                       }
-                    } catch (e) {
-                      if (mounted) setState(() => error = e.toString());
+                    } catch (_) {
+                      if (mounted) {
+                        setState(
+                          () =>
+                              error = AppLocalizations.of(context).actionFailed,
+                        );
+                      }
                     } finally {
                       if (mounted) setState(() => busy = false);
                     }

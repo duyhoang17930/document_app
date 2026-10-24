@@ -828,10 +828,10 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     try {
       final edit = widget.document.edit(mutation);
       if (edit != null) (widget.onEdit ?? _session.onEdit)?.call(edit);
-    } on Object catch (error) {
+    } on Object {
       AppAnnouncementBar.show(
         context,
-        message: error.toString(),
+        message: AppLocalizations.of(context).actionFailed,
         kind: AppAnnouncementKind.error,
       );
     }

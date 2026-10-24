@@ -13,6 +13,7 @@ import 'navigation/app_router.dart';
 import 'services/local_document_library.dart';
 import 'services/file_value_store.dart';
 import 'widgets/app_splash_screen.dart';
+import 'widgets/app_viewport_background.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
@@ -80,6 +81,8 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
+        builder: (context, child) =>
+            AppViewportBackground(child: child ?? const SizedBox.shrink()),
         home: AppSplashScreen(
           isVietnamese: locale.languageCode == 'vi',
           onFinished: _finishSplash,
@@ -96,6 +99,8 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) =>
+          AppViewportBackground(child: child ?? const SizedBox.shrink()),
     );
   }
 }

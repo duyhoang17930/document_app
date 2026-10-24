@@ -184,7 +184,12 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         await DocumentHandoff.share(context, bytes, widget.item.name);
       }
     } catch (_) {
-      if (mounted) _showCapability(AppLocalizations.of(context).actionFailed);
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
@@ -264,14 +269,19 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         );
       }
     } catch (_) {
-      if (mounted) _showCapability(AppLocalizations.of(context).actionFailed);
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
   Future<void> _printDocument() async {
     final path = _path;
     if (path == null || widget.item.type != DocumentFileType.pdf) {
-      _showCapability('Printing is currently available for PDF documents.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     var bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
@@ -293,18 +303,18 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
 
   Future<void> _convertToPdf() async {
     if (widget.item.type == DocumentFileType.pdf) {
-      _showCapability('This document is already a PDF.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     if (widget.item.type != DocumentFileType.docx &&
         widget.item.type != DocumentFileType.xlsx &&
         widget.item.type != DocumentFileType.pptx) {
-      _showCapability('This file type cannot be converted offline.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     final service = LocalDocumentLibrary.instance.fileService;
     if (service == null) {
-      _showCapability('Local storage is unavailable.');
+      _showCapability(AppLocalizations.of(context).editorStorageUnavailable);
       return;
     }
     try {
@@ -325,8 +335,13 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       await LocalDocumentLibrary.instance.repository.save(result);
       await LocalDocumentLibrary.instance.persistMetadata();
       if (mounted) context.push('/result', extra: result);
-    } catch (error) {
-      if (mounted) _showCapability('Could not convert this file: $error');
+    } catch (_) {
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 

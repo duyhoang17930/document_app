@@ -42,6 +42,7 @@ dependencies:
   flutter_secure_storage: 9.2.4
   crypto: ^3.0.7
   iconify_flutter: ^0.0.7
+  liquid_glass_renderer: 1.0.0-dev.1
 
   intl: ^0.20.2
 

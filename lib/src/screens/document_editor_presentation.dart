@@ -61,9 +61,10 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
     PresentationDocument presentation,
     String action,
   ) async {
+    final l = AppLocalizations.of(context);
     final parts = presentation.slidePartNames;
     if (parts.isEmpty) {
-      _showCapability('This presentation has no editable slides.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     final part =
@@ -77,7 +78,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
         .where((object) => object.id == presentation.selectedObjectId)
         .firstOrNull;
     if (_mode == 'Edit' && selectedVisual?.image != null) {
-      _showCapability('Select a text box to edit its text.');
+      _showCapability(AppLocalizations.of(context).editorSelectObject);
       return;
     }
     if (_mode == 'Edit') {
@@ -209,7 +210,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
       return;
     }
 
-    _showCapability('$action is not available for this presentation yet.');
+    if (mounted) _showCapability(l.unsupportedMessage);
   }
 
   Future<void> _capturePresentationImage(
@@ -225,8 +226,13 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
         presentation,
         () => presentation.insertImage(part, bytes, extension: 'jpg'),
       );
-    } catch (error) {
-      if (mounted) _showCapability('Camera insertion failed: $error');
+    } catch (_) {
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 

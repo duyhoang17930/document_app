@@ -110,9 +110,7 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: scheme,
       extensions: [OfficeAppColors.fromScheme(scheme)],
-      scaffoldBackgroundColor: scheme.brightness == Brightness.light
-          ? paper
-          : scheme.surface,
+      scaffoldBackgroundColor: Colors.transparent,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
       splashFactory: InkSparkle.splashFactory,

@@ -8,7 +8,16 @@ class ToolsPage extends StatefulWidget {
 }
 
 class _ToolsPageState extends State<ToolsPage> {
+  final _scrollController = ScrollController();
+  final _scrollRegistration = TabScrollRegistration(2);
   bool _busy = false;
+
+  @override
+  void dispose() {
+    _scrollRegistration.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _openTool(_ToolSpec tool) async {
     if (_busy) return;
@@ -22,6 +31,7 @@ class _ToolsPageState extends State<ToolsPage> {
 
   @override
   Widget build(BuildContext context) {
+    _scrollRegistration.update(context, _scrollController);
     final l10n = AppLocalizations.of(context);
     final tools = _toolSpecs(l10n);
     final groupLabels = {
@@ -30,29 +40,23 @@ class _ToolsPageState extends State<ToolsPage> {
       'Other Tools': l10n.otherTools,
     };
     final groups = ['Conversion', 'PDF Tools', 'Other Tools'];
-    return DecoratedBox(
-      decoration: BoxDecoration(gradient: AppGradients.background(context)),
-      child: ListView(
-        padding: EdgeInsets.fromLTRB(
-          0,
-          0,
-          0,
-          115 + MediaQuery.paddingOf(context).bottom,
-        ),
-        children: [
-          _ToolsPageHeader(label: l10n.tools),
-          const SizedBox(height: 14),
-          for (final group in groups)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-              child: _ToolsCategoryCard(
-                title: groupLabels[group]!,
-                tools: tools.where((tool) => tool.group == group).toList(),
-                onOpen: _openTool,
-              ),
+    return ListView(
+      key: const PageStorageKey<String>('tools-root-scroll'),
+      controller: _scrollController,
+      padding: const EdgeInsets.only(bottom: 96),
+      children: [
+        _ToolsPageHeader(label: l10n.tools),
+        const SizedBox(height: 14),
+        for (final group in groups)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: _ToolsCategoryCard(
+              title: groupLabels[group]!,
+              tools: tools.where((tool) => tool.group == group).toList(),
+              onOpen: _openTool,
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -112,8 +116,6 @@ class _ToolsCategoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-    final rowHeight = 46 + 8 + (30 * scale);
     return AppLowerPerimeterBorder(
       color: OfficeAppColors.of(context).accentBorder,
       radius: 20,
@@ -138,22 +140,29 @@ class _ToolsCategoryCard extends StatelessWidget {
                 height: 1.25,
               ),
             ),
-            const SizedBox(height: 12),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: tools.length,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                crossAxisSpacing: 5,
-                mainAxisSpacing: 16,
-                mainAxisExtent: rowHeight,
-              ),
-              itemBuilder: (context, index) {
-                final tool = tools[index];
-                return _ToolsCategoryItem(
-                  tool: tool,
-                  onTap: () => onOpen(tool),
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(1);
+                final columns = scale >= 1.8 || constraints.maxWidth < 200
+                    ? 2
+                    : (constraints.maxWidth < 272 || scale >= 1.35 ? 3 : 4);
+                const spacing = 8.0;
+                final itemWidth =
+                    (constraints.maxWidth - spacing * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: 12,
+                  children: [
+                    for (final tool in tools)
+                      SizedBox(
+                        width: itemWidth,
+                        child: _ToolsCategoryItem(
+                          tool: tool,
+                          onTap: () => onOpen(tool),
+                        ),
+                      ),
+                  ],
                 );
               },
             ),
@@ -180,6 +189,7 @@ class _ToolsCategoryItem extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(14)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
               width: 46,
@@ -201,8 +211,6 @@ class _ToolsCategoryItem extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               tool.label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: AppTypography.textFamily,

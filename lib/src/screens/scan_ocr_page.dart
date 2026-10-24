@@ -57,7 +57,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
       _busy = true;
       _cancelRequested = false;
       _error = null;
-      _progress = 'Preparing offline OCR…';
+      _progress = AppLocalizations.of(context).actionBusy;
     });
     try {
       final results = await _service.recognizeImages(
@@ -67,7 +67,9 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
         onProgress: (completed, total) {
           if (mounted) {
             setState(
-              () => _progress = 'Recognizing $completed of $total pages…',
+              () => _progress =
+                  '${AppLocalizations.of(context).actionBusy} '
+                  '($completed/$total)',
             );
           }
         },
@@ -86,8 +88,10 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
           ),
         );
       if (mounted) setState(() => _results = results);
-    } catch (error) {
-      if (mounted) setState(() => _error = '$error');
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = AppLocalizations.of(context).actionFailed);
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -104,7 +108,12 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
         .where((text) => text.isNotEmpty)
         .join('\n\n');
     await Clipboard.setData(ClipboardData(text: text));
-    if (mounted) _message('Recognized text copied.');
+    if (mounted) {
+      _message(
+        AppLocalizations.of(context).actionSucceeded,
+        kind: AppAnnouncementKind.success,
+      );
+    }
   }
 
   Future<void> _export() async {
@@ -143,19 +152,28 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
           ),
         );
       }
-    } catch (error) {
-      if (mounted) _message('Could not create searchable PDF: $error');
+    } catch (_) {
+      if (mounted) {
+        _message(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
-  void _message(String value) {
-    AppAnnouncementBar.show(context, message: value);
+  void _message(
+    String value, {
+    AppAnnouncementKind kind = AppAnnouncementKind.info,
+  }) {
+    AppAnnouncementBar.show(context, message: value, kind: kind);
   }
 
   @override
   Widget build(BuildContext context) {
     final complete = _results.length == widget.args.pages.length && !_busy;
     final canRetry = !_busy && !complete;
+    final copiedMessage = AppLocalizations.of(context).actionSucceeded;
     return Scaffold(
       appBar: AppBar(
         title: Text(AppLocalizations.of(context).uiOfflineOCR),
@@ -269,7 +287,12 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                                   await Clipboard.setData(
                                     ClipboardData(text: controller.text),
                                   );
-                                  if (mounted) _message('Page text copied.');
+                                  if (mounted) {
+                                    _message(
+                                      copiedMessage,
+                                      kind: AppAnnouncementKind.success,
+                                    );
+                                  }
                                 },
                                 icon: const AppIconifyMaterial(
                                   Icons.copy_outlined,
@@ -304,10 +327,10 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
             ),
             label: Text(
               _busy
-                  ? 'Cancel OCR'
+                  ? AppLocalizations.of(context).uiCancelProcessing
                   : complete
-                  ? 'Export searchable PDF'
-                  : 'Run OCR again',
+                  ? AppLocalizations.of(context).uiExportPDF
+                  : AppLocalizations.of(context).retry,
             ),
           ),
         ),

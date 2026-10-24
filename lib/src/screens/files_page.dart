@@ -9,6 +9,8 @@ class FilesPage extends StatefulWidget {
 
 class _FilesPageState extends State<FilesPage> {
   final _repository = LocalDocumentLibrary.instance.repository;
+  final _scrollController = ScrollController();
+  final _scrollRegistration = TabScrollRegistration(1);
   SandboxFileService? _fileService;
   bool _isImporting = false;
 
@@ -16,6 +18,13 @@ class _FilesPageState extends State<FilesPage> {
   void initState() {
     super.initState();
     _initialize();
+  }
+
+  @override
+  void dispose() {
+    _scrollRegistration.dispose();
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _initialize() async {
@@ -68,10 +77,14 @@ class _FilesPageState extends State<FilesPage> {
 
   @override
   Widget build(BuildContext context) {
+    _scrollRegistration.update(context, _scrollController);
     final l10n = AppLocalizations.of(context);
     return ListView(
+      key: const PageStorageKey<String>('files-root-scroll'),
+      controller: _scrollController,
       padding: EdgeInsets.only(
-        bottom: 20 + MediaQuery.viewPaddingOf(context).bottom,
+        // AppShell extends the body behind the 78px floating glass nav.
+        bottom: 96,
       ),
       children: [
         _FilesPageHeader(title: l10n.files),

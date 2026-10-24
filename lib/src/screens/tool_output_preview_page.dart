@@ -51,8 +51,13 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       if (!mounted) return null;
       setState(() => _savedItems = saved);
       return saved[_selectedOutput];
-    } catch (error) {
-      if (mounted) _message('Could not save output: $error');
+    } catch (_) {
+      if (mounted) {
+        _message(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
       return null;
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -61,7 +66,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
 
   Future<void> _openSelected({String? mode}) async {
     if (!_canOpen) {
-      _message('This output cannot be opened in the editor.');
+      _message(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     final item = await _saveLocally();
@@ -72,26 +77,39 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
 
   Future<void> _print() async {
     if (_selected.type != DocumentFileType.pdf) {
-      _message('Printing is available for PDF output.');
+      _message(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     try {
       await printPdfBytes(_selected.bytes, name: _selected.name);
-    } catch (error) {
-      if (mounted) _message('Could not print output: $error');
+    } catch (_) {
+      if (mounted) {
+        _message(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
   Future<void> _share() async {
     try {
       await DocumentHandoff.share(context, _selected.bytes, _selected.name);
-    } catch (error) {
-      if (mounted) _message('Could not share output: $error');
+    } catch (_) {
+      if (mounted) {
+        _message(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
-  void _message(String value) {
-    AppAnnouncementBar.show(context, message: value);
+  void _message(
+    String value, {
+    AppAnnouncementKind kind = AppAnnouncementKind.info,
+  }) {
+    AppAnnouncementBar.show(context, message: value, kind: kind);
   }
 
   List<ToolSuccessAction> _actions(AppLocalizations l) {
@@ -256,8 +274,8 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
           text.isEmpty ? 'The output contains no previewable text.' : text,
         ),
       );
-    } catch (error) {
-      return Center(child: Text('Could not preview output: $error'));
+    } catch (_) {
+      return Center(child: Text(AppLocalizations.of(context).actionFailed));
     }
   }
 

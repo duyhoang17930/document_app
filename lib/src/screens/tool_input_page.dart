@@ -396,12 +396,19 @@ class _ToolInputPageState extends State<ToolInputPage> {
       // No output is published when the user cancels.
     } on PdfToolCancelled {
       if (mounted && !_cancelRequested) {
-        _showMessage('PDF operation cancelled.');
+        _showMessage(AppLocalizations.of(context).wordPdfCancelled);
       }
     } on PdfToolFailure catch (error) {
-      if (mounted) _showMessage(error.message);
-    } catch (error) {
-      if (mounted) _showMessage(AppLocalizations.of(context).actionFailed);
+      if (mounted) {
+        _showMessage(error.message, kind: AppAnnouncementKind.error);
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -652,8 +659,11 @@ class _ToolInputPageState extends State<ToolInputPage> {
     return result;
   }
 
-  void _showMessage(String message) {
-    AppAnnouncementBar.show(context, message: message);
+  void _showMessage(
+    String message, {
+    AppAnnouncementKind kind = AppAnnouncementKind.info,
+  }) {
+    AppAnnouncementBar.show(context, message: message, kind: kind);
   }
 
   Future<(String, String?, PdfLockOptions)?> _promptLockCredentials() async {
@@ -724,7 +734,12 @@ class _ToolInputPageState extends State<ToolInputPage> {
       });
       await _load();
     } catch (_) {
-      if (mounted) _showMessage(AppLocalizations.of(context).importFailed);
+      if (mounted) {
+        _showMessage(
+          AppLocalizations.of(context).importFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     } finally {
       if (mounted) setState(() => _picking = false);
     }

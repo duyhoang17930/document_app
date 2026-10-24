@@ -104,7 +104,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
               '[WordWebView] Resource error code=${error.errorCode}, mainFrame=${error.isForMainFrame}.',
             );
             if (mounted && (error.isForMainFrame == true || _webView == null)) {
-              setState(() => _error = error.description);
+              setState(() => _error = 'Could not open the Word document.');
             }
           },
         ),
@@ -125,7 +125,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
       }
     } catch (error) {
       _logOpen('failed errorType=${error.runtimeType}');
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) setState(() => _error = 'Could not open the Word document.');
     }
   }
 
@@ -182,7 +182,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
-      return Center(child: Text('Could not open Word document: $_error'));
+      return Center(child: Text(_error!));
     }
     if (_webView == null) {
       return const ColoredBox(
