@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/features/settings/settings.dart';
+import 'package:document_app/engines/docx/src/web/offline_word_webview_pool.dart';
 
 import 'l10n/app_localizations.dart';
 import 'navigation/app_router.dart';
@@ -66,7 +67,10 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   }
 
   void _finishSplash() {
-    if (mounted && _showSplash) setState(() => _showSplash = false);
+    if (mounted && _showSplash) {
+      unawaited(OfflineWordWebViewPool.prewarm());
+      setState(() => _showSplash = false);
+    }
   }
 
   @override

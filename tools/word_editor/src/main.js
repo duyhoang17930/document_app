@@ -26,6 +26,12 @@ const send = (data) => {
   window.WordBridge?.postMessage(JSON.stringify(data));
   if (data.type === 'drawingLayout') publishPageMetrics();
 };
+const startupStartedAt = performance.now();
+const reportStartup = (phase) => send({
+  type: 'startupMetric', phase,
+  elapsedMs: Math.round(performance.now() - startupStartedAt),
+});
+reportStartup('module_started');
 const status = document.getElementById('status');
 const scheduleDrawingLayout = installDrawingLayout({ getEditor: () => editor, send });
 const fail = (error) => {
@@ -774,9 +780,13 @@ const mobileInput = installMobileInput({ root: document.getElementById('editor')
   onPageBreakUnavailable: () => send({ type: 'commandNotice', code: 'pageBreakUnavailable' }) });
 
 try {
+  reportStartup('fetch_started');
   const response = await fetch('./document.docx');
   if (!response.ok) throw new Error('The local document could not be loaded.');
-  const file = new File([await response.blob()], 'document.docx', {
+  reportStartup('fetch_completed');
+  const documentBlob = await response.blob();
+  reportStartup('document_blob_ready');
+  const file = new File([documentBlob], 'document.docx', {
     type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   });
   sourceFile = file;
@@ -786,6 +796,7 @@ try {
     telemetry: { enabled: false }, rulers: false,
     zoom: { mode: 'fit-width' },
     onReady: () => {
+      reportStartup('superdoc_ready');
       review.initialize();
       session.initialize(review.state().tracking);
       lastChangedDoc = getActive()?.state?.doc;
@@ -819,6 +830,7 @@ try {
         console.warn('Could not init headlessToolbar:', e);
       }
       sanitizeInputs();
+      reportStartup('editor_ready');
       send({ type: 'ready' });
       review.publish();
       scheduleDrawingLayout();
@@ -837,4 +849,5 @@ try {
     onContentError: ({ error }) => fail(error),
     onException: ({ error }) => fail(error),
   });
+  reportStartup('superdoc_constructed');
 } catch (error) { fail(error); }

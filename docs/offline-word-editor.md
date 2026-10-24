@@ -30,6 +30,11 @@ npx playwright install chromium
 npm test
 ```
 
+`npm run build` also creates precompressed `.gz` copies of bundled JavaScript
+and CSS. The local loopback server serves those copies when WebView advertises
+gzip support; it falls back to the original asset otherwise. Keep both the
+source assets and generated compressed copies in the Flutter asset bundle.
+
 Restart the Flutter application after rebuilding assets; hot reload does not
 reload an already open WebView document.
 

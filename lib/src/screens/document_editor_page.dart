@@ -530,6 +530,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return;
     }
 
+    final wordOpenWatch = Stopwatch()..start();
+    void logWordOpen(String phase) {
+      debugPrint(
+        '[WordOpen] $phase elapsedMs=${wordOpenWatch.elapsedMilliseconds}',
+      );
+    }
+
     try {
       Widget viewer;
       Future<void> Function()? save;
@@ -537,20 +544,28 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         case DocumentFileType.docx:
           final source =
               sourceOverride ?? await widget.wordFileStore.read(Uri.file(path));
+          logWordOpen('source_read bytes=${source.length}');
           _wordSourceHash = await compute(wordSourceHash, source);
+          logWordOpen('source_hashed');
           if (!mounted) return;
           final opened = recoverDraft
               ? await _recoverWordDraft(source)
               : source;
+          logWordOpen('draft_recovery_checked');
           if (!mounted) return;
           final author = await widget.reviewIdentity.load();
+          logWordOpen('review_identity_loaded');
           if (!mounted) return;
           final prepared = await compute(prepareDrawingDocument, opened);
+          logWordOpen(
+            'drawing_document_prepared bytes=${prepared.bytes.length}',
+          );
           if (!mounted) return;
           _drawingObjectSources = await compute(
             readDrawingObjectSources,
             prepared.bytes,
           );
+          logWordOpen('drawing_sources_read');
           if (!mounted) return;
           if (prepared.ink != null) _drawingHistory.load(prepared.ink!);
           if (Platform.isAndroid || Platform.isIOS) {
@@ -573,6 +588,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
               bytes: docBytes,
               controller: controller,
             );
+            logWordOpen('webview_surface_created');
             _startWordPersistence();
             save = () => _wordSaver!.save();
             break;
@@ -647,7 +663,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         _save = save;
         _loading = false;
       });
+      if (widget.item.type == DocumentFileType.docx) {
+        logWordOpen('flutter_viewer_attached');
+      }
     } catch (error) {
+      if (widget.item.type == DocumentFileType.docx) {
+        logWordOpen('failed errorType=${error.runtimeType}');
+      }
       if (!mounted) return;
       setState(() {
         _loading = false;
