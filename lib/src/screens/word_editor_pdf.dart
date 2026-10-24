@@ -13,11 +13,14 @@ extension _WordPdfOutput on _DocumentEditorPageState {
         saver == null) {
       return;
     }
+    Uint8List? checkedSnapshot;
+    Future<Uint8List> snapshotForConversion() async =>
+        checkedSnapshot ??= await saver.exclusive<Uint8List>((s) async => s.bytes);
     final session = WordPdfDialogSession<Object>(
       work: (cancel, report) async {
         // Await the actual immutable snapshot, even when cancelling. It cannot
         // be interrupted safely; cancelled snapshots must never publish later.
-        final snapshot = await saver.exclusive((s) async => s.bytes);
+        final snapshot = await snapshotForConversion();
         cancel.check();
         final bytes = await widget.wordPdf.convert(
           snapshot,
@@ -64,7 +67,15 @@ extension _WordPdfOutput on _DocumentEditorPageState {
         }
         return;
       }
-      final output = await session.show(context, widget.item.name);
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _offlineWord?.dismissKeyboard();
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+      if (!mounted) return;
+      final output = await session.show(
+        context,
+        widget.item.name,
+        previewBytes: share ? null : snapshotForConversion,
+      );
       if (!mounted || output == null) return;
       if (share) {
         await Printing.sharePdf(

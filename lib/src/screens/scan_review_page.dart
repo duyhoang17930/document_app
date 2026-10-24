@@ -186,6 +186,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
           : ReorderableListView.builder(
               padding: const EdgeInsets.all(AppSpacing.lg),
               itemCount: _pages.length,
+              // ignore: deprecated_member_use
               onReorder: (oldIndex, newIndex) => setState(() {
                 if (oldIndex < newIndex) newIndex -= 1;
                 final page = _pages.removeAt(oldIndex);

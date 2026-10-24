@@ -425,10 +425,6 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
             title: Text(l.unsavedChanges),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.cancel),
-              ),
-              TextButton(
                 onPressed: () => Navigator.pop(context, false),
                 child: Text(l.discard),
               ),

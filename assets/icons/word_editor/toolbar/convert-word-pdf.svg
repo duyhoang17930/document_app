@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 270" fill="none">
+<defs>
+  <g id="word">
+    <path d="M17 3h37l18 18v55a6 6 0 0 1-6 6H17a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6Z" fill="#fff" stroke="#3984e8" stroke-width="1.8"/>
+    <path d="M54 3v13a5 5 0 0 0 5 5h13" stroke="#3984e8" stroke-width="1.8"/>
+    <path d="M34 34h29M34 42h29M34 50h29M34 58h19" stroke="#d8e7f7" stroke-width="3.5"/>
+    <rect y="23" width="40" height="40" rx="7" fill="#3684e9"/>
+    <path d="m8 33 5 20 7-16 6 16 6-20" stroke="#fff" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="round"/>
+  </g>
+</defs>
+<use href="#word" transform="translate(10 24) rotate(-16 36 41) scale(.82)"/>
+<use href="#word" transform="translate(106 4) scale(.86)"/>
+<use href="#word" transform="translate(208 44) rotate(28 30 36) scale(.82)"/>
+<path d="M107 103h62l38 37v99a13 13 0 0 1-13 13h-87a13 13 0 0 1-13-13V116a13 13 0 0 1 13-13Z" fill="#fff" stroke="#ff434a" stroke-width="2"/>
+<path d="M169 103v23a14 14 0 0 0 14 14h24" stroke="#ff434a" stroke-width="2"/>
+<path d="M173 157h11M173 172h11M151 188h33M151 203h33" stroke="#fbd9dd" stroke-width="7" stroke-linecap="round"/>
+<rect x="74" y="141" width="78" height="78" rx="14" fill="#e7433d"/>
+<path d="M108 158c-1 22-7 35-19 44 18-11 33-13 49-10-15-7-25-18-30-34Z" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+</svg>

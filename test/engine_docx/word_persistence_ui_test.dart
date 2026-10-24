@@ -139,7 +139,7 @@ void main() {
     await tester.pump();
     tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save and exit'));
+    await tester.tap(find.byKey(const ValueKey('word-save-choice-save')));
     await tester.pump();
     store.release.complete();
     await waitForWordSave(tester);
@@ -181,7 +181,7 @@ void main() {
       expect(store.captures, 1);
       tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save and exit'));
+      await tester.tap(find.byKey(const ValueKey('word-save-choice-save')));
       await waitForWordSave(tester);
       expect(find.byType(DocumentEditorPage), findsOneWidget);
       expect(store.captures, 2);
@@ -234,7 +234,7 @@ void main() {
       await tester.pump();
       tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save and exit'));
+      await tester.tap(find.byKey(const ValueKey('word-save-choice-save')));
       await tester.pump();
       await tester.runAsync(() async {
         final deadline = DateTime.now().add(const Duration(seconds: 10));

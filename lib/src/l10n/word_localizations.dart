@@ -31,6 +31,12 @@ class WordLocalizations {
 
   String get wordConvertToPdf =>
       _isVietnamese ? 'Chuyển đổi sang PDF' : 'Convert to PDF';
+  String get wordPdfConversionTitle => _isVietnamese
+      ? 'Đang chuyển đổi Word sang PDF...'
+      : 'Converting Word to PDF...';
+  String get wordPdfConversionHint => _isVietnamese
+      ? 'Điều này có thể mất vài giây.'
+      : 'This may take a few seconds.';
   String get wordFileInfo =>
       _isVietnamese ? 'Thông tin tệp' : 'File information';
   String get wordEditLabel => _isVietnamese ? 'Chỉnh sửa' : 'Edit';
