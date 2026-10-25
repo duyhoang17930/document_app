@@ -101,6 +101,15 @@ class PresentationVisual {
     required this.height,
     this.text = '',
     this.image,
+    this.imageIsSvg = false,
+    this.customPathData,
+    this.rotationDegrees = 0,
+    this.flipHorizontal = false,
+    this.flipVertical = false,
+    this.cropLeft = 0,
+    this.cropTop = 0,
+    this.cropRight = 0,
+    this.cropBottom = 0,
     this.preset = 'rect',
     this.fill,
     this.border,
@@ -117,12 +126,24 @@ class PresentationVisual {
     this.chart,
     this.unsupported = false,
   });
-  final bool editable, unsupported;
+  final bool editable, unsupported, flipHorizontal, flipVertical;
   final PresentationChart? chart;
   final String id, text, preset, fontColor, fontFamily, textAlign;
-  final double left, top, width, height, borderWidth, fontSize;
+  final Float64List? customPathData;
+  final double left,
+      top,
+      width,
+      height,
+      borderWidth,
+      fontSize,
+      rotationDegrees,
+      cropLeft,
+      cropTop,
+      cropRight,
+      cropBottom;
   final String? fill, border;
   final Uint8List? image;
+  final bool imageIsSvg;
   final bool bold, italic, underline, strikeThrough;
 }
 
@@ -132,9 +153,50 @@ class PresentationDocument {
   OoxmlPackage package;
   Object? _visualCacheKey;
   final Map<String, List<PresentationVisual>> _visualCache = {};
+  final Map<String, XmlDocument> _visualXmlCache = {};
+  final Map<String, Uint8List> _visualMediaCache = {};
+  final Map<String, Map<String, XmlElement>> _placeholderCache = {};
+  final Map<String, String> _themeColorCache = {};
+  ({double width, double height})? _slideSizeCache;
+  OoxmlPackage? _visualXmlPackage, _slideSizePackage;
+  int _slideSizeRevision = -1;
+  int _visualXmlRevision = -1;
   final Map<String, PresentationTextStyle> _textStyles = {};
   final Map<String, PresentationSlideFormat> _slideFormats = {};
   String? selectedObjectId;
+
+  XmlDocument _visualXml(String part) {
+    if (!identical(_visualXmlPackage, package) ||
+        _visualXmlRevision != package.revision) {
+      _visualXmlCache.clear();
+      _visualMediaCache.clear();
+      _placeholderCache.clear();
+      _themeColorCache.clear();
+      _slideSizeCache = null;
+      _visualXmlPackage = package;
+      _slideSizePackage = package;
+      _visualXmlRevision = package.revision;
+    }
+    return _visualXmlCache.putIfAbsent(part, () => package.readXml(part));
+  }
+
+  Map<String, XmlElement> _placeholderDefinitions(String part) =>
+      _placeholderCache.putIfAbsent(part, () {
+        final tree = _visualXml(part).descendants
+            .whereType<XmlElement>()
+            .where((element) => element.name.local == 'spTree')
+            .firstOrNull;
+        return {
+          for (final element in _visualShapes(tree))
+            if ({
+              'sp',
+              'pic',
+              'cxnSp',
+              'graphicFrame',
+            }.contains(element.name.local))
+              if (_placeholderKey(element) case final String key) key: element,
+        };
+      });
 
   XmlElement _textRoot(XmlDocument document) {
     final shapes = document.descendants
@@ -155,20 +217,27 @@ class PresentationDocument {
   }
 
   ({double width, double height}) get slideSize {
+    if (identical(_slideSizePackage, package) &&
+        _slideSizeRevision == package.revision &&
+        _slideSizeCache != null) {
+      return _slideSizeCache!;
+    }
     final size = package.partNames.contains('ppt/presentation.xml')
-        ? package
-              .readXml('ppt/presentation.xml')
-              .descendants
+        ? _visualXml('ppt/presentation.xml').descendants
               .whereType<XmlElement>()
               .where((e) => e.name.local == 'sldSz')
               .firstOrNull
         : null;
-    return (
+    final resolved = (
       width:
           (double.tryParse(size?.getAttribute('cx') ?? '') ?? 12192000) / 12700,
       height:
           (double.tryParse(size?.getAttribute('cy') ?? '') ?? 6858000) / 12700,
     );
+    _slideSizeCache = resolved;
+    _slideSizePackage = package;
+    _slideSizeRevision = package.revision;
+    return resolved;
   }
 
   List<PresentationVisual> visualObjects(String part) {
@@ -182,14 +251,23 @@ class PresentationDocument {
     final result = List<PresentationVisual>.unmodifiable(
       _readVisualObjects(part),
     );
-    // Bound retained image data while navigating large presentations.
-    if (_visualCache.length >= 8) _visualCache.remove(_visualCache.keys.first);
+    // Keep parsed slide visuals for the whole deck. Image bytes are references
+    // into the package, so revisiting slides does not duplicate their data.
     _visualCache[part] = result;
     return result;
   }
 
+  /// Prepare the first visible slide in the opening isolate, but do not send
+  /// its large temporary XML trees across to the UI isolate.
+  void prepareInitialPreview() {
+    final first = slidePartNames.firstOrNull;
+    if (first != null) visualObjects(first);
+    _placeholderCache.clear();
+    _visualXmlCache.clear();
+  }
+
   List<PresentationVisual> _readVisualObjects(String part) {
-    final document = package.readXml(part);
+    final document = _visualXml(part);
     final tree = document.descendants
         .whereType<XmlElement>()
         .where((e) => e.name.local == 'spTree')
@@ -202,10 +280,7 @@ class PresentationDocument {
         .where((e) => e.name.local == name)
         .firstOrNull;
     final size = package.partNames.contains('ppt/presentation.xml')
-        ? descendant(
-            package.readXml('ppt/presentation.xml').rootElement,
-            'sldSz',
-          )
+        ? descendant(_visualXml('ppt/presentation.xml').rootElement, 'sldSz')
         : null;
     final slideWidth =
         double.tryParse(size?.getAttribute('cx') ?? '') ?? 12192000;
@@ -214,7 +289,7 @@ class PresentationDocument {
     final relPart = _relationshipsPartName(part);
     final targets = <String, String>{
       if (package.partNames.contains(relPart))
-        for (final rel in package.readXml(relPart).rootElement.childElements)
+        for (final rel in _visualXml(relPart).rootElement.childElements)
           if (rel.getAttribute('TargetMode') != 'External')
             rel.getAttribute('Id')!: _resolveRelationshipTarget(
               part,
@@ -227,8 +302,7 @@ class PresentationDocument {
       if (entry.$2 != part) {
         final sourceRels = _relationshipsPartName(entry.$2);
         if (package.partNames.contains(sourceRels)) {
-          for (final rel
-              in package.readXml(sourceRels).rootElement.childElements) {
+          for (final rel in _visualXml(sourceRels).rootElement.childElements) {
             if (rel.getAttribute('TargetMode') != 'External') {
               targets['${entry.$2}:${rel.getAttribute('Id')}'] =
                   _resolveRelationshipTarget(
@@ -245,13 +319,54 @@ class PresentationDocument {
       final extent = child(transform, 'ext');
       final properties = child(object, 'spPr');
       final line = child(properties, 'ln');
-      final textProperties = descendant(object, 'rPr');
-      final blip = descendant(object, 'blip');
+      final pictureCrop = descendant(
+        child(object, 'blipFill') ?? child(properties, 'blipFill'),
+        'srcRect',
+      );
+      double crop(String side) =>
+          ((_vNum(pictureCrop, side) / 100000).clamp(0, .98)).toDouble();
+      final textBody = child(object, 'txBody');
+      final textProperties = descendant(textBody, 'rPr');
+      final inheritedPlaceholder = _matchingPlaceholder(this, part, object);
+      final inheritedProperties = child(inheritedPlaceholder, 'spPr');
+      final inheritedLine = child(inheritedProperties, 'ln');
+      final geometry =
+          properties?.childElements
+              .where(
+                (e) => e.name.local == 'custGeom' || e.name.local == 'prstGeom',
+              )
+              .firstOrNull ??
+          inheritedProperties?.childElements
+              .where(
+                (e) => e.name.local == 'custGeom' || e.name.local == 'prstGeom',
+              )
+              .firstOrNull;
+      final inheritedTextProperties = child(inheritedPlaceholder, 'txBody')
+          ?.descendants
+          .whereType<XmlElement>()
+          .where(
+            (element) =>
+                element.name.local == 'defRPr' ||
+                element.name.local == 'rPr' ||
+                element.name.local == 'endParaRPr',
+          )
+          .firstOrNull;
+      final effectiveTextProperties =
+          textProperties?.getAttribute('sz') != null ||
+              descendant(textProperties, 'solidFill') != null
+          ? textProperties
+          : inheritedTextProperties ?? textProperties;
+      final blip = descendant(
+        child(object, 'blipFill') ?? child(properties, 'blipFill'),
+        'blip',
+      );
       final embed = blip?.attributes
           .where((a) => a.name.local == 'embed')
           .firstOrNull
           ?.value;
-      final chartRef = descendant(object, 'chart');
+      final chartRef = object.name.local == 'graphicFrame'
+          ? descendant(object, 'chart')
+          : null;
       final chartId = chartRef?.attributes
           .where((a) => a.name.local == 'id')
           .firstOrNull
@@ -283,9 +398,16 @@ class PresentationDocument {
               (double.tryParse(extent?.getAttribute('cy') ?? '') ??
                   slideHeight) /
               slideHeight,
+          rotationDegrees: (_vNum(transform, 'rot') / 60000).remainder(360),
+          flipHorizontal: transform?.getAttribute('flipH') == '1',
+          flipVertical: transform?.getAttribute('flipV') == '1',
+          cropLeft: crop('l'),
+          cropTop: crop('t'),
+          cropRight: crop('r'),
+          cropBottom: crop('b'),
           text: chartRef != null && chart == null
               ? 'This chart requires its original presentation viewer.'
-              : object.descendants
+              : (textBody?.descendants ?? const <XmlNode>[])
                     .whereType<XmlElement>()
                     .where((e) => e.name.local == 'p')
                     .map(
@@ -297,37 +419,53 @@ class PresentationDocument {
                     )
                     .join('\n'),
           image: target != null && package.partNames.contains(target)
-              ? package.partBytes(target)
+              ? _visualMediaCache.putIfAbsent(
+                  target,
+                  () => package.partBytes(target),
+                )
               : null,
+          imageIsSvg: target?.toLowerCase().endsWith('.svg') ?? false,
           preset:
-              descendant(properties, 'prstGeom')?.getAttribute('prst') ??
-              'rect',
-          fill: descendant(
-            child(properties, 'solidFill'),
-            'srgbClr',
-          )?.getAttribute('val'),
-          border: descendant(line, 'srgbClr')?.getAttribute('val'),
-          borderWidth:
-              (double.tryParse(line?.getAttribute('w') ?? '') ?? 0) / 12700,
+              geometry?.getAttribute('prst') ??
+              (geometry?.name.local == 'custGeom' ? 'custom' : 'rect'),
+          customPathData: _normalizedCustomPath(
+            geometry?.name.local == 'custGeom' ? geometry : null,
+          ),
+          fill: _themeColor(this, child(properties, 'solidFill'), entry.$2),
+          border: _themeColor(this, line ?? inheritedLine, entry.$2),
+          borderWidth: _lineWidth(line ?? inheritedLine) / 12700,
           fontSize:
-              (double.tryParse(textProperties?.getAttribute('sz') ?? '') ??
+              (double.tryParse(
+                    effectiveTextProperties?.getAttribute('sz') ?? '',
+                  ) ??
                   1800) /
               100,
           fontColor:
-              descendant(textProperties, 'srgbClr')?.getAttribute('val') ??
+              _themeColor(
+                this,
+                child(textProperties, 'solidFill') ??
+                    child(effectiveTextProperties, 'solidFill'),
+                entry.$2,
+              ) ??
               '000000',
           fontFamily:
               descendant(textProperties, 'latin')?.getAttribute('typeface') ??
               'Arial',
-          textAlign: descendant(object, 'pPr')?.getAttribute('algn') ?? 'l',
-          bold: textProperties?.getAttribute('b') == '1',
-          italic: textProperties?.getAttribute('i') == '1',
+          textAlign:
+              descendant(textBody, 'pPr')?.getAttribute('algn') ??
+              descendant(
+                inheritedPlaceholder,
+                'lvl1pPr',
+              )?.getAttribute('algn') ??
+              'l',
+          bold: effectiveTextProperties?.getAttribute('b') == '1',
+          italic: effectiveTextProperties?.getAttribute('i') == '1',
           underline:
-              textProperties?.getAttribute('u') != null &&
-              textProperties?.getAttribute('u') != 'none',
+              effectiveTextProperties?.getAttribute('u') != null &&
+              effectiveTextProperties?.getAttribute('u') != 'none',
           strikeThrough:
-              textProperties?.getAttribute('strike') != null &&
-              textProperties?.getAttribute('strike') != 'noStrike',
+              effectiveTextProperties?.getAttribute('strike') != null &&
+              effectiveTextProperties?.getAttribute('strike') != 'noStrike',
         ),
       );
     }
@@ -852,7 +990,7 @@ class PresentationDocument {
             .where((e) => e.name.local == name)
             .firstOrNull;
         if (found != null) return found;
-        final result = XmlElement(XmlName('a:$name'));
+        final result = XmlElement(XmlName(name, 'a'));
         if (name == 'pPr' || name == 'rPr') {
           parent.children.insert(0, result);
         } else {
@@ -941,17 +1079,23 @@ class PresentationDocument {
 
   PresentationSlideFormat slideFormatFor(String partName) {
     if (_slideFormats.containsKey(partName)) return _slideFormats[partName]!;
-    final bg = package
-        .readXml(partName)
-        .descendants
-        .whereType<XmlElement>()
-        .where((e) => e.name.local == 'bg')
-        .firstOrNull;
-    final color = bg?.descendants
-        .whereType<XmlElement>()
-        .where((e) => e.name.local == 'srgbClr')
-        .firstOrNull
-        ?.getAttribute('val');
+    final layout = _relatedPart(partName, 'slideLayout');
+    final master = layout == null ? null : _relatedPart(layout, 'slideMaster');
+    final sources = [
+      partName,
+      if (layout != null) layout,
+      if (master != null) master,
+    ];
+    String? color;
+    for (final source in sources) {
+      if (!package.partNames.contains(source)) continue;
+      final bg = _visualXml(source).descendants
+          .whereType<XmlElement>()
+          .where((e) => e.name.local == 'bg')
+          .firstOrNull;
+      color = _themeColor(this, bg, source);
+      if (color != null) break;
+    }
     return PresentationSlideFormat(
       background: switch (color) {
         'DBEAFE' => 'blue',

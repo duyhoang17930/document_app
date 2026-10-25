@@ -119,14 +119,12 @@ class _TemplatesPageState extends State<TemplatesPage> {
       final library = LocalDocumentLibrary.instance;
       final service = await library.initialize();
       if (service == null) throw StateError('Local storage is unavailable.');
-      // The bundled PPTX files contain large/advanced presentation features
-      // that are not guaranteed to be supported by the in-app editor parser.
-      // Generate the editor-safe version for PPTX templates; keep the bundled
-      // source files for the formats whose structure is fully supported.
-      final bytes = template.type == DocumentFileType.pptx
-          ? LocalDocumentTemplateLibrary.bytes(template.id)
-          : await LocalDocumentTemplateLibrary.assetBytes(template.id) ??
-                LocalDocumentTemplateLibrary.bytes(template.id);
+      // Open the bundled file so the new document keeps its actual slide
+      // content, images, and layout. The generated version is only a fallback
+      // for templates without a source asset.
+      final bytes =
+          await LocalDocumentTemplateLibrary.assetBytes(template.id) ??
+          LocalDocumentTemplateLibrary.bytes(template.id);
       final item = await service.importBytes(bytes: bytes, name: name);
       await library.repository.save(item);
       await library.recordTemplateUse(template.id);

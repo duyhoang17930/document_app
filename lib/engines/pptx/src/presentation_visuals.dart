@@ -9,14 +9,230 @@ XmlElement? _vDesc(XmlElement? node, String name) => node?.descendants
 double _vNum(XmlElement? node, String key, [double fallback = 0]) =>
     double.tryParse(node?.getAttribute(key) ?? '') ?? fallback;
 
+double _lineWidth(XmlElement? line) =>
+    line == null || _vChild(line, 'noFill') != null
+    ? 0
+    : _vNum(line, 'w', 12700);
+
+Iterable<XmlElement> _visualShapes(XmlElement? tree) sync* {
+  if (tree == null) return;
+  for (final element in tree.childElements) {
+    if (element.name.local == 'grpSp') {
+      yield* _visualShapes(element);
+    } else if ({
+      'sp',
+      'pic',
+      'cxnSp',
+      'graphicFrame',
+    }.contains(element.name.local)) {
+      yield element;
+    }
+  }
+}
+
+String? _placeholderKey(XmlElement object) {
+  final nonVisual = object.childElements
+      .where(
+        (e) => {
+          'nvSpPr',
+          'nvPicPr',
+          'nvCxnSpPr',
+          'nvGraphicFramePr',
+        }.contains(e.name.local),
+      )
+      .firstOrNull;
+  final placeholder = _vChild(_vChild(nonVisual, 'nvPr'), 'ph');
+  if (placeholder == null) return null;
+  return '${placeholder.getAttribute('type') ?? 'body'}:'
+      '${placeholder.getAttribute('idx') ?? '0'}';
+}
+
+// Numeric commands are prepared in the opening isolate. The UI creates a Path
+// without splitting or reparsing a large string of curve coordinates.
+Float64List? _normalizedCustomPath(XmlElement? geometry) {
+  if (geometry == null) return null;
+  final output = <double>[];
+  for (final path
+      in _vChild(geometry, 'pathLst')?.childElements ?? const <XmlElement>[]) {
+    final width = _vNum(path, 'w', 1).abs().clamp(1, double.infinity);
+    final height = _vNum(path, 'h', 1).abs().clamp(1, double.infinity);
+    for (final command in path.childElements) {
+      final points = command.childElements
+          .where((e) => e.name.local == 'pt')
+          .toList();
+      final (opcode, count) = switch (command.name.local) {
+        'moveTo' => (0, 1),
+        'lnTo' => (1, 1),
+        'cubicBezTo' => (2, 3),
+        'quadBezTo' => (3, 2),
+        'close' => (4, 0),
+        _ => (-1, 0),
+      };
+      if (opcode < 0 || points.length != count) continue;
+      output.add(opcode.toDouble());
+      for (final point in points) {
+        output.add(_vNum(point, 'x') / width);
+        output.add(_vNum(point, 'y') / height);
+      }
+    }
+  }
+  return output.isEmpty ? null : Float64List.fromList(output);
+}
+
+String? _transformColor(String? rgb, XmlElement color) {
+  final value = rgb == null ? null : int.tryParse(rgb, radix: 16);
+  if (value == null) return rgb;
+  var r = ((value >> 16) & 255) / 255.0;
+  var g = ((value >> 8) & 255) / 255.0;
+  var b = (value & 255) / 255.0;
+  for (final modifier in color.childElements) {
+    final factor = _vNum(modifier, 'val') / 100000;
+    switch (modifier.name.local) {
+      case 'lumMod':
+      case 'lumOff':
+        final maximum = [r, g, b].reduce((a, b) => a > b ? a : b);
+        final minimum = [r, g, b].reduce((a, b) => a < b ? a : b);
+        final delta = maximum - minimum;
+        final lightness = (maximum + minimum) / 2;
+        final saturation = delta == 0
+            ? 0.0
+            : delta / (1 - (2 * lightness - 1).abs());
+        final hue = delta == 0
+            ? 0.0
+            : maximum == r
+            ? ((g - b) / delta) % 6
+            : maximum == g
+            ? (b - r) / delta + 2
+            : (r - g) / delta + 4;
+        final adjusted =
+            (modifier.name.local == 'lumMod'
+                    ? lightness * factor
+                    : lightness + factor)
+                .clamp(0.0, 1.0);
+        final chroma = (1 - (2 * adjusted - 1).abs()) * saturation;
+        final x = chroma * (1 - ((hue % 2) - 1).abs());
+        final m = adjusted - chroma / 2;
+        final channels = switch (hue.floor()) {
+          0 => (chroma, x, 0.0),
+          1 => (x, chroma, 0.0),
+          2 => (0.0, chroma, x),
+          3 => (0.0, x, chroma),
+          4 => (x, 0.0, chroma),
+          _ => (chroma, 0.0, x),
+        };
+        r = channels.$1 + m;
+        g = channels.$2 + m;
+        b = channels.$3 + m;
+      case 'shade':
+        r *= factor;
+        g *= factor;
+        b *= factor;
+      case 'tint':
+        r += (1 - r) * factor;
+        g += (1 - g) * factor;
+        b += (1 - b) * factor;
+    }
+  }
+  return [r, g, b]
+      .map(
+        (c) =>
+            (c.clamp(0.0, 1.0) * 255).round().toRadixString(16).padLeft(2, '0'),
+      )
+      .join()
+      .toUpperCase();
+}
+
+String? _themeColor(
+  PresentationDocument document,
+  XmlElement? holder,
+  String sourcePart,
+) {
+  final color = holder?.descendants
+      .whereType<XmlElement>()
+      .where(
+        (element) =>
+            element.name.local == 'srgbClr' ||
+            element.name.local == 'sysClr' ||
+            element.name.local == 'schemeClr',
+      )
+      .firstOrNull;
+  if (color == null) return null;
+  final kind = color.name.local;
+  if (kind == 'srgbClr') {
+    return _transformColor(color.getAttribute('val'), color);
+  }
+  if (kind == 'sysClr') {
+    return _transformColor(
+      color.getAttribute('lastClr') ?? color.getAttribute('val'),
+      color,
+    );
+  }
+
+  final layout = sourcePart.contains('/slideLayouts/')
+      ? sourcePart
+      : document._relatedPart(sourcePart, 'slideLayout');
+  final master = sourcePart.contains('/slideMasters/')
+      ? sourcePart
+      : layout == null
+      ? null
+      : document._relatedPart(layout, 'slideMaster');
+  final theme = master == null ? null : document._relatedPart(master, 'theme');
+  if (theme == null || !document.package.partNames.contains(theme)) return null;
+  final schemeName = switch (color.getAttribute('val')) {
+    'bg1' => 'lt1',
+    'tx1' => 'dk1',
+    'bg2' => 'lt2',
+    'tx2' => 'dk2',
+    final name => name,
+  };
+  final cacheKey = '$theme:$schemeName';
+  final cached = document._themeColorCache[cacheKey];
+  if (cached != null) return _transformColor(cached, color);
+  final scheme = _vDesc(document._visualXml(theme).rootElement, 'clrScheme');
+  final entry = scheme?.childElements
+      .where((element) => element.name.local == schemeName)
+      .firstOrNull;
+  final value = entry?.descendants
+      .whereType<XmlElement>()
+      .where(
+        (element) =>
+            element.name.local == 'srgbClr' || element.name.local == 'sysClr',
+      )
+      .firstOrNull;
+  final resolved = value?.name.local == 'sysClr'
+      ? value?.getAttribute('lastClr') ?? value?.getAttribute('val')
+      : value?.getAttribute('val');
+  if (resolved != null) document._themeColorCache[cacheKey] = resolved;
+  return _transformColor(resolved, color);
+}
+
+XmlElement? _matchingPlaceholder(
+  PresentationDocument document,
+  String part,
+  XmlElement object,
+) {
+  final key = _placeholderKey(object);
+  if (key == null) return null;
+  final layout = document._relatedPart(part, 'slideLayout');
+  final master = layout == null
+      ? null
+      : document._relatedPart(layout, 'slideMaster');
+  for (final source in [
+    if (layout != null) layout,
+    if (master != null) master,
+  ]) {
+    if (!document.package.partNames.contains(source)) continue;
+    final match = document._placeholderDefinitions(source)[key];
+    if (match != null) return match;
+  }
+  return null;
+}
+
 extension PresentationVisualReading on PresentationDocument {
   String? _relatedPart(String part, String kind) {
     final rels = _relationshipsPartName(part);
     if (!package.partNames.contains(rels)) return null;
-    final rel = package
-        .readXml(rels)
-        .rootElement
-        .childElements
+    final rel = _visualXml(rels).rootElement.childElements
         .where((e) => e.getAttribute('Type')?.endsWith('/$kind') ?? false)
         .firstOrNull;
     return rel == null
@@ -26,7 +242,7 @@ extension PresentationVisualReading on PresentationDocument {
 
   PresentationChart? readChart(String part) {
     if (!package.partNames.contains(part)) return null;
-    final root = package.readXml(part).rootElement;
+    final root = _visualXml(part).rootElement;
     final plot = _vDesc(root, 'plotArea');
     final charts =
         plot?.childElements
@@ -116,8 +332,27 @@ extension PresentationVisualReading on PresentationDocument {
       part,
     ];
     final roots = {
-      for (final source in sources) source: package.readXml(source).rootElement,
+      for (final source in sources) source: _visualXml(source).rootElement,
     };
+    final inheritedPlaceholders = <String, XmlElement>{};
+    for (final ancestor in [
+      if (layout != null) layout,
+      if (master != null) master,
+    ]) {
+      final tree = _vDesc(roots[ancestor], 'spTree');
+      for (final element in _visualShapes(tree)) {
+        if (!{
+          'sp',
+          'pic',
+          'cxnSp',
+          'graphicFrame',
+        }.contains(element.name.local)) {
+          continue;
+        }
+        final key = _placeholderKey(element);
+        if (key != null) inheritedPlaceholders.putIfAbsent(key, () => element);
+      }
+    }
     final result = <(XmlElement, String, bool)>[];
     var generated = 0;
     XmlElement shape(
@@ -190,36 +425,27 @@ extension PresentationVisualReading on PresentationDocument {
         if (!{'sp', 'pic', 'cxnSp', 'graphicFrame'}.contains(raw.name.local)) {
           continue;
         }
-        final ph = _vDesc(raw, 'ph');
-        if (source != part && ph != null) continue;
-        final object = raw.copy();
+        final placeholderKey = _placeholderKey(raw);
+        if (source != part && placeholderKey != null) continue;
+        final visualRaw = raw;
+        final visualSource = source;
+        final hasPlaceholder = placeholderKey != null;
+        // Only transformed group children or inherited placements need a copy.
+        // Decorative paths can contain hundreds of thousands of XML nodes.
+        final object =
+            nested || (hasPlaceholder && _vDesc(visualRaw, 'xfrm') == null)
+            ? visualRaw.copy()
+            : visualRaw;
         var transform = _vDesc(object, 'xfrm');
-        if (transform == null && ph != null) {
-          for (final ancestor in [
-            if (layout != null) layout,
-            if (master != null) master,
-          ]) {
-            final matching = roots[ancestor]!.descendants
-                .whereType<XmlElement>()
-                .where((e) => e.name.local == 'sp')
-                .where((e) {
-                  final other = _vDesc(e, 'ph');
-                  return other != null &&
-                      (other.getAttribute('idx') ?? '0') ==
-                          (ph.getAttribute('idx') ?? '0') &&
-                      (other.getAttribute('type') ?? 'body') ==
-                          (ph.getAttribute('type') ?? 'body');
-                })
-                .firstOrNull;
-            final inherited = _vDesc(matching, 'xfrm');
-            if (inherited != null) {
-              final properties =
-                  _vChild(object, 'spPr') ?? XmlElement(XmlName('spPr'));
-              if (properties.parent == null) object.children.add(properties);
-              transform = inherited.copy();
-              properties.children.insert(0, transform);
-              break;
-            }
+        if (transform == null && hasPlaceholder) {
+          final inherited = inheritedPlaceholders[_placeholderKey(visualRaw)];
+          final inheritedTransform = _vDesc(inherited, 'xfrm');
+          if (inheritedTransform != null) {
+            final properties =
+                _vChild(object, 'spPr') ?? XmlElement(XmlName('spPr'));
+            if (properties.parent == null) object.children.add(properties);
+            transform = inheritedTransform.copy();
+            properties.children.insert(0, transform);
           }
         }
         transform ??= _vDesc(object, 'xfrm');
@@ -227,8 +453,8 @@ extension PresentationVisualReading on PresentationDocument {
         final x = tx + sx * _vNum(off, 'x'), y = ty + sy * _vNum(off, 'y');
         final w = sx * _vNum(ext, 'cx', slideSize.width * 12700),
             h = sy * _vNum(ext, 'cy', slideSize.height * 12700);
-        if (raw.name.local == 'graphicFrame') {
-          final table = _vDesc(raw, 'tbl');
+        if (visualRaw.name.local == 'graphicFrame') {
+          final table = _vDesc(visualRaw, 'tbl');
           if (table != null) {
             final widths = _vChild(
               table,
@@ -291,7 +517,7 @@ extension PresentationVisualReading on PresentationDocument {
                       fill: fill,
                       border: '808080',
                     ),
-                    source,
+                    visualSource,
                     false,
                   ));
                 }
@@ -302,48 +528,45 @@ extension PresentationVisualReading on PresentationDocument {
             }
             continue;
           }
-          if (_vDesc(raw, 'chart') != null) {
-            if (off != null) {
+          if (_vDesc(visualRaw, 'chart') != null) {
+            if (nested && off != null) {
               off.setAttribute('x', '$x');
               off.setAttribute('y', '$y');
             }
-            if (ext != null) {
+            if (nested && ext != null) {
               ext.setAttribute('cx', '$w');
               ext.setAttribute('cy', '$h');
             }
-            result.add((object, source, false));
+            result.add((object, visualSource, false));
             continue;
           }
           // SmartArt packages commonly contain a pre-laid-out DrawingML fallback.
-          final diagram = _vDesc(raw, 'relIds');
+          final diagram = _vDesc(visualRaw, 'relIds');
           if (diagram != null) {
             final dmId = diagram.attributes
                 .where((a) => a.name.local == 'dm')
                 .firstOrNull
                 ?.value;
-            final relsName = _relationshipsPartName(source);
+            final relsName = _relationshipsPartName(visualSource);
             final dmRelation = package.partNames.contains(relsName)
-                ? package
-                      .readXml(relsName)
-                      .rootElement
-                      .childElements
+                ? _visualXml(relsName).rootElement.childElements
                       .where((r) => r.getAttribute('Id') == dmId)
                       .firstOrNull
                 : null;
             final dataPart = dmRelation == null
                 ? null
                 : _resolveRelationshipTarget(
-                    source,
+                    visualSource,
                     dmRelation.getAttribute('Target')!,
                   );
             final drawing =
                 (dataPart == null
                     ? null
                     : _relatedPart(dataPart, 'diagramDrawing')) ??
-                _relatedPart(source, 'diagramDrawing');
+                _relatedPart(visualSource, 'diagramDrawing');
             if (drawing != null && package.partNames.contains(drawing)) {
               final drawingTree = _vDesc(
-                package.readXml(drawing).rootElement,
+                _visualXml(drawing).rootElement,
                 'spTree',
               );
               if (drawingTree != null) {
@@ -375,18 +598,18 @@ extension PresentationVisualReading on PresentationDocument {
           ]);
           final fallback = shape(notice, x, y, w, h, border: '808080')
             ..setAttribute('unsupported', '1');
-          result.add((fallback, source, false));
+          result.add((fallback, visualSource, false));
           continue;
         }
-        if (off != null) {
+        if (nested && off != null) {
           off.setAttribute('x', '$x');
           off.setAttribute('y', '$y');
         }
-        if (ext != null) {
+        if (nested && ext != null) {
           ext.setAttribute('cx', '$w');
           ext.setAttribute('cy', '$h');
         }
-        result.add((object, source, source == part && !nested));
+        result.add((object, visualSource, visualSource == part && !nested));
       }
     }
 

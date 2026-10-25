@@ -2,10 +2,12 @@ import 'package:document_app/design_system/design_system.dart';
 import '../../../src/widgets/presentation_shape_picker.dart';
 import 'chart_preview.dart';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
@@ -25,10 +27,18 @@ final class PptxEngine implements DocumentEngine<PresentationDocument> {
     if (source.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file PPTX source');
     }
-    return compute(
-      _decodePresentation,
-      await File(source.toFilePath()).readAsBytes(),
-    );
+    final watch = Stopwatch()..start();
+    final bytes = await File(source.toFilePath()).readAsBytes();
+    if (kDebugMode) {
+      debugPrint(
+        '[PptxOpen] source-read bytes=${bytes.length} elapsedMs=${watch.elapsedMilliseconds}',
+      );
+    }
+    final document = await compute(_decodePresentation, bytes);
+    if (kDebugMode) {
+      debugPrint('[PptxOpen] ready elapsedMs=${watch.elapsedMilliseconds}');
+    }
+    return document;
   }
 
   @override
@@ -219,87 +229,106 @@ class _SlideCanvasState extends State<SlideCanvas> {
               top: object.top * constraints.maxHeight,
               width: object.width * constraints.maxWidth,
               height: object.height * constraints.maxHeight,
-              child: GestureDetector(
-                onTap: widget.readOnly || !object.editable
-                    ? null
-                    : () {
-                        _selectedPart = part;
-                        widget.document.selectedObjectId = object.id;
-                        widget.onSelectionChanged?.call(part);
-                        setState(_syncControllers);
-                      },
-                onDoubleTap:
-                    !widget.readOnly && object.editable && object.image == null
-                    ? () => _editObject(part, object)
-                    : null,
-                child: object.chart != null
-                    ? CustomPaint(
-                        painter: PresentationChartPainter(object.chart!),
-                      )
-                    : object.image != null
-                    ? Container(
-                        decoration: BoxDecoration(
-                          border: object.border == null
-                              ? null
-                              : Border.all(
-                                  color: _hex(object.border!),
-                                  width: object.borderWidth,
-                                ),
-                        ),
-                        child: Image.memory(
-                          object.image!,
-                          fit: BoxFit.fill,
-                          errorBuilder: (_, _, _) => const AppIconifyMaterial(
-                            Icons.broken_image_rounded,
-                          ),
-                        ),
-                      )
-                    : CustomPaint(
-                        painter: ShapePreview(
-                          object.preset,
-                          _hex(object.border ?? '000000'),
-                          fillColor: object.fill == null
-                              ? Colors.transparent
-                              : _hex(object.fill!),
-                          strokeWidth: object.borderWidth,
-                        ),
-                        child: Align(
-                          alignment: switch (object.textAlign) {
-                            'ctr' => Alignment.center,
-                            'r' => Alignment.centerRight,
-                            _ => Alignment.centerLeft,
+              child: Transform.rotate(
+                angle: object.rotationDegrees * math.pi / 180,
+                child: Transform.scale(
+                  scaleX: object.flipHorizontal ? -1 : 1,
+                  scaleY: object.flipVertical ? -1 : 1,
+                  child: GestureDetector(
+                    onTap: widget.readOnly || !object.editable
+                        ? null
+                        : () {
+                            _selectedPart = part;
+                            widget.document.selectedObjectId = object.id;
+                            widget.onSelectionChanged?.call(part);
+                            setState(_syncControllers);
                           },
-                          child: Text(
-                            object.text,
-                            textAlign: switch (object.textAlign) {
-                              'ctr' => TextAlign.center,
-                              'r' => TextAlign.right,
-                              'just' => TextAlign.justify,
-                              _ => TextAlign.left,
-                            },
-                            style: TextStyle(
-                              fontFamily: object.fontFamily,
-                              fontSize:
-                                  (object.fontSize *
-                                          constraints.maxWidth /
-                                          widget.document.slideSize.width)
-                                      .clamp(6, 72),
-                              color: _hex(object.fontColor),
-                              fontWeight: object.bold
-                                  ? FontWeight.bold
-                                  : FontWeight.normal,
-                              decoration: TextDecoration.combine([
-                                if (object.underline) TextDecoration.underline,
-                                if (object.strikeThrough)
-                                  TextDecoration.lineThrough,
-                              ]),
-                              fontStyle: object.italic
-                                  ? FontStyle.italic
-                                  : FontStyle.normal,
+                    onDoubleTap:
+                        !widget.readOnly &&
+                            object.editable &&
+                            object.image == null
+                        ? () => _editObject(part, object)
+                        : null,
+                    child: object.chart != null
+                        ? CustomPaint(
+                            painter: PresentationChartPainter(object.chart!),
+                          )
+                        : object.image != null
+                        ? Container(
+                            decoration: BoxDecoration(
+                              border: object.border == null
+                                  ? null
+                                  : Border.all(
+                                      color: _hex(object.border!),
+                                      width: object.borderWidth,
+                                    ),
+                            ),
+                            child: ClipPath(
+                              clipper: PresentationPictureClipper(
+                                customPathData: object.customPathData,
+                                preset: object.preset,
+                              ),
+                              child: _PptxPicture(
+                                bytes: object.image!,
+                                isSvg: object.imageIsSvg,
+                                cropLeft: object.cropLeft,
+                                cropTop: object.cropTop,
+                                cropRight: object.cropRight,
+                                cropBottom: object.cropBottom,
+                              ),
+                            ),
+                          )
+                        : CustomPaint(
+                            isComplex: object.customPathData != null,
+                            painter: ShapePreview(
+                              object.preset,
+                              _hex(object.border ?? '000000'),
+                              fillColor: object.fill == null
+                                  ? Colors.transparent
+                                  : _hex(object.fill!),
+                              strokeWidth: object.borderWidth,
+                              customPathData: object.customPathData,
+                            ),
+                            child: Align(
+                              alignment: switch (object.textAlign) {
+                                'ctr' => Alignment.center,
+                                'r' => Alignment.centerRight,
+                                _ => Alignment.centerLeft,
+                              },
+                              child: Text(
+                                object.text,
+                                textAlign: switch (object.textAlign) {
+                                  'ctr' => TextAlign.center,
+                                  'r' => TextAlign.right,
+                                  'just' => TextAlign.justify,
+                                  _ => TextAlign.left,
+                                },
+                                style: TextStyle(
+                                  fontFamily: object.fontFamily,
+                                  fontSize:
+                                      (object.fontSize *
+                                              constraints.maxWidth /
+                                              widget.document.slideSize.width)
+                                          .clamp(6, 72),
+                                  color: _hex(object.fontColor),
+                                  fontWeight: object.bold
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  decoration: TextDecoration.combine([
+                                    if (object.underline)
+                                      TextDecoration.underline,
+                                    if (object.strikeThrough)
+                                      TextDecoration.lineThrough,
+                                  ]),
+                                  fontStyle: object.italic
+                                      ? FontStyle.italic
+                                      : FontStyle.normal,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      ),
+                  ),
+                ),
               ),
             ),
         ],
@@ -353,9 +382,14 @@ class _SlideCanvasState extends State<SlideCanvas> {
   Widget _slidePage(String part) => AspectRatio(
     aspectRatio:
         widget.document.slideSize.width / widget.document.slideSize.height,
-    child: DecoratedBox(
-      decoration: _slideDecoration(part),
-      child: _slideContent(part),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(
+        widget.compact || widget.presenting ? 0 : 12,
+      ),
+      child: DecoratedBox(
+        decoration: _slideDecoration(part),
+        child: _slideContent(part),
+      ),
     ),
   );
 
@@ -537,16 +571,13 @@ class _SlideCanvasState extends State<SlideCanvas> {
                     ),
                     child: DecoratedBox(
                       decoration: _slideDecoration(parts[index]),
-                      child: Padding(
-                        padding: EdgeInsets.all(widget.compact ? 0 : 20),
-                        child: GestureDetector(
-                          onTap: () {
-                            _selectedPart = parts[index];
-                            widget.document.selectedObjectId = null;
-                            widget.onSelectionChanged?.call(parts[index]);
-                          },
-                          child: _slideContent(parts[index]),
-                        ),
+                      child: GestureDetector(
+                        onTap: () {
+                          _selectedPart = parts[index];
+                          widget.document.selectedObjectId = null;
+                          widget.onSelectionChanged?.call(parts[index]);
+                        },
+                        child: _slideContent(parts[index]),
                       ),
                     ),
                   ),
@@ -717,10 +748,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                       clipBehavior: Clip.antiAlias,
                       child: DecoratedBox(
                         decoration: _slideDecoration(part),
-                        child: Padding(
-                          padding: EdgeInsets.all(widget.compact ? 0 : 20),
-                          child: _slideContent(part),
-                        ),
+                        child: _slideContent(part),
                       ),
                     ),
                   ),
@@ -735,5 +763,104 @@ class _SlideCanvasState extends State<SlideCanvas> {
   }
 }
 
-PresentationDocument _decodePresentation(Uint8List bytes) =>
-    PresentationDocument(OoxmlPackage.open(bytes));
+class _PptxPicture extends StatelessWidget {
+  const _PptxPicture({
+    required this.bytes,
+    this.isSvg = false,
+    required this.cropLeft,
+    required this.cropTop,
+    required this.cropRight,
+    required this.cropBottom,
+  });
+
+  final Uint8List bytes;
+  final bool isSvg;
+  final double cropLeft, cropTop, cropRight, cropBottom;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final height = constraints.maxHeight;
+      final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+      final visibleWidth = (1 - cropLeft - cropRight).clamp(.02, 1.0);
+      final visibleHeight = (1 - cropTop - cropBottom).clamp(.02, 1.0);
+      final imageWidth = width / visibleWidth;
+      final imageHeight = height / visibleHeight;
+      final horizontalCrop = cropLeft + cropRight;
+      final verticalCrop = cropTop + cropBottom;
+      final alignmentX = horizontalCrop == 0
+          ? 0.0
+          : (2 * cropLeft / horizontalCrop) - 1;
+      final alignmentY = verticalCrop == 0
+          ? 0.0
+          : (2 * cropTop / verticalCrop) - 1;
+      return ClipRect(
+        child: OverflowBox(
+          alignment: Alignment(alignmentX, alignmentY),
+          minWidth: imageWidth,
+          maxWidth: imageWidth,
+          minHeight: imageHeight,
+          maxHeight: imageHeight,
+          child: isSvg
+              ? SvgPicture.memory(
+                  bytes,
+                  width: imageWidth,
+                  height: imageHeight,
+                  fit: BoxFit.fill,
+                  placeholderBuilder: (_) => const Center(
+                    child: SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                )
+              : Image.memory(
+                  bytes,
+                  width: imageWidth,
+                  height: imageHeight,
+                  cacheWidth: (imageWidth * pixelRatio)
+                      .round()
+                      .clamp(1, 2048)
+                      .toInt(),
+                  cacheHeight: (imageHeight * pixelRatio)
+                      .round()
+                      .clamp(1, 2048)
+                      .toInt(),
+                  fit: BoxFit.fill,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  frameBuilder: (context, child, frame, synchronousLoad) =>
+                      frame != null || synchronousLoad
+                      ? child
+                      : const Center(
+                          child: SizedBox.square(
+                            dimension: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        ),
+                  errorBuilder: (_, _, _) =>
+                      const AppIconifyMaterial(Icons.broken_image_rounded),
+                ),
+        ),
+      );
+    },
+  );
+}
+
+PresentationDocument _decodePresentation(Uint8List bytes) {
+  final watch = Stopwatch()..start();
+  final document = PresentationDocument(OoxmlPackage.open(bytes));
+  if (kDebugMode) {
+    debugPrint(
+      '[PptxOpen] package-decoded elapsedMs=${watch.elapsedMilliseconds}',
+    );
+  }
+  document.prepareInitialPreview();
+  if (kDebugMode) {
+    debugPrint(
+      '[PptxOpen] first-slide-prepared elapsedMs=${watch.elapsedMilliseconds}',
+    );
+  }
+  return document;
+}
