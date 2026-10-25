@@ -80,13 +80,13 @@ class _HomeDocumentsSection extends ConsumerWidget {
                 children: [
                   _HomeSegment(
                     label: l10n.recent,
-                    width: 88,
+                    width: 87,
                     active: !favoritesOnly,
                     onTap: () => onFavoritesChanged(false),
                   ),
                   _HomeSegment(
                     label: l10n.favorites,
-                    width: 86,
+                    width: 87,
                     active: favoritesOnly,
                     onTap: () => onFavoritesChanged(true),
                   ),
@@ -294,23 +294,21 @@ class _HomeSegment extends StatelessWidget {
         width: width,
         constraints: width == null ? const BoxConstraints(minWidth: 90) : null,
         height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 15),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: active ? scheme.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(999),
         ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            label,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              color: active ? scheme.primary : scheme.onSurfaceVariant,
-              fontSize: 14,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-            ),
+        child: Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: active ? scheme.primary : scheme.onSurfaceVariant,
+            fontSize: 14,
+            fontWeight: active ? FontWeight.w600 : FontWeight.w400,
           ),
         ),
       ),
