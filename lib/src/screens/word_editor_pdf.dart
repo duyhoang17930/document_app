@@ -14,8 +14,8 @@ extension _WordPdfOutput on _DocumentEditorPageState {
       return;
     }
     Uint8List? checkedSnapshot;
-    Future<Uint8List> snapshotForConversion() async =>
-        checkedSnapshot ??= await saver.exclusive<Uint8List>((s) async => s.bytes);
+    Future<Uint8List> snapshotForConversion() async => checkedSnapshot ??=
+        await saver.exclusive<Uint8List>((s) async => s.bytes);
     final session = WordPdfDialogSession<Object>(
       work: (cancel, report) async {
         // Await the actual immutable snapshot, even when cancelling. It cannot
@@ -25,6 +25,9 @@ extension _WordPdfOutput on _DocumentEditorPageState {
         final bytes = await widget.wordPdf.convert(
           snapshot,
           cancellation: cancel,
+          onMetrics: (metrics) {
+            if (kDebugMode) debugPrint('[WordPdfPerformance] $metrics');
+          },
           onProgress: report,
         );
         cancel.check();

@@ -197,6 +197,13 @@ class OfflineWordController extends ChangeNotifier {
           final phase = data['phase'];
           final elapsedMs = data['elapsedMs'];
           if (phase is String && elapsedMs is num && elapsedMs.isFinite) {
+            if (phase == 'current-page-complexity') {
+              debugPrint(
+                '[WordPagePreview] $phase nodes=${data['nodes']} '
+                'images=${data['images']} imagePixels=${data['imagePixels']}',
+              );
+              return;
+            }
             debugPrint(
               '[WordPagePreview] $phase elapsedMs=${elapsedMs.round()}',
             );

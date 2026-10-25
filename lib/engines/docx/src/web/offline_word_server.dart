@@ -32,7 +32,9 @@ class OfflineWordServer {
   );
 
   Future<void> start() async {
-    _tracking = await compute(_readReviewTracking, document);
+    _tracking = document.length < 64 * 1024
+        ? _readReviewTracking(document)
+        : await compute(_readReviewTracking, document);
     _token = List.generate(
       24,
       (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),

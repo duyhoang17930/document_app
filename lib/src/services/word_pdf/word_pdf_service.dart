@@ -33,13 +33,12 @@ class WordPdfService {
   }) async {
     if (_busy) throw StateError('pdfBusy');
     _busy = true;
+    final watch = Stopwatch()..start();
     final cancel = cancellation ?? WordPdfCancellation();
     final bytes = Uint8List.fromList(snapshot);
     try {
       cancel.check();
       onProgress?.call(const WordPdfProgress(WordPdfStage.preparing));
-      await compute(validateWordPdfInput, bytes);
-      cancel.check();
       Uint8List output;
       if (Platform.isAndroid || Platform.isIOS) {
         output = await _native(bytes, cancel, onMetrics, onProgress);
@@ -66,6 +65,7 @@ class WordPdfService {
       onProgress?.call(const WordPdfProgress(WordPdfStage.validating));
       await compute(validateWordPdf, output);
       cancel.check();
+      onMetrics?.call({'totalMs': watch.elapsedMilliseconds});
       return output;
     } finally {
       _busy = false;
@@ -78,14 +78,18 @@ class WordPdfService {
     WordPdfMetrics? metrics,
     WordPdfProgressCallback? progress,
   ) async {
+    final prepareWatch = Stopwatch()..start();
     final prepared = await compute(prepareWordPdfDocument, bytes);
+    final prepareMs = prepareWatch.elapsedMilliseconds;
     cancel.check();
     final server = OfflineWordServer(prepared.bytes, ink: prepared.ink);
     final id = '${DateTime.now().microsecondsSinceEpoch}';
     void Function()? unlisten;
     Future<void>? aborting;
     try {
+      final serverWatch = Stopwatch()..start();
       await server.start();
+      final serverStartMs = serverWatch.elapsedMilliseconds;
       cancel.check();
       Future<void> abort() async {
         try {
@@ -107,6 +111,7 @@ class WordPdfService {
       });
       progress?.call(const WordPdfProgress(WordPdfStage.rendering));
       cancel.check();
+      final nativeWatch = Stopwatch()..start();
       final render = _channel
           .invokeMapMethod<String, dynamic>('render', {
             'id': id,
@@ -122,6 +127,7 @@ class WordPdfService {
       // A cancel request is not proof that native rendering has stopped. Wait
       // for its result/error (or bounded timeout), then discard any late bytes.
       final result = await render;
+      final nativeElapsedMs = nativeWatch.elapsedMilliseconds;
       cancel.check();
       final pages = (result?['pages'] as List?)?.cast<Uint8List>();
       if (pages == null || pages.isEmpty) {
@@ -131,12 +137,30 @@ class WordPdfService {
       cancel.check();
       final watch = Stopwatch()..start();
       final output = await compute(assembleWordPdfPages, pages);
-      metrics?.call({
+      final phases = <String, num>{
+        'prepareMs': prepareMs,
+        'serverStartMs': serverStartMs,
+        'nativeElapsedMs': nativeElapsedMs,
         'layoutMs': (result?['layoutMs'] as num?) ?? 0,
         'renderMs': (result?['renderMs'] as num?) ?? 0,
         'mergeMs': watch.elapsedMilliseconds,
         'pages': pages.length,
-      });
+      };
+      for (final key in const [
+        'documentFetchMs',
+        'documentBlobMs',
+        'constructionMs',
+        'superdocReadyMs',
+        'printPrepMs',
+        'layoutWaitMs',
+        'fontWaitMs',
+        'imageDecodeMs',
+        'snapshotMs',
+      ]) {
+        final value = result?['web_$key'];
+        if (value is num) phases['web_$key'] = value;
+      }
+      metrics?.call(phases);
       return output;
     } on PlatformException catch (error) {
       if (error.code == 'pdfCancelled' || cancel.isCancelled) {

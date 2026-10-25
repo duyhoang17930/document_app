@@ -13,6 +13,9 @@ extension _WordPdfTool on _ToolInputPageState {
         final bytes = await widget.wordPdf.convert(
           snapshot,
           cancellation: cancel,
+          onMetrics: (metrics) {
+            if (kDebugMode) debugPrint('[WordPdfPerformance] $metrics');
+          },
           onProgress: report,
         );
         cancel.check();

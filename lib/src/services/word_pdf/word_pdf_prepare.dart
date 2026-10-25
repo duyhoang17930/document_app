@@ -4,13 +4,15 @@ import 'package:xml/xml.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/engines/docx/src/drawing/docx_drawing_codec.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
+import 'word_pdf_codec.dart';
 
 /// Disposable render input only. A break-only paragraph has no painted origin
 /// in SuperDoc. Give ink anchored before its page break a zero-width text run,
 /// so the engine measures the original paragraph rather than dropping it.
 /// The source/snapshot kept by Save, Share and the live editor is untouched.
 PreparedDrawingDocument prepareWordPdfDocument(Uint8List snapshot) {
-  final prepared = prepareDrawingDocument(snapshot);
+  final package = validateWordPdfInputPackage(snapshot);
+  final prepared = prepareDrawingPackageDocument(package);
   if (prepared.ink == null) return prepared;
   final ink = jsonDecode(prepared.ink!) as Map<String, dynamic>;
   final ids = (ink['strokes'] as List? ?? [])
@@ -18,9 +20,9 @@ PreparedDrawingDocument prepareWordPdfDocument(Uint8List snapshot) {
       .map((s) => s['paragraph'])
       .toSet();
   if (ids.isEmpty) return prepared;
-  final package = OoxmlPackage.open(prepared.bytes);
+  final inkPackage = OoxmlPackage.open(prepared.bytes);
   var changed = false;
-  package.patchXml('word/document.xml', (doc) {
+  inkPackage.patchXml('word/document.xml', (doc) {
     for (final p
         in doc.descendants
             .whereType<XmlElement>()
@@ -58,14 +60,14 @@ PreparedDrawingDocument prepareWordPdfDocument(Uint8List snapshot) {
     }
   });
   return changed
-      ? PreparedDrawingDocument(package.encode(), prepared.ink)
+      ? PreparedDrawingDocument(inkPackage.encode(), prepared.ink)
       : prepared;
 }
 
 /// Hide markup in the renderer's private copy, retaining every revision and
 /// comment. The editable document, its saved file, and editor view are untouched.
 Uint8List prepareWordPdfReview(Uint8List snapshot) {
-  final doc = DocxDocument(OoxmlPackage.open(snapshot));
+  final doc = DocxDocument(validateWordPdfInputPackage(snapshot));
   doc.hideReviewMarkupForOutput();
   return doc.package.encode();
 }

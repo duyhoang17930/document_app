@@ -325,6 +325,12 @@ window.wordEditor = {
     // Let fit-width zoom and the presentation layout receive the resized host
     // before restoring the original page. Never recreate/reload the document.
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const current = readPageMetrics();
+    if (current.pageCount > 0 && current.currentPage === page) {
+      window.wordEditor.pagePreviews();
+      send({ type: 'pageNavResult', id, success: true, ...current });
+      return;
+    }
     await window.wordEditor.goToPage(id, page);
     window.wordEditor.pagePreviews();
   },

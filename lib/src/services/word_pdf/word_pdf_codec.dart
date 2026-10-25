@@ -5,8 +5,11 @@ import 'package:document_app/engines/docx/src/docx_validation.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 void validateWordPdfInput(Uint8List bytes) {
-  validateDocxBytes(bytes);
-  final package = OoxmlPackage.open(bytes);
+  validateWordPdfInputPackage(bytes);
+}
+
+OoxmlPackage validateWordPdfInputPackage(Uint8List bytes) {
+  final package = validatedDocxPackage(bytes);
   if (package.partNames.any(
     (p) => p.toLowerCase().endsWith('vbaproject.bin'),
   )) {
@@ -20,6 +23,7 @@ void validateWordPdfInput(Uint8List bytes) {
       }
     }
   }
+  return package;
 }
 
 int validateWordPdf(Uint8List bytes) {

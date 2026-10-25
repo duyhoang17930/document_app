@@ -23,6 +23,9 @@ class WordLocalizations {
   String get wordPdfFailed => _isVietnamese
       ? "Không thể tạo PDF đầy đủ. Nội dung Word vẫn được giữ; hãy thử lại."
       : "Could not create a complete PDF. Word changes are retained; please retry.";
+  String get wordPdfFailedTitle => _isVietnamese
+      ? 'Không thể chuyển sang PDF'
+      : 'Could not convert to PDF';
   String get wordPdfUnavailable => _isVietnamese
       ? "Chưa có bộ chuyển đổi PDF offline trên thiết bị này."
       : "An offline PDF renderer is unavailable on this device.";

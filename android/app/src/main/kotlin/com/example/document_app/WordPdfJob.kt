@@ -27,6 +27,7 @@ class WordPdfJob(private val activity: Activity, private val url: String,
     private var web: WebView? = null
     private var printer: WordPdfPagePrinter? = null
     private var pages = JSONArray()
+    private var webMetrics: Map<String, Double> = emptyMap()
     private var index = 0
     private var done = false
     private val start = System.nanoTime()
@@ -74,6 +75,12 @@ class WordPdfJob(private val activity: Activity, private val url: String,
                 }
                 "ready" -> {
                     pages = value.getJSONArray("pages")
+                    val metrics = value.optJSONObject("metrics")
+                    webMetrics = listOf("documentFetchMs", "documentBlobMs", "constructionMs",
+                        "superdocReadyMs", "printPrepMs", "layoutWaitMs", "fontWaitMs",
+                        "imageDecodeMs", "snapshotMs").mapNotNull { key ->
+                        metrics?.let { if (it.has(key)) key to it.optDouble(key) else null }
+                    }.toMap()
                     require(pages.length() in 1..500)
                     for (i in 0 until pages.length()) {
                         val page = pages.getJSONObject(i)
@@ -110,8 +117,13 @@ class WordPdfJob(private val activity: Activity, private val url: String,
                 val data = (0 until pages.length()).map { File(root, "page-$it.pdf").readBytes() }
                 handler.post {
                     if (!done) {
-                        result.success(mapOf("pages" to data, "layoutMs" to layoutMs,
-                            "renderMs" to (System.nanoTime() - start) / 1000000 - layoutMs))
+                        val output = mutableMapOf<String, Any>(
+                            "pages" to data,
+                            "layoutMs" to layoutMs,
+                            "renderMs" to (System.nanoTime() - start) / 1000000 - layoutMs,
+                        )
+                        webMetrics.forEach { (name, value) -> output["web_$name"] = value }
+                        result.success(output)
                         cleanup()
                     }
                 }

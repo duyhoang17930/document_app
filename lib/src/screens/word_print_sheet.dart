@@ -22,6 +22,11 @@ const _gray = Color(0xFF8E8E93);
 
 typedef WordPrintRaster = Future<Uint8List> Function(Uint8List bytes, int page);
 
+Future<bool>? _wordRasterCapability;
+
+Future<bool> _canRasterWordPdf() =>
+    _wordRasterCapability ??= Printing.info().then((info) => info.canRaster);
+
 class WordPrinterList {
   const WordPrinterList({this.printers = const [], this.nativePicker = false});
   final List<Printer> printers;
@@ -37,15 +42,22 @@ Future<WordPrinterList> _discoverPrinters() async {
 }
 
 Future<Uint8List> _rasterPage(Uint8List bytes, int page) async {
-  if (!(await Printing.info()).canRaster) {
+  final watch = Stopwatch()..start();
+  if (!await _canRasterWordPdf()) {
     throw UnsupportedError('PDF preview is unavailable');
   }
   final raster = await Printing.raster(
     bytes,
     pages: [page],
-    dpi: 60,
+    dpi: 48,
   ).first.timeout(const Duration(seconds: 15));
-  return raster.toPng();
+  final png = await raster.toPng();
+  if (kDebugMode) {
+    debugPrint(
+      '[WordPrintPreview] raster page=$page elapsedMs=${watch.elapsedMilliseconds}',
+    );
+  }
+  return png;
 }
 
 List<Size> _inspectPages(Uint8List bytes) {
@@ -141,10 +153,21 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
 
   Future<void> _load() async {
     if (_loadError != null) setState(() => _loadError = null);
+    final watch = Stopwatch()..start();
     try {
       final bytes = widget.pdf ?? await widget.preparePdf!();
+      if (kDebugMode) {
+        debugPrint(
+          '[WordPrintPreview] pdf-ready elapsedMs=${watch.elapsedMilliseconds}',
+        );
+      }
       if (!mounted) return;
       final sizes = await compute(_inspectPages, bytes);
+      if (kDebugMode) {
+        debugPrint(
+          '[WordPrintPreview] inspected pages=${sizes.length} elapsedMs=${watch.elapsedMilliseconds}',
+        );
+      }
       if (!mounted) return;
       setState(() {
         _sizes = sizes;
@@ -268,9 +291,15 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
 
   Future<void> _output({bool share = false}) async {
     if (_busy || settings.pages(_count).isEmpty) return;
+    final watch = Stopwatch()..start();
     setState(() => _busy = true);
     try {
       final bytes = await compute(_preparePrint, (_pdf!, settings));
+      if (kDebugMode) {
+        debugPrint(
+          '[WordPrintOutput] prepared elapsedMs=${watch.elapsedMilliseconds}',
+        );
+      }
       if (!mounted) return;
       if (share) {
         await Printing.sharePdf(
@@ -284,6 +313,11 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
           printer: _printer,
         );
         if (mounted) Navigator.pop(context, sent);
+      }
+      if (kDebugMode) {
+        debugPrint(
+          '[WordPrintOutput] dispatched elapsedMs=${watch.elapsedMilliseconds}',
+        );
       }
     } catch (_) {
       if (mounted) {

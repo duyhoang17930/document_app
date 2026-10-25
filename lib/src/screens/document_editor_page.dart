@@ -102,6 +102,8 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   @visibleForTesting
   WordSaveCoordinator<WordSaveSnapshot>? get wordSaveCoordinator => _wordSaver;
   String _wordSourceHash = '';
+  Uint8List? _wordSourceBytes;
+  int _wordSourceRevision = 0;
   final String _wordSession =
       UniqueKey().toString() + DateTime.now().microsecondsSinceEpoch.toString();
   bool _wordRestored = false, _wordDraftBlocked = false, _capturingWord = false;
@@ -564,8 +566,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         case DocumentFileType.docx:
           final source =
               sourceOverride ?? await widget.wordFileStore.read(Uri.file(path));
+          _wordSourceBytes = source;
           logWordOpen('source_read bytes=${source.length}');
-          _wordSourceHash = await compute(wordSourceHash, source);
+          _wordSourceHash = source.length < 64 * 1024
+              ? wordSourceHash(source)
+              : await compute(wordSourceHash, source);
           logWordOpen('source_hashed');
           if (!mounted) return;
           final opened = recoverDraft
@@ -1852,9 +1857,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                               child: Text(_error!),
                             ),
                           )
-                        : Row(
+                        : Stack(
                             children: [
-                              Expanded(
+                              Positioned.fill(
                                 child: Stack(
                                   children: [
                                     Positioned.fill(
@@ -2015,36 +2020,42 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                                 ),
                               ),
                               if (_wordPageRailVisible && !_wordFullScreen)
-                                WordPageRail(
-                                  current:
-                                      _offlineWord?.currentPage ??
-                                      _nativePageInfo.currentPage,
-                                  total:
-                                      _offlineWord?.pageCount ??
-                                      _nativePageInfo.pageCount,
-                                  texts:
-                                      _offlineWord?.pagePreviewTexts ??
-                                      (_wordDocument?.plainText.split('\f') ??
-                                          const []),
-                                  images:
-                                      _offlineWord?.pagePreviewImages ??
-                                      const {},
-                                  useImages: _offlineWord != null,
-                                  imagesFailed:
-                                      _offlineWord?.pagePreviewsFailed ?? false,
-                                  strokes: _drawingModel.strokes,
-                                  anchors:
-                                      _offlineWord?.drawingAnchors ??
-                                      _drawingAnchors,
-                                  onPage: _selectWordRailPage,
-                                  onClose: _toggleWordPageRail,
-                                  onFirstPage: () => _selectWordRailPage(1),
-                                  onLastPage: () => _selectWordRailPage(
-                                    _offlineWord?.pageCount ??
+                                Positioned(
+                                  top: 0,
+                                  right: 0,
+                                  bottom: 0,
+                                  child: WordPageRail(
+                                    current:
+                                        _offlineWord?.currentPage ??
+                                        _nativePageInfo.currentPage,
+                                    total:
+                                        _offlineWord?.pageCount ??
                                         _nativePageInfo.pageCount,
+                                    texts:
+                                        _offlineWord?.pagePreviewTexts ??
+                                        (_wordDocument?.plainText.split('\f') ??
+                                            const []),
+                                    images:
+                                        _offlineWord?.pagePreviewImages ??
+                                        const {},
+                                    useImages: _offlineWord != null,
+                                    imagesFailed:
+                                        _offlineWord?.pagePreviewsFailed ??
+                                        false,
+                                    strokes: _drawingModel.strokes,
+                                    anchors:
+                                        _offlineWord?.drawingAnchors ??
+                                        _drawingAnchors,
+                                    onPage: _selectWordRailPage,
+                                    onClose: _toggleWordPageRail,
+                                    onFirstPage: () => _selectWordRailPage(1),
+                                    onLastPage: () => _selectWordRailPage(
+                                      _offlineWord?.pageCount ??
+                                          _nativePageInfo.pageCount,
+                                    ),
+                                    isReflow: _isWordReflow,
+                                    onToggleReflow: _toggleWordReflow,
                                   ),
-                                  isReflow: _isWordReflow,
-                                  onToggleReflow: _toggleWordReflow,
                                 ),
                             ],
                           ),

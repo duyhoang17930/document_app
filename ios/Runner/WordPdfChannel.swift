@@ -11,6 +11,7 @@ final class WordPdfChannel: NSObject, WKScriptMessageHandler, WKNavigationDelega
   private var jobId: String?
   private var prefix = ""
   private var sizes: [[String: Double]] = []
+  private var webMetrics: [String: Double] = [:]
   private var pages: [FlutterStandardTypedData] = []
   private var timeout: DispatchWorkItem?
   private var started = Date()
@@ -37,7 +38,7 @@ final class WordPdfChannel: NSObject, WKScriptMessageHandler, WKNavigationDelega
       let container = host?.view.window ?? host?.view else {
       reply(FlutterError(code: "pdfRenderFailed", message: "Invalid renderer", details: nil)); return
     }
-    result = reply; jobId = id; started = Date(); sizes = []; pages = []
+    result = reply; jobId = id; started = Date(); sizes = []; pages = []; webMetrics = [:]
     prefix = url.deletingLastPathComponent().absoluteString + "/"
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .nonPersistent()
@@ -72,7 +73,9 @@ final class WordPdfChannel: NSObject, WKScriptMessageHandler, WKNavigationDelega
           guard let w = d["width"], let h = d["height"] else { return false }
           return w.isFinite && h.isFinite && w > 0 && h > 0 && w <= 20000 && h <= 20000
         }) else { fail("pdfRenderFailed"); return }
-      sizes = dimensions; layoutMs = Date().timeIntervalSince(started) * 1000
+      sizes = dimensions
+      webMetrics = value["metrics"] as? [String: Double] ?? [:]
+      layoutMs = Date().timeIntervalSince(started) * 1000
       progress(); prepare()
     case "page":
       guard let index = value["index"] as? Int, index == pages.count, index < sizes.count,
@@ -107,8 +110,10 @@ final class WordPdfChannel: NSObject, WKScriptMessageHandler, WKNavigationDelega
         if error != nil { self?.fail("pdfRenderFailed") }
       }
     } else {
-      result?(["pages": pages, "layoutMs": layoutMs,
-        "renderMs": Date().timeIntervalSince(started) * 1000 - layoutMs])
+      var output: [String: Any] = ["pages": pages, "layoutMs": layoutMs,
+        "renderMs": Date().timeIntervalSince(started) * 1000 - layoutMs]
+      webMetrics.forEach { output["web_\($0.key)"] = $0.value }
+      result?(output)
       cleanup()
     }
   }
@@ -117,7 +122,7 @@ final class WordPdfChannel: NSObject, WKScriptMessageHandler, WKNavigationDelega
     cleanup()
   }
   private func cleanup() {
-    result = nil; timeout?.cancel(); timeout = nil
+    result = nil; timeout?.cancel(); timeout = nil; webMetrics = [:]
     web?.stopLoading(); web?.configuration.userContentController.removeScriptMessageHandler(forName: "WordPdfBridge")
     web?.removeFromSuperview(); web = nil; pages = []; sizes = []; jobId = nil
   }

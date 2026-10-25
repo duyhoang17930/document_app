@@ -10,7 +10,7 @@ const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 // scroll, change selection or disable virtualization in the user's editor.
 export function createPageThumbnails({ getEditor, getFile, getRevision, getInk, getCurrentPage, getPageCount, send }) {
   let enabled = false, running = false, generation = 0, timer;
-  let renderer, host, renderedKey = '';
+  let renderer, host, renderedKey = '', liveFontEmbedCSS;
   const destroy = () => { renderer?.destroy(); renderer = null; host?.remove(); host = null; };
   const key = () => `${getRevision()}:${JSON.stringify(getInk())}`;
   async function captureCurrentPage(ticket, sourceKey) {
@@ -20,11 +20,25 @@ export function createPageThumbnails({ getEditor, getFile, getRevision, getInk, 
     const pageCount = getPageCount();
     const width = page.offsetWidth, height = page.offsetHeight;
     if (width <= 0 || height <= 0) return false;
+    const nodes = page.querySelectorAll('*').length;
+    const images = [...page.querySelectorAll('img')];
+    send({ type: 'pageThumbnailMetric', phase: 'current-page-complexity',
+      elapsedMs: 0, nodes, images: images.length,
+      imagePixels: images.reduce((sum, image) =>
+        sum + image.naturalWidth * image.naturalHeight, 0) });
     const started = performance.now();
     send({ type: 'pageThumbnailsReset', generation: ticket, pageCount });
     try {
+      if (liveFontEmbedCSS == null) {
+        const fontStarted = performance.now();
+        liveFontEmbedCSS = await getFontEmbedCSS(page);
+        send({ type: 'pageThumbnailMetric', phase: 'font-css',
+          elapsedMs: Math.round(performance.now() - fontStarted) });
+      }
+      const rasterStarted = performance.now();
       const image = await toPng(page, {
-        width, height, pixelRatio: 144 / width,
+        width, height, pixelRatio: 128 / width,
+        fontEmbedCSS: liveFontEmbedCSS,
         backgroundColor: '#fff',
         style: { transform: 'none', margin: '0', position: 'relative', left: '0', top: '0', boxShadow: 'none' },
         filter: node => !node.classList?.contains('presentation-editor__selection-caret'),
@@ -32,6 +46,8 @@ export function createPageThumbnails({ getEditor, getFile, getRevision, getInk, 
       if (!enabled || ticket !== generation || sourceKey !== key()) return false;
       send({ type: 'pageThumbnail', generation: ticket, page: currentPage,
         content: image.split(',')[1] });
+      send({ type: 'pageThumbnailMetric', phase: 'current-page-raster',
+        elapsedMs: Math.round(performance.now() - rasterStarted) });
       send({ type: 'pageThumbnailMetric', phase: 'current-page', elapsedMs: Math.round(performance.now() - started) });
       return true;
     } catch (_) {
@@ -49,6 +65,12 @@ export function createPageThumbnails({ getEditor, getFile, getRevision, getInk, 
       let currentPageSent = false;
       try { currentPageSent = await captureCurrentPage(ticket, sourceKey); } catch (_) {}
       if (!enabled || ticket !== generation) return;
+      // A one-page document is fully represented by the live editor capture.
+      // Avoid starting a second SuperDoc instance just to encode that same page.
+      if (currentPageSent && getPageCount() === 1) {
+        renderedKey = sourceKey;
+        return;
+      }
       if (!renderer) {
         host = document.createElement('div');
         host.id = 'word-thumbnail-renderer';
@@ -98,9 +120,12 @@ export function createPageThumbnails({ getEditor, getFile, getRevision, getInk, 
       }
       for (const page of pages) {
         if (!enabled || ticket !== generation || sourceKey !== key()) return;
+        // The live capture is already authoritative for the current page.
+        // Do not pay for a second DOM-to-image encode in the background renderer.
+        if (currentPageSent && pageIndex(page) + 1 === getCurrentPage()) continue;
         const width = page.offsetWidth, height = page.offsetHeight;
         const image = await toPng(page, {
-          width, height, pixelRatio: 144 / width, fontEmbedCSS,
+          width, height, pixelRatio: 128 / width, fontEmbedCSS,
           backgroundColor: '#fff',
           style: { transform: 'none', margin: '0', position: 'relative', left: '0', top: '0', boxShadow: 'none' },
           filter: node => !node.classList?.contains('presentation-editor__selection-caret'),

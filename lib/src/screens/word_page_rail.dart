@@ -211,22 +211,6 @@ class _WordPageRailState extends State<WordPageRail> {
                                 filterQuality: FilterQuality.medium,
                               ),
                             )
-                          else if (widget.useImages && widget.imagesFailed)
-                            const Center(
-                              child: WordAssetIcon(
-                                'word_editor/view/preview',
-                                size: 16,
-                              ),
-                            )
-                          else if (widget.useImages)
-                            const Center(
-                              child: SizedBox.square(
-                                dimension: 12,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 1,
-                                ),
-                              ),
-                            )
                           else ...[
                             Positioned.fill(
                               child: Padding(
@@ -247,6 +231,17 @@ class _WordPageRailState extends State<WordPageRail> {
                                 ),
                               ),
                             ),
+                            if (widget.useImages && !widget.imagesFailed)
+                              const Positioned(
+                                top: 3,
+                                right: 3,
+                                child: SizedBox.square(
+                                  dimension: 9,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1,
+                                  ),
+                                ),
+                              ),
                             Positioned.fill(
                               child: ClipRect(
                                 child: CustomPaint(

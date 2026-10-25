@@ -36,7 +36,10 @@ Map<String, String> readDrawingObjectSourcesPackage(OoxmlPackage package) {
 /// Worker isolate: recover editable vectors, remove only our preview runs and
 /// assign stable paragraph identities shared by native and web layouts.
 PreparedDrawingDocument prepareDrawingDocument(Uint8List bytes) {
-  final package = OoxmlPackage.open(bytes);
+  return prepareDrawingPackageDocument(OoxmlPackage.open(bytes));
+}
+
+PreparedDrawingDocument prepareDrawingPackageDocument(OoxmlPackage package) {
   final sources = readDrawingObjectSourcesPackage(package);
   final ink = prepareDrawingPackage(package);
   return PreparedDrawingDocument(package.encode(), ink, sources: sources);

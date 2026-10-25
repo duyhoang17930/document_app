@@ -71,6 +71,7 @@ extension _WordPersistence on _DocumentEditorPageState {
       },
     );
     _wordSaver = saver;
+    _wordSourceRevision = saver.revision;
     _lastWordState = (
       _wordDocument?.documentXml,
       _wordDocument?.trackChanges,
@@ -87,6 +88,32 @@ extension _WordPersistence on _DocumentEditorPageState {
   Future<_WordSnapshot> _captureWordSnapshot(int requestedRevision) async {
     if (_wordMediaBusy || !mounted) {
       throw StateError('Word mutation in progress');
+    }
+    final cleanSource = _wordSourceBytes;
+    if (cleanSource != null &&
+        !_wordRestored &&
+        !_wordDraftBlocked &&
+        !_drawingHistory.isDirty &&
+        !(_offlineWord?.isDirty ?? false) &&
+        _wordSaver!.revision == _wordSourceRevision &&
+        _wordDocument?.trackChanges == _savedReviewTracking) {
+      final revision = _wordSaver!.revision;
+      final ink = _drawingInkSnapshot;
+      _wordSaver!.lastSnapshotRevision = revision;
+      _wordSaver!.record('snapshot-source-reuse', {
+        'coordinatorRevision': revision,
+        'requestedRevision': requestedRevision,
+        'bytes': cleanSource.length,
+      });
+      return _WordSnapshot(
+        revision,
+        cleanSource,
+        ink,
+        _savedWordXml,
+        null,
+        false,
+        _savedReviewTracking,
+      );
     }
     // Keep native IME focus and composition intact. Wait for its committed
     // editing value rather than forcing blur or rebuilding the paragraph.
@@ -212,6 +239,8 @@ extension _WordPersistence on _DocumentEditorPageState {
     final nextHash = await compute(wordSourceHash, snapshot.bytes);
     _wordSaver!.phase = 'source-write';
     await widget.wordFileStore.write(uri, snapshot.bytes);
+    _wordSourceBytes = snapshot.bytes;
+    _wordSourceRevision = snapshot.revision;
     _wordSaver!.record('file-committed', {
       'committedRevision': snapshot.revision,
       'bytes': snapshot.bytes.length,

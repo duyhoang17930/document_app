@@ -26,7 +26,11 @@ class DocxFileStore {
     final file = _file(source);
     await recover(source);
     final bytes = await file.readAsBytes();
-    await compute(validateDocxBytes, bytes);
+    if (bytes.length < 64 * 1024) {
+      validateDocxBytes(bytes);
+    } else {
+      await compute(validateDocxBytes, bytes);
+    }
     return bytes;
   }
 

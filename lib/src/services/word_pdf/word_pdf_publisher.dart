@@ -21,8 +21,8 @@ class WordPdfPublisher {
     WordPdfCancellation cancel,
   ) async {
     cancel.check();
-    await validateWordPdfStaged(bytes);
-    cancel.check();
+    // Validate the actual staged file in AtomicFileWriter below; parsing the
+    // in-memory output first would repeat the same full PDF pass.
     final library =
         files == null || repository == null || persistMetadata == null
         ? LocalDocumentLibrary.instance
