@@ -63,7 +63,11 @@ class _TemplatesPageState extends State<TemplatesPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _TemplatePreviewPaper(template: template),
+              SizedBox(
+                height: 240,
+                width: double.infinity,
+                child: _TemplatePreviewPaper(template: template),
+              ),
               const SizedBox(height: AppSpacing.md),
               Text(template.description),
               const SizedBox(height: AppSpacing.sm),
