@@ -401,7 +401,7 @@ class _LibraryPickerFileRow extends StatelessWidget {
       selected: selected,
       label: item.name,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
+        duration: AppMotion.resolve(context, AppMotion.press),
         margin: const EdgeInsets.only(bottom: 2),
         decoration: BoxDecoration(
           color: selected ? scheme.primaryContainer : Colors.transparent,

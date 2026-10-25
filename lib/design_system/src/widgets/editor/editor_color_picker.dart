@@ -84,6 +84,7 @@ class _ColorPickerState extends State<_ColorPicker> {
     String? error;
     final selected = await showDialog<Color>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AppDialog(
           title: Text(widget.title),

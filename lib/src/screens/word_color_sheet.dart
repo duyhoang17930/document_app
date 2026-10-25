@@ -88,10 +88,7 @@ Future<void> _showSingleColorPicker(
 }) {
   return showModalBottomSheet<void>(
     context: context,
-    sheetAnimationStyle: const AnimationStyle(
-      duration: Duration(milliseconds: 100),
-      reverseDuration: Duration(milliseconds: 100),
-    ),
+    sheetAnimationStyle: AppMotion.sheet(context),
     isScrollControlled: true,
     requestFocus: false,
     showDragHandle: true,
@@ -160,16 +157,14 @@ class _WordColorSheetContentState extends State<_WordColorSheetContent> {
     String? error;
     final selected = await showDialog<Color>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AppDialog(
           title: Text(widget.title),
           content: TextField(
             controller: input,
             autofocus: true,
-            decoration: InputDecoration(
-              labelText: '#RRGGBB',
-              errorText: error,
-            ),
+            decoration: InputDecoration(labelText: '#RRGGBB', errorText: error),
             onSubmitted: (_) {
               final value = input.text.trim().replaceFirst('#', '');
               if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) {
@@ -301,8 +296,9 @@ class _WordColorSheetContentState extends State<_WordColorSheetContent> {
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: (transparent ? Colors.black : color)
-                          .withValues(alpha: .35),
+                      color: (transparent ? Colors.black : color).withValues(
+                        alpha: .35,
+                      ),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
                     ),
@@ -317,12 +313,12 @@ class _WordColorSheetContentState extends State<_WordColorSheetContent> {
                     color: isLight ? Colors.black87 : Colors.white,
                   )
                 : transparent
-                    ? Icon(
-                        Icons.format_color_reset_rounded,
-                        size: 20,
-                        color: scheme.onSurfaceVariant,
-                      )
-                    : null,
+                ? Icon(
+                    Icons.format_color_reset_rounded,
+                    size: 20,
+                    color: scheme.onSurfaceVariant,
+                  )
+                : null,
           ),
         ),
       ),
@@ -351,11 +347,7 @@ class _WordColorSheetContentState extends State<_WordColorSheetContent> {
           ),
         ),
         child: const Center(
-          child: Icon(
-            Icons.colorize_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
+          child: Icon(Icons.colorize_rounded, color: Colors.white, size: 20),
         ),
       ),
     );

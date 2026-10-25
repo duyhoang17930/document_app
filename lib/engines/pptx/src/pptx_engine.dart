@@ -179,11 +179,16 @@ class _SlideCanvasState extends State<SlideCanvas> {
     widget.document.selectedObjectId = null;
     widget.onSelectionChanged?.call(part);
     if (_previewScroll.hasClients) {
-      _previewScroll.animateTo(
-        index * extent,
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
-      );
+      final duration = AppMotion.resolve(context, AppMotion.editorReveal);
+      if (duration == Duration.zero) {
+        _previewScroll.jumpTo(index * extent);
+      } else {
+        _previewScroll.animateTo(
+          index * extent,
+          duration: duration,
+          curve: AppMotion.curve,
+        );
+      }
     }
     setState(_syncControllers);
   }
@@ -451,11 +456,12 @@ class _SlideCanvasState extends State<SlideCanvas> {
       0,
       widget.document.slidePartNames.length - 1,
     );
-    _pages.animateToPage(
-      target,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
-    );
+    final duration = AppMotion.resolve(context, AppMotion.editorReveal);
+    if (duration == Duration.zero) {
+      _pages.jumpToPage(target);
+    } else {
+      _pages.animateToPage(target, duration: duration, curve: AppMotion.curve);
+    }
   }
 
   Widget _presentation(List<String> parts) => Focus(

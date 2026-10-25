@@ -23,14 +23,15 @@ abstract final class AppMotion {
       : duration;
 
   static AnimationStyle sheet(BuildContext context) => AnimationStyle(
-    duration: resolve(context, enter),
-    reverseDuration: resolve(context, exit),
+    duration: resolve(context, const Duration(milliseconds: 280)),
+    reverseDuration: resolve(context, const Duration(milliseconds: 220)),
     curve: curve,
+    reverseCurve: Curves.easeInCubic,
   );
 
   static AnimationStyle dialog(BuildContext context) => AnimationStyle(
-    duration: resolve(context, const Duration(milliseconds: 180)),
-    reverseDuration: resolve(context, const Duration(milliseconds: 140)),
+    duration: resolve(context, const Duration(milliseconds: 220)),
+    reverseDuration: resolve(context, const Duration(milliseconds: 160)),
     curve: Curves.easeOutCubic,
     reverseCurve: Curves.easeInCubic,
   );

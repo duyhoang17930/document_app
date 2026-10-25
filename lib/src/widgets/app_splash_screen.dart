@@ -23,22 +23,22 @@ class _AppSplashScreenState extends State<AppSplashScreen>
   late final Animation<double> _markAnimation;
   late final Animation<double> _titleAnimation;
   late final Animation<double> _taglineAnimation;
+  bool _started = false;
+  bool _finished = false;
 
   @override
   void initState() {
     super.initState();
     _controller =
         AnimationController(
-            vsync: this,
-            duration: const Duration(milliseconds: 1400),
-          )
-          ..addStatusListener((status) {
-            if (status == AnimationStatus.completed) widget.onFinished();
-          })
-          ..forward();
+          vsync: this,
+          duration: const Duration(milliseconds: 700),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed) _finish();
+        });
     _markAnimation = CurvedAnimation(
       parent: _controller,
-      curve: const Interval(0, .62, curve: Curves.easeOutBack),
+      curve: const Interval(0, .62, curve: AppMotion.curve),
     );
     _titleAnimation = CurvedAnimation(
       parent: _controller,
@@ -48,6 +48,33 @@ class _AppSplashScreenState extends State<AppSplashScreen>
       parent: _controller,
       curve: const Interval(.38, 1, curve: Curves.easeOutCubic),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final duration = AppMotion.resolve(
+      context,
+      const Duration(milliseconds: 700),
+    );
+    _controller.duration = duration;
+    if (duration == Duration.zero) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _controller.value = 1;
+        _finish();
+      });
+    } else {
+      _controller.forward();
+    }
+  }
+
+  void _finish() {
+    if (_finished) return;
+    _finished = true;
+    widget.onFinished();
   }
 
   @override
@@ -179,6 +206,9 @@ class _SplashMark extends StatelessWidget {
   }
 }
 
+
+
+
 class _SplashDocumentPainter extends CustomPainter {
   const _SplashDocumentPainter();
 
@@ -188,53 +218,74 @@ class _SplashDocumentPainter extends CustomPainter {
     canvas.save();
     canvas.scale(scale);
 
+    final purple = Paint()..color = const Color(0xFF1800C9);
     final paper = Paint()..color = Colors.white;
     final blue = Paint()..color = const Color(0xFF1260E8);
-    final document = RRect.fromRectAndCorners(
-      const Rect.fromLTWH(28, 20, 76, 92),
-      topLeft: const Radius.circular(14),
-      topRight: const Radius.circular(14),
-      bottomLeft: const Radius.circular(14),
-      bottomRight: const Radius.circular(14),
+
+    // Nền tím
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        const Rect.fromLTWH(12, 8, 108, 116),
+        const Radius.circular(25),
+      ),
+      purple,
+    );
+
+    // Tờ giấy lớn hơn
+    final document = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(29, 16, 74, 96),
+      const Radius.circular(11),
     );
     canvas.drawRRect(document, paper);
 
+    // Góc gấp
     final fold = Path()
-      ..moveTo(84, 20)
-      ..lineTo(104, 40)
-      ..lineTo(84, 40)
+      ..moveTo(83, 16)
+      ..lineTo(103, 36)
+      ..lineTo(83, 36)
       ..close();
     canvas.drawPath(fold, blue);
 
+    // Chữ W lớn hơn
     final wPainter = TextPainter(
       text: const TextSpan(
         text: 'W',
         style: TextStyle(
           color: Color(0xFF1260E8),
           fontFamily: AppTypography.displayFamily,
-          fontSize: 38,
-          fontWeight: FontWeight.w700,
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    wPainter.paint(canvas, const Offset(39, 39));
 
+    wPainter.paint(canvas, const Offset(34, 28));
+
+    // Các đường ngang
     blue
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 5;
+      ..strokeWidth = 3.2;
+
     for (final line in const [
-      (50.0, 68.0, 87.0),
-      (43.0, 80.0, 91.0),
-      (43.0, 92.0, 91.0),
-      (43.0, 104.0, 68.0),
+      (58.0, 49.0, 89.0),
+      (38.0, 59.0, 89.0),
+      (38.0, 69.0, 89.0),
+      (38.0, 79.0, 56.0),
     ]) {
-      canvas.drawLine(Offset(line.$1, line.$2), Offset(line.$3, line.$2), blue);
+      canvas.drawLine(
+        Offset(line.$1, line.$2),
+        Offset(line.$3, line.$2),
+        blue,
+      );
     }
+
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+

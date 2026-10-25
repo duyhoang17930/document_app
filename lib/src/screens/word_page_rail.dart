@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:typed_data';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/docx/src/drawing/word_drawing_model.dart';
 import '../l10n/word_localizations.dart';
 import 'word_asset_icon.dart';
@@ -85,7 +86,7 @@ class _WordPageRailState extends State<WordPageRail> {
       barrierDismissible: true,
       barrierLabel: 'WordPageNavigationMenu',
       barrierColor: Colors.black.withValues(alpha: 0.05),
-      transitionDuration: const Duration(milliseconds: 160),
+      transitionDuration: AppMotion.resolve(context, AppMotion.ribbon),
       pageBuilder: (ctx, anim1, anim2) {
         return Stack(
           children: [
@@ -126,6 +127,7 @@ class _WordPageRailState extends State<WordPageRail> {
         final curved = CurvedAnimation(
           parent: anim1,
           curve: Curves.easeOutCubic,
+          reverseCurve: Curves.easeInCubic,
         );
         return FadeTransition(
           opacity: curved,
@@ -160,7 +162,8 @@ class _WordPageRailState extends State<WordPageRail> {
             color: Colors.transparent,
             child: InkWell(
               key: const ValueKey('word-page-rail-menu-button'),
-              onTap: () => _showNavigationMenu(_menuButtonKey.currentContext ?? context),
+              onTap: () =>
+                  _showNavigationMenu(_menuButtonKey.currentContext ?? context),
               child: Center(
                 child: WordAssetIcon(
                   'home/filter-sort',
@@ -449,11 +452,7 @@ class _WordPageRailMenuCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Center(
-                child: Icon(
-                  icon,
-                  size: 16,
-                  color: const Color(0xFF2C2C2E),
-                ),
+                child: Icon(icon, size: 16, color: const Color(0xFF2C2C2E)),
               ),
             ),
           ],

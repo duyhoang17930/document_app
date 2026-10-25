@@ -26,9 +26,7 @@ abstract final class WordUi {
   static const selected = Color(0xFFE8F1FF);
   static const radius = BorderRadius.all(Radius.circular(10));
   static Duration motion(BuildContext context) =>
-      MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : const Duration(milliseconds: 180);
+      AppMotion.resolve(context, AppMotion.ribbon);
 }
 
 String wordPaletteName(BuildContext context, String name) =>

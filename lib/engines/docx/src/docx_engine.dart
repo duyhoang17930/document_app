@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
 
 import 'docx_document.dart';
 import 'docx_file_store.dart';
@@ -196,8 +197,8 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
       if (ctx != null && ctx.mounted) {
         await Scrollable.ensureVisible(
           ctx,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
+          duration: AppMotion.resolve(context, AppMotion.editorReveal),
+          curve: AppMotion.curve,
           alignment: 0.0,
         );
       }
@@ -214,8 +215,8 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
             );
       await _scrollController.animateTo(
         targetOffset,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        duration: AppMotion.resolve(context, AppMotion.editorReveal),
+        curve: AppMotion.curve,
       );
       _queueDrawingLayout();
       return true;
@@ -288,7 +289,8 @@ class WordEditorSurfaceState extends State<WordEditorSurface> {
     if (context != null && context.mounted) {
       await Scrollable.ensureVisible(
         context,
-        duration: const Duration(milliseconds: 180),
+        duration: AppMotion.resolve(context, AppMotion.editorReveal),
+        curve: AppMotion.curve,
       );
     }
   }
