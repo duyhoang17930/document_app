@@ -70,7 +70,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
               padding: const EdgeInsets.all(6),
               icon: WordAssetIcon(
                 'word_editor/toolbar/$asset',
-                size: 21,
+                size: 16,
                 color: action == null ? Colors.white38 : Colors.white,
               ),
             ),
@@ -138,7 +138,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: WordAssetIcon(
             'settings/chevron-right',
             color: Colors.white,
-            size: 15,
+            size: 16,
           ),
         ),
       ),
@@ -162,7 +162,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const WordAssetIcon(
               'home/search',
               color: Colors.white,
-              size: 18,
+              size: 16,
             ),
           ),
           IconButton(
@@ -171,7 +171,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const WordAssetIcon(
               'word_editor/menu/menu-share',
               color: Colors.white,
-              size: 20,
+              size: 16,
             ),
           ),
         ],
@@ -190,7 +190,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
                 : const WordAssetIcon(
                     'word_editor/menu/menu-save',
                     color: Colors.white,
-                    size: 20,
+                    size: 16,
                   ),
           ),
           TextButton(
@@ -209,7 +209,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
           icon: const WordAssetIcon(
             'word_editor/toolbar/topbar-more-horizontal',
             color: Colors.white,
-            size: 18,
+            size: 16,
           ),
         ),
       ],

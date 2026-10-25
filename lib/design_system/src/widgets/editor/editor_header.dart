@@ -184,7 +184,7 @@ class EditorChromeHeader extends StatelessWidget
     key: ValueKey('editor-$id'),
     tooltip: label,
     onPressed: busy ? null : callback,
-    icon: AppIconifyMaterial(icon, assetPath: assetPath),
+    icon: AppIconifyMaterial(icon, size: 24, assetPath: assetPath),
   );
 
   String? _toolbarAsset(String? name) =>
