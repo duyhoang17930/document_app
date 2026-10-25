@@ -40,8 +40,10 @@ import 'non_word_document_editor_page.dart';
 import 'word_editor_ui.dart';
 import 'word_asset_icon.dart';
 import 'word_page_indicator.dart';
+import '../l10n/app_localizations.dart';
 import 'word_document_dialogs.dart';
 import 'word_draw_settings.dart';
+import 'word_color_sheet.dart';
 import 'word_page_rail.dart';
 import 'word_font_menu.dart';
 import 'word_popup_theme.dart';
@@ -61,6 +63,7 @@ class DocumentEditorPage extends StatefulWidget {
   const DocumentEditorPage({
     required this.item,
     this.initialMode,
+    this.initialPdfPassword,
     this.wordFileStore = const DocxFileStore(),
     this.saveAsFiles,
     this.wordImagePicker = pickWordImage,
@@ -78,6 +81,7 @@ class DocumentEditorPage extends StatefulWidget {
   final WordReviewIdentity reviewIdentity;
   final FileItem item;
   final String? initialMode;
+  final String? initialPdfPassword;
   final DocxFileStore wordFileStore;
   final FileService? saveAsFiles;
   final WordImagePicker wordImagePicker;
@@ -244,6 +248,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   bool _wordPageRailVisible = false;
   bool _wordPageRailTransitioning = false;
   bool _wordSearchVisible = false;
+  bool _isWordReflow = false;
+
+  void _toggleWordReflow() {
+    setState(() => _isWordReflow = !_isWordReflow);
+    if (_offlineWord != null) {
+      _offlineWord!.setZoomMode(_isWordReflow ? 'fit-width' : 'fit-page');
+    }
+  }
 
   Future<void> _toggleWordPageRail() async {
     if (_wordPageRailTransitioning || _loading || _saving) return;
@@ -527,6 +539,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return;
     }
 
+    final wordOpenWatch = Stopwatch()..start();
+    void logWordOpen(String phase) {
+      debugPrint(
+        '[WordOpen] $phase elapsedMs=${wordOpenWatch.elapsedMilliseconds}',
+      );
+    }
+
     try {
       Widget viewer;
       Future<void> Function()? save;
@@ -534,20 +553,28 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         case DocumentFileType.docx:
           final source =
               sourceOverride ?? await widget.wordFileStore.read(Uri.file(path));
+          logWordOpen('source_read bytes=${source.length}');
           _wordSourceHash = await compute(wordSourceHash, source);
+          logWordOpen('source_hashed');
           if (!mounted) return;
           final opened = recoverDraft
               ? await _recoverWordDraft(source)
               : source;
+          logWordOpen('draft_recovery_checked');
           if (!mounted) return;
           final author = await widget.reviewIdentity.load();
+          logWordOpen('review_identity_loaded');
           if (!mounted) return;
           final prepared = await compute(prepareDrawingDocument, opened);
+          logWordOpen(
+            'drawing_document_prepared bytes=${prepared.bytes.length}',
+          );
           if (!mounted) return;
           _drawingObjectSources = await compute(
             readDrawingObjectSources,
             prepared.bytes,
           );
+          logWordOpen('drawing_sources_read');
           if (!mounted) return;
           if (prepared.ink != null) _drawingHistory.load(prepared.ink!);
           if (Platform.isAndroid || Platform.isIOS) {
@@ -570,6 +597,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
               bytes: docBytes,
               controller: controller,
             );
+            logWordOpen('webview_surface_created');
             _startWordPersistence();
             save = () => _wordSaver!.save();
             break;
@@ -644,11 +672,17 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         _save = save;
         _loading = false;
       });
-    } catch (error) {
+      if (widget.item.type == DocumentFileType.docx) {
+        logWordOpen('flutter_viewer_attached');
+      }
+    } catch (_) {
+      if (widget.item.type == DocumentFileType.docx) {
+        logWordOpen('failed');
+      }
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = error.toString();
+        _error = AppLocalizations.of(context).actionFailed;
       });
     }
   }
@@ -671,16 +705,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
           await _updateSavedWordMetadata();
       if (mounted) {
         final strings = WordLocalizations.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              !libraryUpdated
-                  ? strings.editorLibraryUpdateFailed
-                  : _hasUnsavedChanges
-                  ? strings.editorSnapshotSaved
-                  : strings.editorSaved,
-            ),
-          ),
+        AppAnnouncementBar.show(
+          context,
+          message: !libraryUpdated
+              ? strings.editorLibraryUpdateFailed
+              : _hasUnsavedChanges
+              ? strings.editorSnapshotSaved
+              : strings.editorSaved,
+          kind: libraryUpdated
+              ? AppAnnouncementKind.success
+              : AppAnnouncementKind.warning,
         );
       }
       return true;
@@ -697,26 +731,22 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 if (web != null && web.exportTrace.isNotEmpty)
                   'requestId': web.exportTrace.last['requestId'],
               });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            action: diagnostic == null
-                ? null
-                : SnackBarAction(
-                    label: WordLocalizations.of(
-                      context,
-                    ).wordCopySaveDiagnostics,
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: diagnostic));
-                    },
-                  ),
-            content: Text(
-              [
-                WordLocalizations.of(context).editorSaveFailed,
-                if (_wordSaver?.failureDetail case final String phase)
-                  WordLocalizations.of(context).wordSaveFailureCode(phase),
-              ].join(' '),
-            ),
-          ),
+        AppAnnouncementBar.show(
+          context,
+          message: [
+            WordLocalizations.of(context).editorSaveFailed,
+            if (_wordSaver?.failureDetail case final String phase)
+              WordLocalizations.of(context).wordSaveFailureCode(phase),
+          ].join(' '),
+          kind: AppAnnouncementKind.error,
+          actionLabel: diagnostic == null
+              ? null
+              : WordLocalizations.of(context).wordCopySaveDiagnostics,
+          onAction: diagnostic == null
+              ? null
+              : () async {
+                  await Clipboard.setData(ClipboardData(text: diagnostic));
+                },
         );
       }
       return false;
@@ -753,49 +783,21 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
 
   Future<void> _requestExit() async {
     if (_saving || _wordMediaBusy || _exitPromptOpen || _closingWord) return;
-    if (_hasUnsavedChanges) {
-      _exitPromptOpen = true;
-      final choice = await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(wordStrings(context).wordUnsaved),
-          content: Text(wordStrings(context).wordLeavePrompt),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(wordStrings(context).wordKeepEditing),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, 'discard'),
-              child: Text(wordStrings(context).wordDiscardExit),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, 'save'),
-              child: Text(wordStrings(context).wordSaveExit),
-            ),
-          ],
-        ),
-      );
-      _exitPromptOpen = false;
-      if (!mounted || choice == null) return;
-      if (choice == 'discard' && _wordSaver != null) {
-        setState(() => _closingWord = true);
-        try {
-          await _wordSaver!.settle();
-          if (!_wordDraftBlocked) {
-            await widget.wordDraftStore.discard(widget.item.id);
-          }
-        } catch (_) {
-          if (mounted) setState(() => _closingWord = false);
-          if (mounted) {
-            _showCapability(WordLocalizations.of(context).wordDraftFailed);
-          }
-          return;
+    if (!_readingWord) {
+      if (_hasUnsavedChanges) {
+        _exitPromptOpen = true;
+        final choice = await WordSaveChangesDialog.show(context);
+        _exitPromptOpen = false;
+        if (!mounted || choice == null) return;
+        if (choice == WordSaveChoice.save) {
+          await _finishWordEditing();
+        } else {
+          await _discardWordEdits();
         }
+      } else {
+        await _finishWordEditing();
       }
-      if (choice == 'save' && (!await _saveDocument() || _hasUnsavedChanges)) {
-        return;
-      }
+      return;
     }
     if (!mounted) return;
     if (_wordSaver != null && !_hasUnsavedChanges && !_wordDraftBlocked) {
@@ -971,6 +973,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     final epoch = _wordModeEpoch;
     return switch (_mode) {
       'Edit' || 'Paragraph' => WordEditToolbar(
+        enabled: _canMutateWord,
         onSelectionMenuOpened: _leaseAction(
           epoch,
           () => _offlineWord?.preserveSelection(),
@@ -1264,276 +1267,112 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     }
   }
 
-  Future<void> _showWordColorPalette(WidgetBuilder builder) {
-    final box =
-        _wordToolbarKey.currentContext!.findRenderObject()! as RenderBox;
-    final origin = box.localToGlobal(Offset.zero);
-    final media = MediaQuery.of(context);
-    final bottom =
-        media.size.height - media.viewInsets.bottom - media.padding.bottom;
-    final below = origin.dy + box.size.height + 4;
-    final minTop = media.padding.top + kToolbarHeight;
-    final maxTop = (bottom - 40).clamp(minTop, media.size.height);
-    final top = (bottom - below >= 240 ? below : origin.dy - 300).clamp(
-      minTop,
-      maxTop,
-    );
-    return showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      barrierColor: Colors.black26,
-      transitionDuration: WordUi.motion(context),
-      pageBuilder: (context, animation, secondaryAnimation) {
-        final media = MediaQuery.of(context);
-        final availableHeight =
-            (media.size.height -
-                    media.viewInsets.bottom -
-                    media.padding.bottom -
-                    top -
-                    12)
-                .clamp(0.0, media.size.height);
-        return wordPopupContent(
-          context,
-          (context) => Stack(
-            children: [
-              Positioned(
-                top: top,
-                left: 12,
-                right: 12,
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: 420,
-                      maxHeight: availableHeight,
-                    ),
-                    child: Material(
-                      key: const ValueKey('word-color-palette'),
-                      elevation: 8,
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(16),
-                      clipBehavior: Clip.antiAlias,
-                      child: SingleChildScrollView(child: builder(context)),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
+  Future<void> _hideKeyboard() async {
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    FocusScope.of(context).unfocus();
+    await Future.wait<void>([
+      hideWordKeyboardAnimated(durationMs: 100),
+      if (_offlineWord != null) _offlineWord!.dismissKeyboard(),
+    ]);
   }
 
   Future<void> _showFontColorSheet() async {
     if (!_canMutateWord) return;
     final epoch = _wordModeEpoch;
+    final hadKeyboard = MediaQuery.of(context).viewInsets.bottom > 0;
+
+    // 1. Preserve selection FIRST while WebView still has focus
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
+
+    // 2. Hide software keyboard immediately and wait ~0.1s if keyboard was open
+    await _hideKeyboard();
+    if (hadKeyboard) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    if (!mounted || !_canMutateWord || epoch != _wordModeEpoch) return;
+
     final currentColor = _offlineWord != null
-        ? _parseHexColor(_offlineWord!.fontColor, Colors.black)
-        : _parseHexColor(_wordDocument?.fontColor ?? '000000', Colors.black);
-    const palette = [
-      ('Đen', Colors.black, '#000000'),
-      ('Xám đậm', Color(0xFF424242), '#424242'),
-      ('Đỏ', Color(0xFFE53935), '#E53935'),
-      ('Xanh lam', Color(0xFF1E88E5), '#1E88E5'),
-      ('Xanh lục', Color(0xFF43A047), '#43A047'),
-      ('Cam', Color(0xFFFB8C00), '#FB8C00'),
-      ('Tím', Color(0xFF8E24AA), '#8E24AA'),
-    ];
-    await _showWordColorPalette(
-      (context) => SafeArea(
-        top: false,
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                wordStrings(context).wordFontColor,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final (label, color, hex) in palette)
-                    Semantics(
-                      label: wordPaletteName(context, label),
-                      selected: currentColor == color,
-                      child: Tooltip(
-                        message: wordPaletteName(context, label),
-                        child: InkWell(
-                          key: ValueKey('word-color-$label'),
-                          onTap: () {
-                            if (!_canMutateWord || epoch != _wordModeEpoch) {
-                              return;
-                            }
-                            Navigator.pop(context);
-                            setState(() => _fontColor = color);
-                            if (!_canMutateWord || epoch != _wordModeEpoch) {
-                              return;
-                            }
-                            if (_offlineWord != null) {
-                              _offlineWord!.setFontColor(hex);
-                            } else if (_wordDocument != null) {
-                              _editWord(() => _wordDocument!.setFontColor(hex));
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: color,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: currentColor == color
-                                    ? Colors.blue.shade900
-                                    : Colors.black12,
-                                width: currentColor == color ? 3 : 1,
-                              ),
-                            ),
-                            child: currentColor == color
-                                ? const WordAssetIcon(
-                                    'word_editor/toolbar/topbar-check',
-                                    size: 20,
-                                    color: Colors.white,
-                                  )
-                                : null,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+        ? _parseHexColor(_offlineWord!.fontColor, _fontColor)
+        : _parseHexColor(_wordDocument?.fontColor ?? '000000', _fontColor);
+
+    await showWordFontColorSheet(
+      context,
+      currentColor: currentColor,
+      onColorChanged: (color) {
+        if (!_canMutateWord || epoch != _wordModeEpoch) return;
+        final hex = editorColorHex(color);
+        setState(() => _fontColor = color);
+        if (_offlineWord != null) {
+          _offlineWord!.setFontColor(hex);
+        } else if (_wordDocument != null) {
+          _editWord(() => _wordDocument!.setFontColor(hex));
+        }
+      },
     );
-    _offlineWord?.clearPreservedSelection();
   }
 
   Future<void> _showHighlightColorSheet() async {
     if (!_canMutateWord) return;
     final epoch = _wordModeEpoch;
+    final hadKeyboard = MediaQuery.of(context).viewInsets.bottom > 0;
+
+    // 1. Preserve selection FIRST while WebView still has focus
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
+
+    // 2. Hide software keyboard immediately and wait ~0.1s if keyboard was open
+    await _hideKeyboard();
+    if (hadKeyboard) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    if (!mounted || !_canMutateWord || epoch != _wordModeEpoch) return;
+
     final currentColor = _offlineWord != null
-        ? _parseHighlightColor(_offlineWord!.highlightColor, Colors.transparent)
-        : wordHighlightColor(_wordDocument?.highlightColor) ??
-              Colors.transparent;
-    const palette = [
-      ('Không màu', Colors.transparent, '', 'none'),
-      ('Vàng', Color(0xFFFFFF00), '#FFFF00', 'yellow'),
-      ('Xanh lá sáng', Color(0xFF00FF00), '#00FF00', 'green'),
-      ('Xanh lơ', Color(0xFF00FFFF), '#00FFFF', 'cyan'),
-      ('Hồng', Color(0xFFFF00FF), '#FF00FF', 'magenta'),
-      ('Vàng đậm', Color(0xFF808000), '#808000', 'darkYellow'),
-    ];
-    await _showWordColorPalette(
-      (context) => SafeArea(
-        top: false,
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                wordStrings(context).wordHighlight,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  for (final (label, color, hex, val) in palette)
-                    Semantics(
-                      label: wordPaletteName(context, label),
-                      selected: currentColor == color,
-                      child: Tooltip(
-                        message: wordPaletteName(context, label),
-                        child: InkWell(
-                          key: ValueKey('word-color-$label'),
-                          onTap: () {
-                            if (!_canMutateWord || epoch != _wordModeEpoch) {
-                              return;
-                            }
-                            Navigator.pop(context);
-                            setState(() => _highlightColor = color);
-                            if (!_canMutateWord || epoch != _wordModeEpoch) {
-                              return;
-                            }
-                            if (_offlineWord != null) {
-                              _offlineWord!.setHighlightColor(hex);
-                            } else if (_wordDocument != null) {
-                              _editWord(
-                                () => _wordDocument!.setHighlightColor(val),
-                              );
-                            }
-                          },
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: color == Colors.transparent
-                                  ? Colors.grey.shade100
-                                  : color,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: currentColor == color
-                                    ? Colors.blue.shade900
-                                    : Colors.black12,
-                                width: currentColor == color ? 3 : 1,
-                              ),
-                            ),
-                            child: color == Colors.transparent
-                                ? (currentColor == color
-                                      ? const WordAssetIcon(
-                                          'word_editor/toolbar/topbar-check',
-                                          size: 20,
-                                          color: Colors.black87,
-                                        )
-                                      : const WordAssetIcon(
-                                          'word_editor/toolbar/edit-fill-color',
-                                          size: 18,
-                                          color: Colors.black54,
-                                        ))
-                                : (currentColor == color
-                                      ? const WordAssetIcon(
-                                          'word_editor/toolbar/topbar-check',
-                                          size: 20,
-                                          color: Colors.black87,
-                                        )
-                                      : null),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+        ? _parseHighlightColor(_offlineWord!.highlightColor, _highlightColor)
+        : (wordHighlightColor(_wordDocument?.highlightColor) ?? _highlightColor);
+
+    await showWordHighlightColorSheet(
+      context,
+      currentColor: currentColor,
+      onColorChanged: (color) {
+        if (!_canMutateWord || epoch != _wordModeEpoch) return;
+        final value = _colorToHighlightName(color);
+        setState(() => _highlightColor = color);
+        if (_offlineWord != null) {
+          _offlineWord!.setHighlightColor(
+            color == Colors.transparent ? '' : editorColorHex(color),
+          );
+        } else if (_wordDocument != null) {
+          _editWord(() => _wordDocument!.setHighlightColor(value));
+        }
+      },
     );
-    _offlineWord?.clearPreservedSelection();
+  }
+
+  String _colorToHighlightName(Color color) {
+    if (color == Colors.transparent) return 'none';
+    return switch (color.toARGB32()) {
+      0xFFFFFF00 => 'yellow',
+      0xFF00FF00 => 'green',
+      0xFF00FFFF => 'cyan',
+      0xFFFF00FF => 'magenta',
+      0xFF808000 => 'darkYellow',
+      0xFFFF0000 => 'red',
+      0xFF0000FF => 'blue',
+      0xFF008000 => 'darkGreen',
+      0xFF800000 => 'darkRed',
+      0xFF000080 => 'darkBlue',
+      0xFF008080 => 'darkCyan',
+      0xFF800080 => 'darkMagenta',
+      0xFF808080 => 'darkGray',
+      0xFFC0C0C0 => 'lightGray',
+      0xFF000000 => 'black',
+      _ => 'none',
+    };
   }
 
   void _showDrawColorSheet() => _showDrawSettingsSheet();
@@ -1546,6 +1385,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     unawaited(_offlineWord?.dismissKeyboard());
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       isScrollControlled: true,
       backgroundColor: Colors.white,
       barrierColor: Colors.black.withValues(alpha: .14),
@@ -1687,7 +1527,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Future<void> _printDocument() async {
     final path = _path;
     if (path == null) {
-      _showCapability('Document path is unavailable.');
+      _showCapability(AppLocalizations.of(context).actionFailed);
       return;
     }
     if (widget.item.type == DocumentFileType.docx) {
@@ -1695,9 +1535,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return;
     }
     if (widget.item.type != DocumentFileType.pdf) {
-      _showCapability(
-        'Printing is currently available for PDF and Word documents.',
-      );
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
@@ -1709,18 +1547,18 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return;
     }
     if (widget.item.type == DocumentFileType.pdf) {
-      _showCapability('This document is already a PDF.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     if (widget.item.type != DocumentFileType.docx &&
         widget.item.type != DocumentFileType.xlsx &&
         widget.item.type != DocumentFileType.pptx) {
-      _showCapability('This file type cannot be converted offline.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     final service = LocalDocumentLibrary.instance.fileService;
     if (service == null) {
-      _showCapability('Local storage is unavailable.');
+      _showCapability(AppLocalizations.of(context).editorStorageUnavailable);
       return;
     }
     try {
@@ -1735,14 +1573,20 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       await LocalDocumentLibrary.instance.repository.save(result);
       await LocalDocumentLibrary.instance.persistMetadata();
       if (mounted) context.push('/result', extra: result);
-    } catch (error) {
-      if (mounted) _showCapability('Could not convert this file: $error');
+    } catch (_) {
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
   Future<void> _deleteDocument() async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: const Text('Delete document?'),
         content: const Text('This file will be removed from the app.'),
@@ -1771,10 +1615,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     }
   }
 
-  void _showCapability(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+  void _showCapability(
+    String message, {
+    AppAnnouncementKind kind = AppAnnouncementKind.info,
+  }) {
+    AppAnnouncementBar.show(context, message: message, kind: kind);
   }
 
   void _refreshViewer() {
@@ -1821,6 +1666,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       return NonWordDocumentEditorPage(
         item: widget.item,
         initialMode: widget.initialMode,
+        initialPdfPassword: widget.initialPdfPassword,
       );
     }
     final blocked =
@@ -1964,167 +1810,215 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                     ),
                   ),
                 Expanded(
-                  child: _loading
-                      ? const Center(child: CircularProgressIndicator())
-                      : _error != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(_error!),
-                          ),
-                        )
-                      : Row(
-                          children: [
-                            Expanded(
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: IgnorePointer(
-                                      ignoring:
-                                          _wordMediaBusy ||
-                                          _switchingWordMode ||
-                                          !(_offlineWord?.modeCertain ?? true),
-                                      child: _viewer,
-                                    ),
-                                  ),
-                                  Positioned.fill(
-                                    child: WordDrawingOverlay(
-                                      paintStoredInk: false,
-                                      isDrawMode:
-                                          !_readingWord && _mode == 'Draw',
-                                      isDrawingEnabled:
-                                          _isDrawingEnabled && _canMutateWord,
-                                      drawColor: _drawColor,
-                                      strokeWidth: _strokeWidth,
-                                      drawingModel: _drawingModel,
-                                      onDrawingChanged: _commitDrawing,
-                                      anchors:
-                                          _offlineWord?.drawingAnchors ??
-                                          _drawingAnchors,
-                                      enabled: _canMutateWord && !blocked,
-                                    ),
-                                  ),
-                                  if (_wordSaver?.status ==
-                                          WordDraftStatus.failed ||
-                                      _wordRecoveryMessage != null)
-                                    Positioned(
-                                      top: 8,
-                                      left: 12,
-                                      right: 12,
-                                      child: Material(
-                                        color: const Color(0xFFFFF1D6),
-                                        borderRadius: BorderRadius.circular(8),
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(8),
-                                          child: Text(
-                                            status,
-                                            maxLines: 3,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  if (!_readingWord && _mode == 'Review')
-                                    Positioned(
-                                      bottom: 8,
-                                      left: 12,
-                                      right: 12,
-                                      child: Material(
-                                        elevation:
-                                            _review.comments.isEmpty &&
-                                                _review.changes.isEmpty
-                                            ? 0
-                                            : 3,
-                                        color: WordUi.surface(context),
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: WordReviewPanel(
-                                          state: _review,
-                                          onEditComment: _editReviewComment,
-                                          onDeleteComment: (id) => _runReview(
-                                            'deleteComment',
-                                            {'id': id},
-                                          ),
-                                          onChange: (id) => _runReview(
-                                            'selectChange',
-                                            {'id': id},
-                                          ),
-                                          onComment: (id) => _runReview(
-                                            'selectComment',
-                                            {'id': id},
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  if (_readingWord &&
-                                      !_wordFullScreen &&
-                                      !_wordSearchVisible &&
-                                      !_wordPageRailVisible)
-                                    Positioned(
-                                      top: 16,
-                                      left: 16,
-                                      child: WordPageIndicator(
-                                        current:
-                                            _offlineWord?.currentPage ??
-                                            _nativePageInfo.currentPage,
-                                        total:
-                                            _offlineWord?.pageCount ??
-                                            _nativePageInfo.pageCount,
-                                        onTap: _toggleWordPageRail,
-                                      ),
-                                    ),
-                                  if (_wordFullScreen)
-                                    Positioned(
-                                      top:
-                                          MediaQuery.paddingOf(context).top +
-                                          12,
-                                      right: 12,
-                                      child: Material(
-                                        color: WordUi.surface(context),
-                                        borderRadius: BorderRadius.circular(12),
-                                        elevation: 3,
-                                        child: IconButton(
-                                          key: const ValueKey(
-                                            'word-exit-fullscreen',
-                                          ),
-                                          tooltip: WordLocalizations.of(
-                                            context,
-                                          ).wordExitFullScreen,
-                                          onPressed: _toggleWordFullScreen,
-                                          icon: const WordAssetIcon(
-                                            'word_editor/view/fullscreen',
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                  child: DocumentLoadingOverlay(
+                    loading: _loading,
+                    backgroundColor: Colors.white,
+                    child: _loading
+                        ? const SizedBox.expand()
+                        : _error != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(_error!),
                             ),
-                            if (_wordPageRailVisible && !_wordFullScreen)
-                              WordPageRail(
-                                current:
-                                    _offlineWord?.currentPage ??
-                                    _nativePageInfo.currentPage,
-                                total:
-                                    _offlineWord?.pageCount ??
-                                    _nativePageInfo.pageCount,
-                                texts:
-                                    _offlineWord?.pagePreviewTexts ??
-                                    (_wordDocument?.plainText.split('\f') ??
-                                        const []),
-                                images:
-                                    _offlineWord?.pagePreviewImages ?? const {},
-                                useImages: _offlineWord != null,
-                                imagesFailed:
-                                    _offlineWord?.pagePreviewsFailed ?? false,
-                                strokes: _drawingModel.strokes,
-                                anchors:
-                                    _offlineWord?.drawingAnchors ??
-                                    _drawingAnchors,
-                                onPage: _selectWordRailPage,
-                                onClose: _toggleWordPageRail,
+                          )
+                        : Row(
+                            children: [
+                              Expanded(
+                                child: Stack(
+                                  children: [
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        ignoring:
+                                            _wordMediaBusy ||
+                                            _switchingWordMode ||
+                                            !(_offlineWord?.modeCertain ??
+                                                true),
+                                        child: _viewer,
+                                      ),
+                                    ),
+                                    Positioned.fill(
+                                      child: WordDrawingOverlay(
+                                        paintStoredInk: false,
+                                        isDrawMode:
+                                            !_readingWord && _mode == 'Draw',
+                                        isDrawingEnabled:
+                                            _isDrawingEnabled && _canMutateWord,
+                                        drawColor: _drawColor,
+                                        strokeWidth: _strokeWidth,
+                                        drawingModel: _drawingModel,
+                                        onDrawingChanged: _commitDrawing,
+                                        anchors:
+                                            _offlineWord?.drawingAnchors ??
+                                            _drawingAnchors,
+                                        enabled: _canMutateWord && !blocked,
+                                      ),
+                                    ),
+                                    if (_wordSaver?.status ==
+                                            WordDraftStatus.failed ||
+                                        _wordRecoveryMessage != null)
+                                      Positioned(
+                                        top: 8,
+                                        left: 12,
+                                        right: 12,
+                                        child: Material(
+                                          color: const Color(0xFFFFF1D6),
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(8),
+                                            child: Text(
+                                              status,
+                                              maxLines: 3,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (!_readingWord && _mode == 'Review')
+                                      Positioned(
+                                        bottom: 8,
+                                        left: 12,
+                                        right: 12,
+                                        child: Material(
+                                          elevation:
+                                              _review.comments.isEmpty &&
+                                                  _review.changes.isEmpty
+                                              ? 0
+                                              : 3,
+                                          color: WordUi.surface(context),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          child: WordReviewPanel(
+                                            state: _review,
+                                            onEditComment: _editReviewComment,
+                                            onDeleteComment: (id) => _runReview(
+                                              'deleteComment',
+                                              {'id': id},
+                                            ),
+                                            onChange: (id) => _runReview(
+                                              'selectChange',
+                                              {'id': id},
+                                            ),
+                                            onComment: (id) => _runReview(
+                                              'selectComment',
+                                              {'id': id},
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    if (_readingWord &&
+                                        !_wordFullScreen &&
+                                        !_wordSearchVisible &&
+                                        !_wordPageRailVisible) ...[
+                                      Positioned(
+                                        top: 16,
+                                        left: 16,
+                                        child: WordPageIndicator(
+                                          current:
+                                              _offlineWord?.currentPage ??
+                                              _nativePageInfo.currentPage,
+                                          total:
+                                              _offlineWord?.pageCount ??
+                                              _nativePageInfo.pageCount,
+                                          onTap: _toggleWordPageRail,
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: 16,
+                                        right: 12,
+                                        child: Material(
+                                          color: WordUi.surface(context),
+                                          elevation: 2,
+                                          shadowColor: Colors.black.withValues(alpha: .08),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(11),
+                                            side: BorderSide(
+                                              color: Colors.black.withValues(alpha: .05),
+                                            ),
+                                          ),
+                                          child: InkWell(
+                                            key: const ValueKey('word-floating-rail-button'),
+                                            borderRadius: BorderRadius.circular(11),
+                                            onTap: _toggleWordPageRail,
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(7),
+                                              child: WordAssetIcon(
+                                                'home/filter-sort',
+                                                color: WordUi.activeColor(context),
+                                                size: 18,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                    if (_wordFullScreen)
+                                      Positioned(
+                                        top:
+                                            MediaQuery.paddingOf(context).top +
+                                            12,
+                                        right: 12,
+                                        child: Material(
+                                          color: WordUi.surface(context),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          elevation: 3,
+                                          child: IconButton(
+                                            key: const ValueKey(
+                                              'word-exit-fullscreen',
+                                            ),
+                                            tooltip: WordLocalizations.of(
+                                              context,
+                                            ).wordExitFullScreen,
+                                            onPressed: _toggleWordFullScreen,
+                                            icon: const WordAssetIcon(
+                                              'word_editor/view/fullscreen',
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
-                          ],
-                        ),
+                              if (_wordPageRailVisible && !_wordFullScreen)
+                                WordPageRail(
+                                  current:
+                                      _offlineWord?.currentPage ??
+                                      _nativePageInfo.currentPage,
+                                  total:
+                                      _offlineWord?.pageCount ??
+                                      _nativePageInfo.pageCount,
+                                  texts:
+                                      _offlineWord?.pagePreviewTexts ??
+                                      (_wordDocument?.plainText.split('\f') ??
+                                          const []),
+                                  images:
+                                      _offlineWord?.pagePreviewImages ??
+                                      const {},
+                                  useImages: _offlineWord != null,
+                                  imagesFailed:
+                                      _offlineWord?.pagePreviewsFailed ?? false,
+                                  strokes: _drawingModel.strokes,
+                                  anchors:
+                                      _offlineWord?.drawingAnchors ??
+                                      _drawingAnchors,
+                                  onPage: _selectWordRailPage,
+                                  onClose: _toggleWordPageRail,
+                                  onFirstPage: () => _selectWordRailPage(1),
+                                  onLastPage: () => _selectWordRailPage(
+                                    _offlineWord?.pageCount ??
+                                        _nativePageInfo.pageCount,
+                                  ),
+                                  isReflow: _isWordReflow,
+                                  onToggleReflow: _toggleWordReflow,
+                                ),
+                            ],
+                          ),
+                  ),
                 ),
               ],
             );

@@ -88,6 +88,7 @@ class SpreadsheetGrid extends StatefulWidget {
     this.onEdit,
     this.session,
     this.onSelectionChanged,
+    this.readOnly = false,
     super.key,
   });
 
@@ -95,6 +96,7 @@ class SpreadsheetGrid extends StatefulWidget {
   final ValueChanged<EditCommand>? onEdit;
   final SpreadsheetEditingSession? session;
   final ValueChanged<String>? onSelectionChanged;
+  final bool readOnly;
 
   @override
   State<SpreadsheetGrid> createState() => _SpreadsheetGridState();
@@ -122,6 +124,15 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   Object? _extentKey;
   List<double> _columnOffsets = [];
 
+  double _scrollPixels(ScrollController controller) =>
+      controller.positions.firstOrNull?.pixels ?? 0;
+
+  double _maxScrollExtent(ScrollController controller) =>
+      controller.positions.firstOrNull?.maxScrollExtent ?? 0;
+
+  double _extentAfter(ScrollController controller) =>
+      controller.positions.firstOrNull?.extentAfter ?? 0;
+
   void _expandTo(String range) {
     for (final address in range.split(':')) {
       final point = _coordinate(address);
@@ -138,9 +149,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   }
 
   List<int> _visibleColumns(BuildContext context) {
-    final scroll = _horizontalController.hasClients
-        ? _horizontalController.offset
-        : 0.0;
+    final scroll = _scrollPixels(_horizontalController);
     final end = scroll + MediaQuery.sizeOf(context).width + 200;
     var low = 0, high = _columnCount;
     while (low < high) {
@@ -223,7 +232,9 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   }
 
   void _formulaFocused() {
-    if (_formulaFocus.hasFocus) _session.begin(_activeAddress);
+    if (_formulaFocus.hasFocus && !widget.readOnly) {
+      _session.begin(_activeAddress);
+    }
   }
 
   @override
@@ -243,11 +254,11 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     if (!mounted) return;
     setState(() {
       if (_verticalController.hasClients &&
-          _verticalController.position.extentAfter < 500) {
+          _extentAfter(_verticalController) < 500) {
         _rowCount = (_rowCount + 1000).clamp(10000, 1048576);
       }
       if (_horizontalController.hasClients &&
-          _horizontalController.position.extentAfter < 200) {
+          _extentAfter(_horizontalController) < 200) {
         _columnCount = (_columnCount + 20).clamp(50, 16384);
       }
     });
@@ -309,32 +320,59 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       },
       child: Column(
         children: [
-          TextField(
-            controller: _session.controller,
-            focusNode: _formulaFocus,
-            textInputAction: TextInputAction.done,
-            onTap: () => _session.begin(_activeAddress),
-            onSubmitted: (_) => _finishEditing(),
-            decoration: InputDecoration(
-              prefixIcon: IconButton(
-                tooltip: 'Extend selection: tap the last cell of a range',
-                isSelected: _extendSelection,
-                onPressed: () => setState(() {
-                  _extendSelection = !_extendSelection;
-                  _selectionAnchor = _activeAddress;
-                }),
-                icon: const AppIconifyMaterial(Icons.select_all),
+          if (!widget.readOnly)
+            SizedBox(
+              height: 36,
+              child: TextField(
+                controller: _session.controller,
+                focusNode: _formulaFocus,
+                readOnly: widget.readOnly,
+                textInputAction: TextInputAction.done,
+                onTap: widget.readOnly
+                    ? null
+                    : () => _session.begin(_activeAddress),
+                onSubmitted: (_) => _finishEditing(),
+                decoration: InputDecoration(
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                  prefixIconConstraints: const BoxConstraints(
+                    minWidth: 40,
+                    minHeight: 32,
+                  ),
+                  suffixIconConstraints: const BoxConstraints(
+                    minWidth: 40,
+                    minHeight: 32,
+                  ),
+                  prefixIcon: IconButton(
+                    tooltip: 'Extend selection: tap the last cell of a range',
+                    isSelected: _extendSelection,
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.zero,
+                    onPressed: () => setState(() {
+                      _extendSelection = !_extendSelection;
+                      _selectionAnchor = _activeAddress;
+                    }),
+                    icon: const AppIconifyMaterial(Icons.select_all),
+                  ),
+                  suffixIcon: IconButton(
+                    tooltip: 'Select range',
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 32,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: const AppIconifyMaterial(Icons.grid_on),
+                    onPressed: _promptRange,
+                  ),
+                  labelText: 'Selection: $_selectionRange',
+                  hintText: AppLocalizations.of(context).uiFormulaOrValue,
+                ),
               ),
-              suffixIcon: IconButton(
-                tooltip: 'Select range',
-                icon: const AppIconifyMaterial(Icons.grid_on),
-                onPressed: _promptRange,
-              ),
-              labelText: 'Selection: $_selectionRange',
-              hintText: AppLocalizations.of(context).uiFormulaOrValue,
             ),
-          ),
-          const SizedBox(height: 8),
+          if (!widget.readOnly) const SizedBox(height: 3),
           Expanded(
             child: Scrollbar(
               controller: _horizontalController,
@@ -376,16 +414,14 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
               ),
             ),
           ),
-          _sheetBar(context, sheets),
+          if (!widget.readOnly) _sheetBar(context, sheets),
         ],
       ),
     );
   }
 
   Widget _pinColumns(List<Widget> scrolling, List<Widget> pinned) {
-    final scroll = _horizontalController.hasClients
-        ? _horizontalController.offset
-        : 0.0;
+    final scroll = _scrollPixels(_horizontalController);
     return Stack(
       children: [
         Row(children: scrolling),
@@ -401,13 +437,13 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   Widget _headerRow(BuildContext context) {
     final frozen = widget.document.frozenPanes.columns.clamp(0, _columnCount);
     final cells = <Widget>[SizedBox(width: _rowHeaderWidth)];
-    final pinned = <Widget>[_headerCell(context, '', _rowHeaderWidth, 30)];
+    final pinned = <Widget>[_headerCell(context, '', _rowHeaderWidth, 16)];
     var left = _rowHeaderWidth;
     for (final column in _visibleColumns(context)) {
       final start = _columnOffsets[column],
           width = _columnOffsets[column + 1] - _columnOffsets[column];
       if (start > left) cells.add(SizedBox(width: start - left));
-      final cell = _headerCell(context, _columnName(column), width, 30);
+      final cell = _headerCell(context, _columnName(column), width, 16);
       cells.add(column < frozen ? SizedBox(width: width) : cell);
       if (column < frozen) pinned.add(cell);
       left = start + width;
@@ -422,16 +458,20 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     if (!widget.document.rowMatchesFilters(row)) return const SizedBox.shrink();
     final height = widget.document
         .rowHeight(row)
-        .clamp(48 * MediaQuery.textScalerOf(context).scale(1), double.infinity);
-    final scroll = _horizontalController.hasClients
-        ? _horizontalController.offset
-        : 0.0;
+        .clamp(16 * MediaQuery.textScalerOf(context).scale(1), double.infinity);
+    final scroll = _scrollPixels(_horizontalController);
     final viewport = MediaQuery.sizeOf(context).width;
     final frozen = widget.document.frozenPanes.columns.clamp(0, _columnCount);
     var left = _rowHeaderWidth;
     final cells = <Widget>[SizedBox(width: _rowHeaderWidth)];
     final pinned = <Widget>[
-      _headerCell(context, '$row', _rowHeaderWidth, height),
+      _headerCell(
+        context,
+        '$row',
+        _rowHeaderWidth,
+        height,
+        textStyle: const TextStyle(fontSize: 11),
+      ),
     ];
     for (final column in _visibleColumns(context)) {
       if (_columnOffsets[column] < left) continue;
@@ -486,7 +526,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       ? widget.document
             .rowHeight(row)
             .clamp(
-              48 * MediaQuery.textScalerOf(context).scale(1),
+              16 * MediaQuery.textScalerOf(context).scale(1),
               double.infinity,
             )
       : 0;
@@ -516,13 +556,11 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
         ? _frozenController
         : _verticalController;
     final visibleTop =
-        (controller.hasClients ? controller.offset : 0.0) +
+        _scrollPixels(controller) +
         (first <= _frozenRows ? 0 : _rowOffsets[_frozenRows]) -
         100;
     final visibleBottom = visibleTop + MediaQuery.sizeOf(context).height + 200;
-    final scroll = _horizontalController.hasClients
-        ? _horizontalController.offset
-        : 0.0;
+    final scroll = _scrollPixels(_horizontalController);
     return Stack(
       children: [
         SizedBox(height: _rowOffsets[last] - _rowOffsets[first - 1]),
@@ -578,8 +616,9 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     BuildContext context,
     String text,
     double width,
-    double height,
-  ) => Container(
+    double height, {
+    TextStyle? textStyle,
+  }) => Container(
     width: width,
     height: height,
     alignment: Alignment.center,
@@ -607,7 +646,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
               ],
             ),
           )
-        : Text(text),
+        : Text(text, style: textStyle),
   );
 
   Widget _cell(
@@ -657,11 +696,13 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
                             key == LogicalKeyboardKey.shiftRight,
                       ),
                 ),
-                onDoubleTap: () {
-                  _select(address);
-                  _session.begin(address);
-                  _cellFocus.requestFocus();
-                },
+                onDoubleTap: widget.readOnly
+                    ? null
+                    : () {
+                        _select(address);
+                        _session.begin(address);
+                        _cellFocus.requestFocus();
+                      },
                 child: _session.isEditing && _session.address == address
                     ? TextField(
                         key: ValueKey('edit-$address'),
@@ -714,7 +755,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
 
   TextStyle _cellTextStyle(SpreadsheetCellStyle style) => TextStyle(
     color: _colorFromExcel(style.fontColor),
-    fontSize: style.fontSize,
+    fontSize: style.fontSize ?? 12,
     fontWeight: style.bold ? FontWeight.bold : null,
     fontStyle: style.italic ? FontStyle.italic : null,
     decoration: TextDecoration.combine([
@@ -787,10 +828,12 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     try {
       final edit = widget.document.edit(mutation);
       if (edit != null) (widget.onEdit ?? _session.onEdit)?.call(edit);
-    } on Object catch (error) {
-      ScaffoldMessenger.of(
+    } on Object {
+      AppAnnouncementBar.show(
         context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+        message: AppLocalizations.of(context).actionFailed,
+        kind: AppAnnouncementKind.error,
+      );
     }
     _session.refresh();
     if (mounted) setState(() {});

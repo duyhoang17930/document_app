@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-
-<path d="M18 12h28v40H18z" stroke="#8E8E93" stroke-width="3" stroke-linejoin="round"/>
-<path d="M32 18v20" stroke="#8E8E93" stroke-width="3" stroke-linecap="round"/>
-<path d="M25 31l7 7 7-7" stroke="#8E8E93" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M24 46h16" stroke="#8E8E93" stroke-width="3" stroke-linecap="round"/>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" role="img" aria-label="Luu - Save (disabled)">
+  <title>Luu - Save (disabled)</title>
+  <g stroke="#8E8E93" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.2 19.4 H12.7 Q8.6 19.4 8.6 23.6 V34.1 Q8.6 39.1 13.6 39.1 H34.4 Q39.4 39.1 39.4 34.1 V23.6 Q39.4 19.4 35.3 19.4 H34.8"/>
+    <path d="M24 7.5 V30.7 M17.3 24.0 L24 30.7 L30.7 24.0"/>
+  </g>
 </svg>

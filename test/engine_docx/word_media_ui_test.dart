@@ -120,7 +120,8 @@ void main() {
       final replacement = current(tester).images.single.bytes;
       tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save and exit'));
+      await tester.tap(find.byKey(const ValueKey('word-save-choice-save')));
+      await tester.pumpAndSettle();
       await waitForWordSave(tester);
       late DocxDocument reopened;
       await tester.runAsync(() async {

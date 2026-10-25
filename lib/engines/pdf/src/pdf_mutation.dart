@@ -22,7 +22,7 @@ enum PdfMutationCapability {
 
 enum PdfEditTool { freeText, image, link, stamp, note, ink, eraser, signature }
 
-enum PdfMarkupKind { highlight, underline, strikeOut }
+enum PdfMarkupKind { highlight, underline, squiggly, strikeOut }
 
 /// A stable handle for the most recently created or selected annotation.
 ///
@@ -279,6 +279,8 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
             editor.addHighlight(page, quads, color: _color, name: name);
           case PdfMarkupKind.underline:
             editor.addUnderline(page, quads, color: _color, name: name);
+          case PdfMarkupKind.squiggly:
+            editor.addSquiggly(page, quads, color: _color, name: name);
           case PdfMarkupKind.strikeOut:
             editor.addStrikeOut(page, quads, color: _color, name: name);
         }

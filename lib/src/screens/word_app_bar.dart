@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'word_ui_tokens.dart';
 import 'word_asset_icon.dart';
 import '../l10n/word_localizations.dart';
@@ -27,7 +28,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onDone,
     this.onSearch,
     this.onShare,
-    this.textScale = 1.0,
+    this.textScale = 1,
   });
   final String mode, documentName;
   final List<String> modes;
@@ -75,7 +76,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           );
       return AppBar(
-        backgroundColor: WordUi.blue,
+        backgroundColor: WordUi.blueColor(context),
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -122,7 +123,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       );
     }
     return AppBar(
-      backgroundColor: WordUi.blue,
+      backgroundColor: WordUi.blueColor(context),
       foregroundColor: Colors.white,
       titleSpacing: 0,
       elevation: 0,
@@ -137,7 +138,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: WordAssetIcon(
             'settings/chevron-right',
             color: Colors.white,
-            size: 17,
+            size: 15,
           ),
         ),
       ),
@@ -148,8 +149,9 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
           color: Colors.white,
           fontFamily: 'SFProText',
-          fontSize: readOnly ? 17 : 16,
-          fontWeight: FontWeight.w400,
+          fontFamilyFallback: AppTypography.fallbackFamilies,
+          fontSize: readOnly ? 16 : 15,
+          fontWeight: FontWeight.w500,
         ),
       ),
       actions: [
@@ -160,7 +162,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const WordAssetIcon(
               'home/search',
               color: Colors.white,
-              size: 20,
+              size: 18,
             ),
           ),
           IconButton(
@@ -169,7 +171,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const WordAssetIcon(
               'word_editor/menu/menu-share',
               color: Colors.white,
-              size: 23,
+              size: 20,
             ),
           ),
         ],
@@ -207,7 +209,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
           icon: const WordAssetIcon(
             'word_editor/toolbar/topbar-more-horizontal',
             color: Colors.white,
-            size: 20,
+            size: 18,
           ),
         ),
       ],

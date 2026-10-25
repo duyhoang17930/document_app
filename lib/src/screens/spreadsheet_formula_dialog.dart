@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 
 Future<String?> promptSpreadsheetFormula(
   BuildContext context,
@@ -37,6 +38,7 @@ Future<String?> promptSpreadsheetFormula(
   final formKey = GlobalKey<FormState>();
   final route = DialogRoute<String>(
     context: context,
+    animationStyle: AppMotion.dialog(context),
     builder: (context) => AlertDialog(
       title: Text('$function arguments'),
       content: Form(

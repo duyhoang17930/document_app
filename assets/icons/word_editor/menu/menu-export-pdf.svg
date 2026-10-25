@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-
-<path d="M18 12h18l10 10v30H18z" stroke="#8E8E93" stroke-width="3" stroke-linejoin="round"/>
-<path d="M36 12v10h10" stroke="#8E8E93" stroke-width="3" stroke-linejoin="round"/>
-<path d="M20 48V37h4a3 3 0 0 1 0 6h-4m12 5V37h2a5.5 5.5 0 0 1 0 11h-2Zm11 0V37h7m-7 5h6" stroke="#8E8E93" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none" role="img" aria-label="Chuyen doi sang PDF - Export PDF">
+  <title>Chuyen doi sang PDF - Export PDF</title>
+  <g stroke="#080808" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9.4 25.4v-9.6c0-4.5 2.3-7 6.9-7h11.9c2.1 0 3.3.6 4.9 2.2l6.3 6.2c1.9 1.9 2.5 3.1 2.5 5.4v3.1"/>
+    <path d="M18.9 23.1h11"/>
+  </g>
+    <path d="M169 1493H744Q1001 1493 1138.0 1366.5Q1275 1240 1275 1006Q1275 771 1138.0 644.5Q1001 518 744 518H516V0H169ZM516 1214V797H707Q808 797 863.0 851.5Q918 906 918 1006Q918 1106 863.0 1160.0Q808 1214 707 1214Z" transform="translate(8.00000 42.5) scale(0.008287 -0.008287)" stroke="none" fill="#080808"/>
+    <path d="M516 1202V291H640Q852 291 964.0 408.0Q1076 525 1076 748Q1076 970 964.5 1086.0Q853 1202 640 1202ZM169 1493H535Q841 1493 990.5 1444.5Q1140 1396 1247 1280Q1342 1179 1388.0 1047.0Q1434 915 1434 748Q1434 579 1388.0 446.5Q1342 314 1247 213Q1139 97 988.0 48.5Q837 0 535 0H169Z" transform="translate(19.18748 42.5) scale(0.008287 -0.008287)" stroke="none" fill="#080808"/>
+    <path d="M169 1493H1104V1202H516V924H1069V633H516V0H169Z" transform="translate(31.86663 42.5) scale(0.008287 -0.008287)" stroke="none" fill="#080808"/>
 </svg>

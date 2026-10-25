@@ -28,6 +28,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
         final color = await showDocumentColorPicker(
           context,
           current: _editorColor(hex),
+          title: action == 'Fill color' ? l.editorFillColor : l.editorTextColor,
         );
         if (color == null || !mounted) return;
         _applySpreadsheetMutation(
@@ -253,7 +254,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
       }
       return;
     }
-    _showCapability('$action is not available for this spreadsheet yet.');
+    _showCapability(AppLocalizations.of(context).unsupportedMessage);
   }
 
   Future<void> _showFormulaGroup(
@@ -263,6 +264,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
   ) async {
     final function = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       showDragHandle: true,
       builder: (context) => SafeArea(
         child: ListView(
@@ -294,6 +296,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
     final replace = TextEditingController();
     final route = DialogRoute<List<String>>(
       context: context,
+      animationStyle: AppMotion.dialog(context),
       builder: (context) => AlertDialog(
         title: Text(AppLocalizations.of(context).uiFindAndReplace),
         content: Column(
@@ -333,12 +336,11 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
     if (!mounted || values == null || values.isEmpty || values.first.isEmpty) {
       return;
     }
-    var changed = 0;
     _applySpreadsheetMutation(
-      () => changed = spreadsheet.findAndReplace(values.first, values[1]),
+      () => spreadsheet.findAndReplace(values.first, values[1]),
     );
     if (mounted) {
-      _showCapability('$changed cell(s) replaced.');
+      _showCapability(AppLocalizations.of(context).actionSucceeded);
     }
   }
 

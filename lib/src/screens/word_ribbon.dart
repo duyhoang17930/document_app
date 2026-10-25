@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'word_asset_icon.dart';
 import 'word_ui_tokens.dart';
 
 const wordRibbonText = TextStyle(
-  fontFamily: 'SFProText',
+  fontFamily: AppTypography.textFamily,
+  fontFamilyFallback: AppTypography.fallbackFamilies,
   fontSize: 12,
   height: 1.2,
   letterSpacing: 0,
@@ -17,11 +19,14 @@ class WordRibbon extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: WordUi.surface(context),
     child: Container(
-      height:
-          height +
-          (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 24),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF3F3F3), width: 2)),
+      height: _ribbonHeight(context),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: OfficeAppColors.of(context).editorDivider,
+            width: 1,
+          ),
+        ),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -33,17 +38,23 @@ class WordRibbon extends StatelessWidget {
       ),
     ),
   );
+
+  double _ribbonHeight(BuildContext context) {
+    final scaledLabel = MediaQuery.textScalerOf(context).scale(12);
+    // Two-line labels need additional room when the system text size grows.
+    return height + ((scaledLabel - 12) * 3).clamp(0.0, 36.0);
+  }
 }
 
 class WordRibbonDivider extends StatelessWidget {
   const WordRibbonDivider({super.key});
   @override
-  Widget build(BuildContext context) => const Padding(
+  Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
     child: SizedBox(
       width: 1,
       height: 54,
-      child: ColoredBox(color: Color(0xFFE5E5E5)),
+      child: ColoredBox(color: OfficeAppColors.of(context).editorDivider),
     ),
   );
 }
@@ -56,6 +67,7 @@ class WordRibbonAction extends StatelessWidget {
     this.icon,
     this.onPressed,
     this.preserveColors = false,
+    this.selected = false,
     this.width = 66,
   });
   final String label;
@@ -63,46 +75,37 @@ class WordRibbonAction extends StatelessWidget {
   final Widget? icon;
   final VoidCallback? onPressed;
   final bool preserveColors;
+  final bool selected;
   final double width;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: width,
-    child: Tooltip(
-      message: label.replaceAll('\n', ' '),
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 4),
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          disabledForegroundColor: const Color(0xFFBFBFBF),
-          textStyle: wordRibbonText,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Opacity(
-              opacity: onPressed == null ? .4 : 1,
-              child:
-                  icon ??
-                  WordAssetIcon(
-                    'word_editor/toolbar/$asset',
-                    size: 24,
-                    preserveColors: preserveColors,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+  Widget build(BuildContext context) {
+    final bulkAction =
+        label.toLowerCase().contains('all') ||
+        label.toLowerCase().contains('tất');
+    return SizedBox(
+      width: width,
+      child: EditorActionButton(
+        key: key,
+        dense: true,
+        action: EditorActionView(
+          id: 'word-ribbon-${asset ?? 'icon'}-$label',
+          label: label,
+          icon: switch (asset) {
+            'review-accept' when !bulkAction => Icons.check_circle_rounded,
+            'review-reject' when !bulkAction => Icons.cancel_rounded,
+            _ => Icons.circle_outlined,
+          },
+          onPressed: onPressed,
+          selected: selected,
+          assetPath: asset == null
+              ? null
+              : 'assets/icons/word_editor/toolbar/$asset.svg',
+          customIcon: icon,
+          labelStyle: wordRibbonText,
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class WordRibbonToggle extends StatelessWidget {

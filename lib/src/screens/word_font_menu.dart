@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'word_popup_theme.dart';
 import 'word_workspace_chrome.dart';
 import 'word_asset_icon.dart';
@@ -21,6 +22,7 @@ Future<String?> showWordFontMenu(
   final height = (MediaQuery.sizeOf(context).height * .6).clamp(160.0, 440.0);
   return showModalBottomSheet<String>(
     context: context,
+    sheetAnimationStyle: AppMotion.sheet(context),
     isScrollControlled: true,
     requestFocus: false,
     backgroundColor: Colors.white,
@@ -29,14 +31,6 @@ Future<String?> showWordFontMenu(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     clipBehavior: Clip.antiAlias,
-    sheetAnimationStyle: AnimationStyle(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 150),
-      reverseDuration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 80),
-    ),
     builder: (context) => wordPopupContent(
       context,
       (context) => MediaQuery.removeViewInsets(
@@ -130,16 +124,16 @@ class _FontMenuState extends State<_FontMenu> {
                     return ListTile(
                       key: ValueKey('word-font-$font'),
                       selected: widget.selectedFont == font,
-                      selectedColor: WordUi.active,
-                      selectedTileColor: WordUi.selected,
+                      selectedColor: WordUi.activeColor(context),
+                      selectedTileColor: WordUi.selectedColor(context),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 24,
                       ),
                       title: Text(font, style: TextStyle(fontFamily: font)),
                       trailing: widget.selectedFont == font
-                          ? const WordAssetIcon(
+                          ? WordAssetIcon(
                               'word_editor/toolbar/topbar-check',
-                              color: WordUi.active,
+                              color: WordUi.activeColor(context),
                               size: 20,
                             )
                           : null,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 
 import '../l10n/word_localizations.dart';
 import 'word_popup_theme.dart';
@@ -21,6 +22,7 @@ class WordDimensionsDialog extends StatefulWidget {
     double second = 2,
   }) => showDialog<(double, double)>(
     context: context,
+    animationStyle: AppMotion.dialog(context),
     builder: (context) => wordPopupContent(
       context,
       (_) => WordDimensionsDialog(image: image, first: first, second: second),

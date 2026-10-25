@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Motion for app-owned chrome. Native routes retain platform back gestures.
 abstract final class AppMotion {
@@ -6,7 +7,14 @@ abstract final class AppMotion {
   static const ribbon = Duration(milliseconds: 180);
   static const enter = Duration(milliseconds: 240);
   static const exit = Duration(milliseconds: 180);
+  static const routeEnter = Duration(milliseconds: 260);
+  static const routeExit = Duration(milliseconds: 200);
+  static const editorEnter = Duration(milliseconds: 280);
+  static const editorExit = Duration(milliseconds: 220);
+  static const editorReveal = Duration(milliseconds: 140);
   static const curve = Cubic(.2, 0, 0, 1);
+
+  static void selectionFeedback() => HapticFeedback.selectionClick();
 
   static Duration resolve(BuildContext context, Duration duration) =>
       MediaQuery.disableAnimationsOf(context) ||
@@ -18,6 +26,13 @@ abstract final class AppMotion {
     duration: resolve(context, enter),
     reverseDuration: resolve(context, exit),
     curve: curve,
+  );
+
+  static AnimationStyle dialog(BuildContext context) => AnimationStyle(
+    duration: resolve(context, const Duration(milliseconds: 180)),
+    reverseDuration: resolve(context, const Duration(milliseconds: 140)),
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
   );
 }
 

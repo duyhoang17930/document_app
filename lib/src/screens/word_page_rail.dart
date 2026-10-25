@@ -13,6 +13,10 @@ class WordPageRail extends StatefulWidget {
     required this.texts,
     required this.onPage,
     required this.onClose,
+    this.onFirstPage,
+    this.onLastPage,
+    this.isReflow = false,
+    this.onToggleReflow,
     this.strokes = const [],
     this.anchors = const [],
     this.images = const {},
@@ -28,6 +32,10 @@ class WordPageRail extends StatefulWidget {
   final bool imagesFailed;
   final ValueChanged<int> onPage;
   final VoidCallback onClose;
+  final VoidCallback? onFirstPage;
+  final VoidCallback? onLastPage;
+  final bool isReflow;
+  final VoidCallback? onToggleReflow;
 
   @override
   State<WordPageRail> createState() => _WordPageRailState();
@@ -35,6 +43,7 @@ class WordPageRail extends StatefulWidget {
 
 class _WordPageRailState extends State<WordPageRail> {
   final _scrollController = ScrollController();
+  final GlobalKey _menuButtonKey = GlobalKey();
 
   @override
   void initState() {
@@ -66,6 +75,70 @@ class _WordPageRailState extends State<WordPageRail> {
     });
   }
 
+  void _showNavigationMenu(BuildContext anchorContext) {
+    final renderBox = anchorContext.findRenderObject() as RenderBox?;
+    final offset = renderBox?.localToGlobal(Offset.zero) ?? Offset.zero;
+    final top = offset.dy + (renderBox?.size.height ?? 36) + 4;
+
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'WordPageNavigationMenu',
+      barrierColor: Colors.black.withValues(alpha: 0.05),
+      transitionDuration: const Duration(milliseconds: 160),
+      pageBuilder: (ctx, anim1, anim2) {
+        return Stack(
+          children: [
+            Positioned(
+              top: top,
+              right: 68,
+              child: Material(
+                color: Colors.transparent,
+                child: _WordPageRailMenuCard(
+                  isReflow: widget.isReflow,
+                  onFirstPage: () {
+                    Navigator.of(ctx).pop();
+                    if (widget.onFirstPage != null) {
+                      widget.onFirstPage!();
+                    } else {
+                      widget.onPage(1);
+                    }
+                  },
+                  onLastPage: () {
+                    Navigator.of(ctx).pop();
+                    if (widget.onLastPage != null) {
+                      widget.onLastPage!();
+                    } else {
+                      widget.onPage(widget.total);
+                    }
+                  },
+                  onToggleReflow: () {
+                    Navigator.of(ctx).pop();
+                    widget.onToggleReflow?.call();
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+      transitionBuilder: (ctx, anim1, anim2, child) {
+        final curved = CurvedAnimation(
+          parent: anim1,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.95, end: 1.0).animate(curved),
+            alignment: Alignment.topRight,
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -80,13 +153,21 @@ class _WordPageRailState extends State<WordPageRail> {
     child: Column(
       children: [
         Container(
-          height: 32,
+          key: _menuButtonKey,
+          height: 36,
           color: Colors.white,
-          child: const Center(
-            child: WordAssetIcon(
-              'home/filter-sort',
-              color: WordUi.active,
-              size: 20,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const ValueKey('word-page-rail-menu-button'),
+              onTap: () => _showNavigationMenu(_menuButtonKey.currentContext ?? context),
+              child: Center(
+                child: WordAssetIcon(
+                  'home/filter-sort',
+                  color: WordUi.activeColor(context),
+                  size: 20,
+                ),
+              ),
             ),
           ),
         ),
@@ -112,7 +193,7 @@ class _WordPageRailState extends State<WordPageRail> {
                         color: Colors.white,
                         border: Border.all(
                           color: widget.current == index + 1
-                              ? WordUi.active
+                              ? WordUi.activeColor(context)
                               : const Color(0xFFD1D1D1),
                           width: widget.current == index + 1 ? 2 : 1,
                         ),
@@ -274,4 +355,115 @@ class _PageInkPreview extends CustomPainter {
 
   @override
   bool shouldRepaint(_PageInkPreview oldDelegate) => true;
+}
+
+class _WordPageRailMenuCard extends StatelessWidget {
+  const _WordPageRailMenuCard({
+    required this.isReflow,
+    required this.onFirstPage,
+    required this.onLastPage,
+    required this.onToggleReflow,
+  });
+
+  final bool isReflow;
+  final VoidCallback onFirstPage;
+  final VoidCallback onLastPage;
+  final VoidCallback onToggleReflow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 236,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 18,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _item(
+              context,
+              title: 'Trang đầu tiên',
+              icon: Icons.arrow_upward_rounded,
+              onTap: onFirstPage,
+            ),
+            const Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+            _item(
+              context,
+              title: 'Trang Cuối',
+              icon: Icons.arrow_downward_rounded,
+              onTap: onLastPage,
+            ),
+            const Divider(height: 1, thickness: 1, color: Color(0xFFE5E7EB)),
+            _item(
+              context,
+              title: 'Định dạng lại: ${isReflow ? 'Bật' : 'Tắt'}',
+              icon: Icons.keyboard_return_rounded,
+              onTap: onToggleReflow,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _item(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: 'SFProText',
+                  fontSize: 15,
+                  fontWeight: FontWeight.w400,
+                  color: Color(0xFF1F2937),
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ),
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                border: Border.all(color: const Color(0xFF2C2C2E), width: 1.5),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Center(
+                child: Icon(
+                  icon,
+                  size: 16,
+                  color: const Color(0xFF2C2C2E),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

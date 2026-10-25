@@ -103,7 +103,7 @@ class _WordDrawSettingsState extends State<WordDrawSettings> {
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: color == _color
-                                ? WordUi.active
+                                ? WordUi.activeColor(context)
                                 : Colors.transparent,
                             width: 2,
                           ),
@@ -202,7 +202,7 @@ class _WordDrawSettingsState extends State<WordDrawSettings> {
                       min: 1,
                       max: 12,
                       divisions: 22,
-                      activeColor: WordUi.active,
+                      activeColor: WordUi.activeColor(context),
                       inactiveColor: const Color(0xFFE4E4E4),
                       thumbColor: Colors.white,
                       onChanged: (value) {

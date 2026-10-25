@@ -60,6 +60,7 @@ class EditorHeader extends StatelessWidget implements PreferredSizeWidget {
         values: modes,
         label: (value) => value.label(l),
         tooltip: mode.label(l),
+        sheetTitle: l.tools,
         onChanged: busy ? null : onMode,
         dropdownAssetPath: toolbarAssetRoot == null
             ? null
@@ -86,6 +87,10 @@ class EditorRibbon extends StatelessWidget {
     this.isMixed,
     this.value,
     this.assetPathFor,
+    this.twoRows,
+    this.compact = false,
+    this.minHeight,
+    this.iconSize,
     super.key,
   });
   final EditorKind kind;
@@ -96,12 +101,19 @@ class EditorRibbon extends StatelessWidget {
   final String? Function(EditorAction)? assetPathFor;
   final ValueChanged<EditorAction> onAction;
   final String? Function(EditorAction)? disabledReason;
+  final bool? twoRows;
+  final bool compact;
+  final double? minHeight;
+  final double? iconSize;
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return EditorChromeTransition(
       child: EditorChromeRibbon(
-        twoRows: mode == EditorMode.edit && kind != EditorKind.pdf,
+        twoRows: twoRows ?? (mode == EditorMode.edit && kind != EditorKind.pdf),
+        compact: compact,
+        minHeight: minHeight,
+        iconSize: iconSize,
         actions: [
           for (final action in editorActions(kind, mode))
             EditorActionView(

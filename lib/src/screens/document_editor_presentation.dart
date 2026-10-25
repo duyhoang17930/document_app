@@ -1,13 +1,70 @@
 part of 'non_word_document_editor_page.dart';
 
 extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
+  PresentationVisual? get _selectedSlideVisual {
+    final document = _presentationDocument;
+    final part =
+        _selectedPresentationSlide ?? document?.slidePartNames.firstOrNull;
+    if (document == null || part == null) return null;
+    return document
+        .visualObjects(part)
+        .where((o) => o.id == document.selectedObjectId)
+        .firstOrNull;
+  }
+
+  Future<void> _formatPresentationText(String kind, Object value) async {
+    final document = _presentationDocument;
+    final part = _selectedPresentationSlide;
+    final selected = _selectedSlideVisual;
+    if (document == null ||
+        part == null ||
+        selected == null ||
+        !_supports(EditorAction.bold)) {
+      return;
+    }
+    String? color;
+    if (kind == 'color' || kind == 'fill') {
+      final result = await showDocumentColorPicker(
+        context,
+        current: _editorColor(
+          kind == 'color' ? selected.fontColor : selected.fill,
+        ),
+        title: kind == 'fill'
+            ? AppLocalizations.of(context).editorBackground
+            : AppLocalizations.of(context).editorTextColor,
+      );
+      if (result == null ||
+          !mounted ||
+          document.selectedObjectId != selected.id ||
+          _selectedPresentationSlide != part) {
+        return;
+      }
+      color = editorColorHex(result);
+    }
+    _applyPresentationMutation(document, () {
+      if (kind == 'delete') {
+        document.deleteSelectedObject(part);
+        return;
+      }
+      document.formatSelectedText(
+        part,
+        fontFamily: kind == 'font' ? value as String : null,
+        fontSize: kind == 'size' ? (value as num).toDouble() : null,
+        color: kind == 'color' ? color : null,
+        fill: kind == 'fill' ? color : null,
+        alignment: kind == 'align' ? value as String : null,
+      );
+    });
+  }
+
   Future<void> _handlePresentationAction(
     PresentationDocument presentation,
     String action,
   ) async {
+    final l = AppLocalizations.of(context);
     final parts = presentation.slidePartNames;
     if (parts.isEmpty) {
-      _showCapability('This presentation has no editable slides.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
     final part =
@@ -21,7 +78,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
         .where((object) => object.id == presentation.selectedObjectId)
         .firstOrNull;
     if (_mode == 'Edit' && selectedVisual?.image != null) {
-      _showCapability('Select a text box to edit its text.');
+      _showCapability(AppLocalizations.of(context).editorSelectObject);
       return;
     }
     if (_mode == 'Edit') {
@@ -114,6 +171,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
           final color = await showDocumentColorPicker(
             context,
             current: current,
+            title: AppLocalizations.of(context).editorBackground,
           );
           if (color == null || !mounted) return;
           _applyPresentationMutation(
@@ -152,7 +210,7 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
       return;
     }
 
-    _showCapability('$action is not available for this presentation yet.');
+    if (mounted) _showCapability(l.unsupportedMessage);
   }
 
   Future<void> _capturePresentationImage(
@@ -168,8 +226,13 @@ extension _EditorPresentationActions on _NonWordDocumentEditorPageState {
         presentation,
         () => presentation.insertImage(part, bytes, extension: 'jpg'),
       );
-    } catch (error) {
-      if (mounted) _showCapability('Camera insertion failed: $error');
+    } catch (_) {
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 

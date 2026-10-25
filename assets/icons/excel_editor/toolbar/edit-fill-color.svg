@@ -1,3 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-<rect x="16" y="16" width="24" height="28" rx="3" fill="#E9E9EC" stroke="#E5E5EA" stroke-width="2"/><text x="21" y="39" font-size="30" font-family="Arial, sans-serif" fill="#BFBFC4">A</text><path d="M48 28l-6 6-6-6" stroke="#8E8E93" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <!-- Marker Body & Cap -->
+  <path d="M41.8 11.2C43.4 9.6 46.0 9.6 47.6 11.2L52.8 16.4C54.4 18.0 54.4 20.6 52.8 22.2L40.0 35.0L29.0 24.0L41.8 11.2Z" fill="#35383B"/>
+  <!-- Grip / Collar -->
+  <path d="M28.0 25.0L39.0 36.0L35.5 39.5L24.5 28.5L28.0 25.0Z" fill="#64748B"/>
+  <!-- Chisel Nib -->
+  <path d="M24.5 29.5L34.5 39.5L23.0 47.0H15.0L24.5 29.5Z" fill="#FFD54F"/>
+  <!-- Accent highlight on body -->
+  <path d="M43.0 16.0L33.0 26.0" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
 </svg>

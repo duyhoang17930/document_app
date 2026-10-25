@@ -7,6 +7,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'offline_word_controller.dart';
 import 'offline_word_server.dart';
+import 'offline_word_webview_pool.dart';
 
 class OfflineWordSurface extends StatefulWidget {
   const OfflineWordSurface({
@@ -23,14 +24,24 @@ class OfflineWordSurface extends StatefulWidget {
 
 class _OfflineWordSurfaceState extends State<OfflineWordSurface>
     with WidgetsBindingObserver {
+  final Stopwatch _openWatch = Stopwatch();
   late final OfflineWordServer _server;
   WebViewController? _webView;
   String? _error;
   bool _metricsPending = false;
+  bool _pageFinished = false;
+  bool _editorReadyLogged = false;
+
+  void _logOpen(String phase) {
+    debugPrint(
+      '[WordWebViewOpen] $phase elapsedMs=${_openWatch.elapsedMilliseconds}',
+    );
+  }
 
   @override
   void initState() {
     super.initState();
+    _openWatch.start();
     WidgetsBinding.instance.addObserver(this);
     _server = OfflineWordServer(
       widget.bytes,
@@ -44,6 +55,10 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
   }
 
   void _onControllerChanged() {
+    if (widget.controller.ready && !_editorReadyLogged) {
+      _editorReadyLogged = true;
+      _logOpen('editor_ready');
+    }
     if (widget.controller.error != null && mounted) {
       setState(() => _error = widget.controller.error);
     }
@@ -52,13 +67,12 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
   Future<void> _open() async {
     try {
       await _server.start();
+      _logOpen('local_server_started');
       if (!mounted) {
         await _server.close();
         return;
       }
-      final controller = WebViewController();
-      await controller.setBackgroundColor(const Color(0xFFF3F2F1));
-      await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      final controller = await OfflineWordWebViewPool.acquire();
       await controller.setOnConsoleMessage((message) {
         // Engine console messages can contain document text or package URLs.
         // Export diagnostics record only fixed phases/IDs and exception types.
@@ -73,7 +87,11 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
       );
       await controller.setNavigationDelegate(
         NavigationDelegate(
-          onPageFinished: (_) => didChangeMetrics(),
+          onPageFinished: (_) {
+            _pageFinished = true;
+            _logOpen('html_page_finished');
+            didChangeMetrics();
+          },
           onNavigationRequest: (request) {
             final url = Uri.tryParse(request.url);
             return url?.origin == _server.uri.origin &&
@@ -86,7 +104,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
               '[WordWebView] Resource error code=${error.errorCode}, mainFrame=${error.isForMainFrame}.',
             );
             if (mounted && (error.isForMainFrame == true || _webView == null)) {
-              setState(() => _error = error.description);
+              setState(() => _error = 'Could not open the Word document.');
             }
           },
         ),
@@ -95,10 +113,19 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
         controller.runJavaScript,
         exportBase: _server.uri,
       );
+      _logOpen('webview_configured');
       await controller.loadRequest(_server.uri);
-      if (mounted) setState(() => _webView = controller);
+      _logOpen('load_request_returned');
+      if (mounted) {
+        setState(() => _webView = controller);
+        // onPageFinished can arrive before _webView is assigned. Send the
+        // first native viewport after the WebView is mounted as well, so
+        // fit-width pagination receives the final host size on mobile.
+        if (_pageFinished) didChangeMetrics();
+      }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      _logOpen('failed errorType=${error.runtimeType}');
+      if (mounted) setState(() => _error = 'Could not open the Word document.');
     }
   }
 
@@ -155,7 +182,7 @@ class _OfflineWordSurfaceState extends State<OfflineWordSurface>
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
-      return Center(child: Text('Could not open Word document: $_error'));
+      return Center(child: Text(_error!));
     }
     if (_webView == null) {
       return const ColoredBox(

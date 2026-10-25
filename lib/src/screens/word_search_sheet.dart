@@ -79,7 +79,7 @@ class _WordSearchSheetState extends State<WordSearchSheet> {
       borderSide: BorderSide.none,
     );
     return Material(
-      color: WordUi.blue,
+      color: WordUi.blueColor(context),
       child: SafeArea(
         bottom: false,
         child: SizedBox(

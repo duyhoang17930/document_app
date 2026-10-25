@@ -11,7 +11,7 @@ Future<T?> showPdfWordConversion<T>(
   PdfWordTask<T> task,
 ) async {
   final navigator = Navigator.of(context, rootNavigator: true);
-  late final DialogRoute<T> route;
+  late final Route<T> route;
   var closing = false;
   void close(T? result) {
     if (closing) return;
@@ -24,9 +24,7 @@ Future<T?> showPdfWordConversion<T>(
     WidgetsBinding.instance.scheduleFrame();
   }
 
-  route = DialogRoute<T>(
-    context: context,
-    barrierDismissible: false,
+  route = MaterialPageRoute<T>(
     builder: (context) => PdfWordProgressDialog(
       task: task,
       fileName: name,
@@ -68,65 +66,149 @@ class PdfWordProgressDialog<T> extends StatelessWidget {
       builder: (context, p, _) {
         final failed = p.stage == PdfWordStage.failed,
             cancelling = p.stage == PdfWordStage.cancelling;
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        final fraction = p.totalPages == null || p.totalPages == 0
+            ? null
+            : p.completedPages / p.totalPages!;
         return PopScope(
           canPop: false,
-          child: AlertDialog(
-            title: Text(failed ? s.stage(PdfWordStage.failed) : s.title),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.picture_as_pdf_outlined, size: 40),
-                      Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Icon(Icons.arrow_forward),
-                      ),
-                      Icon(Icons.description_outlined, size: 40),
-                    ],
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              if (failed) {
+                onClose();
+              } else {
+                task.cancel();
+              }
+            }
+          },
+          child: Scaffold(
+            backgroundColor: theme.brightness == Brightness.light
+                ? const Color(0xFFF8F8F8)
+                : colors.surface,
+            body: SafeArea(
+              child: Align(
+                alignment: const Alignment(0, .14),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 24,
                   ),
-                  const SizedBox(height: 12),
-                  Text(fileName, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 16),
-                  Text(
-                    s.stage(
-                      failed
-                          ? (task.failedStage ?? PdfWordStage.analyzing)
-                          : p.stage,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ExcludeSemantics(
+                          child: Image.asset(
+                            'assets/icons/word_office_transparent/pdf_to_word.png',
+                            width: 220,
+                            height: 220,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        Text(
+                          failed
+                              ? s.stage(PdfWordStage.failed)
+                              : cancelling
+                              ? s.stage(PdfWordStage.cancelling)
+                              : s.title,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          fileName,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          s.policy,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        if (failed) ...[
+                          Text(
+                            s.failure(task.error),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          const SizedBox(height: 24),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 12,
+                            runSpacing: 8,
+                            children: [
+                              OutlinedButton(
+                                onPressed: onClose,
+                                child: Text(s.close),
+                              ),
+                              FilledButton(
+                                onPressed: task.start,
+                                child: Text(s.retry),
+                              ),
+                            ],
+                          ),
+                        ] else ...[
+                          Text(
+                            s.stage(p.stage),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: 230,
+                            child: LinearProgressIndicator(
+                              value: cancelling ? null : fraction,
+                              minHeight: 6,
+                              borderRadius: BorderRadius.circular(8),
+                              color: theme.brightness == Brightness.dark
+                                  ? colors.primary
+                                  : const Color(0xFF1D4ED8),
+                              backgroundColor: colors.surfaceContainerHighest,
+                            ),
+                          ),
+                          if (p.totalPages != null || cancelling)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(
+                                cancelling
+                                    ? s.stage(PdfWordStage.cancelling)
+                                    : s.pages(p.completedPages, p.totalPages!),
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 20),
+                          OutlinedButton(
+                            onPressed: cancelling ? null : task.cancel,
+                            child: Text(s.cancel),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                  if (failed)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(s.failure(task.error)),
-                    ),
-                  if (!failed) ...[
-                    const SizedBox(height: 16),
-                    const LinearProgressIndicator(),
-                    if (p.totalPages != null && !cancelling)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(s.pages(p.completedPages, p.totalPages!)),
-                      ),
-                  ],
-                  const SizedBox(height: 16),
-                  Text(s.policy, style: Theme.of(context).textTheme.bodySmall),
-                ],
+                ),
               ),
             ),
-            actions: failed
-                ? [
-                    TextButton(onPressed: onClose, child: Text(s.close)),
-                    FilledButton(onPressed: task.start, child: Text(s.retry)),
-                  ]
-                : [
-                    TextButton(
-                      onPressed: cancelling ? null : task.cancel,
-                      child: Text(cancelling ? s.stage(p.stage) : s.cancel),
-                    ),
-                  ],
           ),
         );
       },

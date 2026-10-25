@@ -255,8 +255,10 @@ void main() {
       });
       bar().onBack();
       await t.pumpAndSettle();
-      await t.tap(find.text('Discard and exit'));
+      await t.tap(find.byKey(const ValueKey('word-save-choice-discard')));
       await waitForWordSave(t);
+      bar().onBack();
+      await t.pumpAndSettle();
       await t.runAsync(() async {
         source = File('${root.path}/reopened.docx');
         original = output.captures.last.$2;

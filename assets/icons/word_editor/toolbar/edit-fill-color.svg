@@ -1,3 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-<path d="M38.0947265625 39.0 35.736328125 32.96484375H26.33203125L23.958984375 39.0H21.05859375L29.4814453125 18.3603515625H32.66015625L40.951171875 39.0ZM31.0341796875 20.4697265625 30.90234375 20.8798828125Q30.5361328125 22.095703125 29.818359375 24.0L27.181640625 30.7822265625H34.9013671875L32.25 23.970703125Q31.83984375 22.9599609375 31.4296875 21.685546875Z" fill="#BFBFC4" /><path d="M48 28l-6 6-6-6" stroke="#8E8E93" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <!-- Marker Body & Cap -->
+  <path d="M41.8 11.2C43.4 9.6 46.0 9.6 47.6 11.2L52.8 16.4C54.4 18.0 54.4 20.6 52.8 22.2L40.0 35.0L29.0 24.0L41.8 11.2Z" fill="#35383B"/>
+  <!-- Grip / Collar -->
+  <path d="M28.0 25.0L39.0 36.0L35.5 39.5L24.5 28.5L28.0 25.0Z" fill="#64748B"/>
+  <!-- Chisel Nib -->
+  <path d="M24.5 29.5L34.5 39.5L23.0 47.0H15.0L24.5 29.5Z" fill="#FFD54F"/>
+  <!-- Accent highlight on body -->
+  <path d="M43.0 16.0L33.0 26.0" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.5"/>
 </svg>

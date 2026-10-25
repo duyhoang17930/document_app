@@ -41,7 +41,7 @@ class WordPdfJob(private val activity: Activity, private val url: String,
         view.isFocusable = false; view.isFocusableInTouchMode = false; view.alpha = 0f
         view.settings.apply {
             javaScriptEnabled = true; allowFileAccess = false; allowContentAccess = false
-            textZoom = 100; cacheMode = android.webkit.WebSettings.LOAD_NO_CACHE
+            textZoom = 100; cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
         }
         view.addJavascriptInterface(object {
             @JavascriptInterface fun postMessage(message: String) {

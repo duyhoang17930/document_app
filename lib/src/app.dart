@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/features/settings/settings.dart';
+import 'package:document_app/engines/docx/src/web/offline_word_webview_pool.dart';
 
 import 'l10n/app_localizations.dart';
 import 'navigation/app_router.dart';
+import 'services/local_document_library.dart';
 import 'services/file_value_store.dart';
 import 'widgets/app_splash_screen.dart';
+import 'widgets/app_viewport_background.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
@@ -41,6 +46,7 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   @override
   void initState() {
     super.initState();
+    unawaited(LocalDocumentLibrary.instance.initializeForDisplay());
     _restoreSettings();
   }
 
@@ -62,7 +68,10 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   }
 
   void _finishSplash() {
-    if (mounted && _showSplash) setState(() => _showSplash = false);
+    if (mounted && _showSplash) {
+      unawaited(OfflineWordWebViewPool.prewarm());
+      setState(() => _showSplash = false);
+    }
   }
 
   @override
@@ -72,6 +81,8 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
+        builder: (context, child) =>
+            AppViewportBackground(child: child ?? const SizedBox.shrink()),
         home: AppSplashScreen(
           isVietnamese: locale.languageCode == 'vi',
           onFinished: _finishSplash,
@@ -88,6 +99,8 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) =>
+          AppViewportBackground(child: child ?? const SizedBox.shrink()),
     );
   }
 }

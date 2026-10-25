@@ -1,3 +1,4 @@
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:document_app/core/document_app_core.dart';
@@ -14,6 +15,7 @@ class WordSaveChangesDialog extends StatelessWidget {
   static Future<WordSaveChoice?> show(BuildContext context) =>
       showDialog<WordSaveChoice>(
         context: context,
+        animationStyle: AppMotion.dialog(context),
         requestFocus: false,
         barrierColor: Colors.black.withValues(alpha: .2),
         builder: (_) => const WordSaveChangesDialog(),
@@ -209,7 +211,7 @@ class _WordPrompt extends StatelessWidget {
                       key: confirmKey,
                       onPressed: onConfirm,
                       style: FilledButton.styleFrom(
-                        backgroundColor: WordUi.active,
+                        backgroundColor: WordUi.activeColor(context),
                         foregroundColor: Colors.white,
                         disabledBackgroundColor: const Color(0xFFADC5F8),
                         disabledForegroundColor: Colors.white,
@@ -274,6 +276,7 @@ class WordGoToPageDialog extends StatefulWidget {
   static Future<int?> show(BuildContext context, {required int totalPages}) =>
       showDialog<int>(
         context: context,
+        animationStyle: AppMotion.dialog(context),
         barrierColor: Colors.black.withValues(alpha: .5),
         builder: (context) => wordPopupContent(
           context,
@@ -340,6 +343,7 @@ class WordSaveAsDialog extends StatefulWidget {
     required String documentName,
   }) => showDialog<String>(
     context: context,
+    animationStyle: AppMotion.dialog(context),
     barrierColor: Colors.black.withValues(alpha: .5),
     builder: (context) => wordPopupContent(
       context,
@@ -435,6 +439,7 @@ class WordFileInfoSheet extends StatelessWidget {
     required int sizeBytes,
   }) => showModalBottomSheet<void>(
     context: context,
+    sheetAnimationStyle: AppMotion.sheet(context),
     isScrollControlled: true,
     backgroundColor: const Color(0xFFF8F8F8),
     barrierColor: Colors.black.withValues(alpha: .3),

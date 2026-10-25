@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_motion.dart';
+
 Future<double?> showEditorNumberDialog(
   BuildContext context, {
   required String title,
@@ -11,6 +13,7 @@ Future<double?> showEditorNumberDialog(
   required String applyLabel,
 }) => showDialog<double>(
   context: context,
+  animationStyle: AppMotion.dialog(context),
   builder: (_) => _NumberDialog(
     title: title,
     initialValue: initialValue,

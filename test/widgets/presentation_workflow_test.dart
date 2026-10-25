@@ -13,6 +13,92 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
+    'Present uses one slide at a time and supports next, previous and swipe',
+    (t) async {
+      final doc = PresentationDocument(
+        OoxmlPackage.open(LocalDocumentFactory.pptx()),
+      );
+      final first = doc.slidePartNames.first;
+      final second = doc.addSlide(first);
+      final third = doc.addSlide(second);
+      String? selected;
+      await t.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SlideCanvas(
+              document: doc,
+              selectedSlide: second,
+              readOnly: true,
+              presenting: true,
+              onSelectionChanged: (part) => selected = part,
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('2 / 3'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('presentation-next')));
+      await t.pumpAndSettle();
+      expect(selected, third);
+      expect(find.text('3 / 3'), findsOneWidget);
+      expect(
+        t
+            .widget<IconButton>(find.byKey(const ValueKey('presentation-next')))
+            .onPressed,
+        isNull,
+      );
+      await t.tap(find.byKey(const ValueKey('presentation-previous')));
+      await t.pumpAndSettle();
+      expect(selected, second);
+      await t.drag(find.byType(PageView), const Offset(700, 0));
+      await t.pumpAndSettle();
+      expect(selected, first);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets('preview blocks editing and navigates to a requested slide', (
+    t,
+  ) async {
+    final doc = PresentationDocument(
+      OoxmlPackage.open(LocalDocumentFactory.pptx()),
+    );
+    var last = doc.slidePartNames.first;
+    for (var i = 0; i < 7; i++) {
+      last = doc.addSlide(last);
+    }
+    final snapshot = doc.snapshot().packageBytes;
+    Future<void> show(String selected) => t.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SlideCanvas(
+            document: doc,
+            selectedSlide: selected,
+            readOnly: true,
+          ),
+        ),
+      ),
+    );
+    await show(doc.slidePartNames.first);
+    await t.pumpAndSettle();
+    expect(find.text('Insert shape'), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    await t.tap(find.byType(AspectRatio).first);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byType(AspectRatio).first);
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(doc.snapshot().packageBytes, snapshot);
+    await show(last);
+    await t.pumpAndSettle();
+    expect(find.text('8 / 8').hitTestable(), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+  testWidgets(
     'editor duplicate and undo reconcile slide before format gating',
     (t) async {
       late Directory root;

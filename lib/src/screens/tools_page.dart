@@ -8,18 +8,15 @@ class ToolsPage extends StatefulWidget {
 }
 
 class _ToolsPageState extends State<ToolsPage> {
+  final _scrollController = ScrollController();
+  final _scrollRegistration = TabScrollRegistration(2);
   bool _busy = false;
-  String _toolFilter = 'All Tools';
-  List<String> _recent = [];
-  @override
-  void initState() {
-    super.initState();
-    _loadRecent();
-  }
 
-  Future<void> _loadRecent() async {
-    final recent = await LocalDocumentLibrary.instance.recentTools();
-    if (mounted) setState(() => _recent = recent);
+  @override
+  void dispose() {
+    _scrollRegistration.dispose();
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> _openTool(_ToolSpec tool) async {
@@ -27,7 +24,6 @@ class _ToolsPageState extends State<ToolsPage> {
     setState(() => _busy = true);
     try {
       await _launchTool(context, tool);
-      await _loadRecent();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -35,114 +31,199 @@ class _ToolsPageState extends State<ToolsPage> {
 
   @override
   Widget build(BuildContext context) {
+    _scrollRegistration.update(context, _scrollController);
     final l10n = AppLocalizations.of(context);
     final tools = _toolSpecs(l10n);
     final groupLabels = {
-      'All Tools': l10n.allTools,
       'Conversion': l10n.conversion,
       'PDF Tools': l10n.pdfTools,
       'Other Tools': l10n.otherTools,
     };
     final groups = ['Conversion', 'PDF Tools', 'Other Tools'];
-    final visibleTools = tools
-        .where(
-          (tool) => _toolFilter == 'All Tools' || tool.group == _toolFilter,
-        )
-        .toList();
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      key: const PageStorageKey<String>('tools-root-scroll'),
+      controller: _scrollController,
+      padding: const EdgeInsets.only(bottom: 96),
       children: [
-        if (_recent.isNotEmpty)
-          AppSurface(
-            child: Wrap(
-              spacing: AppSpacing.sm,
-              children: [
-                for (final action in _recent)
-                  if (tools.any((t) => t.action == action))
-                    ActionChip(
-                      label: Text(
-                        tools.firstWhere((t) => t.action == action).label,
-                      ),
-                      onPressed: () => _openTool(
-                        tools.firstWhere((t) => t.action == action),
-                      ),
-                    ),
-              ],
-            ),
-          ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final filter in ['All Tools', ...groups])
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: ChoiceChip(
-                    label: Text(groupLabels[filter]!),
-                    selected: _toolFilter == filter,
-                    onSelected: (_) => setState(() => _toolFilter = filter),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.lg),
+        _ToolsPageHeader(label: l10n.tools),
+        const SizedBox(height: 14),
         for (final group in groups)
-          if (_toolFilter == 'All Tools' || _toolFilter == group) ...[
-            Text(
-              groupLabels[group]!,
-              style: Theme.of(context).textTheme.titleLarge,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            child: _ToolsCategoryCard(
+              title: groupLabels[group]!,
+              tools: tools.where((tool) => tool.group == group).toList(),
+              onOpen: _openTool,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 180,
-                mainAxisExtent: 135,
-                crossAxisSpacing: AppSpacing.md,
-                mainAxisSpacing: AppSpacing.md,
+          ),
+      ],
+    );
+  }
+}
+
+class _ToolsPageHeader extends StatelessWidget {
+  const _ToolsPageHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: 112,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 18,
+            top: 71,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: AppTypography.displayFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: scheme.onSurface,
+                fontSize: 32,
+                fontWeight: FontWeight.w700,
+                height: 37 / 32,
               ),
-              itemCount: visibleTools
-                  .where((tool) => tool.group == group)
-                  .length,
-              itemBuilder: (context, index) {
-                final groupTools = visibleTools
-                    .where((tool) => tool.group == group)
-                    .toList();
-                final tool = groupTools[index];
-                return Card(
-                  child: InkWell(
-                    borderRadius: AppRadius.card,
-                    onTap: () {
-                      _openTool(tool);
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.sm),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _ColoredIcon(
-                            icon: tool.icon,
-                            color: tool.color.resolve(
-                              Theme.of(context).colorScheme,
-                            ),
-                          ),
-                          Text(
-                            tool.label,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                          ),
-                        ],
+            ),
+          ),
+          Positioned(
+            top: 22,
+            right: 8,
+            child: _PageSettingsButton(
+              label: AppLocalizations.of(context).settings,
+              onPressed: () => context.push('/settings'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToolsCategoryCard extends StatelessWidget {
+  const _ToolsCategoryCard({
+    required this.title,
+    required this.tools,
+    required this.onOpen,
+  });
+
+  final String title;
+  final List<_ToolSpec> tools;
+  final ValueChanged<_ToolSpec> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppLowerPerimeterBorder(
+      color: OfficeAppColors.of(context).accentBorder,
+      radius: 20,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(15, 16, 15, 16),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontFamily: AppTypography.textFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: scheme.onSurface,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                height: 1.25,
+              ),
+            ),
+            const SizedBox(height: 10),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(1);
+                final columns = scale >= 1.8 || constraints.maxWidth < 200
+                    ? 2
+                    : (constraints.maxWidth < 272 || scale >= 1.35 ? 3 : 4);
+                const spacing = 8.0;
+                final itemWidth =
+                    (constraints.maxWidth - spacing * (columns - 1)) / columns;
+                return Wrap(
+                  spacing: spacing,
+                  runSpacing: 12,
+                  children: [
+                    for (final tool in tools)
+                      SizedBox(
+                        width: itemWidth,
+                        child: _ToolsCategoryItem(
+                          tool: tool,
+                          onTap: () => onOpen(tool),
+                        ),
                       ),
-                    ),
-                  ),
+                  ],
                 );
               },
             ),
-            const SizedBox(height: AppSpacing.lg),
           ],
-      ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolsCategoryItem extends StatelessWidget {
+  const _ToolsCategoryItem({required this.tool, required this.onTap});
+
+  final _ToolSpec tool;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: const BorderRadius.all(Radius.circular(14)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F5F5),
+                borderRadius: BorderRadius.all(Radius.circular(16)),
+                boxShadow: [
+                  BoxShadow(
+                    color: scheme.onSurface.withValues(alpha: 0.08),
+                    blurRadius: 10,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              child: _WordOfficeToolIcon(tool: tool, size: 35),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              tool.label,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppTypography.textFamily,
+                fontFamilyFallback: AppTypography.fallbackFamilies,
+                color: scheme.onSurface,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w400,
+                height: 1.15,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -288,18 +369,26 @@ Future<void> _launchTool(BuildContext context, _ToolSpec tool) async {
     if (tool.action == 'scan') {
       final pages = await const CunningScannerService().scan();
       if (pages.isNotEmpty && context.mounted) {
-        await context.push('/scan-review', extra: pages);
+        // The Tools branch stays mounted beneath pushed routes. Do not keep
+        // its launch lock until that route is eventually popped: routes such
+        // as the output screen can replace the stack with `go('/home')`,
+        // leaving the original push future pending and the Tools page locked.
+        unawaited(context.push('/scan-review', extra: pages));
       }
     } else {
-      await context.push(
-        '/tool-input',
-        extra: ToolInputArgs(action: tool.action, label: tool.label),
+      unawaited(
+        context.push(
+          '/tool-input',
+          extra: ToolInputArgs(action: tool.action, label: tool.label),
+        ),
       );
     }
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).actionFailed)),
+      AppAnnouncementBar.show(
+        context,
+        message: AppLocalizations.of(context).actionFailed,
+        kind: AppAnnouncementKind.error,
       );
     }
   }

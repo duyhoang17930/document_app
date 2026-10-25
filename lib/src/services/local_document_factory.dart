@@ -696,7 +696,7 @@ final class LocalDocumentFactory {
       ),
       'xl/styles.xml': utf8.encode(_xlsxStyles()),
       'xl/worksheets/sheet1.xml': utf8.encode(
-        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="$dimension"/><sheetViews><sheetView workbookViewId="0">$pane</sheetView></sheetViews><cols><col min="1" max="$maxColumns" width="18" customWidth="1"/></cols><sheetData>$rowXml</sheetData>$filter</worksheet>',
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="$dimension"/><sheetViews><sheetView workbookViewId="0">$pane</sheetView></sheetViews><cols><col min="1" max="$maxColumns" width="8.43" customWidth="1"/></cols><sheetData>$rowXml</sheetData>$filter</worksheet>',
       ),
     });
   }

@@ -9,7 +9,7 @@ import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart'
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/src/screens/document_editor_page.dart';
 import 'package:document_app/src/screens/word_editor_ui.dart';
-import 'package:document_app/src/screens/word_pdf_progress_dialog.dart';
+import 'package:document_app/src/screens/word_pdf_conversion_page.dart';
 import 'package:document_app/src/l10n/app_localizations.dart';
 import 'package:document_app/src/services/local_document_library.dart';
 import 'package:document_app/src/services/word_pdf/word_pdf_service.dart';
@@ -171,8 +171,8 @@ void main() {
   }
 
   WordAppBar bar(WidgetTester t) =>
-      t.widget<WordAppBar>(find.byType(WordAppBar));
-  Future<void> convert(WidgetTester t) async {
+      t.widget<WordAppBar>(find.byType(WordAppBar, skipOffstage: false));
+  Future<void> openCheck(WidgetTester t) async {
     bar(t).onMore();
     await t.pumpAndSettle();
     await t.tap(
@@ -184,7 +184,59 @@ void main() {
     );
     await t.pump();
     await t.pump(const Duration(milliseconds: 350));
+    await wait(t, () {
+      final button = find.byKey(const ValueKey('word-pdf-confirm-convert'));
+      return button.evaluate().isNotEmpty &&
+          t.widget<FilledButton>(button).onPressed != null;
+    });
+    await t.pumpAndSettle();
   }
+
+  Future<void> capture(WidgetTester t, String name) async {
+    await t.pump();
+    await t.runAsync(() async {
+      final boundary =
+          previewKey.currentContext!.findRenderObject()!
+              as RenderRepaintBoundary;
+      final image = await boundary.toImage(pixelRatio: 2);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      final directory = Directory('/tmp/word-pdf-progress-preview');
+      await directory.create(recursive: true);
+      await File(
+        '${directory.path}/$name.png',
+      ).writeAsBytes(data!.buffer.asUint8List());
+      image.dispose();
+    });
+  }
+
+  Future<void> convert(WidgetTester t, {String? previewName}) async {
+    final previous = pdf.snapshots.length;
+    await openCheck(t);
+    expect(pdf.snapshots, hasLength(previous));
+    expect(find.byType(Dialog), findsNothing);
+    expect(
+      t.widget<WordEditorSurface>(find.byType(WordEditorSurface)).readOnly,
+      isTrue,
+    );
+    if (previewName != null) await capture(t, previewName);
+    await t.tap(find.byKey(const ValueKey('word-pdf-confirm-convert')));
+    await t.pump();
+  }
+
+  testWidgets('back from document check does not convert or publish a PDF', (
+    t,
+  ) async {
+    await open(t);
+    await openCheck(t);
+    expect(pdf.snapshots, isEmpty);
+    expect(publisher.names, isEmpty);
+    await t.tap(find.byTooltip('Back'));
+    await t.pumpAndSettle();
+    expect(find.byType(WordPdfConversionPage<Object>), findsNothing);
+    expect(pdf.snapshots, isEmpty);
+    expect(publisher.names, isEmpty);
+    expect(bar(t).readOnly, isFalse);
+  });
 
   testWidgets(
     'unsaved text and ink are exported without saving source, dirty state, selection or history',
@@ -251,9 +303,15 @@ void main() {
       await t.tap(find.text('Try again'));
       await t.pump();
       await wait(t, () => pdf.snapshots.length == 2);
-      await t.tap(find.widgetWithText(OutlinedButton, 'Cancel conversion'));
+      await t.tap(find.text('Cancel conversion'));
       await t.pump();
-      await wait(t, () => find.text('Converting to PDF').evaluate().isEmpty);
+      await wait(
+        t,
+        () => find
+            .byKey(const ValueKey('word-pdf-converting'))
+            .evaluate()
+            .isEmpty,
+      );
       expect(publisher.names, isEmpty);
       expect(bar(t).hasUnsavedChanges, isTrue);
       await t.runAsync(() async {
@@ -267,7 +325,7 @@ void main() {
   );
 
   testWidgets(
-    'storage failure stays in modal; retry uses a new snapshot and preserves source',
+    'storage failure stays on conversion screen; retry uses the reviewed snapshot and preserves source',
     (t) async {
       await open(t);
       await t.enterText(find.byType(TextField).first, 'Unsaved source');
@@ -301,6 +359,14 @@ void main() {
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
       await t.runAsync(() async {
+        await (FontLoader('SF Pro Text')
+              ..addFont(
+                rootBundle.load('assets/fonts/sf_pro/SF-Pro-Text-Regular.otf'),
+              )
+              ..addFont(
+                rootBundle.load('assets/fonts/sf_pro/SF-Pro-Text-Semibold.otf'),
+              ))
+            .load();
         await (FontLoader('NotoSans')
               ..addFont(rootBundle.load('assets/fonts/NotoSans-Regular.ttf')))
             .load();
@@ -311,7 +377,7 @@ void main() {
       await open(t, locale: Locale(entry.$1), brightness: entry.$2);
       pdf.gate = Completer<void>();
       publisher.gate = Completer<void>();
-      await convert(t);
+      await convert(t, previewName: 'check-${entry.$1}-${entry.$2.name}');
       await wait(t, () => pdf.report != null);
       pdf.report!(
         const WordPdfProgress(
@@ -321,7 +387,7 @@ void main() {
         ),
       );
       await t.pump();
-      expect(find.text('67%'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
       expect(
         t
             .widget<LinearProgressIndicator>(
@@ -330,20 +396,8 @@ void main() {
             .value,
         8 / 12,
       );
-      expect(find.byType(WordPdfProgressDialog<Object>), findsOneWidget);
-      await t.runAsync(() async {
-        final boundary =
-            previewKey.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
-        final image = await boundary.toImage(pixelRatio: 2);
-        final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        final directory = Directory('/tmp/word-pdf-progress-preview');
-        await directory.create(recursive: true);
-        await File(
-          '${directory.path}/editor-${entry.$1}-${entry.$2.name}.png',
-        ).writeAsBytes(data!.buffer.asUint8List());
-        image.dispose();
-      });
+      expect(find.byType(WordPdfConversionPage<Object>), findsOneWidget);
+      await capture(t, 'editor-${entry.$1}-${entry.$2.name}');
       pdf.report!(const WordPdfProgress(WordPdfStage.validating));
       await t.pump();
       expect(find.text('67%'), findsNothing);
@@ -356,8 +410,18 @@ void main() {
         isNull,
       );
       pdf.gate!.complete();
-      final saving = entry.$1 == 'vi' ? 'Đang lưu PDF' : 'Saving PDF';
-      await wait(t, () => find.text(saving).evaluate().isNotEmpty);
+      await wait(
+        t,
+        () =>
+            t
+                .widget<WordPdfConversionPage<Object>>(
+                  find.byType(WordPdfConversionPage<Object>),
+                )
+                .task
+                .value
+                .stage ==
+            WordPdfStage.saving,
+      );
       expect(find.text('PDF RESULT'), findsNothing);
       publisher.gate!.complete();
       await wait(t, () => find.text('PDF RESULT').evaluate().isNotEmpty);

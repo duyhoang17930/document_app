@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import '../l10n/word_localizations.dart';
 import 'word_asset_icon.dart';
 import 'word_ui_tokens.dart';
@@ -55,23 +56,23 @@ class WordActionBar extends StatelessWidget {
     ];
     return Container(
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: .06),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
+            color: Colors.black.withValues(alpha: .045),
+            blurRadius: 18,
+            offset: const Offset(0, -3),
           ),
         ],
       ),
       child: Material(
         color: WordUi.surface(context),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         clipBehavior: Clip.antiAlias,
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.only(top: 2, bottom: 4),
+            padding: const EdgeInsets.only(top: 1, bottom: 3),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -90,18 +91,18 @@ class WordActionBar extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 2,
-                              vertical: 7,
+                              vertical: 6,
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 WordAssetIcon(
                                   e.$2,
-                                  size: 22,
+                                  size: 19,
                                   color: !enabled
                                       ? Colors.grey
                                       : e.$4
-                                      ? WordUi.active
+                                      ? WordUi.activeColor(context)
                                       : Theme.of(context).colorScheme.onSurface
                                             .withValues(alpha: .8),
                                 ),
@@ -111,14 +112,14 @@ class WordActionBar extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
+                                  style: AppTypography.textRegular.copyWith(
                                     fontFamily: 'SFProText',
-                                    fontSize: 12,
+                                    fontSize: 11,
                                     letterSpacing: 0,
                                     color: !enabled
                                         ? Colors.grey
                                         : e.$4
-                                        ? WordUi.active
+                                        ? WordUi.activeColor(context)
                                         : Theme.of(context)
                                               .colorScheme
                                               .onSurface

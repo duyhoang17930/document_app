@@ -48,8 +48,17 @@ final class LocalDocumentLibrary {
   Future<void> _toolWrites = Future.value();
   bool _loaded = false;
   Future<SandboxFileService?>? _initializing;
+  Future<void>? _maintenance;
 
-  Future<SandboxFileService?> initialize() {
+  Future<SandboxFileService?> initialize() async {
+    final service = await initializeForDisplay();
+    await startMaintenance();
+    return service;
+  }
+
+  /// Prepares storage paths and the database-backed library for UI reads.
+  /// Recovery and sample setup continue through [maintenance].
+  Future<SandboxFileService?> initializeForDisplay() {
     if (_loaded) return Future.value(_fileService);
     return _initializing ??= _initialize().whenComplete(
       () => _initializing = null,
@@ -75,13 +84,6 @@ final class LocalDocumentLibrary {
       _recentToolsFile = File(
         '${root.path}${Platform.pathSeparator}.recent-tools.json',
       );
-      await _migrateLegacyMetadata();
-      await _pruneMissingFiles();
-      try {
-        await _seedWelcomeFiles();
-      } on Object {
-        // A partially unavailable storage provider must not hide existing files.
-      }
     } on Object {
       // Widget tests and unsupported platforms may not expose path_provider.
       return null;
@@ -90,10 +92,30 @@ final class LocalDocumentLibrary {
     return _fileService;
   }
 
+  /// Completes one-time recovery and sample setup after the library is ready
+  /// for reads. Callers that need the fully reconciled library can await this.
+  Future<void> get maintenance => _maintenance ?? Future.value();
+
+  Future<void> startMaintenance() => _maintenance ??= _maintainLibrary();
+
+  Future<void> _maintainLibrary() async {
+    await _migrateLegacyMetadata();
+    try {
+      await _pruneMissingFiles();
+    } on Object {
+      // Recovery is best-effort; saved metadata remains available to the UI.
+    }
+    try {
+      await _seedWelcomeFiles();
+    } on Object {
+      // A partially unavailable storage provider must not hide existing files.
+    }
+  }
+
   SandboxFileService? get fileService => _fileService;
 
   Future<List<String>> recentTools() async {
-    await initialize();
+    await initializeForDisplay();
     final file = _recentToolsFile;
     try {
       if (file == null || !await file.exists()) return [];
@@ -133,7 +155,7 @@ final class LocalDocumentLibrary {
   Future<void> persistMetadata() async {}
 
   Future<List<String>> recentTemplateIds() async {
-    await initialize();
+    await initializeForDisplay();
     final file = _templateUsageFile;
     if (file == null || !await file.exists()) return const [];
     try {

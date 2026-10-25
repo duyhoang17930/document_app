@@ -299,6 +299,28 @@ class OfflineWordController extends ChangeNotifier {
           commandNotice = data['code'] as String?;
           notifyListeners();
           return;
+        case 'startupMetric':
+          final phase = data['phase'];
+          final elapsedMs = data['elapsedMs'];
+          const startupPhases = {
+            'module_started',
+            'fetch_started',
+            'fetch_completed',
+            'document_blob_ready',
+            'superdoc_constructed',
+            'superdoc_ready',
+            'editor_ready',
+          };
+          if (phase is String &&
+              startupPhases.contains(phase) &&
+              elapsedMs is num &&
+              elapsedMs.isFinite &&
+              elapsedMs >= 0) {
+            debugPrint(
+              '[WordEditorStartup] $phase elapsedMs=${elapsedMs.round()}',
+            );
+          }
+          return;
         case 'ready':
           ready = true;
           error = null;
@@ -677,6 +699,13 @@ class OfflineWordController extends ChangeNotifier {
     } finally {
       _pageNavRequests.remove(id);
     }
+  }
+
+  Future<void> setZoomMode(String mode) async {
+    if (_disposed || !ready || _execute == null) return;
+    try {
+      await _execute!("window.wordEditor?.setZoomMode?.('$mode')");
+    } catch (_) {}
   }
 
   // All mutation commands carry the current edit-session epoch.

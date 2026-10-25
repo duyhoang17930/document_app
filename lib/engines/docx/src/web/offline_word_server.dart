@@ -87,7 +87,20 @@ class OfflineWordServer {
         response.statusCode = HttpStatus.notFound;
         return;
       }
-      final bytes = await rootBundle.load('assets/word_editor/$file');
+      final canCompress = file.endsWith('.js') || file.endsWith('.css');
+      final useGzip = canCompress && _acceptsGzip(request);
+      ByteData bytes;
+      var compressed = false;
+      if (useGzip) {
+        try {
+          bytes = await rootBundle.load('assets/word_editor/$file.gz');
+          compressed = true;
+        } on FlutterError {
+          bytes = await rootBundle.load('assets/word_editor/$file');
+        }
+      } else {
+        bytes = await rootBundle.load('assets/word_editor/$file');
+      }
       response.headers.contentType = switch (file.split('.').last) {
         'html' => ContentType.html,
         'js' => ContentType('application', 'javascript'),
@@ -95,9 +108,18 @@ class OfflineWordServer {
         'wasm' => ContentType('application', 'wasm'),
         _ => ContentType.binary,
       };
-      response.add(
-        bytes.buffer.asUint8List(bytes.offsetInBytes, bytes.lengthInBytes),
+      if (canCompress) response.headers.set('Vary', 'Accept-Encoding');
+      if (compressed) response.headers.set('Content-Encoding', 'gzip');
+      final payload = bytes.buffer.asUint8List(
+        bytes.offsetInBytes,
+        bytes.lengthInBytes,
       );
+      if (compressed && payload.lengthInBytes >= 128 * 1024) {
+        debugPrint(
+          '[WordAsset] gzip file=$file transferBytes=${payload.lengthInBytes}',
+        );
+      }
+      response.add(payload);
     } catch (error) {
       debugPrint('[OfflineWordServer] Asset failure: ${error.runtimeType}.');
       response.statusCode = HttpStatus.notFound;
@@ -107,6 +129,27 @@ class OfflineWordServer {
   }
 
   Future<void> close() async => _server?.close(force: true);
+}
+
+bool _acceptsGzip(HttpRequest request) {
+  final accepted = request.headers.value(HttpHeaders.acceptEncodingHeader);
+  if (accepted == null) return false;
+  for (final value in accepted.split(',')) {
+    final parameters = value.trim().split(';');
+    if (parameters.first.trim().toLowerCase() != 'gzip') continue;
+    final quality = parameters
+        .skip(1)
+        .map((parameter) {
+          final parts = parameter.trim().split('=');
+          return parts.length == 2 && parts.first.trim() == 'q'
+              ? double.tryParse(parts.last.trim())
+              : null;
+        })
+        .whereType<double>()
+        .firstOrNull;
+    return quality == null || quality > 0;
+  }
+  return false;
 }
 
 bool _readReviewTracking(Uint8List bytes) =>

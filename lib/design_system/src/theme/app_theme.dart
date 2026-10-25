@@ -15,6 +15,7 @@ abstract final class AppSpacing {
 abstract final class AppRadius {
   static const BorderRadius action = BorderRadius.all(Radius.circular(8));
   static const BorderRadius badge = BorderRadius.all(Radius.circular(12));
+  static const BorderRadius thumbnail = BorderRadius.all(Radius.circular(8));
   static const BorderRadius menu = BorderRadius.all(Radius.circular(16));
   static const BorderRadius card = BorderRadius.all(Radius.circular(20));
   static const BorderRadius sheet = BorderRadius.all(Radius.circular(24));
@@ -109,9 +110,7 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: scheme,
       extensions: [OfficeAppColors.fromScheme(scheme)],
-      scaffoldBackgroundColor: scheme.brightness == Brightness.light
-          ? paper
-          : scheme.surface,
+      scaffoldBackgroundColor: Colors.transparent,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,
       splashFactory: InkSparkle.splashFactory,

@@ -6,6 +6,7 @@ import 'word_ribbon.dart';
 class WordEditToolbar extends StatelessWidget {
   const WordEditToolbar({
     super.key,
+    this.enabled = true,
     this.fontFamilyKey,
     this.paragraphTools = false,
     this.onSelectionMenuOpened,
@@ -41,6 +42,7 @@ class WordEditToolbar extends StatelessWidget {
   });
 
   final VoidCallback? onSelectionMenuOpened, onSelectionMenuClosed;
+  final bool enabled;
   final bool paragraphTools;
   final Key? fontFamilyKey;
   final String selectedFont;
@@ -83,38 +85,48 @@ class WordEditToolbar extends StatelessWidget {
       bool selected = false,
       Color? swatch,
     ]) => Semantics(
-      selected: selected,
+      enabled: enabled,
+      selected: enabled && selected,
       child: Tooltip(
         message: label,
         child: Material(
-          color: selected ? WordUi.selected : Colors.transparent,
+          color: enabled && selected
+              ? WordUi.selectedColor(context)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
-          child: SizedBox(
-            width: 34,
-            height: 30,
-            child: IconButton(
-              style: IconButton.styleFrom(
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              tooltip: label,
-              onPressed: action,
-              constraints: const BoxConstraints.tightFor(width: 34, height: 30),
-              padding: const EdgeInsets.all(4),
-              icon: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  WordAssetIcon(
-                    'word_editor/toolbar/$asset',
-                    size: 20,
-                    preserveColors: asset.startsWith('edit-font-size-'),
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: .85),
-                  ),
-                  if (swatch != null)
-                    Container(width: 16, height: 2, color: swatch),
-                ],
+          child: InkWell(
+            onTap: enabled ? action : null,
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              width: 34,
+              height: 30,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    WordAssetIcon(
+                      'word_editor/toolbar/$asset',
+                      size: swatch != null ? 18 : 20,
+                      color: enabled
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).disabledColor,
+                      preserveLightColors: true,
+                    ),
+                    if (swatch != null)
+                      Container(
+                        margin: const EdgeInsets.only(top: 1),
+                        width: 16,
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: swatch == Colors.transparent
+                              ? Theme.of(context).dividerColor
+                              : swatch,
+                          borderRadius: BorderRadius.circular(1),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -186,7 +198,7 @@ class WordEditToolbar extends StatelessWidget {
                     message: s.wordFont,
                     child: InkWell(
                       key: fontFamilyKey,
-                      onTap: onFontFamilyTap,
+                      onTap: enabled ? onFontFamilyTap : null,
                       child: Container(
                         key: const ValueKey('word-font-button'),
                         width: 138,
@@ -206,9 +218,13 @@ class WordEditToolbar extends StatelessWidget {
                                 style: wordRibbonText.copyWith(fontSize: 13),
                               ),
                             ),
-                            const WordAssetIcon(
+                            WordAssetIcon(
                               'word_editor/toolbar/topbar-dropdown-chevron',
                               size: 13,
+                              color: enabled
+                                  ? Theme.of(context).colorScheme.onSurface
+                                  : Theme.of(context).disabledColor,
+                              preserveLightColors: true,
                             ),
                           ],
                         ),
@@ -231,6 +247,7 @@ class WordEditToolbar extends StatelessWidget {
                         ),
                         PopupMenuButton<int>(
                           tooltip: s.wordFontSize,
+                          enabled: enabled,
                           initialValue: fontSize,
                           onOpened: onSelectionMenuOpened,
                           onCanceled: onSelectionMenuClosed,
@@ -261,7 +278,14 @@ class WordEditToolbar extends StatelessWidget {
                           child: SizedBox(
                             width: 24,
                             child: Center(
-                              child: Text('$fontSize', style: wordRibbonText),
+                              child: Text(
+                                '$fontSize',
+                                style: wordRibbonText.copyWith(
+                                  color: enabled
+                                      ? Theme.of(context).colorScheme.onSurface
+                                      : Theme.of(context).disabledColor,
+                                ),
+                              ),
                             ),
                           ),
                         ),

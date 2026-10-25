@@ -12,13 +12,16 @@ abstract interface class ScannerService {
 }
 
 final class CunningScannerService implements ScannerService {
-  const CunningScannerService();
+  const CunningScannerService({this.iosScannerOptions});
+
+  final IosScannerOptions? iosScannerOptions;
 
   @override
   Future<List<ScanPage>> scan({int maxPages = 100}) async {
     final paths = await CunningDocumentScanner.getPictures(
       noOfPages: maxPages,
       asPdf: false,
+      iosScannerOptions: iosScannerOptions,
     );
     if (paths == null) return const [];
     return [

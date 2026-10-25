@@ -24,7 +24,8 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
 import '../services/document_handoff.dart';
-import '../services/document_printing.dart';
+import '../services/office_pdf_exporter.dart';
+import '../services/word_print_service.dart';
 import 'spreadsheet_formula_dialog.dart';
 import 'spreadsheet_pdf_options.dart';
 import '../services/offline_document_tool_service.dart';
@@ -34,8 +35,13 @@ import '../widgets/signature_capture_dialog.dart';
 import '../widgets/document_color_picker.dart';
 import '../widgets/presentation_shape_picker.dart';
 import 'pptx_editor_assets.dart';
+import 'pptx_ribbon.dart';
 import 'excel_editor_assets.dart';
+import 'office_editor_ui.dart';
+import 'word_document_dialogs.dart';
+import 'word_print_sheet.dart';
 import 'pdf_editor_assets.dart';
+import '../l10n/word_localizations.dart';
 
 part 'document_editor_loading.dart';
 part 'document_editor_menu.dart';
@@ -82,6 +88,17 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   bool _loading = true;
   bool _saving = false;
   bool _dispatching = false;
+  bool get _isOffice =>
+      widget.item.type == DocumentFileType.xlsx ||
+      widget.item.type == DocumentFileType.pptx ||
+      widget.item.type == DocumentFileType.pdf;
+  String get _officeAssetRoot => widget.item.type == DocumentFileType.pptx
+      ? 'assets/icons/pptx_editor'
+      : widget.item.type == DocumentFileType.pdf
+      ? 'assets/icons/word_editor'
+      : 'assets/icons/excel_editor';
+  bool _officePreviewMode = false;
+  bool _officeFullScreen = false;
   bool _transientActionApplied = false;
   String _mode = 'Edit';
   PdfSource? _pdfSource;
@@ -193,7 +210,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     EditorAction.pen,
     EditorAction.highlight,
     EditorAction.underline,
+    EditorAction.squiggly,
     EditorAction.strikeout,
+    EditorAction.markText,
+    EditorAction.markArea,
     EditorAction.redact,
     EditorAction.newSignature,
     EditorAction.history,
@@ -400,13 +420,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         final l = AppLocalizations.of(context);
         final choice = await showDialog<bool>(
           context: context,
+          animationStyle: AppMotion.dialog(context),
           builder: (context) => AlertDialog(
             title: Text(l.unsavedChanges),
             actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(l.cancel),
-              ),
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
                 child: Text(l.discard),
@@ -449,6 +466,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     _mode = _modes.contains(widget.initialMode)
         ? widget.initialMode!
         : _modes.first;
+    // Word opens in its read-only preview unless navigation explicitly asks
+    // for an editing mode. Keep Excel's launch behavior consistent.
+    _officePreviewMode = _isOffice && !_modes.contains(widget.initialMode);
     _open();
   }
 
@@ -473,15 +493,19 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       if (!_dirty) await _clearDraft();
       await _refreshRepositoryMetadata();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).savedLocally)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).savedLocally,
+          kind: AppAnnouncementKind.success,
         );
       }
       return true;
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save document: $error')),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).editorSaveFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
       return false;
@@ -508,22 +532,63 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     try {
       final bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
       await Printing.sharePdf(bytes: bytes, filename: widget.item.name);
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share document: $error')),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
     }
   }
 
+  Future<void> _printOfficeDocument() async {
+    if (widget.item.type == DocumentFileType.pdf) {
+      await _printDocument();
+      return;
+    }
+    final spreadsheet = _spreadsheetDocument;
+    final presentation = _presentationDocument;
+    if (!_isOffice ||
+        (spreadsheet == null && presentation == null) ||
+        _loading ||
+        _saving ||
+        _dispatching) {
+      return;
+    }
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    _spreadsheetSession?.commit();
+    setState(() => _dispatching = true);
+    try {
+      await WordPrintSheet.show(
+        context,
+        preparePdf: () => spreadsheet != null
+            ? OfficePdfExporter.spreadsheet(spreadsheet, preserveLayout: true)
+            : OfficePdfExporter.presentation(presentation!),
+        name: widget.item.name,
+        service: const WordPrintService(),
+      );
+    } catch (_) {
+      if (mounted) {
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _dispatching = false);
+    }
+  }
+
   List<String> get _modes => switch (widget.item.type) {
     DocumentFileType.pdf => const [
-      'Edit',
       'Annotate',
-      'Sign',
-      'Insert',
       'Draw',
+      'Insert',
+      'Sign',
       'Compose',
     ],
     DocumentFileType.docx => const ['Edit', 'Insert', 'Draw', 'Review'],
@@ -532,47 +597,23 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     _ => const ['Preview'],
   };
 
-  void _showCapability(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+  void _showCapability(
+    String message, {
+    AppAnnouncementKind kind = AppAnnouncementKind.info,
+  }) {
+    AppAnnouncementBar.show(context, message: message, kind: kind);
   }
 
   Future<void> _goToPage() async {
     final source = _pdfSource;
     if (source == null) {
-      _showCapability('Page navigation is available for PDF documents.');
+      _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
-    final controller = TextEditingController();
-    final route = DialogRoute<int>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context).goToPage),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            hintText: AppLocalizations.of(context).uiPageNumber,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, int.tryParse(controller.text)),
-            child: Text(AppLocalizations.of(context).uiGo),
-          ),
-        ],
-      ),
+    final page = await WordGoToPageDialog.show(
+      context,
+      totalPages: source.adapter.pageCount,
     );
-    final page = await Navigator.of(context).push(route);
-    await route.completed;
-    controller.dispose();
     if (!mounted ||
         page == null ||
         page < 1 ||
@@ -580,6 +621,67 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       return;
     }
     await source.viewer.goToPage(pageNumber: page);
+  }
+
+  Future<void> _goToExcelPage() async {
+    final spreadsheet = _spreadsheetDocument;
+    if (spreadsheet == null || _loading || _dispatching) return;
+    final totalPages = spreadsheet.sheets.length.clamp(1, 100000);
+    final target = await WordGoToPageDialog.show(
+      context,
+      totalPages: totalPages,
+    );
+    if (!mounted || target == null) return;
+    final sheet = spreadsheet.sheets[target - 1];
+    _spreadsheetSession?.commit();
+    _spreadsheetSession?.selectSheet(sheet.part);
+    _selectedSpreadsheetCell = 'A1';
+    _sheetStyleCacheKey = null;
+    _refreshViewer();
+    _showCapability(
+      WordLocalizations.of(context).wordGoToPageMoved(target, totalPages),
+    );
+  }
+
+  Future<void> _startPresentation() async {
+    final document = _presentationDocument;
+    if (document == null || document.slidePartNames.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    try {
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+      if (!mounted) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            backgroundColor: Colors.black,
+            body: SlideCanvas(
+              document: document,
+              selectedSlide: _selectedPresentationSlide,
+              readOnly: true,
+              presenting: true,
+              onSelectionChanged: (part) => _selectedPresentationSlide = part,
+            ),
+          ),
+        ),
+      );
+    } finally {
+      await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      if (mounted) _refreshViewer();
+    }
+  }
+
+  Future<void> _goToPresentationPage() async {
+    final document = _presentationDocument;
+    if (document == null || document.slidePartNames.isEmpty || _loading) return;
+    final parts = document.slidePartNames;
+    final page = await WordGoToPageDialog.show(
+      context,
+      totalPages: parts.length,
+    );
+    if (!mounted || page == null || page > parts.length) return;
+    _officePreviewMode = true;
+    _selectedPresentationSlide = parts[page - 1];
+    _refreshViewer();
   }
 
   Future<void> _handleContextAction(String action) async {
@@ -621,7 +723,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       _refreshViewer();
       return;
     }
-    _showCapability('$action is not available for this document yet.');
+    _showCapability(AppLocalizations.of(context).unsupportedMessage);
   }
 
   void _handleTopAction(String action) {
@@ -641,48 +743,70 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
     final spreadsheet = _spreadsheetDocument;
     if (spreadsheet != null) {
-      setState(() => _viewer = SpreadsheetGrid(document: spreadsheet));
+      setState(() {
+        _viewer = SpreadsheetGrid(
+          document: spreadsheet,
+          session: _spreadsheetSession,
+          readOnly: _officePreviewMode,
+          onSelectionChanged: (address) =>
+              _updateState(() => _selectedSpreadsheetCell = address),
+        );
+      });
       return;
     }
     final presentation = _presentationDocument;
     if (presentation != null) {
-      setState(() => _viewer = SlideCanvas(document: presentation));
+      setState(
+        () => _viewer = SlideCanvas(
+          document: presentation,
+          readOnly: _officePreviewMode,
+          compact: true,
+          selectedSlide: _selectedPresentationSlide,
+        ),
+      );
     }
   }
 
-  void _showDocumentDetails() {
-    showModalBottomSheet<void>(
-      context: context,
-      sheetAnimationStyle: AppMotion.sheet(context),
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            0,
-            AppSpacing.lg,
-            AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.item.name,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text('${widget.item.sizeBytes} bytes'),
-              Text(widget.item.type.name.toUpperCase()),
-              const SizedBox(height: AppSpacing.md),
-              FilledButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(AppLocalizations.of(context).close),
-              ),
-            ],
-          ),
-        ),
-      ),
+  void _setOfficePreviewMode(bool previewMode) {
+    if (_officePreviewMode == previewMode ||
+        (_spreadsheetDocument == null &&
+            _presentationDocument == null &&
+            _pdfSource == null)) {
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    _spreadsheetSession?.commit();
+    final rebuild = _rebuildViewer;
+    setState(() {
+      _officePreviewMode = previewMode;
+      if (rebuild != null) _viewer = rebuild();
+    });
+  }
+
+  void _toggleOfficeFullScreen() {
+    if (!_officeFullScreen) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      _spreadsheetSession?.commit();
+    }
+    setState(() => _officeFullScreen = !_officeFullScreen);
+  }
+
+  Future<void> _showDocumentDetails() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    var sizeBytes = widget.item.sizeBytes;
+    final path = _path;
+    if (path != null) {
+      try {
+        sizeBytes = await File(path).length();
+      } on FileSystemException {
+        // Keep the library metadata if the file cannot be inspected.
+      }
+    }
+    if (!mounted) return;
+    await WordFileInfoSheet.show(
+      context,
+      item: widget.item,
+      sizeBytes: sizeBytes,
     );
   }
 
@@ -732,13 +856,50 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
     final accent = _accent(context);
     final isWord = widget.item.type == DocumentFileType.docx;
+    final isExcel = widget.item.type == DocumentFileType.xlsx;
+    final isOffice = _isOffice;
     return PopScope(
       canPop: isWord || _allowLeave,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) _leave();
+        if (!didPop) {
+          if (isOffice && _officeFullScreen) {
+            setState(() => _officeFullScreen = false);
+          } else {
+            _leave();
+          }
+        }
       },
       child: Scaffold(
-        appBar: isWord
+        backgroundColor: isOffice ? Colors.white : null,
+        appBar: isOffice && !_officeFullScreen
+            ? OfficeEditorAppBar(
+                assetRoot: _officeAssetRoot,
+                accent: accent,
+                mode: _typedMode,
+                modes: [
+                  for (final mode in EditorMode.values)
+                    if (_modes.contains(mode.command)) mode,
+                ],
+                busy: _saving || _dispatching,
+                previewMode: _officePreviewMode,
+                canUndo: _canUndo,
+                canRedo: _canRedo,
+                onBack: _leave,
+                onDone: () => _setOfficePreviewMode(true),
+                onUndo: _canUndo ? _undo : null,
+                onRedo: _canRedo ? _redo : null,
+                onMode: (mode) => setState(() => _mode = mode.command),
+                onSheets: isExcel
+                    ? _showExcelSheetPicker
+                    : widget.item.type == DocumentFileType.pdf
+                    ? _goToPage
+                    : _goToPresentationPage,
+                onShare: _shareOfficeDocument,
+                onMore: _showEditorMenu,
+              )
+            : _officeFullScreen
+            ? null
+            : isWord
             ? AppBar(
                 backgroundColor: accent,
                 foregroundColor: Colors.white,
@@ -806,90 +967,149 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 onMenu: _showEditorMenu,
                 onMode: (mode) => setState(() => _mode = mode.command),
               ),
-        body: Column(
-          children: [
-            if (isWord)
-              _EditorToolbar(
+        bottomNavigationBar:
+            isOffice && !_officeFullScreen && _officePreviewMode
+            ? OfficeActionBar(
+                assetRoot: _officeAssetRoot,
                 accent: accent,
-                canSave: _save != null,
-                canUndo: _canUndo,
-                canRedo: _canRedo,
-                onUndo: _undo,
-                onRedo: _redo,
-                mode: _mode,
-                modes: _modes,
-                onModeChanged: (value) {
-                  if (value != null) setState(() => _mode = value);
-                },
-                onAction: _handleTopAction,
-              ),
-            if (!isWord)
-              EditorRibbon(
-                kind: _kind,
-                mode: _typedMode,
-                isEnabled: _supports,
-                isSelected: _actionSelected,
-                isMixed: _actionMixed,
-                value: _actionValue,
-                disabledReason: (action) =>
-                    _kind == EditorKind.pdf &&
-                        _needsPdfPlacement(action) &&
-                        _pdfSource?.adapter.placement == null
-                    ? AppLocalizations.of(context).uiSelectPdfArea
-                    : _kind == EditorKind.sheet
-                    ? AppLocalizations.of(context).editorSelectRange
-                    : _kind == EditorKind.slide
-                    ? AppLocalizations.of(context).editorSelectObject
-                    : null,
-                onAction: _dispatch,
-                assetPathFor: switch (widget.item.type) {
-                  DocumentFileType.pptx => PptxEditorAssets.toolbarFor,
-                  DocumentFileType.xlsx => ExcelEditorAssets.toolbarFor,
-                  DocumentFileType.pdf => PdfEditorAssets.toolbarFor,
-                  _ => null,
-                },
+                previewMode: _officePreviewMode,
+                enabled: !_loading && !_saving && _error == null,
+                onPreview: isExcel
+                    ? _goToExcelPage
+                    : widget.item.type == DocumentFileType.pdf
+                    ? _goToPage
+                    : _goToPresentationPage,
+                onEdit: () => _setOfficePreviewMode(false),
+                present: widget.item.type == DocumentFileType.pptx,
+                onFullscreen: widget.item.type != DocumentFileType.pptx
+                    ? _toggleOfficeFullScreen
+                    : _startPresentation,
+                onPrint: _printOfficeDocument,
               )
-            else
-              _ContextToolbar(
-                mode: _mode,
-                accent: accent,
-                spreadsheet: widget.item.type == DocumentFileType.xlsx,
-                presentation: widget.item.type == DocumentFileType.pptx,
-                pdf: widget.item.type == DocumentFileType.pdf,
-                onAction: _handleContextAction,
-              ),
-            if (!_loading &&
-                _pdfSource != null &&
-                {'Insert', 'Sign', 'Draw', 'Annotate'}.contains(_mode) &&
-                _pdfSource!.adapter.placement == null)
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.sm,
-                ),
-                child: Text(AppLocalizations.of(context).pdfSelectionHelp),
-              ),
-            Expanded(
-              child: _loading
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Text(_error!, textAlign: TextAlign.center),
-                      ),
-                    )
-                  : Column(
-                      children: [
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.md),
-                            child: _viewer,
+            : null,
+        body: Stack(
+          children: [
+            Column(
+              children: [
+                if (isWord)
+                  _EditorToolbar(
+                    accent: accent,
+                    canSave: _save != null,
+                    canUndo: _canUndo,
+                    canRedo: _canRedo,
+                    onUndo: _undo,
+                    onRedo: _redo,
+                    mode: _mode,
+                    modes: _modes,
+                    onModeChanged: (value) {
+                      if (value != null) setState(() => _mode = value);
+                    },
+                    onAction: _handleTopAction,
+                  ),
+                if (!isWord &&
+                    (!isOffice || (!_officePreviewMode && !_officeFullScreen)))
+                  widget.item.type == DocumentFileType.pptx
+                      ? PptxRibbon(
+                          mode: _typedMode,
+                          isEnabled: _supports,
+                          onAction: _dispatch,
+                          selected: _selectedSlideVisual,
+                          onFormat: _formatPresentationText,
+                        )
+                      : EditorRibbon(
+                          kind: _kind,
+                          mode: _typedMode,
+                          twoRows: isOffice ? false : null,
+                          compact: false,
+                          minHeight: isOffice ? 84 : null,
+                          iconSize: widget.item.type == DocumentFileType.pdf
+                              ? 20
+                              : null,
+                          isEnabled: _supports,
+                          isSelected: _actionSelected,
+                          isMixed: _actionMixed,
+                          value: _actionValue,
+                          disabledReason: (action) =>
+                              _kind == EditorKind.pdf &&
+                                  _needsPdfPlacement(action) &&
+                                  _pdfSource?.adapter.placement == null
+                              ? AppLocalizations.of(context).uiSelectPdfArea
+                              : _kind == EditorKind.sheet
+                              ? AppLocalizations.of(context).editorSelectRange
+                              : _kind == EditorKind.slide
+                              ? AppLocalizations.of(context).editorSelectObject
+                              : null,
+                          onAction: _dispatch,
+                          assetPathFor: switch (widget.item.type) {
+                            DocumentFileType.pptx =>
+                              PptxEditorAssets.toolbarFor,
+                            DocumentFileType.xlsx =>
+                              ExcelEditorAssets.toolbarFor,
+                            DocumentFileType.pdf =>
+                              (action) => PdfEditorAssets.toolbarFor(
+                                action,
+                                mode: _mode,
+                              ),
+                            _ => null,
+                          },
+                        )
+                else if (isWord)
+                  _ContextToolbar(
+                    mode: _mode,
+                    accent: accent,
+                    spreadsheet: widget.item.type == DocumentFileType.xlsx,
+                    presentation: widget.item.type == DocumentFileType.pptx,
+                    pdf: widget.item.type == DocumentFileType.pdf,
+                    onAction: _handleContextAction,
+                  ),
+                Expanded(
+                  child: DocumentLoadingOverlay(
+                    loading: _loading,
+                    backgroundColor: Colors.white,
+                    child: _loading
+                        ? const SizedBox.expand()
+                        : _error != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(AppSpacing.lg),
+                              child: Text(_error!, textAlign: TextAlign.center),
+                            ),
+                          )
+                        : Column(
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.all(
+                                    widget.item.type == DocumentFileType.pptx
+                                        ? 0
+                                        : AppSpacing.md,
+                                  ),
+                                  child: _viewer,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
-                    ),
+                  ),
+                ),
+              ],
             ),
+            if (isOffice && _officeFullScreen)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + 8,
+                right: 12,
+                child: Material(
+                  color: Colors.white,
+                  elevation: 3,
+                  borderRadius: BorderRadius.circular(12),
+                  child: IconButton(
+                    tooltip: WordLocalizations.of(context).wordExitFullScreen,
+                    onPressed: _toggleOfficeFullScreen,
+                    icon: const AppIconifyMaterial(
+                      Icons.fullscreen_exit_rounded,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

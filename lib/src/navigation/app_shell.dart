@@ -1,33 +1,76 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
 
 import '../l10n/app_localizations.dart';
+import 'tab_scroll_coordinator.dart';
 import '../services/local_document_library.dart';
 
 final homeSelectionMode = ValueNotifier<bool>(false);
 
-class AppShell extends StatelessWidget {
-  const AppShell({required this.location, required this.child, super.key});
+class AppShell extends StatefulWidget {
+  const AppShell({
+    required this.location,
+    required this.child,
+    this.navigationShell,
+    super.key,
+  });
 
   final String location;
   final Widget child;
+  final StatefulNavigationShell? navigationShell;
 
-  int get _selectedIndex => location.startsWith('/templates')
-      ? 3
-      : switch (location) {
-          '/files' => 1,
-          '/tools' => 2,
-          '/templates' => 3,
-          _ => 0,
-        };
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  final TabScrollCoordinator _scrollCoordinator = TabScrollCoordinator();
+
+  @override
+  void dispose() {
+    _scrollCoordinator.dispose();
+    super.dispose();
+  }
+
+  int get _selectedIndex =>
+      widget.navigationShell?.currentIndex ??
+      (widget.location.startsWith('/templates')
+          ? 3
+          : switch (widget.location) {
+              '/files' => 1,
+              '/tools' => 2,
+              '/templates' => 3,
+              _ => 0,
+            });
 
   void _goToIndex(BuildContext context, int index) {
+    AppMotion.selectionFeedback();
+    final shell = widget.navigationShell;
+    if (shell != null) {
+      const paths = ['/home', '/files', '/tools', '/templates'];
+      final reselectingRoot =
+          index == shell.currentIndex && widget.location == paths[index];
+      shell.goBranch(index, initialLocation: index == shell.currentIndex);
+      if (reselectingRoot) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || shell.currentIndex != index) return;
+          _scrollCoordinator.scrollRootToTop(
+            index,
+            reduceMotion:
+                AppMotion.resolve(context, AppMotion.press) == Duration.zero,
+          );
+        });
+      }
+      return;
+    }
     const paths = ['/home', '/files', '/tools', '/templates'];
     context.go(paths[index]);
   }
@@ -36,25 +79,34 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final isHome = location == '/home';
-    final isFiles = location == '/files';
-    final isTools = location == '/tools';
-    final isSettings = location == '/settings';
-    final isTemplates = location.startsWith('/templates');
+    final isHome = widget.location == '/home';
+    final isFiles = widget.location == '/files';
+    final isTools = widget.location == '/tools';
+    final isSettings = widget.location == '/settings';
+    final isTemplates = widget.location.startsWith('/templates');
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= AppLayout.tabletBreakpoint;
-        final content = SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppLayout.maxContentWidth,
+        Widget shellContent({required bool includeBottomSafeArea}) {
+          return NavigationScrollScope(
+            coordinator: _scrollCoordinator,
+            child: SafeArea(
+              top: true,
+              bottom: includeBottomSafeArea,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.maxContentWidth,
+                  ),
+                  child: widget.child,
+                ),
               ),
-              child: child,
             ),
-          ),
-        );
+          );
+        }
+
+        final content = shellContent(includeBottomSafeArea: true);
         if (wide) {
           final wideScaffold = Scaffold(
             backgroundColor: isSettings
@@ -114,24 +166,23 @@ class AppShell extends StatelessWidget {
               ],
             ),
           );
-          return isSettings
-              ? wideScaffold
-              : AppGradientBackground(child: wideScaffold);
+          return wideScaffold;
         }
         return ValueListenableBuilder<bool>(
           valueListenable: homeSelectionMode,
           builder: (context, selectingHomeFiles, _) {
             final showBottomNav =
                 !isSettings && !keyboardOpen && !(isHome && selectingHomeFiles);
-            return Scaffold(
+            final scaffold = Scaffold(
               backgroundColor: Colors.transparent,
+              extendBody: true,
               extendBodyBehindAppBar: true,
               appBar: isHome || isFiles || isTools || isSettings || isTemplates
                   ? null
                   : _AppHeader(title: _title(l10n), l10n: l10n),
               body: isSettings
                   ? content
-                  : AppGradientBackground(child: content),
+                  : shellContent(includeBottomSafeArea: !showBottomNav),
               floatingActionButtonLocation:
                   FloatingActionButtonLocation.centerDocked,
               floatingActionButton: showBottomNav
@@ -158,6 +209,27 @@ class AppShell extends StatelessWidget {
                           _goToIndex(context, index),
                     )
                   : null,
+            );
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: scheme.brightness == Brightness.dark
+                    ? Brightness.light
+                    : Brightness.dark,
+                statusBarBrightness: scheme.brightness == Brightness.dark
+                    ? Brightness.dark
+                    : Brightness.light,
+                systemNavigationBarColor: showBottomNav
+                    ? Colors.transparent
+                    : scheme.surface,
+                systemNavigationBarIconBrightness:
+                    scheme.brightness == Brightness.dark
+                    ? Brightness.light
+                    : Brightness.dark,
+                systemNavigationBarDividerColor: Colors.transparent,
+                systemNavigationBarContrastEnforced: false,
+              ),
+              child: scaffold,
             );
           },
         );
@@ -201,6 +273,7 @@ class AppShell extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: .12),
@@ -238,9 +311,11 @@ class AppShell extends StatelessWidget {
             }
           } catch (error) {
             if (context.mounted) {
-              ScaffoldMessenger.of(
+              AppAnnouncementBar.show(
                 context,
-              ).showSnackBar(SnackBar(content: Text(l10n.scanFailed)));
+                message: l10n.scanFailed,
+                kind: AppAnnouncementKind.error,
+              );
             }
           }
         },
@@ -283,8 +358,10 @@ class AppShell extends StatelessWidget {
       if (context.mounted) context.go('/home');
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).importFailed)),
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).importFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
     }
@@ -448,7 +525,7 @@ class _CreateActionSheet extends StatelessWidget {
                       Expanded(
                         child: _CreatePdfToolAction(
                           icon: const _AddToolIcon(),
-                          label: l10n.addTool,
+                          label: l10n.allTools,
                           onTap: onPdfTools,
                         ),
                       ),
@@ -794,28 +871,56 @@ class _MobileBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return AppGradientBackground(
-      child: Material(
-        color: Colors.transparent,
-        child: SafeArea(
-          top: false,
+    final isDark = scheme.brightness == Brightness.dark;
+    return Material(
+      color: Colors.transparent,
+      elevation: 0,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
           child: Container(
-            height: 78,
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            height: 70,
             decoration: BoxDecoration(
-              color: scheme.surface,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+              color: isDark
+                  ? const Color(0xFF1E293B).withValues(alpha: 0.94)
+                  : Colors.white.withValues(alpha: 0.95),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : Colors.white,
+                width: 1.5,
               ),
-            ),
-            child: Row(
-              children: [
-                Expanded(child: _item(context, 0)),
-                Expanded(child: _item(context, 1)),
-                const SizedBox(width: 68),
-                Expanded(child: _item(context, 2)),
-                Expanded(child: _item(context, 3)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x180B2447),
+                  offset: Offset(0, 6),
+                  blurRadius: 24,
+                  spreadRadius: 0,
+                ),
+                BoxShadow(
+                  color: Color(0x0A0B2447),
+                  offset: Offset(0, 2),
+                  blurRadius: 8,
+                  spreadRadius: 0,
+                ),
               ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Row(
+                  children: [
+                    Expanded(child: _item(context, 0)),
+                    Expanded(child: _item(context, 1)),
+                    const SizedBox(width: 68),
+                    Expanded(child: _item(context, 2)),
+                    Expanded(child: _item(context, 3)),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -826,84 +931,114 @@ class _MobileBottomNavigation extends StatelessWidget {
   Widget _item(BuildContext context, int index) {
     final item = items[index];
     final active = index == selectedIndex;
-    final color = active
-        ? Theme.of(context).colorScheme.primary
-        : Theme.of(context).colorScheme.onSurfaceVariant;
-    return SizedBox(
-      width: 70,
-      height: 45,
-      child: Semantics(
-        selected: active,
-        button: true,
-        label: item.label,
-        child: InkWell(
-          onTap: () => onDestinationSelected(index),
-          splashFactory: NoSplash.splashFactory,
-          splashColor: Colors.transparent,
-          highlightColor: Colors.transparent,
-          hoverColor: Colors.transparent,
-          focusColor: Colors.transparent,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 24,
-                height: 22,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeIn,
-                  transitionBuilder: (child, animation) => FadeTransition(
-                    opacity: animation,
-                    child: ScaleTransition(
-                      scale: Tween<double>(begin: .72, end: 1).animate(
-                        CurvedAnimation(
-                          parent: animation,
-                          curve: Curves.easeOutCubic,
+    final scheme = Theme.of(context).colorScheme;
+    final color = active ? scheme.primary : scheme.onSurfaceVariant;
+    final duration = AppMotion.resolve(
+      context,
+      const Duration(milliseconds: 220),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileWidth = (constraints.maxWidth - 14).clamp(48.0, 68.0);
+        return Semantics(
+          selected: active,
+          button: true,
+          label: item.label,
+          child: AppPressable(
+            onTap: () => onDestinationSelected(index),
+            borderRadius: BorderRadius.circular(16),
+            splashFactory: NoSplash.splashFactory,
+            splashColor: Colors.transparent,
+            highlightColor: Colors.transparent,
+            child: SizedBox(
+              height: 56,
+              child: Center(
+                child: AnimatedContainer(
+                  width: tileWidth,
+                  height: 54,
+                  duration: duration,
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: active
+                        ? scheme.primary.withValues(alpha: .055)
+                        : null,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        height: 22,
+                        child: AnimatedSwitcher(
+                          duration: duration,
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeIn,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: ScaleTransition(
+                                  scale: Tween<double>(begin: .72, end: 1)
+                                      .animate(
+                                        CurvedAnimation(
+                                          parent: animation,
+                                          curve: Curves.easeOutCubic,
+                                        ),
+                                      ),
+                                  child: child,
+                                ),
+                              ),
+                          child: active
+                              ? Icon(
+                                  item.selectedIcon,
+                                  key: ValueKey('${item.label}-active'),
+                                  size: 20,
+                                  color: color,
+                                )
+                              : AppIconifyMaterial(
+                                  item.icon,
+                                  key: ValueKey('${item.label}-inactive'),
+                                  assetPath: item.assetPath,
+                                  assetColor: color,
+                                  size: 20,
+                                  color: color,
+                                ),
                         ),
                       ),
-                      child: child,
-                    ),
-                  ),
-                  child: active
-                      ? Icon(
-                          item.selectedIcon,
-                          key: ValueKey('${item.label}-active'),
-                          size: 20,
-                          color: color,
-                        )
-                      : AppIconifyMaterial(
-                          item.icon,
-                          key: ValueKey('${item.label}-inactive'),
-                          assetPath: item.assetPath,
-                          assetColor: color,
-                          size: 20,
-                          color: color,
+                      const SizedBox(height: 6),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 14,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: AnimatedDefaultTextStyle(
+                            duration: duration,
+                            curve: Curves.easeOutCubic,
+                            style: TextStyle(
+                              color: color,
+                              fontSize: 12,
+                              height: 14 / 12,
+                              fontWeight: active
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                            ),
+                            child: Text(item.label, maxLines: 1),
+                          ),
                         ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: 70,
-                height: 14,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    item.label,
-                    maxLines: 1,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 12,
-                      height: 14 / 12,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -28,6 +28,8 @@ final class SpreadsheetDocument {
   final _formulaEngine = const SpreadsheetFormulaEngine();
   OoxmlPackage? _cachedPackage;
   int _cachedRevision = -1;
+  String? _populatedCellsCacheKey;
+  bool _cachedHasPopulatedCells = false;
   final Map<String, XmlDocument> _readCache = {};
   final Map<String, Map<String, XmlElement>> _cellIndex = {};
   final Map<String, Map<int, XmlElement>> _rowIndex = {};
@@ -346,10 +348,14 @@ final class SpreadsheetDocument {
   }
 
   double columnWidth(String column) =>
-      (columnWidthUnits(column) * 7).clamp(72, 320);
+      (columnWidthUnits(column) * 7).clamp(40, 320);
 
   /// Stored Excel character units, before viewport clamping.
   double columnWidthUnits(String column) {
+    // Blank workbooks created from templates can carry a single custom-width
+    // column. Use one consistent mobile default until the sheet has content.
+    if (!hasPopulatedCells) return 8.43;
+
     final index = _columnNumber(column) + 1;
     final document = _readXml(_sheetPart);
     final col = _child(document.rootElement, 'cols')?.children
@@ -362,7 +368,20 @@ final class SpreadsheetDocument {
         )
         .firstOrNull;
     final excelWidth = double.tryParse(_attribute(col, 'width') ?? '');
-    return excelWidth ?? 16;
+    // Excel's default width is about 8.43 characters. Keeping the fallback
+    // near that size lets a phone show several columns without zooming out.
+    return excelWidth ?? 8.43;
+  }
+
+  bool get hasPopulatedCells {
+    final cacheKey = '$_sheetPart:${_package.revision}';
+    if (_populatedCellsCacheKey != cacheKey) {
+      _cachedHasPopulatedCells = _readXml(_sheetPart).descendants
+          .whereType<XmlElement>()
+          .any((element) => element.name.local == 'c');
+      _populatedCellsCacheKey = cacheKey;
+    }
+    return _cachedHasPopulatedCells;
   }
 
   double rowHeight(int row) {
@@ -378,7 +397,7 @@ final class SpreadsheetDocument {
             int.parse(element.getAttribute('r')!): element,
       },
     )[row];
-    return double.tryParse(_attribute(rowElement, 'ht') ?? '') ?? 38;
+    return double.tryParse(_attribute(rowElement, 'ht') ?? '') ?? 16;
   }
 
   void setText(String address, String value) {
