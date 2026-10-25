@@ -367,8 +367,23 @@ class OfficeMoreMenu {
       barrierColor: Colors.black.withValues(alpha: .03),
       transitionDuration: WordUi.motion(context),
       pageBuilder: (dialogContext, animation, secondaryAnimation) {
-        final top =
-            MediaQuery.of(dialogContext).padding.top + kToolbarHeight + 2;
+        final media = MediaQuery.of(dialogContext);
+        final top = media.padding.top + kToolbarHeight + 2;
+        final availableWidth = (media.size.width - 24)
+            .clamp(0.0, double.infinity)
+            .toDouble();
+        final menuWidth = (media.size.width * .53)
+            .clamp(208.0, 300.0)
+            .clamp(0.0, availableWidth)
+            .toDouble();
+        final maxMenuHeight =
+            (media.size.height -
+                    media.viewInsets.bottom -
+                    media.padding.bottom -
+                    top -
+                    8)
+                .clamp(0.0, 560.0)
+                .toDouble();
         return Stack(
           children: [
             Positioned(
@@ -377,19 +392,8 @@ class OfficeMoreMenu {
               child: Material(
                 color: Colors.transparent,
                 child: Container(
-                  width: (MediaQuery.sizeOf(dialogContext).width * .53).clamp(
-                    208.0,
-                    300.0,
-                  ),
-                  constraints: BoxConstraints(
-                    maxHeight:
-                        (MediaQuery.sizeOf(dialogContext).height -
-                                MediaQuery.viewInsetsOf(dialogContext).bottom -
-                                MediaQuery.paddingOf(dialogContext).top -
-                                kToolbarHeight -
-                                16)
-                            .clamp(0.0, 560.0),
-                  ),
+                  width: menuWidth,
+                  constraints: BoxConstraints(maxHeight: maxMenuHeight),
                   decoration: BoxDecoration(
                     color:
                         Theme.of(dialogContext).brightness == Brightness.light
@@ -408,6 +412,8 @@ class OfficeMoreMenu {
                   clipBehavior: Clip.antiAlias,
                   child: ListView.separated(
                     shrinkWrap: true,
+                    primary: false,
+                    padding: EdgeInsets.zero,
                     itemCount: entries.length,
                     separatorBuilder: (context, index) => const Divider(
                       height: 1,

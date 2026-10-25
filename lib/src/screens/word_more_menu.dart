@@ -176,7 +176,12 @@ class WordMoreMenu extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            WordAssetIcon('word_editor/menu/$icon', size: 19, color: color),
+            WordAssetIcon(
+              'word_editor/menu/$icon',
+              size: 19,
+              color: color,
+              fitToBounds: true,
+            ),
           ],
         ),
       ),

@@ -15,6 +15,7 @@ import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'presentation_document.dart';
 import 'shape_preview.dart';
 import '../../../src/l10n/app_localizations.dart';
+import '../../../src/screens/word_page_indicator.dart';
 
 final class PptxEngine implements DocumentEngine<PresentationDocument> {
   const PptxEngine();
@@ -72,6 +73,7 @@ class SlideCanvas extends StatefulWidget {
     this.onEdit,
     this.onSelectionChanged,
     this.selectedSlide,
+    this.thumbnailSlide,
     bool readOnly = false,
     bool compact = false,
     bool presenting = false,
@@ -85,6 +87,7 @@ class SlideCanvas extends StatefulWidget {
   onEdit;
   final ValueChanged<String>? onSelectionChanged;
   final String? selectedSlide;
+  final String? thumbnailSlide;
   final bool? _readOnly, _compact, _presenting;
   bool get readOnly => _readOnly ?? false;
   bool get compact => _compact ?? false;
@@ -98,7 +101,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
   late final Map<String, TextEditingController> _controllers;
   String? _selectedPart;
   final _previewScroll = ScrollController();
+  final _slideRailScroll = ScrollController();
   bool _pendingPreviewScroll = true;
+  bool _slideRailVisible = false;
   double _previewExtent = 0;
   late final PageController _pages;
   int _pageIndex = 0;
@@ -123,6 +128,12 @@ class _SlideCanvasState extends State<SlideCanvas> {
       _pendingPreviewScroll = true;
     }
     if (widget.selectedSlide != null) _selectedPart = widget.selectedSlide;
+    if (_slideRailVisible &&
+        (widget.selectedSlide != oldWidget.selectedSlide ||
+            widget.document.slidePartNames.length !=
+                oldWidget.document.slidePartNames.length)) {
+      _revealCurrentRailSlide();
+    }
     _syncControllers();
   }
 
@@ -147,6 +158,46 @@ class _SlideCanvasState extends State<SlideCanvas> {
     }
   }
 
+  void _revealCurrentRailSlide() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_slideRailScroll.hasClients) return;
+      final index = widget.document.slidePartNames.indexOf(_selectedPart ?? '');
+      if (index < 0) return;
+      final position = _slideRailScroll.position;
+      final itemExtent = 82.0;
+      final target = index * itemExtent;
+      _slideRailScroll.jumpTo(target.clamp(0.0, position.maxScrollExtent));
+    });
+  }
+
+  void _selectPreviewSlide(String part, double extent) {
+    final parts = widget.document.slidePartNames;
+    final index = parts.indexOf(part);
+    if (index < 0) return;
+    _selectedPart = part;
+    widget.document.selectedObjectId = null;
+    widget.onSelectionChanged?.call(part);
+    if (_previewScroll.hasClients) {
+      _previewScroll.animateTo(
+        index * extent,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    setState(_syncControllers);
+  }
+
+  void _updateCurrentSlide(List<String> parts, double extent, double offset) {
+    if (parts.isEmpty || extent <= 0) return;
+    final index = (offset / extent).floor().clamp(0, parts.length - 1);
+    final part = parts[index];
+    if (_selectedPart == part) return;
+    _selectedPart = part;
+    widget.document.selectedObjectId = null;
+    widget.onSelectionChanged?.call(part);
+    setState(() {});
+  }
+
   void _mutate(VoidCallback action) {
     if (widget.readOnly) return;
     final before = widget.document.snapshot();
@@ -169,6 +220,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
   @override
   void dispose() {
     _previewScroll.dispose();
+    _slideRailScroll.dispose();
     _pages.dispose();
     for (final controller in _controllers.values) {
       controller.dispose();
@@ -222,9 +274,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
     return LayoutBuilder(
       builder: (context, constraints) => Stack(
         children: [
-          for (final object in objects)
+          for (final (index, object) in objects.indexed)
             Positioned(
-              key: ValueKey('$part:${object.id}'),
+              key: ValueKey('$part:$index:${object.id}'),
               left: object.left * constraints.maxWidth,
               top: object.top * constraints.maxHeight,
               width: object.width * constraints.maxWidth,
@@ -518,6 +570,9 @@ class _SlideCanvasState extends State<SlideCanvas> {
   @override
   Widget build(BuildContext context) {
     final parts = widget.document.slidePartNames;
+    if (widget.thumbnailSlide case final part? when parts.contains(part)) {
+      return _slidePage(part);
+    }
     if (widget.presenting && parts.isNotEmpty) return _presentation(parts);
     if (widget.readOnly || widget.compact) {
       return LayoutBuilder(
@@ -548,42 +603,91 @@ class _SlideCanvasState extends State<SlideCanvas> {
               );
             });
           }
-          return ListView.builder(
-            controller: _previewScroll,
-            padding: EdgeInsets.symmetric(horizontal: widget.compact ? 0 : 12),
-            itemExtent: extent,
-            itemCount: parts.length,
-            itemBuilder: (context, index) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (!widget.compact)
-                  SizedBox(
-                    height: 28,
-                    child: Center(
-                      child: Text('${index + 1} / ${parts.length}'),
-                    ),
+          return Stack(
+            children: [
+              NotificationListener<ScrollNotification>(
+                onNotification: (notification) {
+                  if (notification is ScrollUpdateNotification) {
+                    _updateCurrentSlide(
+                      parts,
+                      extent,
+                      notification.metrics.pixels,
+                    );
+                  }
+                  return false;
+                },
+                child: ListView.builder(
+                  controller: _previewScroll,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.compact ? 0 : 12,
                   ),
-                AspectRatio(
-                  aspectRatio: ratio,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(
-                      widget.compact || widget.presenting ? 0 : 12,
-                    ),
-                    child: DecoratedBox(
-                      decoration: _slideDecoration(parts[index]),
-                      child: GestureDetector(
-                        onTap: () {
-                          _selectedPart = parts[index];
-                          widget.document.selectedObjectId = null;
-                          widget.onSelectionChanged?.call(parts[index]);
-                        },
-                        child: _slideContent(parts[index]),
+                  itemExtent: extent,
+                  itemCount: parts.length,
+                  itemBuilder: (context, index) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!widget.compact)
+                        SizedBox(
+                          height: 28,
+                          child: Center(
+                            child: Text('${index + 1} / ${parts.length}'),
+                          ),
+                        ),
+                      AspectRatio(
+                        aspectRatio: ratio,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(
+                            widget.compact || widget.presenting ? 0 : 12,
+                          ),
+                          child: DecoratedBox(
+                            decoration: _slideDecoration(parts[index]),
+                            child: GestureDetector(
+                              onTap: () =>
+                                  _selectPreviewSlide(parts[index], extent),
+                              child: _slideContent(parts[index]),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              if (widget.compact && parts.isNotEmpty)
+                Positioned(
+                  top: 14,
+                  left: 14,
+                  child: WordPageIndicator(
+                    key: const ValueKey('pptx-page-indicator'),
+                    current:
+                        parts
+                            .indexOf(_selectedPart ?? '')
+                            .clamp(0, parts.length - 1) +
+                        1,
+                    total: parts.length,
+                    onTap: () {
+                      setState(() => _slideRailVisible = !_slideRailVisible);
+                      if (_slideRailVisible) _revealCurrentRailSlide();
+                    },
+                  ),
+                ),
+              if (widget.compact && _slideRailVisible && parts.isNotEmpty)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: 124,
+                  child: _PresentationSlideRail(
+                    controller: _slideRailScroll,
+                    document: widget.document,
+                    parts: parts,
+                    selectedPart: _selectedPart,
+                    slideRatio: ratio,
+                    onSelect: (part) => _selectPreviewSlide(part, extent),
+                    onClose: () => setState(() => _slideRailVisible = false),
+                  ),
+                ),
+            ],
           );
         },
       );
@@ -761,6 +865,125 @@ class _SlideCanvasState extends State<SlideCanvas> {
       ],
     );
   }
+}
+
+class _PresentationSlideRail extends StatelessWidget {
+  const _PresentationSlideRail({
+    required this.controller,
+    required this.document,
+    required this.parts,
+    required this.selectedPart,
+    required this.slideRatio,
+    required this.onSelect,
+    required this.onClose,
+  });
+
+  final ScrollController controller;
+  final PresentationDocument document;
+  final List<String> parts;
+  final String? selectedPart;
+  final double slideRatio;
+  final ValueChanged<String> onSelect;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Theme.of(context).colorScheme.surface,
+    elevation: 8,
+    child: Column(
+      children: [
+        SizedBox(
+          height: 42,
+          child: Row(
+            children: [
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  AppLocalizations.of(context).uiSlides,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('pptx-slide-rail-close'),
+                onPressed: onClose,
+                icon: const Icon(Icons.close, size: 18),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            controller: controller,
+            itemCount: parts.length,
+            itemExtent: 82,
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            itemBuilder: (context, index) {
+              final part = parts[index];
+              final selected = part == selectedPart;
+              final active = Theme.of(context).colorScheme.primary;
+              return InkWell(
+                key: ValueKey('pptx-slide-preview-${index + 1}'),
+                onTap: () => onSelect(part),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 3, 8, 5),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: selected
+                                  ? active
+                                  : const Color(0xFFD1D1D1),
+                              width: selected ? 2 : 1,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(1),
+                            child: ClipRect(
+                              child: AspectRatio(
+                                aspectRatio: slideRatio,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.surface,
+                                  ),
+                                  child: IgnorePointer(
+                                    child: SlideCanvas(
+                                      document: document,
+                                      selectedSlide: part,
+                                      thumbnailSlide: part,
+                                      readOnly: true,
+                                      compact: true,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: 12,
+                        child: Text(
+                          '${index + 1}',
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _PptxPicture extends StatelessWidget {

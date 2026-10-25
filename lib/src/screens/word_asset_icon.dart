@@ -10,6 +10,7 @@ class WordAssetIcon extends StatelessWidget {
     this.color,
     this.preserveColors = false,
     this.preserveLightColors = false,
+    this.fitToBounds = false,
   });
 
   final String asset;
@@ -17,33 +18,39 @@ class WordAssetIcon extends StatelessWidget {
   final Color? color;
   final bool preserveColors;
   final bool preserveLightColors;
+  final bool fitToBounds;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.square(
-      dimension: size,
-      child: OverflowBox(
-        minWidth: 0,
-        minHeight: 0,
-        maxWidth: size * 1.5,
-        maxHeight: size * 1.5,
-        child: SvgPicture.asset(
-          'assets/icons/$asset.svg',
-          width: size * 1.5,
-          height: size * 1.5,
-          // SVG files carry the iOS-style gray/blue palette. Only apply a
-          // filter when a caller explicitly requests a tint (for example,
-          // the white icons on the blue editor header).
-          colorFilter: preserveColors || preserveLightColors || color == null
-              ? null
-              : ColorFilter.mode(color!, BlendMode.srcIn),
-          colorMapper: preserveLightColors && color != null
-              ? _EditorIconColorMapper(color!)
-              : null,
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final icon = SvgPicture.asset(
+      'assets/icons/$asset.svg',
+      width: size * (fitToBounds ? 1 : 1.5),
+      height: size * (fitToBounds ? 1 : 1.5),
+      // SVG files carry the iOS-style gray/blue palette. Only apply a
+      // filter when a caller explicitly requests a tint (for example,
+      // the white icons on the blue editor header).
+      colorFilter: preserveColors || preserveLightColors || color == null
+          ? null
+          : ColorFilter.mode(color!, BlendMode.srcIn),
+      colorMapper: preserveLightColors && color != null
+          ? _EditorIconColorMapper(color!)
+          : null,
+    );
+    return ExcludeSemantics(
+      child: fitToBounds
+          ? SizedBox.square(dimension: size, child: icon)
+          : SizedBox.square(
+              dimension: size,
+              child: OverflowBox(
+                minWidth: 0,
+                minHeight: 0,
+                maxWidth: size * 1.5,
+                maxHeight: size * 1.5,
+                child: icon,
+              ),
+            ),
+    );
+  }
 }
 
 /// Tints the dark artwork while keeping light fills used to cut out or soften

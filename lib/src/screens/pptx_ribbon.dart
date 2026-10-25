@@ -75,12 +75,12 @@ class PptxRibbon extends StatelessWidget {
     );
     Widget format(String label, IconData icon, String kind, Object value) =>
         button(label, icon, enabled ? () => onFormat(kind, value) : null);
+    final textScale = (MediaQuery.textScalerOf(context).scale(12) - 12)
+        .clamp(0.0, 12.0)
+        .toDouble();
+    final isTwoRowMode = mode == EditorMode.edit;
     final height =
-        84.0 +
-        (MediaQuery.textScalerOf(context).scale(12) - 12)
-                .clamp(0.0, 12.0)
-                .toDouble() *
-            3;
+        (isTwoRowMode ? 84.0 : 60.0) + textScale * (isTwoRowMode ? 3 : 2);
     return Material(
       color: colors.surface,
       child: SizedBox(
@@ -106,7 +106,6 @@ class PptxRibbon extends StatelessWidget {
                         width: action == EditorAction.duplicate ? 86 : 70,
                         child: EditorActionButton(
                           compact: true,
-                          dense: true,
                           action: EditorActionView(
                             id: action.name,
                             label: action.label(l),
