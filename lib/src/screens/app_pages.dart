@@ -54,6 +54,11 @@ part 'settings_page.dart';
 part 'error_page.dart';
 part 'file_actions.dart';
 part 'file_picker_page.dart';
+part 'home_search_widgets.dart';
+part 'home_selection_widgets.dart';
+part 'home_recent_widgets.dart';
+part 'home_document_widgets.dart';
+part 'template_page_widgets.dart';
 
 class DocumentEditorArgs {
   const DocumentEditorArgs({required this.item, this.pdfPassword});

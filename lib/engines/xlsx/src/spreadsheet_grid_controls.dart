@@ -82,10 +82,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
     final end = _SpreadsheetGridState._coordinate(bounds.last);
     final values = <String>{
       for (var row = start.$2 + 1; row <= end.$2; row++)
-        widget.document
-                .readCell('${_SpreadsheetGridState._columnName(column)}$row')
-                .value ??
-            '',
+        widget.document.readCell('${_columnName(column)}$row').value ?? '',
     }.toList()..sort();
     final selected = Set<String>.of(
       widget.document.filters[column - start.$1] ?? values.toSet(),
@@ -95,7 +92,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
       animationStyle: AppMotion.dialog(context),
       builder: (context) => StatefulBuilder(
         builder: (context, update) => AppDialog(
-          title: Text('Filter ${_SpreadsheetGridState._columnName(column)}'),
+          title: Text('Filter ${_columnName(column)}'),
           content: SizedBox(
             width: 300,
             height: 320,
