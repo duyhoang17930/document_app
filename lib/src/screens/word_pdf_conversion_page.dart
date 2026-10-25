@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/engines/docx/src/docx_validation.dart';
 import 'package:document_app/engines/docx/src/web/offline_word_controller.dart';
@@ -11,6 +12,7 @@ import 'package:document_app/engines/docx/src/web/offline_word_surface.dart';
 import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
 
 import '../l10n/word_localizations.dart';
+import '../l10n/app_localizations.dart';
 import '../services/word_pdf/word_pdf_codec.dart';
 import '../services/word_pdf/word_pdf_progress.dart';
 import '../services/word_pdf/word_pdf_task.dart';
@@ -43,6 +45,7 @@ class _WordPdfConversionPageState<T> extends State<WordPdfConversionPage<T>> {
   OfflineWordController? _web;
   Widget? _preview;
   bool _loading = true, _failed = false, _started = false;
+  bool _failureAnnounced = false;
   int _page = 1, _pages = 1;
 
   @override
@@ -55,6 +58,22 @@ class _WordPdfConversionPageState<T> extends State<WordPdfConversionPage<T>> {
 
   void _taskChanged() {
     if (mounted) setState(() {});
+    if (widget.task.value.stage != WordPdfStage.failed) {
+      _failureAnnounced = false;
+    }
+    if (mounted &&
+        widget.task.value.stage == WordPdfStage.failed &&
+        !_failureAnnounced) {
+      _failureAnnounced = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        AppAnnouncementBar.show(
+          context,
+          message: WordLocalizations.of(context).wordPdfFailedTitle,
+          kind: AppAnnouncementKind.error,
+        );
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -96,6 +115,11 @@ class _WordPdfConversionPageState<T> extends State<WordPdfConversionPage<T>> {
       _queuePageInfo();
     } catch (_) {
       if (mounted) {
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
         setState(() {
           _loading = false;
           _failed = true;

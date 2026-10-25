@@ -49,6 +49,11 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
     } catch (_) {
       if (mounted) {
         setState(() => error = AppLocalizations.of(context).actionFailed);
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -79,6 +84,11 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
     } catch (_) {
       if (mounted) {
         setState(() => error = AppLocalizations.of(context).actionFailed);
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -104,6 +114,11 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
     } catch (_) {
       if (mounted) {
         setState(() => error = AppLocalizations.of(context).actionFailed);
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -141,6 +156,11 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
                         setState(
                           () =>
                               error = AppLocalizations.of(context).actionFailed,
+                        );
+                        AppAnnouncementBar.show(
+                          context,
+                          message: AppLocalizations.of(context).actionFailed,
+                          kind: AppAnnouncementKind.error,
                         );
                       }
                     } finally {

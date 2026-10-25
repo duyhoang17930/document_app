@@ -161,7 +161,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       _draftFailed = false;
     } catch (_) {
       if (mounted && !_draftFailed) {
-        _showCapability(AppLocalizations.of(context).actionFailed);
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
       _draftFailed = true;
     } finally {
@@ -398,6 +401,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         result == EditorCommandResult.failed
             ? AppLocalizations.of(context).actionFailed
             : AppLocalizations.of(context).unsupportedMessage,
+        kind: result == EditorCommandResult.failed
+            ? AppAnnouncementKind.error
+            : AppAnnouncementKind.info,
       );
     }
     setState(() {});

@@ -47,7 +47,14 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
         });
       }
     } catch (_) {
-      if (mounted) setState(() => _status = UiLoadStatus.error);
+      if (mounted) {
+        setState(() => _status = UiLoadStatus.error);
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
@@ -58,7 +65,14 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
       );
       if (mounted && files.isNotEmpty) context.pop(files.single);
     } catch (_) {
-      if (mounted) setState(() => _status = UiLoadStatus.permission);
+      if (mounted) {
+        setState(() => _status = UiLoadStatus.permission);
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).importFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 

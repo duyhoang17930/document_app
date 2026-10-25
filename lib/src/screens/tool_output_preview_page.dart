@@ -33,6 +33,7 @@ class ToolOutputPreviewPage extends StatefulWidget {
 
 class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   bool _saving = false;
+  bool _previewFailureAnnounced = false;
   int _selectedOutput = 0;
   List<FileItem> _savedItems = const [];
 
@@ -110,6 +111,19 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
     AppAnnouncementKind kind = AppAnnouncementKind.info,
   }) {
     AppAnnouncementBar.show(context, message: value, kind: kind);
+  }
+
+  void _announcePreviewFailure() {
+    if (_previewFailureAnnounced) return;
+    _previewFailureAnnounced = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _message(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
+    });
   }
 
   List<ToolSuccessAction> _actions(AppLocalizations l) {
@@ -206,7 +220,12 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
           ),
       ],
       onChanged: (index) {
-        if (index != null) setState(() => _selectedOutput = index);
+        if (index != null) {
+          setState(() {
+            _selectedOutput = index;
+            _previewFailureAnnounced = false;
+          });
+        }
       },
     );
   }
@@ -239,11 +258,16 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
             : () => part.previewPassword,
         params: PdfViewerParams(
           errorBannerBuilder: (context, error, stackTrace, documentRef) =>
-              Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Text(AppLocalizations.of(context).actionFailed),
-                ),
+              Builder(
+                builder: (context) {
+                  _announcePreviewFailure();
+                  return Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Text(AppLocalizations.of(context).actionFailed),
+                    ),
+                  );
+                },
               ),
         ),
       ),
@@ -275,6 +299,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
         ),
       );
     } catch (_) {
+      _announcePreviewFailure();
       return Center(child: Text(AppLocalizations.of(context).actionFailed));
     }
   }

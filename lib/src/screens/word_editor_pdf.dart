@@ -89,9 +89,8 @@ extension _WordPdfOutput on _DocumentEditorPageState {
     } catch (_) {
       if (mounted) {
         _showCapability(
-          print
-              ? wordStrings(context).wordPrintFailed
-              : WordLocalizations.of(context).wordPdfFailed,
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
         );
       }
     } finally {

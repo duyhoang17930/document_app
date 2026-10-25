@@ -4,6 +4,11 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
   Future<void> _open() async {
     final path = _path;
     if (path == null) {
+      AppAnnouncementBar.show(
+        context,
+        message: AppLocalizations.of(context).actionFailed,
+        kind: AppAnnouncementKind.error,
+      );
       _updateState(() {
         _loading = false;
         _error = 'This file is not available in local storage.';
@@ -213,6 +218,11 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
       );
     } catch (_) {
       if (!mounted) return;
+      AppAnnouncementBar.show(
+        context,
+        message: AppLocalizations.of(context).actionFailed,
+        kind: AppAnnouncementKind.error,
+      );
       _updateState(() {
         _loading = false;
         _error = AppLocalizations.of(context).actionFailed;

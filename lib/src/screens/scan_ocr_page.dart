@@ -91,6 +91,10 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
     } catch (_) {
       if (mounted) {
         setState(() => _error = AppLocalizations.of(context).actionFailed);
+        _message(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted) {

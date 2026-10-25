@@ -94,6 +94,10 @@ class _ToolInputPageState extends State<ToolInputPage> {
           _loading = false;
           _loadFailed = true;
         });
+        _showMessage(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
     }
   }

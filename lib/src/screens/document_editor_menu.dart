@@ -284,21 +284,30 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
-    var bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
-    final password = _pdfSource?.password ?? '';
-    if (password.isNotEmpty) {
-      bytes = await const OfflineDocumentToolService().unlockPdfBytes(
-        bytes,
-        password: password,
+    try {
+      var bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+      final password = _pdfSource?.password ?? '';
+      if (password.isNotEmpty) {
+        bytes = await const OfflineDocumentToolService().unlockPdfBytes(
+          bytes,
+          password: password,
+        );
+      }
+      if (!mounted) return;
+      await WordPrintSheet.show(
+        context,
+        preparePdf: () async => bytes,
+        name: widget.item.name,
+        service: const WordPrintService(),
       );
+    } catch (_) {
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
-    if (!mounted) return;
-    await WordPrintSheet.show(
-      context,
-      preparePdf: () async => bytes,
-      name: widget.item.name,
-      service: const WordPrintService(),
-    );
   }
 
   Future<void> _convertToPdf() async {
@@ -386,7 +395,10 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     } catch (_) {
       if (mounted) {
         _updateState(() => _saving = false);
-        _showCapability(AppLocalizations.of(context).actionFailed);
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
         _draftTimer = Timer.periodic(
           const Duration(seconds: 10),
           (_) => _persistDraft(),

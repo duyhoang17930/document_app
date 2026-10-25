@@ -154,7 +154,14 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
         _lastWheel = FixedExtentScrollController(initialItem: sizes.length - 1);
       });
     } catch (error) {
-      if (mounted) setState(() => _loadError = error);
+      if (mounted) {
+        setState(() => _loadError = error);
+        AppAnnouncementBar.show(
+          context,
+          message: _t('Không thể mở tài liệu.', 'Could not open document.'),
+          kind: AppAnnouncementKind.error,
+        );
+      }
     }
   }
 
@@ -208,6 +215,11 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
       }
     } catch (_) {
       if (mounted && attempt == _discovery) {
+        AppAnnouncementBar.show(
+          context,
+          message: _t('Lỗi máy in.', 'Printer error.'),
+          kind: AppAnnouncementKind.error,
+        );
         setState(
           () => _printerError = _t(
             'Không thể tìm máy in trên thiết bị này.',
@@ -232,6 +244,11 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
         });
       } catch (_) {
         if (mounted) {
+          AppAnnouncementBar.show(
+            context,
+            message: _t('Lỗi máy in.', 'Printer error.'),
+            kind: AppAnnouncementKind.error,
+          );
           setState(
             () => _printerError = _t(
               'Không thể mở bộ chọn máy in.',

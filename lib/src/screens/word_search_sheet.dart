@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
+import '../l10n/app_localizations.dart';
 import '../l10n/word_localizations.dart';
 import 'word_asset_icon.dart';
 import 'word_workspace_chrome.dart';
@@ -57,6 +59,11 @@ class _WordSearchSheetState extends State<WordSearchSheet> {
           _count = 0;
           _index = -1;
         });
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted && ticket == _request) setState(() => _busy = false);

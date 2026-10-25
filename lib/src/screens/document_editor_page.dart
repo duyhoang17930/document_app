@@ -166,6 +166,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                 ? 'complexTable'
                 : 'mediaFailed',
           ),
+          kind: AppAnnouncementKind.error,
         );
       }
     } finally {
@@ -455,7 +456,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       }
     } catch (_) {
       if (mounted) {
-        _showCapability(reviewStrings(context).wordPageBreakUnavailable);
+        _showCapability(
+          reviewStrings(context).wordPageBreakUnavailable,
+          kind: AppAnnouncementKind.error,
+        );
       }
     }
   }
@@ -532,6 +536,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   }) async {
     final path = _path;
     if (path == null) {
+      AppAnnouncementBar.show(
+        context,
+        message: AppLocalizations.of(context).actionFailed,
+        kind: AppAnnouncementKind.error,
+      );
       setState(() {
         _loading = false;
         _error = 'This file is not available in local storage.';
@@ -680,6 +689,11 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         logWordOpen('failed');
       }
       if (!mounted) return;
+      AppAnnouncementBar.show(
+        context,
+        message: AppLocalizations.of(context).actionFailed,
+        kind: AppAnnouncementKind.error,
+      );
       setState(() {
         _loading = false;
         _error = AppLocalizations.of(context).actionFailed;
@@ -1518,7 +1532,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         );
       }
     } catch (_) {
-      if (mounted) _showCapability(strings.editorSaveFailed);
+      if (mounted) {
+        _showCapability(
+          strings.editorSaveFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1527,7 +1546,10 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Future<void> _printDocument() async {
     final path = _path;
     if (path == null) {
-      _showCapability(AppLocalizations.of(context).actionFailed);
+      _showCapability(
+        AppLocalizations.of(context).actionFailed,
+        kind: AppAnnouncementKind.error,
+      );
       return;
     }
     if (widget.item.type == DocumentFileType.docx) {
@@ -1538,7 +1560,16 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
-    await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
+    try {
+      await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
+    } catch (_) {
+      if (mounted) {
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
+    }
   }
 
   Future<void> _convertToPdf() async {

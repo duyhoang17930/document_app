@@ -21,7 +21,10 @@ extension _WordOutput on _DocumentEditorPageState {
       );
     } catch (_) {
       if (mounted) {
-        _showCapability(WordLocalizations.of(context).wordMedia('outputFailed'));
+        _showCapability(
+          AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
       }
     } finally {
       if (mounted) {
