@@ -279,7 +279,9 @@ final class OfflineDocumentToolService {
       final images = <Uint8List>[];
       for (final page in document.pages) {
         _throwIfCancelled(isCancelled);
-        final rendered = await page.render(fullWidth: 1600);
+        // Export at print-friendly resolution so text remains legible when
+        // users zoom or print the resulting page images.
+        final rendered = await page.render(fullWidth: 3000);
         if (rendered == null) {
           throw const PdfToolFailure('A PDF page could not be rendered.');
         }
@@ -315,18 +317,24 @@ final class OfflineDocumentToolService {
         throw const FormatException('The PDF has no renderable pages.');
       }
       final rendered = await document.pages[pageNumber - 1].render(
-        fullWidth: 1600,
+        fullWidth: 3000,
       );
       if (rendered == null) {
         throw const FormatException('The PDF page could not be rendered.');
       }
-      final image = await rendered.createImage();
       try {
-        final data = await image.toByteData(format: ui.ImageByteFormat.png);
-        if (data == null) throw const FormatException('PNG encoding failed.');
-        return data.buffer.asUint8List();
+        final image = await rendered.createImage();
+        try {
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          if (data == null) {
+            throw const FormatException('PNG encoding failed.');
+          }
+          return data.buffer.asUint8List();
+        } finally {
+          image.dispose();
+        }
       } finally {
-        image.dispose();
+        rendered.dispose();
       }
     } finally {
       await document.dispose();
