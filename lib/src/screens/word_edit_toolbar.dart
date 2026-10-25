@@ -94,32 +94,39 @@ class WordEditToolbar extends StatelessWidget {
               ? WordUi.selectedColor(context)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(6),
-          child: SizedBox(
-            width: 34,
-            height: 30,
-            child: IconButton(
-              style: IconButton.styleFrom(
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              tooltip: label,
-              onPressed: enabled ? action : null,
-              constraints: const BoxConstraints.tightFor(width: 34, height: 30),
-              padding: const EdgeInsets.all(4),
-              icon: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  WordAssetIcon(
-                    'word_editor/toolbar/$asset',
-                    size: 20,
-                    color: enabled
-                        ? Theme.of(context).colorScheme.onSurface
-                        : Theme.of(context).disabledColor,
-                    preserveLightColors: true,
-                  ),
-                  if (swatch != null)
-                    Container(width: 16, height: 2, color: swatch),
-                ],
+          child: InkWell(
+            onTap: enabled ? action : null,
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              width: 34,
+              height: 30,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    WordAssetIcon(
+                      'word_editor/toolbar/$asset',
+                      size: swatch != null ? 18 : 20,
+                      color: enabled
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).disabledColor,
+                      preserveLightColors: true,
+                    ),
+                    if (swatch != null)
+                      Container(
+                        margin: const EdgeInsets.only(top: 1),
+                        width: 16,
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: swatch == Colors.transparent
+                              ? Theme.of(context).dividerColor
+                              : swatch,
+                          borderRadius: BorderRadius.circular(1),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),

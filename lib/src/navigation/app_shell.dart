@@ -1,10 +1,10 @@
 import 'dart:io';
+import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
@@ -870,35 +870,47 @@ class _MobileBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = MediaQuery.platformBrightnessOf(context);
-    final glassSettings = LiquidGlassSettings.ios27Regular(
-      brightness: brightness,
-      tintAmount: .22,
-    );
-    final glassAppearance = LiquidGlassAppearance.ios27Regular(
-      brightness: brightness,
-      tint: Colors.white.withValues(alpha: .14),
-    );
+    final scheme = Theme.of(context).colorScheme;
+    final isDark = scheme.brightness == Brightness.dark;
     return Material(
       color: Colors.transparent,
+      elevation: 0,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: SizedBox(
-            height: 78,
-            child: LiquidGlassLayer(
-              settings: glassSettings,
-              defaultAppearance: glassAppearance,
-              child: LiquidGlass(
-                shape: const LiquidRoundedSuperellipse(borderRadius: 28),
-                shadows: const [
-                  BoxShadow(
-                    color: Color(0x240B2447),
-                    offset: Offset(0, 8),
-                    blurRadius: 20,
-                  ),
-                ],
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Container(
+            height: 70,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF1E293B).withValues(alpha: 0.94)
+                  : Colors.white.withValues(alpha: 0.95),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : Colors.white,
+                width: 1.5,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x180B2447),
+                  offset: Offset(0, 6),
+                  blurRadius: 24,
+                  spreadRadius: 0,
+                ),
+                BoxShadow(
+                  color: Color(0x0A0B2447),
+                  offset: Offset(0, 2),
+                  blurRadius: 8,
+                  spreadRadius: 0,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
                 child: Row(
                   children: [
                     Expanded(child: _item(context, 0)),

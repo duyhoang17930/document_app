@@ -48,7 +48,7 @@ class OfficeEditorAppBar extends StatelessWidget
         'topbar-check' => Icons.check_rounded,
         'topbar-undo' => Icons.undo_rounded,
         'topbar-redo' => Icons.redo_rounded,
-        'topbar-sync' => Icons.sync_rounded,
+        'topbar-sync' => Icons.auto_stories_rounded,
         _ => Icons.more_horiz_rounded,
       };
       return IconButton(
@@ -195,9 +195,7 @@ class _OfficeModeSelector extends StatelessWidget {
 }
 
 String _toolbarIconPath(String assetRoot, String iconName) =>
-    assetRoot.contains('word_editor') && iconName == 'topbar-sync'
-    ? 'assets/icons/pptx_editor/toolbar/topbar-sync.svg'
-    : '$assetRoot/toolbar/$iconName.svg';
+    '$assetRoot/toolbar/$iconName.svg';
 
 class OfficeActionBar extends StatelessWidget {
   const OfficeActionBar({

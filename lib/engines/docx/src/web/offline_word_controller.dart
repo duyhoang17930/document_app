@@ -701,6 +701,13 @@ class OfflineWordController extends ChangeNotifier {
     }
   }
 
+  Future<void> setZoomMode(String mode) async {
+    if (_disposed || !ready || _execute == null) return;
+    try {
+      await _execute!("window.wordEditor?.setZoomMode?.('$mode')");
+    } catch (_) {}
+  }
+
   // All mutation commands carry the current edit-session epoch.
   void toggleBold() => _editCommand('toggleBold');
   void toggleItalic() => _editCommand('toggleItalic');

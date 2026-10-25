@@ -43,6 +43,7 @@ import 'word_page_indicator.dart';
 import '../l10n/app_localizations.dart';
 import 'word_document_dialogs.dart';
 import 'word_draw_settings.dart';
+import 'word_color_sheet.dart';
 import 'word_page_rail.dart';
 import 'word_font_menu.dart';
 import 'word_popup_theme.dart';
@@ -247,6 +248,14 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   bool _wordPageRailVisible = false;
   bool _wordPageRailTransitioning = false;
   bool _wordSearchVisible = false;
+  bool _isWordReflow = false;
+
+  void _toggleWordReflow() {
+    setState(() => _isWordReflow = !_isWordReflow);
+    if (_offlineWord != null) {
+      _offlineWord!.setZoomMode(_isWordReflow ? 'fit-width' : 'fit-page');
+    }
+  }
 
   Future<void> _toggleWordPageRail() async {
     if (_wordPageRailTransitioning || _loading || _saving) return;
@@ -1258,91 +1267,112 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     }
   }
 
+  Future<void> _hideKeyboard() async {
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    FocusScope.of(context).unfocus();
+    await Future.wait<void>([
+      hideWordKeyboardAnimated(durationMs: 100),
+      if (_offlineWord != null) _offlineWord!.dismissKeyboard(),
+    ]);
+  }
+
   Future<void> _showFontColorSheet() async {
     if (!_canMutateWord) return;
     final epoch = _wordModeEpoch;
+    final hadKeyboard = MediaQuery.of(context).viewInsets.bottom > 0;
+
+    // 1. Preserve selection FIRST while WebView still has focus
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
+
+    // 2. Hide software keyboard immediately and wait ~0.1s if keyboard was open
+    await _hideKeyboard();
+    if (hadKeyboard) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+
+    if (!mounted || !_canMutateWord || epoch != _wordModeEpoch) return;
+
     final currentColor = _offlineWord != null
-        ? _parseHexColor(_offlineWord!.fontColor, Colors.black)
-        : _parseHexColor(_wordDocument?.fontColor ?? '000000', Colors.black);
-    final l = AppLocalizations.of(context);
-    final color = await showEditorColorPicker(
+        ? _parseHexColor(_offlineWord!.fontColor, _fontColor)
+        : _parseHexColor(_wordDocument?.fontColor ?? '000000', _fontColor);
+
+    await showWordFontColorSheet(
       context,
-      title: wordStrings(context).wordFontColor,
-      cancelLabel: l.cancel,
-      applyLabel: l.editorApply,
-      invalidLabel: l.actionFailed,
-      current: currentColor,
+      currentColor: currentColor,
+      onColorChanged: (color) {
+        if (!_canMutateWord || epoch != _wordModeEpoch) return;
+        final hex = editorColorHex(color);
+        setState(() => _fontColor = color);
+        if (_offlineWord != null) {
+          _offlineWord!.setFontColor(hex);
+        } else if (_wordDocument != null) {
+          _editWord(() => _wordDocument!.setFontColor(hex));
+        }
+      },
     );
-    if (color == null ||
-        !mounted ||
-        !_canMutateWord ||
-        epoch != _wordModeEpoch) {
-      _offlineWord?.clearPreservedSelection();
-      return;
-    }
-    final hex = editorColorHex(color);
-    setState(() => _fontColor = color);
-    if (_offlineWord != null) {
-      _offlineWord!.setFontColor(hex);
-    } else if (_wordDocument != null) {
-      _editWord(() => _wordDocument!.setFontColor(hex));
-    }
-    _offlineWord?.clearPreservedSelection();
   }
 
   Future<void> _showHighlightColorSheet() async {
     if (!_canMutateWord) return;
     final epoch = _wordModeEpoch;
+    final hadKeyboard = MediaQuery.of(context).viewInsets.bottom > 0;
+
+    // 1. Preserve selection FIRST while WebView still has focus
     await _offlineWord?.preserveSelection();
     if (!mounted) return;
-    final currentColor = _offlineWord != null
-        ? _parseHighlightColor(_offlineWord!.highlightColor, Colors.transparent)
-        : wordHighlightColor(_wordDocument?.highlightColor) ??
-              Colors.transparent;
-    final l = AppLocalizations.of(context);
-    final palette = [
-      const Color(0xFFFFFF00),
-      const Color(0xFF00FF00),
-      const Color(0xFF00FFFF),
-      const Color(0xFFFF00FF),
-      const Color(0xFF808000),
-    ];
-    final color = await showEditorColorPicker(
-      context,
-      title: wordStrings(context).wordHighlight,
-      cancelLabel: l.cancel,
-      applyLabel: l.editorApply,
-      invalidLabel: l.actionFailed,
-      current: currentColor,
-      allowTransparent: true,
-      palette: palette,
-    );
-    if (color == null ||
-        !mounted ||
-        !_canMutateWord ||
-        epoch != _wordModeEpoch) {
-      _offlineWord?.clearPreservedSelection();
-      return;
+
+    // 2. Hide software keyboard immediately and wait ~0.1s if keyboard was open
+    await _hideKeyboard();
+    if (hadKeyboard) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    final value = switch (color.toARGB32()) {
+
+    if (!mounted || !_canMutateWord || epoch != _wordModeEpoch) return;
+
+    final currentColor = _offlineWord != null
+        ? _parseHighlightColor(_offlineWord!.highlightColor, _highlightColor)
+        : (wordHighlightColor(_wordDocument?.highlightColor) ?? _highlightColor);
+
+    await showWordHighlightColorSheet(
+      context,
+      currentColor: currentColor,
+      onColorChanged: (color) {
+        if (!_canMutateWord || epoch != _wordModeEpoch) return;
+        final value = _colorToHighlightName(color);
+        setState(() => _highlightColor = color);
+        if (_offlineWord != null) {
+          _offlineWord!.setHighlightColor(
+            color == Colors.transparent ? '' : editorColorHex(color),
+          );
+        } else if (_wordDocument != null) {
+          _editWord(() => _wordDocument!.setHighlightColor(value));
+        }
+      },
+    );
+  }
+
+  String _colorToHighlightName(Color color) {
+    if (color == Colors.transparent) return 'none';
+    return switch (color.toARGB32()) {
       0xFFFFFF00 => 'yellow',
       0xFF00FF00 => 'green',
       0xFF00FFFF => 'cyan',
       0xFFFF00FF => 'magenta',
       0xFF808000 => 'darkYellow',
+      0xFFFF0000 => 'red',
+      0xFF0000FF => 'blue',
+      0xFF008000 => 'darkGreen',
+      0xFF800000 => 'darkRed',
+      0xFF000080 => 'darkBlue',
+      0xFF008080 => 'darkCyan',
+      0xFF800080 => 'darkMagenta',
+      0xFF808080 => 'darkGray',
+      0xFFC0C0C0 => 'lightGray',
+      0xFF000000 => 'black',
       _ => 'none',
     };
-    setState(() => _highlightColor = color);
-    if (_offlineWord != null) {
-      _offlineWord!.setHighlightColor(
-        value == 'none' ? '' : editorColorHex(color),
-      );
-    } else if (_wordDocument != null) {
-      _editWord(() => _wordDocument!.setHighlightColor(value));
-    }
-    _offlineWord?.clearPreservedSelection();
   }
 
   void _showDrawColorSheet() => _showDrawSettingsSheet();
@@ -1882,7 +1912,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                                     if (_readingWord &&
                                         !_wordFullScreen &&
                                         !_wordSearchVisible &&
-                                        !_wordPageRailVisible)
+                                        !_wordPageRailVisible) ...[
                                       Positioned(
                                         top: 16,
                                         left: 16,
@@ -1896,6 +1926,35 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                                           onTap: _toggleWordPageRail,
                                         ),
                                       ),
+                                      Positioned(
+                                        top: 16,
+                                        right: 12,
+                                        child: Material(
+                                          color: WordUi.surface(context),
+                                          elevation: 2,
+                                          shadowColor: Colors.black.withValues(alpha: .08),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(11),
+                                            side: BorderSide(
+                                              color: Colors.black.withValues(alpha: .05),
+                                            ),
+                                          ),
+                                          child: InkWell(
+                                            key: const ValueKey('word-floating-rail-button'),
+                                            borderRadius: BorderRadius.circular(11),
+                                            onTap: _toggleWordPageRail,
+                                            child: Padding(
+                                              padding: const EdgeInsets.all(7),
+                                              child: WordAssetIcon(
+                                                'home/filter-sort',
+                                                color: WordUi.activeColor(context),
+                                                size: 18,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                     if (_wordFullScreen)
                                       Positioned(
                                         top:
@@ -1949,6 +2008,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                                       _drawingAnchors,
                                   onPage: _selectWordRailPage,
                                   onClose: _toggleWordPageRail,
+                                  onFirstPage: () => _selectWordRailPage(1),
+                                  onLastPage: () => _selectWordRailPage(
+                                    _offlineWord?.pageCount ??
+                                        _nativePageInfo.pageCount,
+                                  ),
+                                  isReflow: _isWordReflow,
+                                  onToggleReflow: _toggleWordReflow,
                                 ),
                             ],
                           ),
