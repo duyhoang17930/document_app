@@ -18,8 +18,9 @@ class AppSplashScreen extends StatefulWidget {
 }
 
 class _AppSplashScreenState extends State<AppSplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
+  late final AnimationController _loadingController;
   late final Animation<double> _markAnimation;
   late final Animation<double> _titleAnimation;
   late final Animation<double> _taglineAnimation;
@@ -36,6 +37,10 @@ class _AppSplashScreenState extends State<AppSplashScreen>
         )..addStatusListener((status) {
           if (status == AnimationStatus.completed) _finish();
         });
+    _loadingController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
     _markAnimation = CurvedAnimation(
       parent: _controller,
       curve: const Interval(0, .62, curve: AppMotion.curve),
@@ -61,6 +66,7 @@ class _AppSplashScreenState extends State<AppSplashScreen>
     );
     _controller.duration = duration;
     if (duration == Duration.zero) {
+      _loadingController.value = 1;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _controller.value = 1;
@@ -68,6 +74,7 @@ class _AppSplashScreenState extends State<AppSplashScreen>
       });
     } else {
       _controller.forward();
+      _loadingController.repeat(reverse: true);
     }
   }
 
@@ -80,6 +87,7 @@ class _AppSplashScreenState extends State<AppSplashScreen>
   @override
   void dispose() {
     _controller.dispose();
+    _loadingController.dispose();
     super.dispose();
   }
 
@@ -137,7 +145,7 @@ class _AppSplashScreenState extends State<AppSplashScreen>
                     animation: _markAnimation,
                     startScale: .78,
                     distance: 20,
-                    child: const _SplashMark(),
+                    child: _SplashMark(animation: _loadingController),
                   ),
                   const SizedBox(height: 38),
                   _animated(
@@ -190,7 +198,9 @@ class _AppSplashScreenState extends State<AppSplashScreen>
 }
 
 class _SplashMark extends StatelessWidget {
-  const _SplashMark();
+  const _SplashMark({required this.animation});
+
+  final Animation<double> animation;
 
   @override
   Widget build(BuildContext context) {
@@ -201,16 +211,15 @@ class _SplashMark extends StatelessWidget {
         color: const Color(0xFF1800B8),
         borderRadius: BorderRadius.circular(31),
       ),
-      child: const CustomPaint(painter: _SplashDocumentPainter()),
+      child: CustomPaint(painter: _SplashDocumentPainter(animation)),
     );
   }
 }
 
-
-
-
 class _SplashDocumentPainter extends CustomPainter {
-  const _SplashDocumentPainter();
+  _SplashDocumentPainter(this.animation) : super(repaint: animation);
+
+  final Animation<double> animation;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -218,31 +227,21 @@ class _SplashDocumentPainter extends CustomPainter {
     canvas.save();
     canvas.scale(scale);
 
-    final purple = Paint()..color = const Color(0xFF1800C9);
     final paper = Paint()..color = Colors.white;
     final blue = Paint()..color = const Color(0xFF1260E8);
 
-    // Nền tím
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        const Rect.fromLTWH(12, 8, 108, 116),
-        const Radius.circular(25),
-      ),
-      purple,
-    );
-
     // Tờ giấy lớn hơn
     final document = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(29, 16, 74, 96),
-      const Radius.circular(11),
+      const Rect.fromLTWH(28, 12, 76, 100),
+      const Radius.circular(13),
     );
     canvas.drawRRect(document, paper);
 
     // Góc gấp
     final fold = Path()
-      ..moveTo(83, 16)
-      ..lineTo(103, 36)
-      ..lineTo(83, 36)
+      ..moveTo(84, 12)
+      ..lineTo(104, 32)
+      ..lineTo(84, 32)
       ..close();
     canvas.drawPath(fold, blue);
 
@@ -253,30 +252,38 @@ class _SplashDocumentPainter extends CustomPainter {
         style: TextStyle(
           color: Color(0xFF1260E8),
           fontFamily: AppTypography.displayFamily,
-          fontSize: 28,
+          fontSize: 34,
           fontWeight: FontWeight.w800,
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
 
-    wPainter.paint(canvas, const Offset(34, 28));
+    wPainter.paint(canvas, const Offset(38, 27));
 
     // Các đường ngang
     blue
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 3.2;
+      ..strokeWidth = 4.5;
 
-    for (final line in const [
-      (58.0, 49.0, 89.0),
-      (38.0, 59.0, 89.0),
-      (38.0, 69.0, 89.0),
-      (38.0, 79.0, 56.0),
-    ]) {
+    const lines = [
+      (71.0, 58.0, 89.0),
+      (43.0, 70.0, 91.0),
+      (43.0, 82.0, 91.0),
+      (43.0, 94.0, 68.0),
+    ];
+    final progress = animation.value;
+    for (var index = 0; index < lines.length; index++) {
+      final line = lines[index];
+      final start = index * .19;
+      final lineProgress = ((progress - start) / .29)
+          .clamp(0.0, 1.0)
+          .toDouble();
+      if (lineProgress == 0) continue;
       canvas.drawLine(
         Offset(line.$1, line.$2),
-        Offset(line.$3, line.$2),
+        Offset(line.$1 + ((line.$3 - line.$1) * lineProgress), line.$2),
         blue,
       );
     }
@@ -287,5 +294,3 @@ class _SplashDocumentPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
-
