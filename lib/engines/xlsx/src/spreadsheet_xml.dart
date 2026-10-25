@@ -1,14 +1,55 @@
 part of 'spreadsheet_document.dart';
 
-String _firstSheetPart(OoxmlPackage package) =>
-    package.partNames
-        .where(
-          (name) => RegExp(r'^xl/worksheets/sheet\d+\.xml$').hasMatch(name),
-        )
-        .toList()
-        .cast<String>()
-        .firstOrNull ??
-    'xl/worksheets/sheet1.xml';
+String _firstSheetPart(OoxmlPackage package) {
+  const workbookPart = 'xl/workbook.xml';
+  const relationshipsPart = 'xl/_rels/workbook.xml.rels';
+  if (package.partNames.contains(workbookPart) &&
+      package.partNames.contains(relationshipsPart)) {
+    final workbook = package.readXml(workbookPart);
+    final relationships = package.readXml(relationshipsPart);
+    final targets = {
+      for (final relationship in relationships.rootElement.childElements.where(
+        (element) => element.name.local == 'Relationship',
+      ))
+        if (_attribute(relationship, 'Id') case final String id)
+          if (_attribute(relationship, 'Target') case final String target)
+            id: _relationshipTarget(target),
+    };
+    final sheets =
+        _child(workbook.rootElement, 'sheets')?.childElements
+            .where((element) => element.name.local == 'sheet')
+            .toList() ??
+        const <XmlElement>[];
+    final visible = [
+      for (final sheet in sheets)
+        if (!{'hidden', 'veryHidden'}.contains(_attribute(sheet, 'state')))
+          if (_attribute(sheet, 'id') case final String id)
+            if (targets[id] case final String part) part,
+    ];
+    final activeTab = int.tryParse(
+      _attribute(
+            _child(_child(workbook.rootElement, 'bookViews'), 'workbookView'),
+            'activeTab',
+          ) ??
+          '',
+    );
+    if (activeTab != null && activeTab >= 0 && activeTab < sheets.length) {
+      final active = sheets[activeTab];
+      final id = _attribute(active, 'id');
+      final part = id == null ? null : targets[id];
+      if (part != null && visible.contains(part)) return part;
+    }
+    if (visible.isNotEmpty) return visible.first;
+  }
+  return package.partNames
+          .where(
+            (name) => RegExp(r'^xl/worksheets/sheet\d+\.xml$').hasMatch(name),
+          )
+          .toList()
+          .cast<String>()
+          .firstOrNull ??
+      'xl/worksheets/sheet1.xml';
+}
 
 XmlElement? _findCell(XmlDocument document, String address) => document
     .descendants
@@ -170,9 +211,17 @@ String _fallbackName(String part) =>
     'Sheet ${RegExp(r'sheet(\d+)\.xml$').firstMatch(part)?.group(1) ?? '?'}';
 String _relationshipTarget(String target) {
   final normalized = target.replaceAll('\\', '/');
-  return normalized.startsWith('/')
-      ? normalized.substring(1)
-      : 'xl/$normalized';
+  final parts = <String>[];
+  if (!normalized.startsWith('/')) parts.add('xl');
+  for (final part in normalized.split('/')) {
+    if (part.isEmpty || part == '.') continue;
+    if (part == '..') {
+      if (parts.isNotEmpty) parts.removeLast();
+    } else {
+      parts.add(part);
+    }
+  }
+  return parts.join('/');
 }
 
 String _argb(String color) {

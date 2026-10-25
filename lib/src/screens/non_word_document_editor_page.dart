@@ -1086,7 +1086,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                               Expanded(
                                 child: Padding(
                                   padding: EdgeInsets.all(
-                                    widget.item.type == DocumentFileType.pptx
+                                    widget.item.type == DocumentFileType.pptx ||
+                                            widget.item.type ==
+                                                DocumentFileType.xlsx
                                         ? 0
                                         : AppSpacing.md,
                                   ),

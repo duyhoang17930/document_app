@@ -12,6 +12,7 @@ part 'spreadsheet_styles.dart';
 part 'spreadsheet_ranges.dart';
 part 'spreadsheet_calculation.dart';
 part 'spreadsheet_structure.dart';
+part 'spreadsheet_drawings.dart';
 
 part 'spreadsheet_types.dart';
 part 'spreadsheet_xml.dart';
@@ -31,6 +32,11 @@ final class SpreadsheetDocument {
   String? _populatedCellsCacheKey;
   bool _cachedHasPopulatedCells = false;
   final Map<String, XmlDocument> _readCache = {};
+  final Map<String, List<XmlElement>> _columnDefinitionsCache = {};
+  final Map<String, List<SpreadsheetDrawingObject>> _drawingCache = {};
+  OoxmlPackage? _drawingCachePackage;
+  int _drawingCacheRevision = -1;
+  Map<int, String>? _themeColorCache;
   final Map<String, Map<String, XmlElement>> _cellIndex = {};
   final Map<String, Map<int, XmlElement>> _rowIndex = {};
 
@@ -39,6 +45,9 @@ final class SpreadsheetDocument {
     if (!identical(_cachedPackage, _package) ||
         _cachedRevision != _package.revision) {
       _readCache.clear();
+      _columnDefinitionsCache.clear();
+      _drawingCache.clear();
+      _themeColorCache = null;
       _cellIndex.clear();
       _rowIndex.clear();
       _cachedPackage = _package;
@@ -57,6 +66,18 @@ final class SpreadsheetDocument {
             _attribute(element, 'r')!: element,
       },
     )[address];
+  }
+
+  List<XmlElement> _columnDefinitions() {
+    final document = _readXml(_sheetPart);
+    return _columnDefinitionsCache.putIfAbsent(
+      _sheetPart,
+      () =>
+          _child(document.rootElement, 'cols')?.childElements
+              .where((element) => element.name.local == 'col')
+              .toList(growable: false) ??
+          const <XmlElement>[],
+    );
   }
 
   int _layoutRevision = 0;
@@ -245,6 +266,19 @@ final class SpreadsheetDocument {
           .toList() ??
       const [];
 
+  SpreadsheetCellStyle mergedStyleFor(String range) =>
+      _SpreadsheetStyles(this).mergedStyleFor(range);
+
+  bool get showGridLines =>
+      _attribute(
+        _child(
+          _child(_readXml(_sheetPart).rootElement, 'sheetViews'),
+          'sheetView',
+        ),
+        'showGridLines',
+      ) !=
+      '0';
+
   ({int rows, int columns}) get frozenPanes {
     final pane = _child(
       _child(
@@ -274,17 +308,111 @@ final class SpreadsheetDocument {
     final value = readCell(address).value ?? '';
     final number = double.tryParse(value);
     if (number == null) return value;
-    return switch (styleFor(address).numberFormat) {
-      'number' => number.toStringAsFixed(2),
-      'currency' => '\$${number.toStringAsFixed(2)}',
-      'percent' => '${(number * 100).toStringAsFixed(2)}%',
-      'date' => DateTime(
-        1899,
-        12,
-        30,
-      ).add(Duration(days: number.floor())).toIso8601String().split('T').first,
-      _ => value,
-    };
+    final style = styleFor(address);
+    final format = style.numberFormatCode;
+    final formatSection = (format ?? '').split(';').first;
+    final decimals =
+        RegExp(r'\.([0#?]+)')
+            .firstMatch(formatSection.replaceAll(RegExp(r'"[^"]*"'), ''))
+            ?.group(1)
+            ?.length ??
+        (format == null && style.numberFormat != 'general' ? 2 : 0);
+    if (style.numberFormat == 'date') {
+      final lower = (format ?? '').toLowerCase();
+      if (lower.contains('h')) {
+        final minutes = ((number - number.floor()) * 24 * 60).round() % 1440;
+        var hour = minutes ~/ 60;
+        final minute = (minutes % 60).toString().padLeft(2, '0');
+        final suffix = lower.contains('am/pm') ? (hour < 12 ? 'AM' : 'PM') : '';
+        if (lower.contains('am/pm')) hour = hour % 12 == 0 ? 12 : hour % 12;
+        final hourText = hour.toString().padLeft(
+          lower.contains('hh') ? 2 : 1,
+          '0',
+        );
+        return '$hourText:$minute${suffix.isEmpty ? '' : ' $suffix'}';
+      }
+      final date = DateTime(1899, 12, 30).add(Duration(days: number.floor()));
+      if (format == null) return date.toIso8601String().split('T').first;
+      final month = lower.contains('mmmm')
+          ? const [
+              'January',
+              'February',
+              'March',
+              'April',
+              'May',
+              'June',
+              'July',
+              'August',
+              'September',
+              'October',
+              'November',
+              'December',
+            ][date.month - 1]
+          : lower.contains('mmm')
+          ? const [
+              'Jan',
+              'Feb',
+              'Mar',
+              'Apr',
+              'May',
+              'Jun',
+              'Jul',
+              'Aug',
+              'Sep',
+              'Oct',
+              'Nov',
+              'Dec',
+            ][date.month - 1]
+          : date.month.toString().padLeft(lower.contains('mm') ? 2 : 1, '0');
+      final day = date.day.toString().padLeft(
+        lower.contains('dd') ? 2 : 1,
+        '0',
+      );
+      final year = lower.contains('yyyy')
+          ? date.year.toString()
+          : (date.year % 100).toString().padLeft(2, '0');
+      if (lower.contains('d') && lower.contains('y')) {
+        final separator =
+            RegExp(r'[/.-]').allMatches(format).firstOrNull?.group(0) ?? '-';
+        return lower.indexOf('y') < lower.indexOf('d')
+            ? '$year$separator$month$separator$day'
+            : '$month$separator$day$separator$year';
+      }
+      if (lower.contains('d')) return '$month/$day';
+      if (lower.contains('y')) return '$month $year';
+      return month;
+    }
+
+    final absolute = number.abs();
+    final fixed = absolute.toStringAsFixed(decimals);
+    final pieces = fixed.split('.');
+    var integer = pieces.first;
+    if (formatSection.contains(',')) {
+      integer = integer.replaceAllMapped(
+        RegExp(r'\B(?=(\d{3})+(?!\d))'),
+        (_) => ',',
+      );
+    }
+    final formattedNumber = pieces.length == 1
+        ? integer
+        : '$integer.${pieces.last}';
+    final displayed = number < 0 && formatSection.contains('(')
+        ? '($formattedNumber)'
+        : number < 0
+        ? '-$formattedNumber'
+        : formattedNumber;
+    switch (style.numberFormat) {
+      case 'number':
+        return displayed;
+      case 'currency':
+        final symbol =
+            RegExp(r'[$€£¥]').firstMatch(format ?? '')?.group(0) ?? '\$';
+        return '$symbol$displayed';
+      case 'percent':
+        return '${(number * 100).toStringAsFixed(decimals)}%';
+      default:
+        return value;
+    }
   }
 
   Map<int, Set<String>> get filters {
@@ -347,8 +475,17 @@ final class SpreadsheetDocument {
     return true;
   }
 
-  double columnWidth(String column) =>
-      (columnWidthUnits(column) * 7).clamp(40, 320);
+  double columnWidth(String column) {
+    final index = _columnNumber(column) + 1;
+    final hidden = _columnDefinitions().any(
+      (element) =>
+          (int.tryParse(_attribute(element, 'min') ?? '') ?? 0) <= index &&
+          (int.tryParse(_attribute(element, 'max') ?? '') ?? 0) >= index &&
+          _attribute(element, 'hidden') == '1',
+    );
+    if (hidden) return 0;
+    return (columnWidthUnits(column) * 7 + 5).clamp(0, 1200).toDouble();
+  }
 
   /// Stored Excel character units, before viewport clamping.
   double columnWidthUnits(String column) {
@@ -357,12 +494,9 @@ final class SpreadsheetDocument {
     if (!hasPopulatedCells) return 8.43;
 
     final index = _columnNumber(column) + 1;
-    final document = _readXml(_sheetPart);
-    final col = _child(document.rootElement, 'cols')?.children
-        .whereType<XmlElement>()
+    final col = _columnDefinitions()
         .where(
           (element) =>
-              element.name.local == 'col' &&
               (int.tryParse(_attribute(element, 'min') ?? '') ?? 0) <= index &&
               (int.tryParse(_attribute(element, 'max') ?? '') ?? 0) >= index,
         )
@@ -397,7 +531,9 @@ final class SpreadsheetDocument {
             int.parse(element.getAttribute('r')!): element,
       },
     )[row];
-    return double.tryParse(_attribute(rowElement, 'ht') ?? '') ?? 16;
+    if (_attribute(rowElement, 'hidden') == '1') return 0;
+    return (double.tryParse(_attribute(rowElement, 'ht') ?? '') ?? 15) *
+        (4 / 3);
   }
 
   void setText(String address, String value) {
@@ -542,6 +678,16 @@ final class SpreadsheetDocument {
 
   SpreadsheetCellStyle styleFor(String address) =>
       _SpreadsheetStyles(this).styleFor(address);
+
+  List<SpreadsheetDrawingObject> get drawingObjects {
+    if (!identical(_drawingCachePackage, _package) ||
+        _drawingCacheRevision != _package.revision) {
+      _drawingCache.clear();
+      _drawingCachePackage = _package;
+      _drawingCacheRevision = _package.revision;
+    }
+    return _SpreadsheetDrawings(this).drawingObjects;
+  }
 
   /// Unique styles in a selection, scanning stored cells rather than expanding
   /// potentially million-row ranges. Unstored cells contribute the default.

@@ -65,13 +65,25 @@ final class SpreadsheetCellStyle {
     this.strikeThrough = false,
     this.fontSize,
     this.fontColor,
+    this.fontFamily,
     this.fillColor,
     this.borderColor,
     this.borderStyle,
+    this.topBorderColor,
+    this.topBorderStyle,
+    this.rightBorderColor,
+    this.rightBorderStyle,
+    this.bottomBorderColor,
+    this.bottomBorderStyle,
+    this.leftBorderColor,
+    this.leftBorderStyle,
     this.horizontalAlignment,
     this.verticalAlignment,
     this.wrapText = false,
     this.numberFormat = 'general',
+    this.numberFormatCode,
+    this.conditionalIcon,
+    this.conditionalIconColor,
   });
 
   final bool bold;
@@ -80,13 +92,20 @@ final class SpreadsheetCellStyle {
   final bool strikeThrough;
   final double? fontSize;
   final String? fontColor;
+  final String? fontFamily;
   final String? fillColor;
   final String? borderColor;
   final String? borderStyle;
+  final String? topBorderColor, topBorderStyle;
+  final String? rightBorderColor, rightBorderStyle;
+  final String? bottomBorderColor, bottomBorderStyle;
+  final String? leftBorderColor, leftBorderStyle;
   final String? horizontalAlignment;
   final String? verticalAlignment;
   final bool wrapText;
   final String numberFormat;
+  final String? numberFormatCode;
+  final String? conditionalIcon, conditionalIconColor;
 
   SpreadsheetCellStyle toggle(String property) => SpreadsheetCellStyle(
     bold: property == 'Bold' ? !bold : bold,
@@ -95,13 +114,60 @@ final class SpreadsheetCellStyle {
     strikeThrough: property == 'Strike' ? !strikeThrough : strikeThrough,
     fontSize: fontSize,
     fontColor: fontColor,
+    fontFamily: fontFamily,
     fillColor: fillColor,
     borderColor: borderColor,
     borderStyle: borderStyle,
+    topBorderColor: topBorderColor,
+    topBorderStyle: topBorderStyle,
+    rightBorderColor: rightBorderColor,
+    rightBorderStyle: rightBorderStyle,
+    bottomBorderColor: bottomBorderColor,
+    bottomBorderStyle: bottomBorderStyle,
+    leftBorderColor: leftBorderColor,
+    leftBorderStyle: leftBorderStyle,
     horizontalAlignment: horizontalAlignment,
     verticalAlignment: verticalAlignment,
     wrapText: property == 'Wrap' ? !wrapText : wrapText,
     numberFormat: numberFormat,
+    numberFormatCode: numberFormatCode,
+    conditionalIcon: conditionalIcon,
+    conditionalIconColor: conditionalIconColor,
+  );
+
+  SpreadsheetCellStyle withBorders({
+    String? topColor,
+    String? topStyle,
+    String? rightColor,
+    String? rightStyle,
+    String? bottomColor,
+    String? bottomStyle,
+    String? leftColor,
+    String? leftStyle,
+  }) => SpreadsheetCellStyle(
+    bold: bold,
+    italic: italic,
+    underline: underline,
+    strikeThrough: strikeThrough,
+    fontSize: fontSize,
+    fontColor: fontColor,
+    fontFamily: fontFamily,
+    fillColor: fillColor,
+    topBorderColor: topColor,
+    topBorderStyle: topStyle,
+    rightBorderColor: rightColor,
+    rightBorderStyle: rightStyle,
+    bottomBorderColor: bottomColor,
+    bottomBorderStyle: bottomStyle,
+    leftBorderColor: leftColor,
+    leftBorderStyle: leftStyle,
+    horizontalAlignment: horizontalAlignment,
+    verticalAlignment: verticalAlignment,
+    wrapText: wrapText,
+    numberFormat: numberFormat,
+    numberFormatCode: numberFormatCode,
+    conditionalIcon: conditionalIcon,
+    conditionalIconColor: conditionalIconColor,
   );
 
   SpreadsheetCellStyle merge(SpreadsheetCellStyle update) {
@@ -112,15 +178,32 @@ final class SpreadsheetCellStyle {
       strikeThrough: strikeThrough || update.strikeThrough,
       fontSize: update.fontSize ?? fontSize,
       fontColor: update.fontColor ?? fontColor,
+      fontFamily: update.fontFamily ?? fontFamily,
       fillColor: update.fillColor ?? fillColor,
       borderColor: update.borderColor ?? borderColor,
       borderStyle: update.borderStyle ?? borderStyle,
+      topBorderColor: update.topBorderColor ?? topBorderColor,
+      topBorderStyle: update.topBorderStyle ?? topBorderStyle,
+      rightBorderColor: update.rightBorderColor ?? rightBorderColor,
+      rightBorderStyle: update.rightBorderStyle ?? rightBorderStyle,
+      bottomBorderColor: update.bottomBorderColor ?? bottomBorderColor,
+      bottomBorderStyle: update.bottomBorderStyle ?? bottomBorderStyle,
+      leftBorderColor: update.leftBorderColor ?? leftBorderColor,
+      leftBorderStyle: update.leftBorderStyle ?? leftBorderStyle,
       horizontalAlignment: update.horizontalAlignment ?? horizontalAlignment,
       verticalAlignment: update.verticalAlignment ?? verticalAlignment,
       wrapText: wrapText || update.wrapText,
       numberFormat: update.numberFormat == 'general'
           ? numberFormat
           : update.numberFormat,
+      numberFormatCode:
+          update.numberFormatCode ??
+          (update.numberFormat != 'general' &&
+                  update.numberFormat != numberFormat
+              ? null
+              : numberFormatCode),
+      conditionalIcon: update.conditionalIcon ?? conditionalIcon,
+      conditionalIconColor: update.conditionalIconColor ?? conditionalIconColor,
     );
   }
 }
@@ -130,6 +213,76 @@ final class SpreadsheetSheet {
 
   final String part;
   final String name;
+}
+
+final class SpreadsheetChartSeries {
+  const SpreadsheetChartSeries({
+    required this.name,
+    required this.values,
+    required this.color,
+    this.kind,
+  });
+
+  final String name;
+  final List<double> values;
+  final String? color;
+  final String? kind;
+}
+
+final class SpreadsheetChart {
+  const SpreadsheetChart({
+    required this.kind,
+    required this.title,
+    required this.categories,
+    required this.series,
+    this.showLegend = false,
+    this.legendPosition = 'b',
+    this.valueFormatCode,
+    this.categoryAxisTitle = '',
+    this.valueAxisTitle = '',
+    this.showMajorGridlines = true,
+    this.fontFamily,
+  });
+
+  final String kind, title;
+  final List<String> categories;
+  final List<SpreadsheetChartSeries> series;
+  final bool showLegend;
+  final String legendPosition;
+  final String? valueFormatCode;
+  final String categoryAxisTitle, valueAxisTitle;
+  final bool showMajorGridlines;
+  final String? fontFamily;
+}
+
+final class SpreadsheetDrawingObject {
+  const SpreadsheetDrawingObject({
+    required this.fromColumn,
+    required this.fromRow,
+    required this.fromColumnOffset,
+    required this.fromRowOffset,
+    required this.toColumn,
+    required this.toRow,
+    required this.toColumnOffset,
+    required this.toRowOffset,
+    this.absoluteLeft,
+    this.absoluteTop,
+    this.absoluteWidth,
+    this.absoluteHeight,
+    this.image,
+    this.chart,
+    this.shapeText,
+    this.shapeFill,
+    this.shapeBorder,
+  });
+
+  final int fromColumn, fromRow, toColumn, toRow;
+  final double fromColumnOffset, fromRowOffset;
+  final double toColumnOffset, toRowOffset;
+  final double? absoluteLeft, absoluteTop, absoluteWidth, absoluteHeight;
+  final Uint8List? image;
+  final SpreadsheetChart? chart;
+  final String? shapeText, shapeFill, shapeBorder;
 }
 
 final class _CellCoordinate {
