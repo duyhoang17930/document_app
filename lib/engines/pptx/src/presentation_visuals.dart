@@ -229,15 +229,40 @@ XmlElement? _matchingPlaceholder(
 }
 
 extension PresentationVisualReading on PresentationDocument {
+  Map<String, String> _relationshipTargets(String part) =>
+      _relationshipTargetCache.putIfAbsent(part, () {
+        final relationships = _relationshipsPartName(part);
+        if (!package.partNames.contains(relationships)) return const {};
+        return {
+          for (final relation in _visualXml(
+            relationships,
+          ).rootElement.childElements)
+            if (relation.getAttribute('TargetMode') != 'External' &&
+                relation.getAttribute('Id') != null &&
+                relation.getAttribute('Target') != null)
+              relation.getAttribute('Id')!: _resolveRelationshipTarget(
+                part,
+                relation.getAttribute('Target')!,
+              ),
+        };
+      });
+
   String? _relatedPart(String part, String kind) {
-    final rels = _relationshipsPartName(part);
-    if (!package.partNames.contains(rels)) return null;
-    final rel = _visualXml(rels).rootElement.childElements
+    final cached = _relatedPartCache.putIfAbsent(part, () => {});
+    if (cached.containsKey(kind)) return cached[kind];
+    final relationships = _relationshipsPartName(part);
+    if (!package.partNames.contains(relationships)) {
+      cached[kind] = null;
+      return null;
+    }
+    final rel = _visualXml(relationships).rootElement.childElements
         .where((e) => e.getAttribute('Type')?.endsWith('/$kind') ?? false)
         .firstOrNull;
-    return rel == null
+    final target = rel == null
         ? null
         : _resolveRelationshipTarget(part, rel.getAttribute('Target')!);
+    cached[kind] = target;
+    return target;
   }
 
   PresentationChart? readChart(String part) {

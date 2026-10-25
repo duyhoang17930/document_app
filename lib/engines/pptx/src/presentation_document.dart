@@ -156,6 +156,8 @@ class PresentationDocument {
   final Map<String, XmlDocument> _visualXmlCache = {};
   final Map<String, Uint8List> _visualMediaCache = {};
   final Map<String, Map<String, XmlElement>> _placeholderCache = {};
+  final Map<String, Map<String, String>> _relationshipTargetCache = {};
+  final Map<String, Map<String, String?>> _relatedPartCache = {};
   final Map<String, String> _themeColorCache = {};
   ({double width, double height})? _slideSizeCache;
   OoxmlPackage? _visualXmlPackage, _slideSizePackage;
@@ -171,6 +173,8 @@ class PresentationDocument {
       _visualXmlCache.clear();
       _visualMediaCache.clear();
       _placeholderCache.clear();
+      _relationshipTargetCache.clear();
+      _relatedPartCache.clear();
       _themeColorCache.clear();
       _slideSizeCache = null;
       _visualXmlPackage = package;
@@ -286,33 +290,15 @@ class PresentationDocument {
         double.tryParse(size?.getAttribute('cx') ?? '') ?? 12192000;
     final slideHeight =
         double.tryParse(size?.getAttribute('cy') ?? '') ?? 6858000;
-    final relPart = _relationshipsPartName(part);
-    final targets = <String, String>{
-      if (package.partNames.contains(relPart))
-        for (final rel in _visualXml(relPart).rootElement.childElements)
-          if (rel.getAttribute('TargetMode') != 'External')
-            rel.getAttribute('Id')!: _resolveRelationshipTarget(
-              part,
-              rel.getAttribute('Target')!,
-            ),
+    final flattened = _flattenVisualNodes(part);
+    final targetsBySource = <String, Map<String, String>>{
+      for (final source in {part, for (final entry in flattened) entry.$2})
+        source: _relationshipTargets(source),
     };
     final result = <PresentationVisual>[];
-    for (final entry in _flattenVisualNodes(part)) {
+    for (final entry in flattened) {
       final object = entry.$1;
-      if (entry.$2 != part) {
-        final sourceRels = _relationshipsPartName(entry.$2);
-        if (package.partNames.contains(sourceRels)) {
-          for (final rel in _visualXml(sourceRels).rootElement.childElements) {
-            if (rel.getAttribute('TargetMode') != 'External') {
-              targets['${entry.$2}:${rel.getAttribute('Id')}'] =
-                  _resolveRelationshipTarget(
-                    entry.$2,
-                    rel.getAttribute('Target')!,
-                  );
-            }
-          }
-        }
-      }
+      final targets = targetsBySource[entry.$2] ?? const <String, String>{};
       final id = descendant(object, 'cNvPr')?.getAttribute('id') ?? '';
       final transform = descendant(object, 'xfrm');
       final offset = child(transform, 'off');
@@ -371,10 +357,9 @@ class PresentationDocument {
           .where((a) => a.name.local == 'id')
           .firstOrNull
           ?.value;
-      final chartPart =
-          targets[entry.$2 == part ? chartId : '${entry.$2}:$chartId'];
+      final chartPart = chartId == null ? null : targets[chartId];
       final chart = chartPart == null ? null : readChart(chartPart);
-      final target = targets[entry.$2 == part ? embed : '${entry.$2}:$embed'];
+      final target = embed == null ? null : targets[embed];
       result.add(
         PresentationVisual(
           id: entry.$3 ? id : '${entry.$2}:$id',
