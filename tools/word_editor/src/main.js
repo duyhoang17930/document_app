@@ -129,7 +129,9 @@ const selectionMenu = installSelectionMenu({ root: document.getElementById('edit
   command: (name, value) => window.wordEditor[name]?.(value),
 });
 const thumbnails = createPageThumbnails({ getEditor: () => editor, getFile: () => sourceFile,
-  getRevision: () => revision, getInk: () => drawingInk, send });
+  getRevision: () => revision, getInk: () => drawingInk,
+  getCurrentPage: () => readPageMetrics().currentPage,
+  getPageCount: () => readPageMetrics().pageCount, send });
 
 function isResizeNotification(message) {
   return /^ResizeObserver loop (completed with undelivered notifications\.?|limit exceeded\.?)$/.test(String(message));

@@ -8,17 +8,47 @@ const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
 
 // A separate, noninteractive renderer supplies offscreen pages too. Never
 // scroll, change selection or disable virtualization in the user's editor.
-export function createPageThumbnails({ getEditor, getFile, getRevision, getInk, send }) {
+export function createPageThumbnails({ getEditor, getFile, getRevision, getInk, getCurrentPage, getPageCount, send }) {
   let enabled = false, running = false, generation = 0, timer;
   let renderer, host, renderedKey = '';
   const destroy = () => { renderer?.destroy(); renderer = null; host?.remove(); host = null; };
   const key = () => `${getRevision()}:${JSON.stringify(getInk())}`;
+  async function captureCurrentPage(ticket, sourceKey) {
+    const currentPage = getCurrentPage();
+    const page = mountedDocumentPages().find(node => pageIndex(node) + 1 === currentPage);
+    if (!page) return false;
+    const pageCount = getPageCount();
+    const width = page.offsetWidth, height = page.offsetHeight;
+    if (width <= 0 || height <= 0) return false;
+    const started = performance.now();
+    send({ type: 'pageThumbnailsReset', generation: ticket, pageCount });
+    try {
+      const image = await toPng(page, {
+        width, height, pixelRatio: 144 / width,
+        backgroundColor: '#fff',
+        style: { transform: 'none', margin: '0', position: 'relative', left: '0', top: '0', boxShadow: 'none' },
+        filter: node => !node.classList?.contains('presentation-editor__selection-caret'),
+      });
+      if (!enabled || ticket !== generation || sourceKey !== key()) return false;
+      send({ type: 'pageThumbnail', generation: ticket, page: currentPage,
+        content: image.split(',')[1] });
+      send({ type: 'pageThumbnailMetric', phase: 'current-page', elapsedMs: Math.round(performance.now() - started) });
+      return true;
+    } catch (_) {
+      // The live page is a fast first preview. The offscreen renderer below
+      // still supplies it if html-to-image cannot capture this surface.
+      return false;
+    }
+  }
   async function render() {
     if (!enabled || running || !getFile() || renderedKey === key()) return;
     running = true;
     const ticket = generation;
     const sourceKey = key();
     try {
+      let currentPageSent = false;
+      try { currentPageSent = await captureCurrentPage(ticket, sourceKey); } catch (_) {}
+      if (!enabled || ticket !== generation) return;
       if (!renderer) {
         host = document.createElement('div');
         host.id = 'word-thumbnail-renderer';
@@ -63,7 +93,9 @@ export function createPageThumbnails({ getEditor, getFile, getRevision, getInk, 
       paintDrawingInk(ink, drawingGeometry(active, presentation, ink, host), host);
       const fontEmbedCSS = await getFontEmbedCSS(host);
       if (!enabled || ticket !== generation || sourceKey !== key()) return;
-      send({ type: 'pageThumbnailsReset', generation: ticket, pageCount: expected });
+      if (!currentPageSent) {
+        send({ type: 'pageThumbnailsReset', generation: ticket, pageCount: expected });
+      }
       for (const page of pages) {
         if (!enabled || ticket !== generation || sourceKey !== key()) return;
         const width = page.offsetWidth, height = page.offsetHeight;

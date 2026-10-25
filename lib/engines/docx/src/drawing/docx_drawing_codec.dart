@@ -6,6 +6,7 @@ import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import '../docx_document.dart';
 
 const drawingPart = 'word/document-app-ink.xml';
+const drawingObjectSourcesPart = 'word/document-app-drawing-sources.xml';
 const _inkNamespace = 'urn:document-app:ink:1';
 const _marker = 'DocumentApp Ink ';
 const _w14 = 'http://schemas.microsoft.com/office/word/2010/wordml';
@@ -14,17 +15,31 @@ String drawingParagraphId(XmlElement p, int index) =>
     p.getAttribute('paraId', namespace: _w14) ?? 'index:$index';
 
 class PreparedDrawingDocument {
-  const PreparedDrawingDocument(this.bytes, this.ink);
+  const PreparedDrawingDocument(
+    this.bytes,
+    this.ink, {
+    this.sources = const {},
+  });
   final Uint8List bytes;
   final String? ink;
+  final Map<String, String> sources;
+}
+
+Map<String, String> readDrawingObjectSourcesPackage(OoxmlPackage package) {
+  if (!package.partNames.contains(drawingObjectSourcesPart)) return {};
+  return Map<String, String>.from(
+    jsonDecode(package.readXml(drawingObjectSourcesPart).rootElement.innerText)
+        as Map,
+  );
 }
 
 /// Worker isolate: recover editable vectors, remove only our preview runs and
 /// assign stable paragraph identities shared by native and web layouts.
 PreparedDrawingDocument prepareDrawingDocument(Uint8List bytes) {
   final package = OoxmlPackage.open(bytes);
+  final sources = readDrawingObjectSourcesPackage(package);
   final ink = prepareDrawingPackage(package);
-  return PreparedDrawingDocument(package.encode(), ink);
+  return PreparedDrawingDocument(package.encode(), ink, sources: sources);
 }
 
 String? prepareDrawingPackage(OoxmlPackage package) {

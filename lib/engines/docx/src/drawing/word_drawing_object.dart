@@ -7,7 +7,7 @@ import 'docx_drawing_codec.dart';
 import 'word_drawing_model.dart';
 
 const drawingObjectPrefix = 'DocumentApp Drawing ';
-const _sourcesPart = 'word/document-app-drawing-sources.xml';
+const _sourcesPart = drawingObjectSourcesPart;
 
 /// Compatibility entry point: finishing must preserve every stroke and anchor.
 String drawingObjectSnapshot(
@@ -90,10 +90,7 @@ void insertDrawingObject(
 
 Map<String, String> readDrawingObjectSources(Uint8List bytes) {
   final package = OoxmlPackage.open(bytes);
-  if (!package.partNames.contains(_sourcesPart)) return {};
-  return Map<String, String>.from(
-    jsonDecode(package.readXml(_sourcesPart).rootElement.innerText) as Map,
-  );
+  return readDrawingObjectSourcesPackage(package);
 }
 
 Uint8List writeDrawingObjectSources((Uint8List, Map<String, String>) input) {

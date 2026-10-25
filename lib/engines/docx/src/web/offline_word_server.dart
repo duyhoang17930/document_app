@@ -2,11 +2,11 @@ import 'dart:io';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import '../docx_document.dart';
+import 'package:xml/xml.dart';
 import 'word_export_inbox.dart';
-import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 
 /// Serves bundled editor assets only on loopback. No document leaves the device.
 class OfflineWordServer {
@@ -152,5 +152,39 @@ bool _acceptsGzip(HttpRequest request) {
   return false;
 }
 
-bool _readReviewTracking(Uint8List bytes) =>
-    DocxDocument(OoxmlPackage.open(bytes)).trackChanges;
+bool _readReviewTracking(Uint8List bytes) {
+  // The editor needs only one small settings entry. OoxmlPackage.open would
+  // decompress every image and embedded object just to read trackRevisions.
+  final archive = ZipDecoder().decodeBytes(bytes);
+  final relationships = archive
+      .findFile('word/_rels/document.xml.rels')
+      ?.readBytes();
+  if (relationships == null) return false;
+  final rels = XmlDocument.parse(utf8.decode(relationships)).rootElement;
+  final settingsRelation = rels.childElements.where((element) {
+    return (element.getAttribute('Type') ?? '').endsWith('/settings') &&
+        element.getAttribute('TargetMode') != 'External';
+  }).firstOrNull;
+  final target = settingsRelation?.getAttribute('Target');
+  if (target == null) return false;
+  final settingsPath = Uri.parse(
+    'word/document.xml',
+  ).resolve(target).path.replaceFirst(RegExp(r'^/'), '');
+  final settings = archive.findFile(settingsPath)?.readBytes();
+  if (settings == null) return false;
+  final root = XmlDocument.parse(utf8.decode(settings)).rootElement;
+  final tracking = root.childElements
+      .where(
+        (element) =>
+            element.name.local == 'trackRevisions' &&
+            element.name.namespaceUri ==
+                'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
+      )
+      .firstOrNull;
+  final value = tracking?.attributes
+      .where((attribute) => attribute.name.local == 'val')
+      .firstOrNull
+      ?.value
+      .toLowerCase();
+  return tracking != null && !{'0', 'false', 'off'}.contains(value);
+}

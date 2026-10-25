@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:document_app/engines/docx/src/persistence/word_save_coordinator.dart';
 import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
 import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
-import 'package:document_app/engines/docx/src/drawing/word_drawing_object.dart';
 import 'package:flutter/foundation.dart';
 import 'package:document_app/engines/docx/src/drawing/docx_drawing_codec.dart';
 import 'package:document_app/engines/docx/src/drawing/word_drawing_preview.dart';
@@ -261,15 +260,15 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
   Future<void> _toggleWordPageRail() async {
     if (_wordPageRailTransitioning || _loading || _saving) return;
     _wordPageRailTransitioning = true;
+    final watch = Stopwatch()..start();
     try {
-      final info = _offlineWord != null
-          ? await _offlineWord!.getPageInfo()
-          : _wordSurfaceKey.currentState?.getPageInfo();
-      if (!mounted) return;
-      final page = info?.currentPage ?? 1;
+      // Both renderers already publish page metrics as the user scrolls.
+      // Avoid a bridge round-trip here so the rail opens on the current frame.
+      final page = _offlineWord?.currentPage ?? _nativePageInfo.currentPage;
       FocusManager.instance.primaryFocus?.unfocus();
       unawaited(_offlineWord?.dismissKeyboard());
       setState(() => _wordPageRailVisible = !_wordPageRailVisible);
+      debugPrint('[WordPageRail] visible elapsedMs=${watch.elapsedMilliseconds}');
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
       if (_offlineWord != null) {
@@ -279,6 +278,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
         await _wordSurfaceKey.currentState?.goToPage(page);
         _refreshNativePageInfo();
       }
+      debugPrint(
+        '[WordPageRail] layout-restored elapsedMs=${watch.elapsedMilliseconds}',
+      );
     } finally {
       _wordPageRailTransitioning = false;
     }
@@ -579,10 +581,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
             'drawing_document_prepared bytes=${prepared.bytes.length}',
           );
           if (!mounted) return;
-          _drawingObjectSources = await compute(
-            readDrawingObjectSources,
-            prepared.bytes,
-          );
+          _drawingObjectSources = prepared.sources;
           logWordOpen('drawing_sources_read');
           if (!mounted) return;
           if (prepared.ink != null) _drawingHistory.load(prepared.ink!);

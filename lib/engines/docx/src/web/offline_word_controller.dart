@@ -193,6 +193,15 @@ class OfflineWordController extends ChangeNotifier {
           pagePreviewsFailed = true;
           notifyListeners();
           return;
+        case 'pageThumbnailMetric':
+          final phase = data['phase'];
+          final elapsedMs = data['elapsedMs'];
+          if (phase is String && elapsedMs is num && elapsedMs.isFinite) {
+            debugPrint(
+              '[WordPagePreview] $phase elapsedMs=${elapsedMs.round()}',
+            );
+          }
+          return;
         case 'pageThumbnail':
           if (data['generation'] != _thumbnailGeneration) return;
           final page = data['page'] as int;
