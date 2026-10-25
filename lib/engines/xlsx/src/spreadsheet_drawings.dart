@@ -66,7 +66,7 @@ extension _SpreadsheetDrawings on SpreadsheetDocument {
           .firstOrNull;
       final imagePart = embed == null ? null : drawingRelationships[embed];
       if (imagePart != null && _package.partNames.contains(imagePart)) {
-        image = _package.partBytes(imagePart);
+        image = _package.partBytesView(imagePart);
       }
 
       final chartElement = anchor.descendants

@@ -20,9 +20,7 @@ part 'spreadsheet_xml.dart';
 final class SpreadsheetDocument {
   SpreadsheetDocument(OoxmlPackage package, {String? sheetPart})
     : _package = package,
-      _sheetPart = sheetPart ?? _firstSheetPart(package) {
-    _expandSharedFormulas();
-  }
+      _sheetPart = sheetPart ?? _firstSheetPart(package);
 
   OoxmlPackage _package;
   String _sheetPart;
@@ -39,6 +37,7 @@ final class SpreadsheetDocument {
   Map<int, String>? _themeColorCache;
   final Map<String, Map<String, XmlElement>> _cellIndex = {};
   final Map<String, Map<int, XmlElement>> _rowIndex = {};
+  final Set<String> _expandedSharedFormulaParts = {};
 
   // Private read-only views; mutations always go through OoxmlPackage.
   XmlDocument _readXml(String part) {
@@ -199,6 +198,7 @@ final class SpreadsheetDocument {
 
   void restore(Uint8List bytes) {
     _package = OoxmlPackage.open(bytes);
+    _expandedSharedFormulaParts.clear();
     if (!sheetParts.contains(_sheetPart)) {
       _sheetPart = _firstSheetPart(_package);
     }
@@ -214,6 +214,7 @@ final class SpreadsheetDocument {
   }
 
   SpreadsheetCell _readCellInPart(String part, String address) {
+    _expandSharedFormulas(part);
     final normalized = _normalizeAddress(address);
     final cell = _cachedCell(part, normalized);
     if (cell == null) return SpreadsheetCell(address: normalized);
@@ -304,20 +305,27 @@ final class SpreadsheetDocument {
       .whereType<String>()
       .toList();
 
-  String displayValue(String address) {
-    final value = readCell(address).value ?? '';
+  String? get usedRange =>
+      _attribute(_child(_readXml(_sheetPart).rootElement, 'dimension'), 'ref');
+
+  String displayValue(
+    String address, {
+    SpreadsheetCell? cell,
+    SpreadsheetCellStyle? style,
+  }) {
+    final value = (cell ?? readCell(address)).value ?? '';
     final number = double.tryParse(value);
     if (number == null) return value;
-    final style = styleFor(address);
-    final format = style.numberFormatCode;
+    final cellStyle = style ?? styleFor(address);
+    final format = cellStyle.numberFormatCode;
     final formatSection = (format ?? '').split(';').first;
     final decimals =
         RegExp(r'\.([0#?]+)')
             .firstMatch(formatSection.replaceAll(RegExp(r'"[^"]*"'), ''))
             ?.group(1)
             ?.length ??
-        (format == null && style.numberFormat != 'general' ? 2 : 0);
-    if (style.numberFormat == 'date') {
+        (format == null && cellStyle.numberFormat != 'general' ? 2 : 0);
+    if (cellStyle.numberFormat == 'date') {
       final lower = (format ?? '').toLowerCase();
       if (lower.contains('h')) {
         final minutes = ((number - number.floor()) * 24 * 60).round() % 1440;
@@ -401,7 +409,7 @@ final class SpreadsheetDocument {
         : number < 0
         ? '-$formattedNumber'
         : formattedNumber;
-    switch (style.numberFormat) {
+    switch (cellStyle.numberFormat) {
       case 'number':
         return displayed;
       case 'currency':

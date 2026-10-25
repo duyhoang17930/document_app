@@ -421,7 +421,7 @@ class PresentationDocument {
           image: target != null && package.partNames.contains(target)
               ? _visualMediaCache.putIfAbsent(
                   target,
-                  () => package.partBytes(target),
+                  () => package.partBytesView(target),
                 )
               : null,
           imageIsSvg: target?.toLowerCase().endsWith('.svg') ?? false,

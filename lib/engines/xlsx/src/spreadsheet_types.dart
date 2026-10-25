@@ -32,6 +32,7 @@ final class SpreadsheetPartEdit implements EditCommand {
   void _restore(Map<String, Uint8List?> parts, String sheet) {
     document.package.restoreParts(parts);
     document._sheetPart = sheet;
+    document._expandedSharedFormulaParts.clear();
     document._invalidateDependencies();
   }
 

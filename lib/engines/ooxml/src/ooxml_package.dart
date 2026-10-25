@@ -107,7 +107,7 @@ class OoxmlPackage {
         diagnostics?._failure('crc-mismatch', name: name);
         throw const CorruptFileFailure();
       }
-      parts[name] = Uint8List.fromList(content);
+      parts[name] = content;
     }
     return OoxmlPackage._(parts);
   }
@@ -178,8 +178,16 @@ class OoxmlPackage {
     return Uint8List.fromList(bytes);
   }
 
+  /// Read-only view for renderers that retain media bytes as package-owned
+  /// data. Callers must not mutate the returned buffer.
+  Uint8List partBytesView(String name) {
+    final bytes = _parts[name];
+    if (bytes == null) throw NotFoundFailure(name);
+    return bytes;
+  }
+
   XmlDocument readXml(String name) {
-    final bytes = partBytes(name);
+    final bytes = partBytesView(name);
     if (bytes.length >= 2 &&
         ((bytes[0] == 0xff && bytes[1] == 0xfe) ||
             (bytes[0] == 0xfe && bytes[1] == 0xff) ||

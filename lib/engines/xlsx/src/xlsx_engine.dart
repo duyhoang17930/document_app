@@ -28,10 +28,18 @@ final class XlsxEngine implements DocumentEngine<SpreadsheetDocument> {
     if (source.scheme != 'file') {
       throw const UnsupportedFileFailure('non-file XLSX source');
     }
-    return compute(
-      _decodeSpreadsheet,
-      await File(source.toFilePath()).readAsBytes(),
-    );
+    final watch = Stopwatch()..start();
+    final bytes = await File(source.toFilePath()).readAsBytes();
+    if (kDebugMode) {
+      debugPrint(
+        '[XlsxOpen] source-read bytes=${bytes.length} elapsedMs=${watch.elapsedMilliseconds}',
+      );
+    }
+    final document = await compute(_decodeSpreadsheet, bytes);
+    if (kDebugMode) {
+      debugPrint('[XlsxOpen] ready elapsedMs=${watch.elapsedMilliseconds}');
+    }
+    return document;
   }
 
   @override
@@ -279,8 +287,13 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
       widget.document.sheetPart,
     );
     if (_extentKey != extentKey) {
-      for (final address in widget.document.populatedAddresses) {
-        _expandTo(address);
+      final usedRange = widget.document.usedRange;
+      if (usedRange != null) {
+        _expandTo(usedRange);
+      } else {
+        for (final address in widget.document.populatedAddresses) {
+          _expandTo(address);
+        }
       }
       for (final range in widget.document.mergedRanges) {
         _expandTo(range);
@@ -778,6 +791,7 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     String? merged,
   }) {
     final selected = _containsAddress(_selectionRange, address);
+    final cellData = widget.document.readCell(address);
     final style = merged == null
         ? widget.document.styleFor(address)
         : widget.document.mergedStyleFor(merged);
@@ -912,7 +926,11 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
                             TextSpan(
                               children: [
                                 TextSpan(
-                                  text: widget.document.displayValue(address),
+                                  text: widget.document.displayValue(
+                                    address,
+                                    cell: cellData,
+                                    style: style,
+                                  ),
                                 ),
                                 if (style.conditionalIcon != null)
                                   TextSpan(
@@ -1045,9 +1063,15 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
 }
 
 SpreadsheetDocument _decodeSpreadsheet(Uint8List bytes) {
+  final watch = Stopwatch()..start();
   final package = OoxmlPackage.open(bytes);
-  XlsxPackageValidator.validate(package);
-  return SpreadsheetDocument(package);
+  final document = SpreadsheetDocument(package);
+  if (kDebugMode) {
+    debugPrint(
+      '[XlsxOpen] package-decoded elapsedMs=${watch.elapsedMilliseconds}',
+    );
+  }
+  return document;
 }
 
 class _SpreadsheetShapePreview extends StatelessWidget {

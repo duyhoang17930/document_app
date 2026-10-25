@@ -1,48 +1,49 @@
 part of 'spreadsheet_document.dart';
 
 extension _SpreadsheetCalculation on SpreadsheetDocument {
-  void _expandSharedFormulas() {
-    for (final part
-        in _package.partNames
-            .where((p) => RegExp(r'^xl/worksheets/[^/]+\.xml$').hasMatch(p))
-            .toList()) {
-      final xml = _package.readXml(part);
-      final shared = xml
-          .findAllElements('c')
-          .where((c) => _attribute(_child(c, 'f'), 't') == 'shared')
-          .toList();
-      if (shared.isEmpty) continue;
-      final anchors = <String, (String, String)>{};
-      for (final cell in shared) {
-        final formula = _child(cell, 'f')!;
-        if (formula.innerText.isNotEmpty) {
-          anchors[_attribute(formula, 'si')!] = (
-            _attribute(cell, 'r')!,
-            formula.innerText,
-          );
-        }
-      }
-      for (final cell in shared) {
-        final formula = _child(cell, 'f')!;
-        final anchor = anchors[_attribute(formula, 'si')];
-        if (anchor == null) {
-          throw const FormatException('Shared formula anchor is missing');
-        }
-        final address = _attribute(cell, 'r')!;
-        formula.innerText = _formulaEngine.translateReferences(
-          anchor.$2,
-          rowDelta:
-              int.parse(_rowPart(address)) - int.parse(_rowPart(anchor.$1)),
-          columnDelta:
-              _columnNumber(_columnPart(address)) -
-              _columnNumber(_columnPart(anchor.$1)),
-        );
-        formula.attributes.removeWhere(
-          (a) => {'t', 'si', 'ref'}.contains(a.name.local),
-        );
-      }
-      _package.replacePart(part, utf8.encode(xml.toXmlString()));
+  void _expandSharedFormulas(String part) {
+    if (_expandedSharedFormulaParts.contains(part)) return;
+    final xml = _readXml(part);
+    final shared = xml
+        .findAllElements('c')
+        .where((c) => _attribute(_child(c, 'f'), 't') == 'shared')
+        .toList();
+    if (shared.isEmpty) {
+      _expandedSharedFormulaParts.add(part);
+      return;
     }
+    final anchors = <String, (String, String)>{};
+    for (final cell in shared) {
+      final formula = _child(cell, 'f')!;
+      if (formula.innerText.isNotEmpty) {
+        anchors[_attribute(formula, 'si')!] = (
+          _attribute(cell, 'r')!,
+          formula.innerText,
+        );
+      }
+    }
+    for (final cell in shared) {
+      final formula = _child(cell, 'f')!;
+      final anchor = anchors[_attribute(formula, 'si')];
+      if (anchor == null) {
+        throw const FormatException('Shared formula anchor is missing');
+      }
+      final address = _attribute(cell, 'r')!;
+      formula.innerText = _formulaEngine.translateReferences(
+        anchor.$2,
+        rowDelta: int.parse(_rowPart(address)) - int.parse(_rowPart(anchor.$1)),
+        columnDelta:
+            _columnNumber(_columnPart(address)) -
+            _columnNumber(_columnPart(anchor.$1)),
+      );
+      formula.attributes.removeWhere(
+        (a) => {'t', 'si', 'ref'}.contains(a.name.local),
+      );
+    }
+    _package.replacePart(part, utf8.encode(xml.toXmlString()));
+    _expandedSharedFormulaParts
+      ..clear()
+      ..add(part);
   }
 
   void _invalidateDependencies() {
@@ -58,6 +59,7 @@ extension _SpreadsheetCalculation on SpreadsheetDocument {
     _dependents.clear();
     _dependenciesComplete = true;
     for (final sheet in sheets) {
+      _expandSharedFormulas(sheet.part);
       for (final cell
           in _readXml(sheet.part).descendants.whereType<XmlElement>().where(
             (e) => e.name.local == 'c' && _child(e, 'f') != null,
