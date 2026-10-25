@@ -42,12 +42,33 @@ class DocumentApp extends ConsumerStatefulWidget {
 
 class _DocumentAppState extends ConsumerState<DocumentApp> {
   bool _showSplash = true;
+  bool _splashAnimationFinished = false;
+  bool _homeDataReady = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(LocalDocumentLibrary.instance.initializeForDisplay());
+    unawaited(_prepareHomeData());
     _restoreSettings();
+  }
+
+  Future<void> _prepareHomeData() async {
+    try {
+      final library = LocalDocumentLibrary.instance;
+      await library.initialize();
+      // Read the reconciled persistent index while the splash is still
+      // visible, so Home does not paint a partial first frame while startup
+      // recovery or SQLite connection is still in progress.
+      await library.repository.list();
+    } catch (_) {
+      // Keep startup available if storage cannot be read; Home reports its
+      // own empty or unavailable state.
+    } finally {
+      if (mounted) {
+        _homeDataReady = true;
+        _tryFinishSplash();
+      }
+    }
   }
 
   Future<void> _restoreSettings() async {
@@ -68,10 +89,19 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   }
 
   void _finishSplash() {
-    if (mounted && _showSplash) {
-      unawaited(OfflineWordWebViewPool.prewarm());
-      setState(() => _showSplash = false);
+    _splashAnimationFinished = true;
+    _tryFinishSplash();
+  }
+
+  void _tryFinishSplash() {
+    if (!mounted ||
+        !_showSplash ||
+        !_splashAnimationFinished ||
+        !_homeDataReady) {
+      return;
     }
+    unawaited(OfflineWordWebViewPool.prewarm());
+    setState(() => _showSplash = false);
   }
 
   @override
