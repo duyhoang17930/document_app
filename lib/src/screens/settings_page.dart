@@ -53,7 +53,7 @@ class SettingsPage extends ConsumerWidget {
     showDialog<void>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(title),
         content: SingleChildScrollView(child: Text(message)),
         actions: [

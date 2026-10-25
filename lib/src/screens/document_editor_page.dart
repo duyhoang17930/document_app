@@ -1622,7 +1622,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     final confirmed = await showDialog<bool>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('Delete document?'),
         content: const Text('This file will be removed from the app.'),
         actions: [

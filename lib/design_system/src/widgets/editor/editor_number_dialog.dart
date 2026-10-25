@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app_dialog.dart';
 import '../../theme/app_motion.dart';
 
 Future<double?> showEditorNumberDialog(
@@ -65,7 +66,7 @@ class _NumberDialogState extends State<_NumberDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AppDialog(
     title: Text(widget.title),
     scrollable: true,
     content: TextField(

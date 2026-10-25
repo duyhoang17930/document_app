@@ -86,6 +86,7 @@ abstract final class AppTypography {
 
 abstract final class AppTheme {
   static const Color blue = Color(0xFF2F80ED);
+  static const Color actionBlue = Color(0xFF278BFA);
   static const Color navy = Color(0xFF0B2447);
   static const Color paper = Color(0xFFF5F8FC);
 

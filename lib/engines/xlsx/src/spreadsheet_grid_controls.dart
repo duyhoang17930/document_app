@@ -6,7 +6,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
     final route = DialogRoute<String>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('Select range'),
         content: TextField(
           controller: controller,
@@ -94,7 +94,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
       context: context,
       animationStyle: AppMotion.dialog(context),
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
+        builder: (context, update) => AppDialog(
           title: Text('Filter ${_SpreadsheetGridState._columnName(column)}'),
           content: SizedBox(
             width: 300,
@@ -291,7 +291,7 @@ extension _SpreadsheetGridControls on _SpreadsheetGridState {
       final route = DialogRoute<String>(
         context: context,
         animationStyle: AppMotion.dialog(context),
-        builder: (context) => AlertDialog(
+        builder: (context) => AppDialog(
           title: Text(AppLocalizations.of(context).uiRenameSheet),
           content: TextField(controller: controller, autofocus: true),
           actions: [

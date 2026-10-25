@@ -485,7 +485,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            return AlertDialog(
+            return AppDialog(
               title: Text(AppLocalizations.of(context).uiArrangeMergeOrder),
               content: SizedBox(
                 width: 420,
@@ -546,7 +546,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
           final l = AppLocalizations.of(context);
-          return AlertDialog(
+          return AppDialog(
             title: Text(l.splitPdf),
             content: SingleChildScrollView(
               child: Column(

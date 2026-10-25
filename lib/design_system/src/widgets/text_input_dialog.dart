@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_dialog.dart';
 import '../theme/app_motion.dart';
 
 class TextInputDialog extends StatefulWidget {
@@ -91,7 +92,7 @@ class _TextInputDialogState extends State<TextInputDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppDialog(
       title: Text(widget.title),
       scrollable: true,
       content: TextField(

@@ -427,7 +427,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
         final choice = await showDialog<bool>(
           context: context,
           animationStyle: AppMotion.dialog(context),
-          builder: (context) => AlertDialog(
+          builder: (context) => AppDialog(
             title: Text(l.unsavedChanges),
             actions: [
               TextButton(

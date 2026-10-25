@@ -161,7 +161,7 @@ class _WordColorSheetContentState extends State<_WordColorSheetContent> {
     final selected = await showDialog<Color>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) => AppDialog(
           title: Text(widget.title),
           content: TextField(
             controller: input,

@@ -18,7 +18,7 @@ extension _WordRecovery on _DocumentEditorPageState {
       context: context,
       animationStyle: AppMotion.dialog(context),
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(strings.wordDraftRecovery),
         content: Text(
           conflict ? strings.wordDraftConflict : strings.wordDraftRecoverPrompt,

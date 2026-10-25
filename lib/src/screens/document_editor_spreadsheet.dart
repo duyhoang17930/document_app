@@ -297,7 +297,7 @@ extension _EditorSpreadsheetActions on _NonWordDocumentEditorPageState {
     final route = DialogRoute<List<String>>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(AppLocalizations.of(context).uiFindAndReplace),
         content: Column(
           mainAxisSize: MainAxisSize.min,

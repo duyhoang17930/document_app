@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_motion.dart';
+import '../app_dialog.dart';
 import '../app_iconify.dart';
 
 Future<Color?> showEditorColorPicker(
@@ -84,7 +85,7 @@ class _ColorPickerState extends State<_ColorPicker> {
     final selected = await showDialog<Color>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) => AppDialog(
           title: Text(widget.title),
           content: TextField(
             controller: input,

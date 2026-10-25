@@ -57,7 +57,7 @@ final class _SignatureCaptureDialogState extends State<SignatureCaptureDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return AppDialog(
       title: const Text('Draw signature'),
       content: SizedBox(
         width: 640,

@@ -24,83 +24,24 @@ class WordSaveChangesDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = WordLocalizations.of(context);
-    Widget action(String label, WordSaveChoice choice, Color color) => Expanded(
-      child: TextButton(
-        key: ValueKey('word-save-choice-${choice.name}'),
-        onPressed: () => Navigator.pop(context, choice),
-        style: TextButton.styleFrom(
-          foregroundColor: color,
-          minimumSize: const Size(0, 44),
-          shape: const RoundedRectangleBorder(),
-          textStyle: const TextStyle(fontFamily: 'SFProText', fontSize: 18),
-        ),
-        child: Text(label),
-      ),
-    );
-    return Dialog(
+    return AppDialog(
       key: const ValueKey('word-save-changes-dialog'),
-      backgroundColor: const Color(0xFFF2F2F2),
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      constraints: const BoxConstraints(maxWidth: 270),
+      constraints: const BoxConstraints(maxWidth: 320),
       insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  strings.wordSavePromptTitle,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'SFProText',
-                    color: Colors.black,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  strings.wordSavePromptMessage,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'SFProText',
-                    color: Colors.black,
-                    fontSize: 14,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Divider(height: 1, thickness: .5, color: Color(0xFFC7C7CC)),
-          IntrinsicHeight(
-            child: Row(
-              children: [
-                action(
-                  'Discard',
-                  WordSaveChoice.discard,
-                  const Color(0xFFFF3B30),
-                ),
-                const VerticalDivider(
-                  width: 1,
-                  thickness: .5,
-                  color: Color(0xFFC7C7CC),
-                ),
-                action(
-                  strings.wordSavePromptTitle,
-                  WordSaveChoice.save,
-                  const Color(0xFF007AFF),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+      title: Text(strings.wordSavePromptTitle),
+      content: Text(strings.wordSavePromptMessage),
+      actions: [
+        TextButton(
+          key: const ValueKey('word-save-choice-discard'),
+          onPressed: () => Navigator.pop(context, WordSaveChoice.discard),
+          child: const Text('Discard'),
+        ),
+        FilledButton(
+          key: const ValueKey('word-save-choice-save'),
+          onPressed: () => Navigator.pop(context, WordSaveChoice.save),
+          child: Text(strings.wordSavePromptTitle),
+        ),
+      ],
     );
   }
 }
@@ -137,7 +78,7 @@ class _WordPrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = WordLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       backgroundColor: isFileName ? Colors.white : const Color(0xFFF8F8F8),
       surfaceTintColor: Colors.transparent,
       elevation: isFileName ? 16 : 0,

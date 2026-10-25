@@ -321,7 +321,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
     final route = DialogRoute<String>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: const Text('Edit text'),
         content: SizedBox(
           width: 480,
@@ -658,7 +658,7 @@ class _SlideCanvasState extends State<SlideCanvas> {
                                 final confirmed = await showDialog<bool>(
                                   context: context,
                                   animationStyle: AppMotion.dialog(context),
-                                  builder: (context) => AlertDialog(
+                                  builder: (context) => AppDialog(
                                     title: Text(l.delete),
                                     content: Text(l.deleteConfirmation),
                                     actions: [

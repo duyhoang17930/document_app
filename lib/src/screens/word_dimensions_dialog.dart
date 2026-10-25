@@ -59,7 +59,7 @@ class _WordDimensionsDialogState extends State<WordDimensionsDialog> {
           : null;
     }
 
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.wordMedia(widget.image ? 'resizeImage' : 'insertTable')),
       content: Form(
         key: _form,

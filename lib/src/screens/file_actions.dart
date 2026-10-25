@@ -18,7 +18,7 @@ Future<bool> _confirmFileDelete(BuildContext context) async {
   return await showDialog<bool>(
         context: context,
         animationStyle: AppMotion.dialog(context),
-        builder: (context) => AlertDialog(
+        builder: (context) => AppDialog(
           title: Text(l.delete),
           content: Text(l.deleteConfirmation),
           actions: [

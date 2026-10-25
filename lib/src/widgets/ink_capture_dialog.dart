@@ -38,7 +38,7 @@ final class _InkCaptureDialogState extends State<InkCaptureDialog> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return AlertDialog(
+    return AppDialog(
       title: Text(l.pdfDrawTitle),
       content: SizedBox(
         width: 640,

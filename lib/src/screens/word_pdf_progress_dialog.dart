@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/word_localizations.dart';
 import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
@@ -163,6 +164,10 @@ class WordPdfProgressDialog<T> extends StatelessWidget {
                         ),
                         FilledButton(
                           onPressed: task.start,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppTheme.actionBlue,
+                            foregroundColor: Colors.white,
+                          ),
                           child: Text(l.retry),
                         ),
                       ],

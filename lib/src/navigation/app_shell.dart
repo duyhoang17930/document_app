@@ -192,7 +192,7 @@ class _AppShellState extends State<AppShell> {
                       child: FloatingActionButton(
                         heroTag: 'main-create-button',
                         onPressed: () => _showCreateSheet(context),
-                        backgroundColor: const Color(0xFF278BFA),
+                        backgroundColor: AppTheme.actionBlue,
                         foregroundColor: Colors.white,
                         elevation: 6,
                         shape: const CircleBorder(),

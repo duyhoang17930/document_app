@@ -48,7 +48,7 @@ class _TemplatesPageState extends State<TemplatesPage> {
     final create = await showDialog<bool>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Row(
           children: [
             _TemplateTypeBadge(type: template.type),

@@ -217,7 +217,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     return await showDialog<bool>(
           context: context,
           animationStyle: AppMotion.dialog(context),
-          builder: (context) => AlertDialog(
+          builder: (context) => AppDialog(
             title: Text(title),
             scrollable: true,
             content: Text(message),
@@ -283,7 +283,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
       context: context,
       animationStyle: AppMotion.dialog(context),
       builder: (context) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
+        builder: (context, update) => AppDialog(
           title: Text(title),
           scrollable: true,
           content: Column(
@@ -372,7 +372,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
     final route = DialogRoute<String>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(title),
         content: TextField(
           controller: controller,

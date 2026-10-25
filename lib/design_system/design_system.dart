@@ -5,6 +5,7 @@ export 'src/state/ui_state.dart';
 export 'src/widgets/app_page_header.dart';
 export 'src/widgets/app_choice_controls.dart';
 export 'src/widgets/app_status_view.dart';
+export 'src/widgets/app_dialog.dart';
 export 'src/widgets/document_type_badge.dart';
 export 'src/theme/document_colors.dart';
 export 'src/widgets/app_action_sheet.dart';

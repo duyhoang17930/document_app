@@ -28,7 +28,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           context: context,
           animationStyle: AppMotion.dialog(context),
           barrierDismissible: false,
-          builder: (context) => AlertDialog(
+          builder: (context) => AppDialog(
             title: Text(l.unsavedChanges),
             content: Text(l.recoverDraft),
             actions: [
@@ -380,11 +380,12 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
                                       )
                                     : null,
                                 style: FilledButton.styleFrom(
-                                  backgroundColor: scheme.primary,
-                                  disabledBackgroundColor: scheme.primary
-                                      .withValues(alpha: .45),
+                                  backgroundColor: AppTheme.actionBlue,
+                                  disabledBackgroundColor:
+                                      scheme.surfaceContainerHighest,
                                   foregroundColor: Colors.white,
-                                  disabledForegroundColor: Colors.white,
+                                  disabledForegroundColor:
+                                      scheme.onSurfaceVariant,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(20),
                                   ),

@@ -358,7 +358,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     final confirmed = await showDialog<bool>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(AppLocalizations.of(context).uiDeleteDocument),
         content: Text(AppLocalizations.of(context).deleteConfirmation),
         actions: [

@@ -39,7 +39,7 @@ Future<String?> promptSpreadsheetFormula(
   final route = DialogRoute<String>(
     context: context,
     animationStyle: AppMotion.dialog(context),
-    builder: (context) => AlertDialog(
+    builder: (context) => AppDialog(
       title: Text('$function arguments'),
       content: Form(
         key: formKey,

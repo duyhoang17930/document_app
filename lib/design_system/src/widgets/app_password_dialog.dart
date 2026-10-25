@@ -149,12 +149,10 @@ class _AppPasswordDialogState extends State<AppPasswordDialog> {
                           ? () => widget.onSubmit(_controller.text)
                           : null,
                       style: FilledButton.styleFrom(
-                        backgroundColor: scheme.primary,
-                        disabledBackgroundColor: scheme.primary.withValues(
-                          alpha: .45,
-                        ),
+                        backgroundColor: AppTheme.actionBlue,
+                        disabledBackgroundColor: scheme.surfaceContainerHighest,
                         foregroundColor: Colors.white,
-                        disabledForegroundColor: Colors.white,
+                        disabledForegroundColor: scheme.onSurfaceVariant,
                         padding: EdgeInsets.zero,
                         shape: const RoundedRectangleBorder(
                           borderRadius: AppRadius.button,
