@@ -1031,17 +1031,23 @@ class _TemplatePreviewPaper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final officeDocument =
+        template.type == DocumentFileType.docx ||
+        template.type == DocumentFileType.xlsx;
     if (template.previewAsset != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.asset(
-          template.previewAsset!,
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-          filterQuality: FilterQuality.high,
-          errorBuilder: (context, error, stackTrace) =>
-              _TemplatePreviewFallback(template: template),
+        child: ColoredBox(
+          color: Colors.white,
+          child: Image.asset(
+            template.previewAsset!,
+            fit: officeDocument ? BoxFit.contain : BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            filterQuality: FilterQuality.high,
+            errorBuilder: (context, error, stackTrace) =>
+                _TemplatePreviewFallback(template: template),
+          ),
         ),
       );
     }
