@@ -130,16 +130,6 @@ class PdfWordProgressDialog<T> extends StatelessWidget {
                             color: colors.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          s.policy,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
                         const SizedBox(height: 20),
                         if (failed) ...[
                           Text(
