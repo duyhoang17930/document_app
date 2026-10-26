@@ -8,6 +8,7 @@ import 'pdf_word_model.dart';
 const _w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const _r =
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const _defaultWordFont = 'Arial';
 String _escape(String value) => XmlText(
   value.replaceAll(RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'), ''),
 ).toXmlString();
@@ -37,7 +38,7 @@ Uint8List buildPdfWordDocument(List<WordPage> pages) {
   );
   var pictureId = 0;
   String paragraph(WordParagraph p) {
-    return '<w:p><w:pPr><w:spacing w:after="60" w:line="240" w:lineRule="auto"/></w:pPr>${p.runs.map((r) => '<w:r><w:rPr><w:rFonts w:ascii="Noto Sans" w:hAnsi="Noto Sans" w:cs="Noto Sans"/><w:sz w:val="${(r.size * 2).round()}"/>${r.bold ? '<w:b/>' : ''}${r.italic ? '<w:i/>' : ''}<w:color w:val="${RegExp(r'^[0-9A-Fa-f]{6}$').hasMatch(r.color) ? r.color : '000000'}"/></w:rPr><w:t xml:space="preserve">${_escape(r.text)}</w:t></w:r>').join()}</w:p>';
+    return '<w:p><w:pPr><w:spacing w:after="60" w:line="240" w:lineRule="auto"/></w:pPr>${p.runs.map((r) => '<w:r><w:rPr><w:rFonts w:ascii="$_defaultWordFont" w:hAnsi="$_defaultWordFont" w:eastAsia="$_defaultWordFont" w:cs="$_defaultWordFont"/><w:sz w:val="${(r.size * 2).round()}"/>${r.bold ? '<w:b/>' : ''}${r.italic ? '<w:i/>' : ''}<w:color w:val="${RegExp(r'^[0-9A-Fa-f]{6}$').hasMatch(r.color) ? r.color : '000000'}"/></w:rPr><w:t xml:space="preserve">${_escape(r.text)}</w:t></w:r>').join()}</w:p>';
   }
 
   String block(WordBlock value, double availableWidth) {
@@ -91,7 +92,7 @@ Uint8List buildPdfWordDocument(List<WordPage> pages) {
   );
   xml(
     'word/styles.xml',
-    '<w:styles xmlns:w="$_w"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Noto Sans" w:hAnsi="Noto Sans"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>',
+    '<w:styles xmlns:w="$_w"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="$_defaultWordFont" w:hAnsi="$_defaultWordFont" w:eastAsia="$_defaultWordFont" w:cs="$_defaultWordFont"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>',
   );
   xml('word/numbering.xml', '<w:numbering xmlns:w="$_w"/>');
   xml(

@@ -49,7 +49,7 @@ class NativePdfWordOcr implements PdfWordOcr {
       cancel.check();
       final hocr = await const TesseractOcrBackend().recognize(
         file.path,
-        'eng+vie',
+        'vie+eng',
         hocr: true,
         isCancelled: () => cancel.isCancelled,
       );

@@ -41,6 +41,38 @@ void main() {
       );
     },
   );
+  test('superscripts and subscripts stay in reading order with their text', () {
+    final glyphs = [
+      const WordGlyph('P', WordBox(28.97, 99.54, 4.57, 7.25)),
+      const WordGlyph('o', WordBox(34.60, 101.25, 4.96, 5.63)),
+      const WordGlyph('w', WordBox(40.21, 101.34, 7.64, 5.44)),
+      const WordGlyph('e', WordBox(48.51, 101.25, 4.58, 5.63)),
+      const WordGlyph('r', WordBox(54.45, 101.25, 3.13, 5.54)),
+      const WordGlyph('s', WordBox(58.24, 101.25, 3.83, 5.63)),
+      const WordGlyph(': ', WordBox(63.24, 101.21, 1.24, 5.71)),
+      const WordGlyph('x', WordBox(67.98, 101.35, 4.93, 5.44)),
+      const WordGlyph('² ', WordBox(73.33, 98.13, 2.83, 4.50)),
+      const WordGlyph('+ ', WordBox(79.69, 100.75, 4.70, 4.93)),
+      const WordGlyph('y', WordBox(87.52, 101.35, 5.09, 7.83)),
+      const WordGlyph('₁', WordBox(92.98, 103.77, 2.03, 4.31)),
+      const WordGlyph(
+        '=',
+        WordBox(99.27, 101.85, 4.58, 2.77),
+        wordBoundary: true,
+      ),
+      const WordGlyph(
+        'z',
+        WordBox(107.42, 101.35, 3.92, 5.44),
+        wordBoundary: true,
+      ),
+      const WordGlyph('₀', WordBox(111.92, 103.69, 3.11, 4.47)),
+    ];
+    final text = reconstructWordPage(
+      glyphs,
+      600,
+    ).whereType<WordParagraph>().map((paragraph) => paragraph.text).join(' ');
+    expect(text, 'Powers: x² + y₁ = z₀');
+  });
   test(
     'complete ruled grid becomes editable table, aligned prose does not',
     () {
@@ -138,6 +170,14 @@ void main() {
       final package = validatedDocxPackage(bytes),
           xml = validatedDocxPackage(bytes).readXml('word/document.xml');
       expect(DocxDocument(package).plainText, contains('Việt <&> 😀'));
+      expect(
+        package
+            .readXml('word/document.xml')
+            .findAllElements('w:rFonts')
+            .first
+            .getAttribute('w:ascii'),
+        'Arial',
+      );
       expect(xml.findAllElements('w:sectPr'), hasLength(2));
       expect(xml.findAllElements('w:b'), hasLength(1));
       expect(

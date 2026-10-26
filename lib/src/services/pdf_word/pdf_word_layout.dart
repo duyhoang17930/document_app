@@ -120,13 +120,19 @@ List<WordParagraph> _flatParagraphs(List<WordGlyph> glyphs) {
   final lines = <List<WordGlyph>>[];
   for (final glyph in glyphs) {
     List<WordGlyph>? target;
-    // Cluster by baseline, then split a line at a large horizontal gutter.
+    // PDF engines return tight boxes around each glyph. Superscripts can have
+    // only a small vertical overlap with the ordinary glyphs on their line;
+    // keep that lower threshold so they do not become a separate paragraph.
     for (final line in lines.reversed.take(8)) {
-      final overlap =
-          math.min(line.first.box.bottom, glyph.box.bottom) -
-          math.max(line.first.box.top, glyph.box.top);
-      if (overlap >= math.min(line.first.box.height, glyph.box.height) * .3 ||
-          (line.first.box.bottom - glyph.box.bottom).abs() <= 1) {
+      final sameLine = line.any((existing) {
+        final overlap =
+            math.min(existing.box.bottom, glyph.box.bottom) -
+            math.max(existing.box.top, glyph.box.top);
+        return overlap >=
+                math.min(existing.box.height, glyph.box.height) * .25 ||
+            (existing.box.bottom - glyph.box.bottom).abs() <= 1;
+      });
+      if (sameLine) {
         target = line;
         break;
       }

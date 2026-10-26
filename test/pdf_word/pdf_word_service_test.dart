@@ -15,6 +15,8 @@ import 'package:document_app/src/services/pdf_word/pdf_word_service.dart';
 import 'package:document_app/src/services/pdf_word/pdf_word_ocr.dart';
 import 'pdf_word_test_bootstrap.dart';
 
+const _performanceOutput = String.fromEnvironment('PDF_WORD_PERF_OUTPUT_DIR');
+
 class TestOcr implements PdfWordOcr {
   TestOcr({
     this.supported = true,
@@ -58,6 +60,9 @@ void main() {
   setUpAll(() async {
     root = await configurePdfWordTestEnvironment('pdf-word-acceptance-');
     addTearDown(() => root.delete(recursive: true));
+    if (_performanceOutput.isNotEmpty) {
+      await Directory(_performanceOutput).create(recursive: true);
+    }
     fontData = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
   });
   Future<File> pdf(String name, List<pw.Widget> pages) async {
@@ -425,18 +430,24 @@ void main() {
           );
         }
         await File('${root.path}/text-$count.docx').writeAsBytes(result.bytes);
-        await File('${root.path}/text-$count.metrics.json').writeAsString(
-          jsonEncode({
-            'pages': count,
-            'inputBytes': await source.length(),
-            'outputBytes': result.bytes.length,
-            'milliseconds': millis,
-            'hostRssBefore': rssBefore,
-            'hostRssAfter': rssAfter,
-            'peakRssMeasured': false,
-            'engine': 'Linux PDFium; no native OCR',
-          }),
-        );
+        final metrics = jsonEncode({
+          'pages': count,
+          'inputBytes': await source.length(),
+          'outputBytes': result.bytes.length,
+          'milliseconds': millis,
+          'hostRssBefore': rssBefore,
+          'hostRssAfter': rssAfter,
+          'peakRssMeasured': false,
+          'engine': '${Platform.operatingSystem} PDFium; no native OCR',
+        });
+        await File(
+          '${root.path}/text-$count.metrics.json',
+        ).writeAsString(metrics);
+        if (_performanceOutput.isNotEmpty) {
+          await File(
+            '$_performanceOutput/text-$count.metrics.json',
+          ).writeAsString(metrics);
+        }
       },
     );
   }
