@@ -42,13 +42,19 @@ class _ToolInputPageState extends State<ToolInputPage> {
   @override
   void initState() {
     super.initState();
+    LocalDocumentLibrary.instance.addListener(_onLibraryChanged);
     final initial = widget.args.initialFile;
     if (initial != null && _accepts(initial)) _selected.add(initial.id);
     _load();
   }
 
+  void _onLibraryChanged() {
+    if (mounted) unawaited(_load());
+  }
+
   @override
   void dispose() {
+    LocalDocumentLibrary.instance.removeListener(_onLibraryChanged);
     _wordPdfDialog?.dispose();
     _pdfWordTask?.dispose();
     super.dispose();

@@ -170,6 +170,30 @@ Content:
     _persist(context, ref);
   }
 
+  Future<void> _showPreviewStylePicker(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final l = AppLocalizations.of(context);
+    final selected = ref.read(showThumbnailsProvider);
+    final value = await showModalBottomSheet<bool>(
+      context: context,
+      sheetAnimationStyle: AppMotion.sheet(context),
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .26),
+      builder: (context) => AppSelectionSheet<bool>(
+        title: l.documentPreviewStyle,
+        selected: selected,
+        choices: [(true, l.firstPagePreview), (false, l.fileThumbnailIcon)],
+      ),
+    );
+    if (value == null || !context.mounted) return;
+    ref.read(showThumbnailsProvider.notifier).state = value;
+    _persist(context, ref);
+  }
+
   Future<void> _showShareAppSheet(BuildContext context) async {
     final l = AppLocalizations.of(context);
     final url = _publicUrl.isNotEmpty ? _publicUrl : _storeUrl;
@@ -239,17 +263,13 @@ Content:
                 ),
               ),
               _SettingsRow(
-                icon: Icons.photo_size_select_small_outlined,
+                icon: Icons.preview_outlined,
                 assetPath: 'assets/icons/settings/file-thumbnails.svg',
-                title: l.showThumbnails,
-                subtitle: l.showThumbnailsDescription,
-                trailing: _SettingsToggle(
-                  value: ref.watch(showThumbnailsProvider),
-                  onChanged: (value) {
-                    ref.read(showThumbnailsProvider.notifier).state = value;
-                    _persist(context, ref);
-                  },
-                ),
+                title: l.documentPreviewStyle,
+                subtitle: ref.watch(showThumbnailsProvider)
+                    ? l.firstPagePreview
+                    : l.fileThumbnailIcon,
+                onTap: () => _showPreviewStylePicker(context, ref),
               ),
             ],
           ),

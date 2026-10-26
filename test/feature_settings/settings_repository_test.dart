@@ -29,6 +29,6 @@ void main() {
     final loaded = await SecureSettingsRepository(store).load();
 
     expect(loaded.theme, ThemePreference.system);
-    expect(loaded.showThumbnails, isFalse);
+    expect(loaded.showThumbnails, isTrue);
   });
 }

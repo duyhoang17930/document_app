@@ -224,6 +224,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show document previews in the file library.';
 
   @override
+  String get documentPreviewStyle => 'Document preview style';
+
+  @override
+  String get documentPreviewStyleDescription =>
+      'Choose a first-page preview or a file icon.';
+
+  @override
+  String get firstPagePreview => 'First-page preview';
+
+  @override
+  String get fileThumbnailIcon => 'File thumbnail / icon';
+
+  @override
   String get appLock => 'App lock';
 
   @override

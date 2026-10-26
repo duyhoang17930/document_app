@@ -518,6 +518,30 @@ abstract class AppLocalizations {
   /// **'Show document previews in the file library.'**
   String get showThumbnailsDescription;
 
+  /// No description provided for @documentPreviewStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'Document preview style'**
+  String get documentPreviewStyle;
+
+  /// No description provided for @documentPreviewStyleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a first-page preview or a file icon.'**
+  String get documentPreviewStyleDescription;
+
+  /// No description provided for @firstPagePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'First-page preview'**
+  String get firstPagePreview;
+
+  /// No description provided for @fileThumbnailIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'File thumbnail / icon'**
+  String get fileThumbnailIcon;
+
   /// No description provided for @appLock.
   ///
   /// In en, this message translates to:

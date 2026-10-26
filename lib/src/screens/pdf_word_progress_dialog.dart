@@ -132,6 +132,16 @@ class PdfWordProgressDialog<T> extends StatelessWidget {
                         ),
                         const SizedBox(height: 20),
                         if (failed) ...[
+                          if (task.failedStage != null) ...[
+                            Text(
+                              s.stage(task.failedStage!),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
                           Text(
                             s.failure(task.error),
                             textAlign: TextAlign.center,

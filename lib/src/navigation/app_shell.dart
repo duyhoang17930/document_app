@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui';
 
@@ -12,9 +13,23 @@ import 'package:document_app/engines/scan/engine_scan.dart';
 import '../l10n/app_localizations.dart';
 import 'tab_scroll_coordinator.dart';
 import '../services/local_document_library.dart';
+import '../services/new_document_workflow.dart';
+import '../screens/tool_input_args.dart';
 part 'app_shell_actions.dart';
 
 final homeSelectionMode = ValueNotifier<bool>(false);
+
+enum _CreateSheetAction {
+  open,
+  importFile,
+  document,
+  spreadsheet,
+  presentation,
+  scan,
+  imageToPdf,
+  wordToPdf,
+  allTools,
+}
 
 class AppShell extends StatefulWidget {
   const AppShell({
@@ -34,6 +49,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   final TabScrollCoordinator _scrollCoordinator = TabScrollCoordinator();
+  bool _creatingBlankDocument = false;
 
   @override
   void dispose() {
@@ -270,9 +286,57 @@ class _AppShellState extends State<AppShell> {
     ),
   ];
 
-  Future<void> _showCreateSheet(BuildContext context) {
+  Future<void> _createBlankFromHome(
+    BuildContext context,
+    String extension,
+  ) async {
+    if (_creatingBlankDocument) return;
+    setState(() => _creatingBlankDocument = true);
+    try {
+      final item = await createBlankDocument(context, extension: extension);
+      if (item != null && context.mounted) {
+        await context.push('/editor', extra: item);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _creatingBlankDocument = false);
+    }
+  }
+
+  Future<void> _openPdfToolFromHome(
+    BuildContext context,
+    String action,
+    String label,
+  ) async {
+    try {
+      if (!context.mounted) return;
+      final navigation = context.push(
+        '/tool-input',
+        extra: ToolInputArgs(action: action, label: label),
+      );
+      unawaited(navigation);
+      await LocalDocumentLibrary.instance.recordToolUse(action);
+    } catch (_) {
+      if (context.mounted) {
+        AppAnnouncementBar.show(
+          context,
+          message: AppLocalizations.of(context).actionFailed,
+          kind: AppAnnouncementKind.error,
+        );
+      }
+    }
+  }
+
+  Future<void> _showCreateSheet(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
-    return showModalBottomSheet<void>(
+    final action = await showModalBottomSheet<_CreateSheetAction>(
       context: context,
       sheetAnimationStyle: AppMotion.sheet(context),
       isScrollControlled: true,
@@ -280,54 +344,70 @@ class _AppShellState extends State<AppShell> {
       barrierColor: Colors.black.withValues(alpha: .12),
       builder: (sheetContext) => _CreateActionSheet(
         l10n: l10n,
-        onOpen: () async {
-          Navigator.pop(sheetContext);
-          final item = await context.push<Object>('/pick-file');
-          if (context.mounted && item != null) {
-            context.push('/editor', extra: item);
-          }
-        },
-        onImport: () async {
-          Navigator.pop(sheetContext);
-          await _importFile(context);
-        },
-        onCreateDocument: () {
-          Navigator.pop(sheetContext);
-          context.go('/templates');
-        },
-        onCreateSpreadsheet: () {
-          Navigator.pop(sheetContext);
-          context.go('/templates');
-        },
-        onCreatePresentation: () {
-          Navigator.pop(sheetContext);
-          context.go('/templates');
-        },
-        onScan: () async {
-          Navigator.pop(sheetContext);
-          try {
-            final pages = await const CunningScannerService().scan();
-            if (context.mounted && pages.isNotEmpty) {
-              context.push('/scan-review', extra: pages);
-            } else if (pages.isNotEmpty) {
-              await CunningScannerService.disposePages(pages);
-            }
-          } catch (error) {
-            if (context.mounted) {
-              AppAnnouncementBar.show(
-                context,
-                message: l10n.scanFailed,
-                kind: AppAnnouncementKind.error,
-              );
-            }
-          }
-        },
-        onPdfTools: () {
-          Navigator.pop(sheetContext);
-          context.go('/tools');
-        },
+        onOpen: () => Navigator.pop(sheetContext, _CreateSheetAction.open),
+        onImport: () =>
+            Navigator.pop(sheetContext, _CreateSheetAction.importFile),
+        onCreateDocument: () =>
+            Navigator.pop(sheetContext, _CreateSheetAction.document),
+        onCreateSpreadsheet: () =>
+            Navigator.pop(sheetContext, _CreateSheetAction.spreadsheet),
+        onCreatePresentation: () =>
+            Navigator.pop(sheetContext, _CreateSheetAction.presentation),
+        onScan: () => Navigator.pop(sheetContext, _CreateSheetAction.scan),
+        onImageToPdf: () =>
+            Navigator.pop(sheetContext, _CreateSheetAction.imageToPdf),
+        onWordToPdf: () =>
+            Navigator.pop(sheetContext, _CreateSheetAction.wordToPdf),
+        onAllTools: () =>
+            Navigator.pop(sheetContext, _CreateSheetAction.allTools),
       ),
     );
+
+    if (!context.mounted || action == null) return;
+    final reverseDuration = AppMotion.sheet(context).reverseDuration;
+    if (reverseDuration != null && reverseDuration > Duration.zero) {
+      await Future<void>.delayed(reverseDuration);
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    if (!context.mounted) return;
+    switch (action) {
+      case _CreateSheetAction.open:
+        final item = await context.push<Object>('/pick-file');
+        if (context.mounted && item != null) {
+          await context.push('/editor', extra: item);
+        }
+      case _CreateSheetAction.importFile:
+        await _importFile(context);
+      case _CreateSheetAction.document:
+        await _createBlankFromHome(context, 'docx');
+      case _CreateSheetAction.spreadsheet:
+        await _createBlankFromHome(context, 'xlsx');
+      case _CreateSheetAction.presentation:
+        await _createBlankFromHome(context, 'pptx');
+      case _CreateSheetAction.scan:
+        try {
+          final pages = await const CunningScannerService().scan();
+          if (context.mounted && pages.isNotEmpty) {
+            await context.push('/scan-review', extra: pages);
+          } else if (pages.isNotEmpty) {
+            await CunningScannerService.disposePages(pages);
+          }
+        } catch (_) {
+          if (context.mounted) {
+            AppAnnouncementBar.show(
+              context,
+              message: l10n.scanFailed,
+              kind: AppAnnouncementKind.error,
+            );
+          }
+        }
+      case _CreateSheetAction.imageToPdf:
+        await _openPdfToolFromHome(context, 'imageToPdf', l10n.imageToPdf);
+      case _CreateSheetAction.wordToPdf:
+        await _openPdfToolFromHome(context, 'wordToPdf', l10n.wordToPdf);
+      case _CreateSheetAction.allTools:
+        context.go('/tools');
+    }
   }
 
   Future<void> _importFile(BuildContext context) async {

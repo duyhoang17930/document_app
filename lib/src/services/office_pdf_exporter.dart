@@ -531,7 +531,34 @@ final class OfficePdfExporter {
     final output = pw.Document(theme: await _theme());
     final size = model.slideSize;
     for (final part in model.slidePartNames) {
-      final objects = model.visualObjects(part);
+      final allObjects = model.visualObjects(part);
+      final invalidContentBounds = allObjects.where(
+        (object) =>
+            (!object.width.isFinite ||
+                !object.height.isFinite ||
+                object.width <= 0 ||
+                object.height <= 0) &&
+            (object.image != null ||
+                object.chart != null ||
+                object.text.trim().isNotEmpty),
+      );
+      if (invalidContentBounds.isNotEmpty) {
+        throw const FormatException(
+          'A slide contains visible content with invalid drawing bounds.',
+        );
+      }
+      // PowerPoint commonly stores zero-sized decorative/group placeholders
+      // in the inherited layout tree. They have no visible content, but
+      // passing them to pdf.Image creates a 0/0 fit ratio and NaN PDF matrix.
+      final objects = allObjects
+          .where(
+            (object) =>
+                object.width.isFinite &&
+                object.height.isFinite &&
+                object.width > 0 &&
+                object.height > 0,
+          )
+          .toList(growable: false);
       if (objects.any((o) => o.unsupported)) {
         throw const FormatException(
           'A chart or diagram has no supported drawing/cache. Share the original presentation; PDF export would omit content.',

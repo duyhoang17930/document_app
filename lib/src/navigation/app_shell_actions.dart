@@ -9,7 +9,9 @@ class _CreateActionSheet extends StatelessWidget {
     required this.onCreateSpreadsheet,
     required this.onCreatePresentation,
     required this.onScan,
-    required this.onPdfTools,
+    required this.onImageToPdf,
+    required this.onWordToPdf,
+    required this.onAllTools,
   });
 
   final AppLocalizations l10n;
@@ -19,7 +21,9 @@ class _CreateActionSheet extends StatelessWidget {
   final VoidCallback onCreateSpreadsheet;
   final VoidCallback onCreatePresentation;
   final VoidCallback onScan;
-  final VoidCallback onPdfTools;
+  final VoidCallback onImageToPdf;
+  final VoidCallback onWordToPdf;
+  final VoidCallback onAllTools;
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +142,7 @@ class _CreateActionSheet extends StatelessWidget {
                             color: Color(0xFFF4B400),
                           ),
                           label: l10n.imageToPdf,
-                          onTap: onPdfTools,
+                          onTap: onImageToPdf,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -150,7 +154,7 @@ class _CreateActionSheet extends StatelessWidget {
                             compact: true,
                           ),
                           label: l10n.wordToPdf,
-                          onTap: onPdfTools,
+                          onTap: onWordToPdf,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -158,7 +162,7 @@ class _CreateActionSheet extends StatelessWidget {
                         child: _CreatePdfToolAction(
                           icon: const _AddToolIcon(),
                           label: l10n.allTools,
-                          onTap: onPdfTools,
+                          onTap: onAllTools,
                         ),
                       ),
                     ],

@@ -7,19 +7,24 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart' show PdfPageFormat;
-import 'package:pdfrx/pdfrx.dart' show Pdfrx;
 import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
 import 'package:image/image.dart' as img;
 import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/engines/docx/src/docx_validation.dart';
 import 'package:document_app/src/services/pdf_word/pdf_word_service.dart';
 import 'package:document_app/src/services/pdf_word/pdf_word_ocr.dart';
+import 'pdf_word_test_bootstrap.dart';
 
 class TestOcr implements PdfWordOcr {
-  TestOcr({this.supported = true, this.empty = false, this.gate});
+  TestOcr({
+    this.supported = true,
+    this.empty = false,
+    this.math = false,
+    this.gate,
+  });
   @override
   final bool supported;
-  final bool empty;
+  final bool empty, math;
   final Completer<void>? gate;
   int calls = 0;
   @override
@@ -35,6 +40,11 @@ class TestOcr implements PdfWordOcr {
     await gate?.future;
     cancel.check();
     if (empty) return const PdfWordOcrResult([]);
+    if (math) {
+      return const PdfWordOcrResult([
+        WordGlyph('x2+y2=z2', WordBox(30, 40, 150, 12)),
+      ], lowConfidence: true);
+    }
     return const PdfWordOcrResult([
       WordGlyph('OCR scan Việt', WordBox(30, 40, 150, 12)),
     ], lowConfidence: true);
@@ -43,14 +53,11 @@ class TestOcr implements PdfWordOcr {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final root = Directory('/tmp/pdf-word-acceptance');
+  late Directory root;
   late ByteData fontData;
   setUpAll(() async {
-    await root.create(recursive: true);
-    Pdfrx.cacheDirectoryPath = root.path;
-    Pdfrx.pdfiumModulePath = File(
-      'build/native_assets/linux/libpdfium.so',
-    ).absolute.path;
+    root = await configurePdfWordTestEnvironment('pdf-word-acceptance-');
+    addTearDown(() => root.delete(recursive: true));
     fontData = await rootBundle.load('assets/fonts/NotoSans-Regular.ttf');
   });
   Future<File> pdf(String name, List<pw.Widget> pages) async {
@@ -121,25 +128,34 @@ void main() {
     },
   );
   test(
-    'scan unsupported, empty OCR, corrupt and all-blank fail without a document',
+    'scan fallback preserves a nonblank page when OCR is unavailable or empty',
     () async {
       final source = await pdf('scan', [pw.Image(pw.MemoryImage(scanImage()))]);
-      await expectLater(
-        service(TestOcr(supported: false)).convert(source.path),
-        throwsA(
-          isA<PdfWordFailure>().having(
-            (e) => e.code,
-            'code',
-            'offline-ocr-unavailable',
-          ),
-        ),
+      final unsupported = await service(
+        TestOcr(supported: false),
+      ).convert(source.path);
+      expect(unsupported.pages, [PdfWordPageKind.scan]);
+      expect(
+        validatedDocxPackage(unsupported.bytes).partNames,
+        contains('word/media/picture1.png'),
       );
-      await expectLater(
-        service(TestOcr(empty: true)).convert(source.path),
-        throwsA(
-          isA<PdfWordFailure>().having((e) => e.code, 'code', 'ocr-no-text'),
-        ),
+      expect(unsupported.warnings, contains('ocr-unavailable-image-fallback'));
+
+      final empty = await service(TestOcr(empty: true)).convert(source.path);
+      expect(empty.pages, [PdfWordPageKind.scan]);
+      expect(
+        validatedDocxPackage(empty.bytes).partNames,
+        contains('word/media/picture1.png'),
       );
+      expect(empty.warnings, contains('ocr-empty-image-fallback'));
+
+      final math = await service(TestOcr(math: true)).convert(source.path);
+      expect(math.pages, [PdfWordPageKind.scan]);
+      expect(
+        validatedDocxPackage(math.bytes).partNames,
+        contains('word/media/picture1.png'),
+      );
+      expect(math.warnings, contains('ocr-low-confidence-math-image-fallback'));
       final blank = await pdf('blank', [pw.SizedBox()]);
       await expectLater(
         service(TestOcr()).convert(blank.path),

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart' show Color;
 import 'package:pdf_document/pdf_document.dart';
@@ -333,11 +334,17 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   /// identity or document integrity.
   void addImage(Uint8List imageBytes, {int? pageIndex, PdfRect? rect}) {
     if (imageBytes.isEmpty) return;
+    final image = PdfEmbeddableImage.decode(imageBytes);
+    final targetPage = pageIndex ?? activePageIndex;
+    if (targetPage < 0 || targetPage >= _document.pageCount) return;
+    final targetRect =
+        rect ??
+        placement ??
+        _defaultImagePlacement(targetPage, image.width / image.height);
     _mutate(
-      pageIndex: pageIndex,
-      rect: rect,
+      pageIndex: targetPage,
+      rect: targetRect,
       operation: (editor, page, box, name) {
-        final image = PdfEmbeddableImage.decode(imageBytes);
         editor.addImageStamp(page, box, image, name: name);
       },
     );
@@ -497,6 +504,30 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
       box.bottom,
       box.top - height,
     );
+    return PdfRect(left, bottom, left + width, bottom + height);
+  }
+
+  PdfRect _defaultImagePlacement(int pageIndex, double aspectRatio) {
+    final box = _document.page(pageIndex).cropBox;
+    final ratio = aspectRatio.isFinite && aspectRatio > 0 ? aspectRatio : 1.0;
+    final insetX = math.min(36.0, box.width / 2);
+    final insetY = math.min(36.0, box.height / 2);
+    final maxWidth = math.max(1.0, math.min(280.0, box.width - insetX * 2));
+    final maxHeight = math.max(1.0, math.min(120.0, box.height - insetY * 2));
+    var width = maxWidth;
+    var height = width / ratio;
+    if (height > maxHeight) {
+      height = maxHeight;
+      width = height * ratio;
+    }
+    width = math.min(width, box.width);
+    height = math.min(height, box.height);
+    final left = (box.left + insetX)
+        .clamp(box.left, box.right - width)
+        .toDouble();
+    final bottom = (box.bottom + box.height * 0.65)
+        .clamp(box.bottom, box.top - height)
+        .toDouble();
     return PdfRect(left, bottom, left + width, bottom + height);
   }
 

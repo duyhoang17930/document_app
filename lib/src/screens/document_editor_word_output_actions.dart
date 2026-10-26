@@ -137,7 +137,14 @@ extension _DocumentEditorWordOutputActions on _DocumentEditorPageState {
       return;
     }
     try {
-      await Printing.layoutPdf(onLayout: (_) async => File(path).readAsBytes());
+      final bytes = await File(path).readAsBytes();
+      if (!mounted) return;
+      await WordPrintSheet.show(
+        context,
+        pdf: bytes,
+        name: widget.item.name,
+        service: widget.wordPrint,
+      );
     } catch (_) {
       if (mounted) {
         _showCapability(

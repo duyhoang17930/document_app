@@ -1,0 +1,40 @@
+{
+  "phase": "before targeted Task 03.4 fixes",
+  "renderer": "OfficePdfExporter with preserveSpreadsheetLayout=true",
+  "reference": "OOXML package parts and PDF text/page structure",
+  "xlsx": {
+    "fixtureCount": 9,
+    "conversionErrors": 4,
+    "errorFixtures": [
+      "expense-tracker.xlsx",
+      "personal-budget.xlsx",
+      "project-tracker.xlsx",
+      "sales-tracker.xlsx"
+    ],
+    "error": "FormatException: A workbook chart has no cached values; share the original workbook."
+  },
+  "pptx": {
+    "fixtureCount": 7,
+    "conversionErrors": 5,
+    "errorFixtures": [
+      "business-productivity.pptx",
+      "education-lecture.pptx",
+      "education-research.pptx",
+      "education-school.pptx",
+      "event-wedding.pptx"
+    ],
+    "error": "NaN assertion while writing a zero-sized visual to a PDF image matrix."
+  },
+  "successfulXlsxFixtures": [
+    {"file": "business-budget.xlsx", "pdfPages": 4, "textCoverage": 1.0},
+    {"file": "invoice.xlsx", "pdfPages": 9, "textCoverage": 1.0},
+    {"file": "inventory-tracker.xlsx", "pdfPages": 3, "textCoverage": 1.0},
+    {"file": "sales-dashboard.xlsx", "pdfPages": 5, "textCoverage": 1.0},
+    {"file": "weekly-planner.xlsx", "pdfPages": 12, "textCoverage": 1.0}
+  ],
+  "successfulPptxFixtures": [
+    {"file": "event-celebration.pptx", "pdfPages": 19, "textCoverage": 0.9702380952380952},
+    {"file": "event-holy.pptx", "pdfPages": 12, "textCoverage": 1.0}
+  ],
+  "note": "The complete post-fix measurement is in after_metrics.json. This compact artifact preserves the pre-fix failure counts and representative successful outputs; no pre-fix PDF was claimed for failed fixtures."
+}

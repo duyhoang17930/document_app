@@ -700,7 +700,7 @@ class _FileThumbnail extends ConsumerWidget {
     final size = large ? 70.0 : 48.0;
     final child = SizedBox(
       width: compactPage ? (large ? 70 : 35) : size,
-      height: compactPage ? (large ? 94 : 52) : (large ? 94 : size),
+      height: compactPage ? (large ? 94 : 46) : (large ? 94 : size),
       child: _buildThumbnail(context, ref),
     );
     return ClipRRect(borderRadius: AppRadius.thumbnail, child: child);
@@ -708,25 +708,14 @@ class _FileThumbnail extends ConsumerWidget {
 
   Widget _buildThumbnail(BuildContext context, WidgetRef ref) {
     final fallback = _filePlaceholder(context);
-    final fit = compactPage && !large ? BoxFit.cover : BoxFit.contain;
+    const fit = BoxFit.contain;
     if (!ref.watch(showThumbnailsProvider)) {
       return fallback;
     }
     final location = item.location;
-    if (item.type == DocumentFileType.image && location is SandboxLocation) {
-      return ClipRRect(
-        borderRadius: AppRadius.thumbnail,
-        child: Image.file(
-          File(location.path),
-          width: double.infinity,
-          height: double.infinity,
-          fit: fit,
-          errorBuilder: (context, error, stackTrace) => fallback,
-        ),
-      );
-    }
     if (location is SandboxLocation &&
         {
+          DocumentFileType.image,
           DocumentFileType.pdf,
           DocumentFileType.docx,
           DocumentFileType.xlsx,
@@ -738,6 +727,8 @@ class _FileThumbnail extends ConsumerWidget {
             ? fallback
             : Image.memory(
                 snapshot.data!,
+                cacheWidth: 288,
+                cacheHeight: 288,
                 fit: fit,
                 errorBuilder: (context, error, stackTrace) => fallback,
               ),

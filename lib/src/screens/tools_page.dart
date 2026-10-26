@@ -228,18 +228,6 @@ class _ToolsCategoryItem extends StatelessWidget {
   }
 }
 
-final class ToolInputArgs {
-  const ToolInputArgs({
-    required this.action,
-    required this.label,
-    this.initialFile,
-  });
-
-  final String action;
-  final String label;
-  final FileItem? initialFile;
-}
-
 List<_ToolSpec> _toolSpecs(AppLocalizations l10n) => [
   _ToolSpec(
     Icons.description_outlined,
@@ -364,7 +352,6 @@ List<_ToolSpec> _toolSpecs(AppLocalizations l10n) => [
 
 Future<void> _launchTool(BuildContext context, _ToolSpec tool) async {
   try {
-    await LocalDocumentLibrary.instance.recordToolUse(tool.action);
     if (!context.mounted) return;
     if (tool.action == 'scan') {
       final pages = await const CunningScannerService().scan();
@@ -374,16 +361,17 @@ Future<void> _launchTool(BuildContext context, _ToolSpec tool) async {
         // as the output screen can replace the stack with `go('/home')`,
         // leaving the original push future pending and the Tools page locked.
         unawaited(context.push('/scan-review', extra: pages));
+        await LocalDocumentLibrary.instance.recordToolUse(tool.action);
       } else if (pages.isNotEmpty) {
         await CunningScannerService.disposePages(pages);
       }
     } else {
-      unawaited(
-        context.push(
-          '/tool-input',
-          extra: ToolInputArgs(action: tool.action, label: tool.label),
-        ),
+      final navigation = context.push(
+        '/tool-input',
+        extra: ToolInputArgs(action: tool.action, label: tool.label),
       );
+      unawaited(navigation);
+      await LocalDocumentLibrary.instance.recordToolUse(tool.action);
     }
   } catch (_) {
     if (context.mounted) {

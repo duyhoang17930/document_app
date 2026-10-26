@@ -152,4 +152,37 @@ void main() {
       );
     },
   );
+  test(
+    'math Unicode remains editable and is not silently fabricated as OMML',
+    () {
+      const math = 'α + β ≤ γ, x² + y₁ = √2, ℝ ∫∞ → ≠';
+      expect(
+        containsMathematicalSymbols([
+          const WordGlyph(math, WordBox(10, 10, 240, 16)),
+        ]),
+        isTrue,
+      );
+      expect(
+        looksLikeMathExpression([
+          const WordGlyph('x2+y2=z2', WordBox(10, 10, 120, 16)),
+        ]),
+        isTrue,
+      );
+      expect(
+        looksLikeMathExpression([
+          const WordGlyph('OCR scan Việt', WordBox(10, 10, 120, 16)),
+        ]),
+        isFalse,
+      );
+      final bytes = buildPdfWordDocument([
+        WordPage(600, 800, PdfWordPageKind.text, [
+          WordParagraph(const WordBox(10, 10, 400, 20), const [WordRun(math)]),
+        ]),
+      ]);
+      final package = validatedDocxPackage(bytes);
+      final xml = package.readXml('word/document.xml');
+      expect(DocxDocument(package).plainText, contains(math));
+      expect(xml.findAllElements('m:oMath'), isEmpty);
+    },
+  );
 }

@@ -473,7 +473,9 @@ class _HomeDocumentRow extends ConsumerWidget {
                 border: Border.all(color: scheme.outlineVariant),
                 borderRadius: BorderRadius.circular(5),
               ),
-              child: _FileThumbnail(item: item, compactPage: true),
+              child: Center(
+                child: _FileThumbnail(item: item, compactPage: true),
+              ),
             ),
             const SizedBox(width: 9),
             Expanded(

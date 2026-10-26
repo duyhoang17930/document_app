@@ -29,7 +29,18 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
   @override
   void initState() {
     super.initState();
+    LocalDocumentLibrary.instance.addListener(_onLibraryChanged);
     _load();
+  }
+
+  void _onLibraryChanged() {
+    if (mounted) unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    LocalDocumentLibrary.instance.removeListener(_onLibraryChanged);
+    super.dispose();
   }
 
   Future<void> _load() async {

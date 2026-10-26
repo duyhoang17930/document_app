@@ -23,16 +23,20 @@ class _HomePageState extends State<HomePage> {
   final _searchScrollController = ScrollController();
   final _scrollRegistration = TabScrollRegistration(0);
   final Set<String> _selected = <String>{};
+  final _library = LocalDocumentLibrary.instance;
   int _loadVersion = 0;
+  bool _libraryRefreshQueued = false;
 
   @override
   void initState() {
     super.initState();
+    _library.addListener(_onLibraryChanged);
     _loadRecent();
   }
 
   @override
   void dispose() {
+    _library.removeListener(_onLibraryChanged);
     homeSelectionMode.value = false;
     _scrollRegistration.dispose();
     _searchController.dispose();
@@ -40,6 +44,15 @@ class _HomePageState extends State<HomePage> {
     _mainScrollController.dispose();
     _searchScrollController.dispose();
     super.dispose();
+  }
+
+  void _onLibraryChanged() {
+    if (!mounted || _libraryRefreshQueued) return;
+    _libraryRefreshQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _libraryRefreshQueued = false;
+      if (mounted) unawaited(_loadRecent());
+    });
   }
 
   Future<void> _loadRecent() async {
@@ -231,9 +244,15 @@ class _HomePageState extends State<HomePage> {
       _showMessage(AppLocalizations.of(context).singlePdfRequired);
       return;
     }
-    await printPdfBytes(
-      await File((item.location as SandboxLocation).path).readAsBytes(),
+    final bytes = await File(
+      (item.location as SandboxLocation).path,
+    ).readAsBytes();
+    if (!mounted) return;
+    await WordPrintSheet.show(
+      context,
+      pdf: bytes,
       name: item.name,
+      service: const WordPrintService(),
     );
   }
 

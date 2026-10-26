@@ -1,8 +1,10 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:pdfrx/pdfrx.dart';
 import 'package:flutter/foundation.dart';
+import 'package:image/image.dart' as image;
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
@@ -32,6 +34,9 @@ class DocumentThumbnailService {
   Future<Uint8List?> _render(FileItem item, String path) async {
     try {
       final bytes = await File(path).readAsBytes();
+      if (item.type == DocumentFileType.image) {
+        return await compute(_boundedImagePreview, bytes);
+      }
       if (item.type != DocumentFileType.pdf) {
         final preview = await compute(_officePreview, (bytes, item.type));
         if (preview.$1 != null) return preview.$1;
@@ -93,6 +98,24 @@ class DocumentThumbnailService {
       paragraph.dispose();
     }
   }
+}
+
+Uint8List? _boundedImagePreview(Uint8List bytes) {
+  final decoded = image.decodeImage(bytes);
+  if (decoded == null) return null;
+  const maxDimension = 288;
+  final longest = math.max(decoded.width, decoded.height);
+  final preview = longest > maxDimension
+      ? image.copyResize(
+          decoded,
+          width: math.max(1, (decoded.width * maxDimension / longest).round()),
+          height: math.max(
+            1,
+            (decoded.height * maxDimension / longest).round(),
+          ),
+        )
+      : decoded;
+  return Uint8List.fromList(image.encodePng(preview));
 }
 
 (Uint8List?, String) _officePreview((Uint8List, DocumentFileType) input) {

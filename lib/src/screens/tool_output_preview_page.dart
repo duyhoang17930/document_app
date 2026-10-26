@@ -13,9 +13,10 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/document_handoff.dart';
-import '../services/document_printing.dart';
 import '../services/tool_output_store.dart';
+import '../services/word_print_service.dart';
 import 'tool_success_widgets.dart';
+import 'word_print_sheet.dart';
 
 class ToolOutputPreviewPage extends StatefulWidget {
   const ToolOutputPreviewPage({
@@ -82,7 +83,14 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       return;
     }
     try {
-      await printPdfBytes(await _selected.readBytes(), name: _selected.name);
+      final bytes = await _selected.readBytes();
+      if (!mounted) return;
+      await WordPrintSheet.show(
+        context,
+        pdf: bytes,
+        name: _selected.name,
+        service: const WordPrintService(),
+      );
     } catch (_) {
       if (mounted) {
         _message(

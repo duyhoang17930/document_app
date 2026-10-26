@@ -42,7 +42,11 @@ final class DriftFileRepository implements FileRepository {
       final rightActivity = right.lastOpenedAt ?? right.modifiedAt;
       final byActivity = rightActivity.compareTo(leftActivity);
       if (byActivity != 0) return byActivity;
-      return right.name.toLowerCase().compareTo(left.name.toLowerCase());
+      // SQLite stores DateTime values at a coarser precision than Dart's
+      // clock. Use the import id as a stable newest-first tie-breaker so a
+      // document saved in the same second as another one still reaches
+      // Recent immediately instead of being ordered alphabetically.
+      return right.id.compareTo(left.id);
     });
     return items;
   }

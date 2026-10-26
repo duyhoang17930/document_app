@@ -409,15 +409,23 @@ final class OfflineDocumentToolService {
       );
     }
     if (item.type == DocumentFileType.xlsx) {
-      return OfficePdfExporter.spreadsheet(
+      cancellation?.check();
+      final bytes = await OfficePdfExporter.spreadsheet(
         await const XlsxEngine().open(Uri.file(_path(item))),
         preserveLayout: preserveSpreadsheetLayout,
       );
+      cancellation?.check();
+      _validatePdfOutput(bytes);
+      return bytes;
     }
     if (item.type == DocumentFileType.pptx) {
-      return OfficePdfExporter.presentation(
+      cancellation?.check();
+      final bytes = await OfficePdfExporter.presentation(
         await const PptxEngine().open(Uri.file(_path(item))),
       );
+      cancellation?.check();
+      _validatePdfOutput(bytes);
+      return bytes;
     }
     final text = await _readOfficeText(item);
     final document = pw.Document();

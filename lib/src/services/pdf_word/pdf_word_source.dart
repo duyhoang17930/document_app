@@ -136,3 +136,56 @@ bool usablePdfWordText(List<WordGlyph> glyphs) {
             glyphs.where((g) => g.text.trim().isNotEmpty).length * .85,
           );
 }
+
+/// Detects explicit Unicode math symbols without treating every Latin letter,
+/// digit, or punctuation mark as an equation. This is only a fidelity signal:
+/// the converter keeps the symbols as editable Unicode text and does not
+/// invent OMML structure from PDF paint order.
+bool containsMathematicalSymbols(Iterable<WordGlyph> glyphs) {
+  for (final rune in glyphs.expand((g) => g.text.runes)) {
+    if ((rune >= 0x2190 && rune <= 0x21ff) ||
+        (rune >= 0x2200 && rune <= 0x22ff) ||
+        (rune >= 0x27c0 && rune <= 0x27ef) ||
+        (rune >= 0x2980 && rune <= 0x29ff) ||
+        (rune >= 0x1d400 && rune <= 0x1d7ff) ||
+        const {
+          0x00b1,
+          0x00d7,
+          0x00f7,
+          0x00b2,
+          0x00b3,
+          0x2070,
+          0x2071,
+          0x2074,
+          0x2075,
+          0x2076,
+          0x2077,
+          0x2078,
+          0x2079,
+          0x2080,
+          0x2081,
+          0x2082,
+          0x2083,
+          0x2084,
+          0x2085,
+          0x2086,
+          0x2087,
+          0x2088,
+          0x2089,
+        }.contains(rune)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Conservative signal for an uncertain OCR result that looks like an
+/// equation. It is only used to choose image preservation over dubious text;
+/// it is not an equation parser and never creates OMML.
+bool looksLikeMathExpression(Iterable<WordGlyph> glyphs) {
+  final text = glyphs.map((g) => g.text).join().replaceAll(RegExp(r'\s+'), '');
+  if (text.isEmpty || text.length > 160) return false;
+  if (containsMathematicalSymbols(glyphs)) return true;
+  return RegExp(r'[A-Za-z0-9]').hasMatch(text) &&
+      RegExp(r'[=+*/^_<>]').hasMatch(text);
+}

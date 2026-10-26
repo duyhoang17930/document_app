@@ -93,7 +93,18 @@ void main() {
       expect(doc.plainText, 'Before after');
       final before = doc.package.snapshot();
       doc.resizeSelectedImage(160, 80);
-      expect(reopen(doc).images.single.width, 160);
+      final resized = reopen(doc);
+      expect(resized.images.single.width, 160);
+      final drawingExtent = resized.xml.descendants
+          .whereType<XmlElement>()
+          .firstWhere(
+            (node) =>
+                node.name.local == 'ext' &&
+                node.namespaceUri?.contains('drawingml') == true &&
+                node.parentElement?.name.local == 'xfrm',
+          );
+      expect(drawingExtent.getAttribute('cx'), '1524000');
+      expect(drawingExtent.getAttribute('cy'), '762000');
       doc.replaceSelectedImage(png(100));
       expect(reopen(doc).images.single.bytes, png(100));
       expect(doc.package.partBytes('word/media/document-app-1.png'), png(255));

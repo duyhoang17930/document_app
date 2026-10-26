@@ -224,6 +224,19 @@ class AppLocalizationsVi extends AppLocalizations {
       'Hiện hình thu nhỏ tệp trong thư viện.';
 
   @override
+  String get documentPreviewStyle => 'Kiểu xem trước tài liệu';
+
+  @override
+  String get documentPreviewStyleDescription =>
+      'Chọn xem trước trang đầu hoặc biểu tượng tệp.';
+
+  @override
+  String get firstPagePreview => 'Xem trước trang đầu';
+
+  @override
+  String get fileThumbnailIcon => 'Hình thu nhỏ / biểu tượng tệp';
+
+  @override
   String get appLock => 'Khóa ứng dụng';
 
   @override

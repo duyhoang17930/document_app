@@ -142,31 +142,50 @@ class PdfWordService {
             glyphs.clear();
           } else {
             if (!ocr.supported) {
-              throw PdfWordFailure(
-                'offline-ocr-unavailable',
-                page: currentPage,
+              mediaBytes = _addImageFallback(
+                pictures,
+                WordBox(0, 0, page.width, page.height),
+                raster.png,
+                mediaBytes,
+                warnings,
+                'ocr-unavailable-image-fallback',
               );
-            }
-            report(PdfWordStage.recognizing, index, info.length);
-            final recognized = await ocr.recognize(
-              raster.png,
-              raster.width,
-              raster.height,
-              page.width,
-              page.height,
-              cancel,
-            );
-            check();
-            if (recognized.glyphs.isEmpty) {
-              throw PdfWordFailure('ocr-no-text', page: currentPage);
-            }
-            glyphs
-              ..clear()
-              ..addAll(recognized.glyphs);
-            warnings.add('ocr-check-text');
-            if (recognized.lowConfidence) warnings.add('ocr-low-confidence');
-            if (meta.pictures.isNotEmpty || meta.hasUnmappedGraphics) {
-              warnings.add('ocr-page-graphics-not-reconstructed');
+            } else {
+              report(PdfWordStage.recognizing, index, info.length);
+              final recognized = await ocr.recognize(
+                raster.png,
+                raster.width,
+                raster.height,
+                page.width,
+                page.height,
+                cancel,
+              );
+              check();
+              if (recognized.glyphs.isEmpty ||
+                  (recognized.lowConfidence &&
+                      looksLikeMathExpression(recognized.glyphs))) {
+                mediaBytes = _addImageFallback(
+                  pictures,
+                  WordBox(0, 0, page.width, page.height),
+                  raster.png,
+                  mediaBytes,
+                  warnings,
+                  recognized.glyphs.isEmpty
+                      ? 'ocr-empty-image-fallback'
+                      : 'ocr-low-confidence-math-image-fallback',
+                );
+              } else {
+                glyphs
+                  ..clear()
+                  ..addAll(recognized.glyphs);
+                warnings.add('ocr-check-text');
+                if (recognized.lowConfidence) {
+                  warnings.add('ocr-low-confidence');
+                }
+                if (meta.pictures.isNotEmpty || meta.hasUnmappedGraphics) {
+                  warnings.add('ocr-page-graphics-not-reconstructed');
+                }
+              }
             }
           }
         } else {
@@ -184,10 +203,15 @@ class PdfWordService {
             check();
             if (box.width * box.height > page.width * page.height * .15) {
               if (!ocr.supported) {
-                throw PdfWordFailure(
-                  'mixed-page-needs-offline-ocr',
-                  page: currentPage,
+                mediaBytes = _addImageFallback(
+                  pictures,
+                  box,
+                  raster.png,
+                  mediaBytes,
+                  warnings,
+                  'ocr-unavailable-image-fallback',
                 );
+                continue;
               }
               report(PdfWordStage.recognizing, index, info.length);
               final recognized = await ocr.recognize(
@@ -199,7 +223,9 @@ class PdfWordService {
                 cancel,
               );
               check();
-              if (recognized.glyphs.isNotEmpty) {
+              if (recognized.glyphs.isNotEmpty &&
+                  !(recognized.lowConfidence &&
+                      looksLikeMathExpression(recognized.glyphs))) {
                 glyphs.addAll(
                   recognized.glyphs.map(
                     (g) => WordGlyph(
@@ -221,9 +247,25 @@ class PdfWordService {
                 warnings.add('ocr-region-graphics-not-reconstructed');
                 continue;
               }
-            }
-            if (box.width * box.height > page.width * page.height * .7) {
-              warnings.add('page-sized-image-not-copied');
+              if (recognized.glyphs.isNotEmpty) {
+                mediaBytes = _addImageFallback(
+                  pictures,
+                  box,
+                  raster.png,
+                  mediaBytes,
+                  warnings,
+                  'ocr-low-confidence-math-image-fallback',
+                );
+                continue;
+              }
+              mediaBytes = _addImageFallback(
+                pictures,
+                box,
+                raster.png,
+                mediaBytes,
+                warnings,
+                'ocr-empty-image-fallback',
+              );
               continue;
             }
             mediaBytes += raster.png.length;
@@ -234,6 +276,9 @@ class PdfWordService {
           }
         }
         if (meta.hasUnmappedGraphics) warnings.add('unmapped-graphics');
+        if (containsMathematicalSymbols(glyphs)) {
+          warnings.add('math-symbols-kept-as-text');
+        }
         totalGlyphs += glyphs.length;
         if (totalGlyphs > 2000000) {
           throw const PdfWordFailure('text-resource-limit');
@@ -285,6 +330,23 @@ class PdfWordService {
       await document?.dispose();
     }
   }
+}
+
+int _addImageFallback(
+  List<WordPicture> pictures,
+  WordBox box,
+  Uint8List png,
+  int mediaBytes,
+  Set<String> warnings,
+  String warning,
+) {
+  final nextBytes = mediaBytes + png.length;
+  if (nextBytes > 64 * 1024 * 1024) {
+    throw const PdfWordFailure('output-media-limit');
+  }
+  pictures.add(WordPicture(box, png));
+  warnings.add(warning);
+  return nextBytes;
 }
 
 class _Raster {

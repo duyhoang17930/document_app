@@ -54,6 +54,28 @@ void main() {
       expect(rotated.right, 90);
       expect(rotated.bottom, 60);
       expect(rotated.top, 140);
+      final upsideDown = pdfPlacementRect(
+        const Offset(10, 20),
+        const Offset(30, 40),
+        const Size(100, 100),
+        const PdfRect(10, 20, 210, 420),
+        180,
+      );
+      expect(upsideDown.left, 150);
+      expect(upsideDown.right, 190);
+      expect(upsideDown.bottom, 100);
+      expect(upsideDown.top, 180);
+      final quarterTurn = pdfPlacementRect(
+        const Offset(10, 20),
+        const Offset(30, 40),
+        const Size(200, 100),
+        const PdfRect(10, 20, 210, 420),
+        270,
+      );
+      expect(quarterTurn.left, 130);
+      expect(quarterTurn.right, 170);
+      expect(quarterTurn.bottom, 360);
+      expect(quarterTurn.top, 400);
     },
   );
   test(

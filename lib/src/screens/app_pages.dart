@@ -16,8 +16,8 @@ import 'package:document_app/features/settings/settings.dart';
 import '../app.dart';
 import '../l10n/app_localizations.dart';
 import '../services/local_document_library.dart';
+import '../services/new_document_workflow.dart';
 import '../services/document_handoff.dart';
-import '../services/document_printing.dart';
 import '../services/offline_document_tool_service.dart';
 import '../services/support_mail.dart';
 import '../services/tool_file_picker.dart';
@@ -27,6 +27,7 @@ import '../services/word_pdf/word_pdf_service.dart';
 import '../services/word_pdf/word_pdf_publisher.dart';
 import '../services/document_thumbnail_service.dart';
 import '../services/word_print_service.dart';
+import 'tool_input_args.dart';
 import 'scan_ocr_page.dart';
 import 'cloud_files_page.dart';
 import '../services/cloud_documents.dart';
@@ -41,6 +42,8 @@ import '../services/pdf_word/pdf_word_publisher.dart';
 import '../services/pdf_word/pdf_word_task.dart';
 import 'pdf_word_progress_dialog.dart';
 import 'tool_conversion_progress_page.dart';
+
+export 'tool_input_args.dart';
 
 part 'home_page.dart';
 part 'files_page.dart';

@@ -3,12 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart' show PdfPageFormat;
-import 'package:pdfrx/pdfrx.dart';
 import 'package:image/image.dart' as img;
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/src/services/pdf_word/pdf_word_service.dart';
 import 'package:document_app/src/services/pdf_word/pdf_word_ocr.dart';
+import 'pdf_word_test_bootstrap.dart';
 
 class FixtureOcr implements PdfWordOcr {
   int calls = 0;
@@ -38,12 +38,8 @@ class FixtureOcr implements PdfWordOcr {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('prototype text and scan create real editable DOCX', () async {
-    final dir = await Directory.systemTemp.createTemp('pdf-word-prototype-');
+    final dir = await configurePdfWordTestEnvironment('pdf-word-prototype-');
     addTearDown(() => dir.delete(recursive: true));
-    Pdfrx.cacheDirectoryPath = dir.path;
-    Pdfrx.pdfiumModulePath = File(
-      'build/native_assets/linux/libpdfium.so',
-    ).absolute.path;
     final font = pw.Font.ttf(
       await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
     );

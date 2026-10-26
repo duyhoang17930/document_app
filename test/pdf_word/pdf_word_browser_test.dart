@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:pdfrx/pdfrx.dart' show Pdfrx;
 import 'package:document_app/src/services/pdf_word/pdf_word_service.dart';
 import 'package:document_app/engines/docx/src/drawing/docx_drawing_codec.dart';
 import 'package:document_app/engines/docx/src/docx_validation.dart';
@@ -11,18 +10,15 @@ import 'package:document_app/engines/docx/src/docx_document.dart';
 import 'package:document_app/engines/docx/src/docx_file_store.dart';
 import 'package:document_app/engines/docx/src/web/offline_word_controller.dart';
 import 'package:document_app/engines/docx/src/web/offline_word_server.dart';
+import 'pdf_word_test_bootstrap.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
     'generated PDF→DOCX opens, edits, preserves, saves and reopens twice in real editor',
     () async {
-      final root = await Directory.systemTemp.createTemp('pdf-word-browser-');
+      final root = await configurePdfWordTestEnvironment('pdf-word-browser-');
       addTearDown(() => root.delete(recursive: true));
-      Pdfrx.cacheDirectoryPath = root.path;
-      Pdfrx.pdfiumModulePath = File(
-        'build/native_assets/linux/libpdfium.so',
-      ).absolute.path;
       final font = pw.Font.ttf(
         await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
       );

@@ -26,7 +26,8 @@ Uint8List buildPdfWordDocument(List<WordPage> pages) {
                   .expand((r) => r)
                   .expand((c) => c)
                   .any((p) => p.text.trim().isNotEmpty),
-            ),
+            ) ||
+            p.blocks.whereType<WordPicture>().isNotEmpty,
       )) {
     throw const PdfWordFailure('no-editable-text');
   }

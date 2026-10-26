@@ -104,6 +104,16 @@ class PdfWordStrings {
       vi
           ? 'Có từ OCR độ tin cậy thấp hoặc thiếu confidence; cần kiểm tra lại.'
           : 'Some OCR words have low or missing confidence; review them.',
+    'ocr-unavailable-image-fallback' ||
+    'ocr-empty-image-fallback' ||
+    'ocr-low-confidence-math-image-fallback' =>
+      vi
+          ? 'OCR không thể tạo văn bản an toàn; đã giữ trang dạng hình ảnh để không mất nội dung.'
+          : 'OCR could not safely produce editable text; the page was kept as an image to preserve its content.',
+    'math-symbols-kept-as-text' =>
+      vi
+          ? 'Ký hiệu toán học Unicode được giữ dạng văn bản có thể chỉnh sửa; cấu trúc phân số, căn và ma trận chưa được tự động tạo OMML.'
+          : 'Unicode math symbols were kept as editable text; fractions, roots and matrix structure were not inferred as OMML.',
     'ocr-page-graphics-not-reconstructed' ||
     'ocr-region-graphics-not-reconstructed' =>
       vi

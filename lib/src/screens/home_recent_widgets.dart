@@ -116,21 +116,36 @@ class _HomeRecentTools extends StatelessWidget {
             else
               SizedBox(
                 height: 84,
-                child: ClipRect(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final tool in tools)
-                        SizedBox(
-                          width: 78,
-                          child: _HomeToolShortcut(
-                            tool: tool,
-                            onTap: onOpen == null ? null : () => onOpen!(tool),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    const itemWidth = 78.0;
+                    const itemSpacing = 4.0;
+                    final columns =
+                        ((constraints.maxWidth + itemSpacing) /
+                                (itemWidth + itemSpacing))
+                            .floor()
+                            .clamp(1, tools.length);
+                    final visibleTools = tools.take(columns);
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final tool in visibleTools) ...[
+                          SizedBox(
+                            width: itemWidth,
+                            child: _HomeToolShortcut(
+                              tool: tool,
+                              onTap: onOpen == null
+                                  ? null
+                                  : () => onOpen!(tool),
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
+                          if (tool != visibleTools.last)
+                            const SizedBox(width: itemSpacing),
+                        ],
+                      ],
+                    );
+                  },
                 ),
               ),
           ],

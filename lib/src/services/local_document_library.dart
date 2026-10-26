@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -13,10 +13,13 @@ import 'document_template_library.dart';
 
 export 'document_template_library.dart';
 
-final class LocalDocumentLibrary {
+final class LocalDocumentLibrary extends ChangeNotifier {
   LocalDocumentLibrary._() : _directory = null, _rootOverride = null {
     database = DocumentAppDatabase.defaults();
-    repository = DriftFileRepository(database);
+    repository = _NotifyingFileRepository(
+      DriftFileRepository(database),
+      notifyListeners,
+    );
   }
 
   /// An isolated library with the same in-memory index as the original root API.
@@ -24,7 +27,10 @@ final class LocalDocumentLibrary {
     : _directory = null,
       _rootOverride = root {
     database = DocumentAppDatabase.memory();
-    repository = DriftFileRepository(database);
+    repository = _NotifyingFileRepository(
+      DriftFileRepository(database),
+      notifyListeners,
+    );
   }
 
   LocalDocumentLibrary.forDirectory({
@@ -32,7 +38,10 @@ final class LocalDocumentLibrary {
     required this.database,
   }) : _directory = directory,
        _rootOverride = null {
-    repository = DriftFileRepository(database);
+    repository = _NotifyingFileRepository(
+      DriftFileRepository(database),
+      notifyListeners,
+    );
   }
 
   final Directory? _directory;
@@ -131,6 +140,7 @@ final class LocalDocumentLibrary {
     return _toolWrites = _toolWrites.then((_) async {
       try {
         await _recordToolUse(action);
+        notifyListeners();
       } catch (_) {
         // Usage history is optional and must not prevent a tool from opening.
       }
@@ -322,5 +332,45 @@ final class LocalDocumentLibrary {
       ),
     );
     return document.save();
+  }
+}
+
+/// Adds one app-level change signal to the repository used by the local
+/// library. The core repository remains framework-agnostic; only the app
+/// library needs to notify mounted screens after a durable mutation.
+final class _NotifyingFileRepository implements FileRepository {
+  _NotifyingFileRepository(this._delegate, this._onChanged);
+
+  final FileRepository _delegate;
+  final VoidCallback _onChanged;
+
+  @override
+  Future<List<FileItem>> list({
+    String? query,
+    DocumentFileType? type,
+    String? folderId,
+    bool favoritesOnly = false,
+  }) {
+    return _delegate.list(
+      query: query,
+      type: type,
+      folderId: folderId,
+      favoritesOnly: favoritesOnly,
+    );
+  }
+
+  @override
+  Future<FileItem?> findById(String id) => _delegate.findById(id);
+
+  @override
+  Future<void> save(FileItem item) async {
+    await _delegate.save(item);
+    _onChanged();
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    await _delegate.delete(id);
+    _onChanged();
   }
 }

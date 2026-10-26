@@ -3,12 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart' show PdfPageFormat;
-import 'package:pdfrx/pdfrx.dart' show PdfDocument, Pdfrx;
+import 'package:pdfrx/pdfrx.dart' show PdfDocument;
 import 'package:image/image.dart' as img;
 import 'package:document_app/src/services/pdf_word/pdf_word_service.dart';
 import 'package:document_app/src/services/pdf_word/pdf_word_ocr.dart';
 import 'package:document_app/engines/docx/src/docx_document.dart';
 import 'package:document_app/engines/docx/src/docx_validation.dart';
+import 'pdf_word_test_bootstrap.dart';
 
 class HostFixtureOcr implements PdfWordOcr {
   HostFixtureOcr(this.root);
@@ -45,12 +46,8 @@ void main() {
   test(
     'real host Tesseract eng+vie produces editable Word from image-only PDF',
     () async {
-      final root = Directory('/tmp/pdf-word-real-ocr');
-      await root.create(recursive: true);
-      Pdfrx.cacheDirectoryPath = root.path;
-      Pdfrx.pdfiumModulePath = File(
-        'build/native_assets/linux/libpdfium.so',
-      ).absolute.path;
+      final root = await configurePdfWordTestEnvironment('pdf-word-real-ocr-');
+      addTearDown(() => root.delete(recursive: true));
       final font = pw.Font.ttf(
         await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
       );

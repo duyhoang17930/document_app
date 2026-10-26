@@ -152,7 +152,7 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
                         });
                       }
                     } catch (_) {
-                      if (mounted) {
+                      if (context.mounted) {
                         setState(
                           () =>
                               error = AppLocalizations.of(context).actionFailed,

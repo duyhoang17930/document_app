@@ -154,26 +154,15 @@ class _TemplatesPageState extends State<TemplatesPage> {
   Future<void> _createBlank() async {
     if (_busy) return;
     setState(() => _busy = true);
-    final l = AppLocalizations.of(context);
     try {
-      final name = await _nameDocument(l.blankDocument, _kind);
-      if (name == null || !mounted) return;
-      final library = LocalDocumentLibrary.instance;
-      final service = await library.initialize();
-      if (service == null) throw const PermissionFailure();
-      final bytes = switch (_kind) {
-        'xlsx' => LocalDocumentFactory.xlsx(),
-        'pptx' => LocalDocumentFactory.pptx(text: ''),
-        _ => LocalDocumentFactory.docx(text: ''),
-      };
-      final item = await service.importBytes(bytes: bytes, name: name);
-      await library.repository.save(item);
+      final item = await createBlankDocument(context, extension: _kind);
+      if (item == null || !mounted) return;
       if (mounted) await context.push('/editor', extra: item);
     } catch (_) {
       if (mounted) {
         AppAnnouncementBar.show(
           context,
-          message: l.actionFailed,
+          message: AppLocalizations.of(context).actionFailed,
           kind: AppAnnouncementKind.error,
         );
       }

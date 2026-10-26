@@ -244,8 +244,8 @@ extension _SpreadsheetDrawings on SpreadsheetDocument {
       final points =
           cache?.childElements
               .where((element) => element.name.local == 'pt')
-              .toList() ??
-          const <XmlElement>[];
+              .toList(growable: true) ??
+          <XmlElement>[];
       points.sort(
         (a, b) => (int.tryParse(_attribute(a, 'idx') ?? '') ?? 0).compareTo(
           int.tryParse(_attribute(b, 'idx') ?? '') ?? 0,

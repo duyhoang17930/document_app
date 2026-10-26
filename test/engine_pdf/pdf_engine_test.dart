@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:document_app/engines/pdf/engine_pdf.dart';
 import 'package:document_app/src/services/signature_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as image;
 import 'package:pdf/pdf.dart' as pdf;
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf_document/pdf_document.dart' as pdf_doc;
@@ -168,6 +169,25 @@ void main() {
       expect(signature.name, isNotNull);
       expect(signature.rect.width, 180);
       expect(signature.rect.height, 70);
+    },
+  );
+
+  test(
+    'default image placement preserves the embedded image aspect ratio',
+    () async {
+      final bytes = await const DefaultPdfExportService().createBlankDocument(
+        title: 'Signature aspect fixture',
+      );
+      final adapter = PdfEditingMutationAdapter(bytes);
+      final imageBytes = Uint8List.fromList(
+        image.encodePng(image.Image(width: 4, height: 2)),
+      );
+      adapter.addImage(imageBytes);
+
+      final annotation = pdf_doc.PdfDocument.open(
+        adapter.bytes,
+      ).page(0).annotations.single;
+      expect(annotation.rect.width / annotation.rect.height, closeTo(2, .05));
     },
   );
 

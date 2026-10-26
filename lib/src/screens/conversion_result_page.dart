@@ -6,10 +6,11 @@ import 'package:printing/printing.dart';
 
 import '../l10n/app_localizations.dart';
 import '../services/document_handoff.dart';
-import '../services/document_printing.dart';
 import '../services/offline_document_tool_service.dart';
+import '../services/word_print_service.dart';
 import 'app_pages.dart';
 import 'tool_success_widgets.dart';
+import 'word_print_sheet.dart';
 
 class ConversionResultPage extends StatefulWidget {
   const ConversionResultPage({required this.item, super.key});
@@ -40,7 +41,12 @@ class _ConversionResultPageState extends State<ConversionResultPage> {
               '${widget.item.name.replaceFirst(RegExp(r'\.[^.]+$'), '')}.pdf',
         );
       } else {
-        await printPdfBytes(bytes, name: '${widget.item.name}.pdf');
+        await WordPrintSheet.show(
+          context,
+          pdf: bytes,
+          name: '${widget.item.name}.pdf',
+          service: const WordPrintService(),
+        );
       }
     } catch (_) {
       if (mounted) {
