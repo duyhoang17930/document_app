@@ -142,6 +142,9 @@ class EditorActionButton extends StatelessWidget {
                         else
                           Text(
                             label,
+                            maxLines: compact ? 1 : null,
+                            softWrap: !compact,
+                            overflow: compact ? TextOverflow.ellipsis : null,
                             textAlign: TextAlign.center,
                             style:
                                 (action.labelStyle ?? EditorTypography.control)

@@ -18,9 +18,14 @@ void main() {
           tester.view.physicalSize = size;
           tester.view.devicePixelRatio = 1;
           tester.platformDispatcher.textScaleFactorTestValue = 2;
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
           final container = ProviderContainer();
           addTearDown(container.dispose);
           final router = container.read(routerProvider);

@@ -279,29 +279,21 @@ final class OfficePdfExporter {
               ?.value;
           final chartPart = rels[chartId];
           if (chartPart != null) {
-            final chart = PresentationDocument(
-              model.package,
-            ).readChart(chartPart);
-            if (chart == null || chart.series.every((s) => s.isEmpty)) {
+            final chart = model.chartForPart(chartPart);
+            if (chart == null ||
+                chart.series.every(
+                  (series) => series.values.every((value) => !value.isFinite),
+                )) {
               throw const FormatException(
                 'A workbook chart has no cached values; share the original workbook.',
               );
             }
-            final recorder = ui.PictureRecorder();
-            PresentationChartPainter(
+            final bytes = await renderSpreadsheetChartPng(
               chart,
-            ).paint(ui.Canvas(recorder), ui.Size(w, h));
-            final picture = recorder.endRecording();
-            final image = await picture.toImage(
-              w.ceil().clamp(1, 4096),
-              h.ceil().clamp(1, 4096),
+              width: w.ceil().clamp(1, 4096),
+              height: h.ceil().clamp(1, 4096),
             );
-            final bytes = (await image.toByteData(
-              format: ui.ImageByteFormat.png,
-            ))!.buffer.asUint8List();
             pictures.add((x, y, w, h, bytes));
-            image.dispose();
-            picture.dispose();
           }
         }
         final setup = child(root, 'pageSetup');

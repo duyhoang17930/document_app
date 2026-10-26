@@ -42,6 +42,18 @@ Future<void> waitUntil(WidgetTester tester, bool Function() ready) async {
   expect(ready(), isTrue, reason: diagnostic);
 }
 
+bool hasDraftSavedStatus(WidgetTester tester) {
+  final status = tester.widget<Semantics>(
+    find
+        .ancestor(
+          of: find.byKey(const ValueKey('word-save-status')),
+          matching: find.byType(Semantics),
+        )
+        .first,
+  );
+  return status.properties.label?.contains('Draft saved.') ?? false;
+}
+
 void main() {
   configureWordTestStorage();
   late Directory root;
@@ -126,9 +138,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await waitUntil(
         tester,
-        () =>
-            gate.writes >= 2 &&
-            find.textContaining('Draft saved.').evaluate().isNotEmpty,
+        () => gate.writes >= 2 && hasDraftSavedStatus(tester),
       );
       await tester.runAsync(() async {
         expect(
@@ -296,18 +306,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await waitUntil(tester, () => gate.entered.isCompleted);
     gate.release.complete();
-    await waitUntil(
-      tester,
-      () => find.textContaining('Draft saved.').evaluate().isNotEmpty,
-    );
+    await waitUntil(tester, () => hasDraftSavedStatus(tester));
     await tester.enterText(find.byType(TextField).first, 'Background revision');
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
     await waitUntil(
       tester,
-      () =>
-          gate.writes >= 2 &&
-          find.textContaining('Draft saved.').evaluate().isNotEmpty,
+      () => gate.writes >= 2 && hasDraftSavedStatus(tester),
     );
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.runAsync(() async {

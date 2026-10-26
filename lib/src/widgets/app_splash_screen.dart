@@ -135,61 +135,73 @@ class _AppSplashScreenState extends State<AppSplashScreen>
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: SafeArea(
-          child: Center(
-            child: Transform.translate(
-              offset: const Offset(0, 18),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _animated(
-                    animation: _markAnimation,
-                    startScale: .78,
-                    distance: 20,
-                    child: _SplashMark(animation: _loadingController),
-                  ),
-                  const SizedBox(height: 38),
-                  _animated(
-                    animation: _titleAnimation,
-                    distance: 12,
-                    child: RichText(
-                      text: TextSpan(
-                        style: AppTypography.displayLarge.copyWith(
-                          fontSize: 34,
-                          letterSpacing: -.8,
-                        ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final taglineWidth = constraints.maxWidth < 330
+                  ? constraints.maxWidth
+                  : 330.0;
+              return SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Center(
+                    child: Transform.translate(
+                      offset: const Offset(0, 18),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          TextSpan(
-                            text: 'Word ',
-                            style: TextStyle(color: AppTheme.blue),
+                          _animated(
+                            animation: _markAnimation,
+                            startScale: .78,
+                            distance: 20,
+                            child: _SplashMark(animation: _loadingController),
                           ),
-                          TextSpan(
-                            text: 'Office',
-                            style: TextStyle(color: Colors.black),
+                          const SizedBox(height: 38),
+                          _animated(
+                            animation: _titleAnimation,
+                            distance: 12,
+                            child: RichText(
+                              text: TextSpan(
+                                style: AppTypography.displayLarge.copyWith(
+                                  fontSize: 34,
+                                  letterSpacing: -.8,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: 'Word ',
+                                    style: TextStyle(color: AppTheme.blue),
+                                  ),
+                                  TextSpan(
+                                    text: 'Office',
+                                    style: TextStyle(color: Colors.black),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          _animated(
+                            animation: _taglineAnimation,
+                            distance: 10,
+                            child: SizedBox(
+                              width: taglineWidth,
+                              child: Text(
+                                tagline,
+                                textAlign: TextAlign.center,
+                                style: AppTypography.textRegular.copyWith(
+                                  color: Colors.black,
+                                  fontSize: 17,
+                                  height: 1.28,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  _animated(
-                    animation: _taglineAnimation,
-                    distance: 10,
-                    child: SizedBox(
-                      width: 330,
-                      child: Text(
-                        tagline,
-                        textAlign: TextAlign.center,
-                        style: AppTypography.textRegular.copyWith(
-                          color: Colors.black,
-                          fontSize: 17,
-                          height: 1.28,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
         ),
       ),

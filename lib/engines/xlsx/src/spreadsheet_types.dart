@@ -222,12 +222,16 @@ final class SpreadsheetChartSeries {
     required this.values,
     required this.color,
     this.kind,
+    this.grouping = 'standard',
+    this.chartGroup = 0,
   });
 
   final String name;
   final List<double> values;
   final String? color;
   final String? kind;
+  final String grouping;
+  final int chartGroup;
 }
 
 final class SpreadsheetChart {

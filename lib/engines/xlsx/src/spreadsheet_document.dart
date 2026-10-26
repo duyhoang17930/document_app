@@ -697,6 +697,10 @@ final class SpreadsheetDocument {
     return _SpreadsheetDrawings(this).drawingObjects;
   }
 
+  /// Reads a chart's cached data from its package part for rendering/export.
+  SpreadsheetChart? chartForPart(String part) =>
+      _SpreadsheetDrawings(this)._readChart(part);
+
   /// Unique styles in a selection, scanning stored cells rather than expanding
   /// potentially million-row ranges. Unstored cells contribute the default.
   List<SpreadsheetCellStyle> stylesInRange(String range) {

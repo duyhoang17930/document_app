@@ -308,14 +308,86 @@ class _SpreadsheetChartPainter extends CustomPainter {
     final axis = Paint()
       ..color = const Color(0xFFB8BEC8)
       ..strokeWidth = .7;
-    final values = chart.series.expand((series) => series.values);
-    final minValue = math.min(0, values.reduce(math.min));
-    final maxValue = values.reduce(math.max);
+    String kindOf(SpreadsheetChartSeries series) => series.kind ?? chart.kind;
+    bool isBarSeries(SpreadsheetChartSeries series) =>
+        const {'bar', 'column'}.contains(kindOf(series));
+    bool isStacked(SpreadsheetChartSeries series) =>
+        isBarSeries(series) &&
+        const {'stacked', 'percentStacked'}.contains(series.grouping);
+    bool sameStack(SpreadsheetChartSeries a, SpreadsheetChartSeries b) =>
+        a.chartGroup == b.chartGroup &&
+        kindOf(a) == kindOf(b) &&
+        a.grouping == b.grouping;
+    final categoryCount = chart.series
+        .map((series) => series.values.length)
+        .reduce(math.max);
+    double rawValue(int seriesIndex, int category) {
+      final series = chart.series[seriesIndex];
+      if (category >= series.values.length) return double.nan;
+      return series.values[category];
+    }
+
+    double plottedValue(int seriesIndex, int category) {
+      final series = chart.series[seriesIndex];
+      final value = rawValue(seriesIndex, category);
+      if (!value.isFinite || series.grouping != 'percentStacked') {
+        return value;
+      }
+      var total = 0.0;
+      for (final (index, other) in chart.series.indexed) {
+        if (sameStack(series, other)) {
+          final otherValue = rawValue(index, category);
+          if (otherValue.isFinite && otherValue.sign == value.sign) {
+            total += otherValue.abs();
+          }
+        }
+      }
+      return total == 0 ? 0 : value / total * 100;
+    }
+
+    double stackStart(int seriesIndex, int category) {
+      final series = chart.series[seriesIndex];
+      if (!isStacked(series)) return 0;
+      final currentValue = plottedValue(seriesIndex, category);
+      var start = 0.0;
+      for (var index = 0; index < seriesIndex; index++) {
+        final previous = chart.series[index];
+        if (!sameStack(series, previous)) continue;
+        final previousValue = plottedValue(index, category);
+        if (previousValue.isFinite &&
+            currentValue.isFinite &&
+            previousValue.sign == currentValue.sign) {
+          start += previousValue;
+        }
+      }
+      return start;
+    }
+
+    final plottedBounds = <double>[];
+    for (final (seriesIndex, _) in chart.series.indexed) {
+      for (var category = 0; category < categoryCount; category++) {
+        final value = plottedValue(seriesIndex, category);
+        if (!value.isFinite) continue;
+        final start = stackStart(seriesIndex, category);
+        plottedBounds
+          ..add(start)
+          ..add(start + value);
+      }
+    }
+    if (plottedBounds.isEmpty) return;
+    final minValue = math.min(0, plottedBounds.reduce(math.min));
+    final maxValue = plottedBounds.reduce(math.max);
     final safeMax = maxValue == minValue ? minValue + 1 : maxValue;
     final valueRange = safeMax - minValue;
     String formatTick(double value) {
       final code = chart.valueFormatCode?.toLowerCase() ?? '';
-      if (code.contains('%')) return '${(value * 100).round()}%';
+      if (code.contains('%')) {
+        final scaled =
+            chart.series.any((series) => series.grouping == 'percentStacked')
+            ? value
+            : value * 100;
+        return '${scaled.round()}%';
+      }
       if (code.contains(r'$') || code.contains('€') || code.contains('£')) {
         final symbol = code.contains('€')
             ? '€'
@@ -360,14 +432,13 @@ class _SpreadsheetChartPainter extends CustomPainter {
       axis,
     );
 
-    String kindOf(SpreadsheetChartSeries series) => series.kind ?? chart.kind;
     final pieSeries = chart.series.where(
       (series) => kindOf(series) == 'pie' || kindOf(series) == 'doughnut',
     );
     if (pieSeries.isNotEmpty && chart.series.length == 1) {
       final pie = pieSeries.first;
       final values = chart.series.first.values
-          .map((value) => value.abs())
+          .map((value) => value.isFinite ? value.abs() : 0)
           .toList();
       final sum = values.fold<double>(0, (total, value) => total + value);
       if (sum <= 0) return;
@@ -379,6 +450,7 @@ class _SpreadsheetChartPainter extends CustomPainter {
       );
       var start = -math.pi / 2;
       for (final (index, value) in values.indexed) {
+        if (value == 0) continue;
         final sweep = value / sum * math.pi * 2;
         canvas.drawArc(
           rect,
@@ -397,82 +469,118 @@ class _SpreadsheetChartPainter extends CustomPainter {
         );
       }
     } else {
-      final categoryCount = chart.series
-          .map((series) => series.values.length)
-          .reduce(math.max);
       final slotWidth = plot.width / categoryCount;
-      final barSeries = chart.series
-          .where((series) => kindOf(series) == 'bar')
+      final barIndices = chart.series.indexed
+          .where((entry) => kindOf(entry.$2) == 'bar')
+          .map((entry) => entry.$1)
           .toList();
-      final columnSeries = chart.series
-          .where((series) => kindOf(series) == 'column')
+      final columnIndices = chart.series.indexed
+          .where((entry) => kindOf(entry.$2) == 'column')
+          .map((entry) => entry.$1)
           .toList();
-      final lineSeries = chart.series
+      final lineIndices = chart.series.indexed
           .where(
-            (series) =>
-                const {'line', 'scatter', 'area'}.contains(kindOf(series)),
+            (entry) =>
+                const {'line', 'scatter', 'area'}.contains(kindOf(entry.$2)),
           )
+          .map((entry) => entry.$1)
           .toList();
-      if (barSeries.isNotEmpty) {
+      String visualGroup(int seriesIndex) {
+        final series = chart.series[seriesIndex];
+        return isStacked(series)
+            ? 'stack:${series.chartGroup}:${kindOf(series)}:${series.grouping}'
+            : 'series:$seriesIndex';
+      }
+
+      List<String> groupKeys(List<int> indices) {
+        final result = <String>[];
+        for (final index in indices) {
+          final key = visualGroup(index);
+          if (!result.contains(key)) result.add(key);
+        }
+        return result;
+      }
+
+      final barGroups = groupKeys(barIndices);
+      final columnGroups = groupKeys(columnIndices);
+      if (barIndices.isNotEmpty) {
         final rowHeight = plot.height / categoryCount;
         for (var category = 0; category < categoryCount; category++) {
           final groupHeight = rowHeight * .72;
-          final barHeight = groupHeight / barSeries.length;
-          for (var index = 0; index < barSeries.length; index++) {
-            final values = barSeries[index].values;
-            if (category >= values.length) continue;
-            final zeroX = plot.left + plot.width * (0 - minValue) / valueRange;
+          final barHeight = groupHeight / barGroups.length;
+          for (final seriesIndex in barIndices) {
+            final value = plottedValue(seriesIndex, category);
+            if (!value.isFinite) continue;
+            final start = stackStart(seriesIndex, category);
+            final end = start + value;
+            final zeroX =
+                plot.left + plot.width * (start - minValue) / valueRange;
             final valueX =
-                plot.left +
-                plot.width * (values[category] - minValue) / valueRange;
+                plot.left + plot.width * (end - minValue) / valueRange;
+            final slot = barGroups.indexOf(visualGroup(seriesIndex));
             canvas.drawRect(
               Rect.fromLTWH(
                 math.min(zeroX, valueX),
-                plot.top + category * rowHeight + index * barHeight,
+                plot.top + category * rowHeight + slot * barHeight,
                 (valueX - zeroX).abs(),
                 math.max(1, barHeight - 1),
               ),
-              Paint()..color = _color(barSeries[index].color, index),
+              Paint()
+                ..color = _color(chart.series[seriesIndex].color, seriesIndex),
             );
           }
         }
       }
-      if (columnSeries.isNotEmpty) {
+      if (columnIndices.isNotEmpty) {
         final slotWidth = plot.width / categoryCount;
         final groupWidth = slotWidth * .76;
-        final columnWidth = groupWidth / columnSeries.length;
+        final columnWidth = groupWidth / columnGroups.length;
         for (var category = 0; category < categoryCount; category++) {
-          for (final (index, series) in columnSeries.indexed) {
-            if (category >= series.values.length) continue;
-            final zeroY =
-                plot.bottom - plot.height * (0 - minValue) / valueRange;
-            final valueY =
-                plot.bottom -
-                plot.height * (series.values[category] - minValue) / valueRange;
+          for (final seriesIndex in columnIndices) {
+            final value = plottedValue(seriesIndex, category);
+            if (!value.isFinite) continue;
+            final start = stackStart(seriesIndex, category);
+            final end = start + value;
+            final startY =
+                plot.bottom - plot.height * (start - minValue) / valueRange;
+            final endY =
+                plot.bottom - plot.height * (end - minValue) / valueRange;
+            final slot = columnGroups.indexOf(visualGroup(seriesIndex));
             canvas.drawRect(
               Rect.fromLTRB(
                 plot.left +
                     category * slotWidth +
                     (slotWidth - groupWidth) / 2 +
-                    index * columnWidth,
-                math.min(zeroY, valueY),
+                    slot * columnWidth,
+                math.min(startY, endY),
                 plot.left +
                     category * slotWidth +
                     (slotWidth - groupWidth) / 2 +
-                    (index + 1) * columnWidth -
+                    (slot + 1) * columnWidth -
                     1,
-                math.max(zeroY, valueY),
+                math.max(startY, endY),
               ),
-              Paint()..color = _color(series.color, index),
+              Paint()
+                ..color = _color(chart.series[seriesIndex].color, seriesIndex),
             );
           }
         }
       }
-      for (final (seriesIndex, series) in lineSeries.indexed) {
+      for (final seriesIndex in lineIndices) {
+        final series = chart.series[seriesIndex];
         if (series.values.isEmpty) continue;
         final path = Path();
         final points = <Offset>[];
+        final segments = <List<Offset>>[];
+        var segment = <Offset>[];
+        var connected = false;
         for (final (index, value) in series.values.indexed) {
+          if (!value.isFinite) {
+            if (segment.isNotEmpty) segments.add(segment);
+            segment = [];
+            connected = false;
+            continue;
+          }
           final x =
               plot.left +
               (series.values.length <= 1
@@ -481,19 +589,33 @@ class _SpreadsheetChartPainter extends CustomPainter {
           final y = plot.bottom - plot.height * (value - minValue) / valueRange;
           final point = Offset(x, y);
           points.add(point);
-          if (index == 0) {
+          segment.add(point);
+          if (!connected) {
             path.moveTo(x, y);
           } else {
             path.lineTo(x, y);
           }
+          connected = true;
         }
+        if (segment.isNotEmpty) segments.add(segment);
         final color = _color(series.color, seriesIndex);
-        if (kindOf(series) == 'area' && points.isNotEmpty) {
-          final area = Path.from(path)
-            ..lineTo(points.last.dx, plot.bottom)
-            ..lineTo(points.first.dx, plot.bottom)
-            ..close();
-          canvas.drawPath(area, Paint()..color = color.withValues(alpha: .18));
+        if (kindOf(series) == 'area') {
+          for (final areaSegment in segments) {
+            if (areaSegment.length < 2) continue;
+            final area = Path()
+              ..moveTo(areaSegment.first.dx, areaSegment.first.dy);
+            for (final point in areaSegment.skip(1)) {
+              area.lineTo(point.dx, point.dy);
+            }
+            area
+              ..lineTo(areaSegment.last.dx, plot.bottom)
+              ..lineTo(areaSegment.first.dx, plot.bottom)
+              ..close();
+            canvas.drawPath(
+              area,
+              Paint()..color = color.withValues(alpha: .18),
+            );
+          }
         }
         canvas.drawPath(
           path,

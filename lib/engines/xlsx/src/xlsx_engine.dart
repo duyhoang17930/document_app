@@ -3,6 +3,7 @@ import 'lazy_row_offsets.dart';
 import '../../../src/l10n/app_localizations.dart';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
@@ -19,6 +20,27 @@ part 'spreadsheet_grid_controls.dart';
 part 'spreadsheet_grid_painters.dart';
 part 'spreadsheet_decoder.dart';
 part 'spreadsheet_colors.dart';
+
+/// Rasterizes a cached spreadsheet chart for PDF export.
+Future<Uint8List> renderSpreadsheetChartPng(
+  SpreadsheetChart chart, {
+  required int width,
+  required int height,
+}) async {
+  final recorder = ui.PictureRecorder();
+  _SpreadsheetChartPainter(
+    chart,
+  ).paint(ui.Canvas(recorder), ui.Size(width.toDouble(), height.toDouble()));
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width, height);
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  picture.dispose();
+  if (data == null) {
+    throw const FormatException('Could not rasterize the workbook chart.');
+  }
+  return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+}
 
 final class XlsxEngine implements DocumentEngine<SpreadsheetDocument> {
   const XlsxEngine();

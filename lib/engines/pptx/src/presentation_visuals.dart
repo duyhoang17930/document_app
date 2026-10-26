@@ -309,24 +309,34 @@ extension PresentationVisualReading on PresentationDocument {
     final plot = _vDesc(root, 'plotArea');
     final charts =
         plot?.childElements
-            .where(
-              (e) => const {
-                'barChart',
-                'lineChart',
-                'areaChart',
-                'pieChart',
-                'doughnutChart',
-                'scatterChart',
-              }.contains(e.name.local),
-            )
+            .where((e) => e.name.local.endsWith('Chart'))
             .toList() ??
         [];
-    if (charts.isEmpty) return null;
+    if (charts.length != 1) return null;
     final chart = charts.first;
-    final series = [
-      for (final chartType in charts)
-        ...chartType.childElements.where((e) => e.name.local == 'ser'),
-    ];
+    const supportedChartTypes = {
+      'barChart',
+      'lineChart',
+      'pieChart',
+      'doughnutChart',
+    };
+    if (!supportedChartTypes.contains(chart.name.local)) return null;
+    final grouping = _vChild(chart, 'grouping')?.getAttribute('val');
+    if (chart.name.local == 'barChart' &&
+        grouping != null &&
+        grouping != 'clustered') {
+      return null;
+    }
+    if (chart.name.local == 'lineChart' &&
+        grouping != null &&
+        grouping != 'standard') {
+      return null;
+    }
+    if (chart.name.local == 'barChart' &&
+        _vChild(chart, 'barDir')?.getAttribute('val') == 'bar') {
+      return null;
+    }
+    final series = chart.childElements.where((e) => e.name.local == 'ser');
     if ({'pieChart', 'doughnutChart'}.contains(chart.name.local) &&
         series.length != 1) {
       return null;

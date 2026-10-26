@@ -251,15 +251,24 @@ extension _SpreadsheetDrawings on SpreadsheetDocument {
           int.tryParse(_attribute(b, 'idx') ?? '') ?? 0,
         ),
       );
-      return [
-        for (final point in points)
-          point.descendants
-                  .whereType<XmlElement>()
-                  .where((element) => element.name.local == 'v')
-                  .firstOrNull
-                  ?.innerText ??
-              '',
-      ];
+      final pointCount =
+          int.tryParse(_attribute(cache, 'ptCount') ?? '') ??
+          ((int.tryParse(_attribute(points.lastOrNull, 'idx') ?? '') ?? -1) +
+              1);
+      if (pointCount <= 0 || pointCount > 100000) return [];
+      final values = List.filled(pointCount, '');
+      for (final point in points) {
+        final index = int.tryParse(_attribute(point, 'idx') ?? '');
+        if (index == null || index < 0 || index >= pointCount) continue;
+        values[index] =
+            point.descendants
+                .whereType<XmlElement>()
+                .where((element) => element.name.local == 'v')
+                .firstOrNull
+                ?.innerText ??
+            '';
+      }
+      return values;
     }
 
     String? cachedFormatCode(XmlElement? node, String cacheName) => node
@@ -279,7 +288,9 @@ extension _SpreadsheetDrawings on SpreadsheetDocument {
               ? 'bar'
               : 'column')
         : chartType.name.local.replaceFirst('Chart', '').toLowerCase();
-    for (final chartType in chartTypes) {
+    for (final (chartGroup, chartType) in chartTypes.indexed) {
+      final grouping =
+          _attribute(_child(chartType, 'grouping'), 'val') ?? 'standard';
       final seriesNodes = chartType.childElements.where(
         (element) => element.name.local == 'ser',
       );
@@ -308,7 +319,7 @@ extension _SpreadsheetDrawings on SpreadsheetDocument {
         final values = cachedValues(
           valueNode,
           'numCache',
-        ).map((value) => double.tryParse(value) ?? 0).toList();
+        ).map((value) => double.tryParse(value) ?? double.nan).toList();
         if (values.isEmpty) continue;
         final name =
             cachedValues(tx, 'strCache').firstOrNull ?? 'Series ${index + 1}';
@@ -327,6 +338,8 @@ extension _SpreadsheetDrawings on SpreadsheetDocument {
             values: values,
             color: _SpreadsheetStyles(this)._styleColor(colorNode),
             kind: kindFor(chartType),
+            grouping: grouping,
+            chartGroup: chartGroup,
           ),
         );
       }
