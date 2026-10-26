@@ -99,6 +99,7 @@ class WordActionBar extends StatelessWidget {
                                 WordAssetIcon(
                                   e.$2,
                                   size: 19,
+                                  fitToBounds: true,
                                   color: !enabled
                                       ? Colors.grey
                                       : e.$4
