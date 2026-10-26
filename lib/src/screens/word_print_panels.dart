@@ -10,7 +10,8 @@ extension _WordPrintSheetPanels on _WordPrintSheetState {
         onPressed: action,
         icon: WordAssetIcon(
           'word_editor/$asset',
-          size: 25,
+          size: 22,
+          fitToBounds: true,
           color: action == null ? const Color(0xFFBDBDC2) : _blue,
         ),
       );
