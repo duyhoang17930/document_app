@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -44,6 +45,15 @@ void main() {
           .toList();
 
       final baselineService = OfflineOcrService(temporaryDirectory: root);
+      final englishBaseline = await _measure(
+        'english-psm3-unsegmented-baseline',
+        OfflineOcrService(
+          temporaryDirectory: root,
+          enableColumnSegmentation: false,
+        ),
+        english,
+        language: OcrLanguage.english,
+      );
       final productionDefault = await _measure(
         'production-default',
         baselineService,
@@ -61,6 +71,11 @@ void main() {
         vietnamese,
         language: OcrLanguage.vietnamese,
       );
+      final pageScaleMetrics = await _measurePageScales(root, english.first);
+      final cancellationMetrics = await _measureCancellation(
+        root,
+        english.first,
+      );
 
       final layoutSubset = english
           .where(
@@ -69,6 +84,7 @@ void main() {
               'invoice',
               'receipt',
               'two-column',
+              'scientific-two-column',
               'low-light',
               'skewed',
             }.contains(fixture.name),
@@ -79,6 +95,7 @@ void main() {
         OfflineOcrService(
           backend: const _ConfigurableTesseractBackend(psm: 4),
           temporaryDirectory: root,
+          enableColumnSegmentation: false,
         ),
         layoutSubset,
         language: OcrLanguage.english,
@@ -88,6 +105,7 @@ void main() {
         OfflineOcrService(
           backend: const _ConfigurableTesseractBackend(psm: 6),
           temporaryDirectory: root,
+          enableColumnSegmentation: false,
         ),
         layoutSubset,
         language: OcrLanguage.english,
@@ -97,6 +115,7 @@ void main() {
       final multiPagePdf = await _measureMultiPageScannedPdf(root, english);
       final bornDigitalPdf = await _measureBornDigitalPdf(root);
       final searchableMetrics = await _searchablePdfMetrics(
+        root,
         english.first,
         englishOnly.results.first,
       );
@@ -119,6 +138,24 @@ void main() {
       expect(productionDefault.results, hasLength(corpus.length));
       expect(englishOnly.results, hasLength(english.length));
       expect(vietnameseOnly.results, hasLength(vietnamese.length));
+      expect(
+        englishOnly
+            .results[english.indexWhere(
+              (fixture) => fixture.name == 'formula-heavy',
+            )]
+            .canCreateSearchablePdf,
+        isFalse,
+      );
+      expect(
+        englishOnly
+            .results[english.indexWhere(
+              (fixture) => fixture.name == 'scientific-two-column',
+            )]
+            .canCreateSearchablePdf,
+        isFalse,
+      );
+      expect(cancellationMetrics['cancelled'], isTrue);
+      expect(cancellationMetrics['temporaryEntriesAfter'], 0);
       expect(searchableMetrics['pageCount'], 1);
       expect(searchableMetrics['hasImage'], isTrue);
       expect(searchableMetrics['hasText'], isTrue);
@@ -138,8 +175,11 @@ void main() {
           )).lengthInBytes,
         },
         'productionDefault': productionDefault.metrics,
+        'englishPsm3UnsegmentedBaseline': englishBaseline.metrics,
         'englishPsm3': englishOnly.metrics,
         'vietnamesePsm3': vietnameseOnly.metrics,
+        'pageScaleBatches': pageScaleMetrics,
+        'cancellation': cancellationMetrics,
         'englishPsm4Subset': psm4.metrics,
         'englishPsm6Subset': psm6.metrics,
         'dpi': dpiMetrics,
@@ -208,10 +248,20 @@ Future<_Measurement> _measure(
 }) async {
   final watch = Stopwatch()..start();
   final beforeRss = ProcessInfo.currentRss;
+  var sampledPeakRss = beforeRss;
+  final rssSampler = Timer.periodic(const Duration(milliseconds: 50), (_) {
+    sampledPeakRss = math.max(sampledPeakRss, ProcessInfo.currentRss);
+  });
   final pages = [for (final fixture in fixtures) fixture.page];
-  final results = language == null
-      ? await service.recognizeImages(pages)
-      : await service.recognizeImages(pages, language: language);
+  late final List<OcrPageResult> results;
+  try {
+    results = language == null
+        ? await service.recognizeImages(pages)
+        : await service.recognizeImages(pages, language: language);
+  } finally {
+    rssSampler.cancel();
+    sampledPeakRss = math.max(sampledPeakRss, ProcessInfo.currentRss);
+  }
   final elapsed = watch.elapsedMilliseconds;
   var charEdits = 0;
   var charCount = 0;
@@ -250,6 +300,28 @@ Future<_Measurement> _measure(
       'wer': expectedWords.isEmpty ? 0 : words / expectedWords.length,
       'recognizedCharacters': actualChars.length,
       'lineCount': results[index].lines.length,
+      'meanWordConfidence': results[index].averageWordConfidence ?? -1,
+      'canCreateSearchablePdf': results[index].canCreateSearchablePdf,
+      'recognizedText': results[index].text,
+      'boxes': [
+        for (final line in results[index].lines)
+          {
+            'text': line.text,
+            'left': line.left,
+            'top': line.top,
+            'width': line.width,
+            'height': line.height,
+          },
+      ],
+      'boxesWithinImage': results[index].lines.every(
+        (line) =>
+            line.left >= 0 &&
+            line.top >= 0 &&
+            line.width > 0 &&
+            line.height > 0 &&
+            line.left + line.width <= results[index].imageWidth &&
+            line.top + line.height <= results[index].imageHeight,
+      ),
     });
   }
   return _Measurement(results, {
@@ -259,6 +331,8 @@ Future<_Measurement> _measure(
     'elapsedMs': elapsed,
     'millisecondsPerPage': elapsed / fixtures.length,
     'rssDelta': ProcessInfo.currentRss - beforeRss,
+    'sampledPeakRss': sampledPeakRss,
+    'sampledPeakRssDelta': sampledPeakRss - beforeRss,
     'cer': charCount == 0 ? 0 : charEdits / charCount,
     'wer': wordCount == 0 ? 0 : wordEdits / wordCount,
     'punctuationRecall': punctuationExpected == 0
@@ -267,6 +341,81 @@ Future<_Measurement> _measure(
     'digitRecall': digitExpected == 0 ? 1 : digitMatched / digitExpected,
     'samples': samples,
   });
+}
+
+Future<List<Map<String, Object>>> _measurePageScales(
+  Directory root,
+  _Fixture fixture,
+) async {
+  final measurements = <Map<String, Object>>[];
+  for (final count in [10, 30, 50]) {
+    final pages = [
+      for (var index = 0; index < count; index++)
+        OcrImagePage(
+          bytes: fixture.page.bytes,
+          name: 'batch-$count-page-${index + 1}.png',
+          pageIndex: index,
+        ),
+    ];
+    final beforeRss = ProcessInfo.currentRss;
+    var sampledPeakRss = beforeRss;
+    final sampler = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      sampledPeakRss = math.max(sampledPeakRss, ProcessInfo.currentRss);
+    });
+    final watch = Stopwatch()..start();
+    late final List<OcrPageResult> results;
+    try {
+      results = await OfflineOcrService(
+        temporaryDirectory: root,
+      ).recognizeImages(pages, language: OcrLanguage.english);
+    } finally {
+      sampler.cancel();
+      sampledPeakRss = math.max(sampledPeakRss, ProcessInfo.currentRss);
+    }
+    watch.stop();
+    final remainingTemporaryEntries = await root.list().length;
+    measurements.add({
+      'pages': count,
+      'completedPages': results.length,
+      'elapsedMs': watch.elapsedMilliseconds,
+      'millisecondsPerPage': watch.elapsedMilliseconds / count,
+      'sampledPeakRss': sampledPeakRss,
+      'sampledPeakRssDelta': sampledPeakRss - beforeRss,
+      'temporaryEntriesAfter': remainingTemporaryEntries,
+    });
+  }
+  return measurements;
+}
+
+Future<Map<String, Object>> _measureCancellation(
+  Directory root,
+  _Fixture fixture,
+) async {
+  var requestCancellation = false;
+  var cancelled = false;
+  try {
+    await OfflineOcrService(temporaryDirectory: root).recognizeImages(
+      [
+        for (var index = 0; index < 3; index++)
+          OcrImagePage(
+            bytes: fixture.page.bytes,
+            name: 'cancel-page-${index + 1}.png',
+            pageIndex: index,
+          ),
+      ],
+      language: OcrLanguage.english,
+      isCancelled: () => requestCancellation,
+      onProgress: (completed, _) {
+        if (completed == 1) requestCancellation = true;
+      },
+    );
+  } on OcrCancelled {
+    cancelled = true;
+  }
+  return {
+    'cancelled': cancelled,
+    'temporaryEntriesAfter': await root.list().length,
+  };
 }
 
 Future<List<Map<String, Object>>> _measureDpi(Directory root) async {
@@ -418,6 +567,7 @@ Future<OcrImagePage> _rasterizeAtDpi(Uint8List bytes, int dpi) async {
 }
 
 Future<Map<String, Object>> _searchablePdfMetrics(
+  Directory root,
   _Fixture fixture,
   OcrPageResult result,
 ) async {
@@ -427,7 +577,10 @@ Future<Map<String, Object>> _searchablePdfMetrics(
   final output = await const SearchablePdfService().build([
     SearchablePdfPage(image: fixture.page.bytes, ocr: result),
   ], fontBytes: font);
-  final document = parsed_pdf.PdfDocument.open(output);
+  final savedFile = File('${root.path}${Platform.pathSeparator}searchable.pdf');
+  await savedFile.writeAsBytes(output, flush: true);
+  final reopened = await savedFile.readAsBytes();
+  final document = parsed_pdf.PdfDocument.open(reopened);
   final elements = parsed_pdf.PdfPageElements.of(document, 0).elements;
   final extracted = elements
       .where((element) => element.kind == parsed_pdf.PdfElementKind.text)
@@ -461,6 +614,7 @@ Future<Map<String, Object>> _searchablePdfMetrics(
   return {
     'pageCount': document.pageCount,
     'outputBytes': output.length,
+    'savedAndReopened': reopened.length == output.length,
     'hasImage': elements.any(
       (element) => element.kind == parsed_pdf.PdfElementKind.image,
     ),
@@ -621,6 +775,77 @@ Future<List<_Fixture>> _buildCorpus() async {
           language: OcrLanguage.english,
         ),
         (
+          name: 'scientific-two-column',
+          left: [
+            'ABSTRACT',
+            'We study du/dt = D\u2207\u00b2u.',
+            'As t \u2192 \u221e, u(x,t) converges.',
+            'Greek symbols: \u03b1 + \u03b2 = \u03b3.',
+          ],
+          right: [
+            'RESULTS',
+            'Mean error was 2.4 \u00d7 10\u207b\u00b3 (n = 12).',
+            'Equation 1: E = mc\u00b2 / 2.',
+          ],
+          size: 36,
+          background: Colors.white,
+          foreground: Colors.black,
+          rotation: 0,
+          shadow: false,
+          blur: false,
+          language: OcrLanguage.english,
+        ),
+        (
+          name: 'formula-heavy',
+          left: [
+            'FORMULA PAGE',
+            'H\u2082O + CO\u2082 \u21cc H\u2082CO\u2083',
+            '\u222b\u2080\u00b9 x\u00b2 dx = \u2153',
+            'F = ma; a = \u0394v / \u0394t',
+            'CH\u2084 + 2O\u2082 \u2192 CO\u2082 + 2H\u2082O',
+          ],
+          right: const [],
+          size: 38,
+          background: Colors.white,
+          foreground: Colors.black,
+          rotation: 0,
+          shadow: false,
+          blur: false,
+          language: OcrLanguage.english,
+        ),
+        (
+          name: 'landscape',
+          left: [
+            'LANDSCAPE DOCUMENT',
+            'The page keeps its natural reading direction.',
+            'Horizontal scans should preserve all content.',
+          ],
+          right: const [],
+          size: 42,
+          background: Colors.white,
+          foreground: Colors.black,
+          rotation: 0,
+          shadow: false,
+          blur: false,
+          language: OcrLanguage.english,
+        ),
+        (
+          name: 'synthetic-camera-like',
+          left: [
+            'CAMERA STYLE DOCUMENT',
+            'Perspective capture can introduce skew and shade.',
+            'Keep source pixels when OCR is uncertain.',
+          ],
+          right: const [],
+          size: 42,
+          background: Color(0xffeeeae2),
+          foreground: Color(0xff302f2c),
+          rotation: 2,
+          shadow: true,
+          blur: true,
+          language: OcrLanguage.english,
+        ),
+        (
           name: 'symbols-currency',
           left: [
             'ACCOUNT SUMMARY',
@@ -763,6 +988,7 @@ Future<List<_Fixture>> _buildCorpus() async {
       rotationDegrees: spec.rotation,
       shadow: spec.shadow,
       blur: spec.blur,
+      landscape: spec.name == 'landscape',
     );
     final truth = [...spec.left, ...spec.right].join('\n');
     fixtures.add(
@@ -790,9 +1016,10 @@ Future<Uint8List> _renderFixture({
   required double rotationDegrees,
   required bool shadow,
   required bool blur,
+  bool landscape = false,
 }) async {
-  const width = 1400;
-  const height = 1800;
+  final width = landscape ? 1800 : 1400;
+  final height = landscape ? 1400 : 1800;
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   canvas.drawRect(

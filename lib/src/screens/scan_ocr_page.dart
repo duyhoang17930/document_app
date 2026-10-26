@@ -151,7 +151,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
           result.copyWithText(_controllers[result.pageIndex]!.text),
       ];
       final hasAccurateGeometry = editedResults.every(
-        (result) => result.hasTextGeometry,
+        (result) => result.canCreateSearchablePdf,
       );
       late final Uint8List pdfBytes;
       late final String pdfSuffix;

@@ -17,6 +17,26 @@ final class ScanImageTransformer {
   }) {
     final decoded = img.decodeImage(Uint8List.fromList(bytes));
     if (decoded == null) return Uint8List.fromList(bytes);
+    final hasCropBounds =
+        cropBounds != null &&
+        (cropBounds.left.clamp(0, 1) > 0 ||
+            cropBounds.top.clamp(0, 1) > 0 ||
+            cropBounds.right.clamp(0, 1) < 1 ||
+            cropBounds.bottom.clamp(0, 1) < 1);
+    final hasDefaultCrop =
+        cropBounds == null && crop && decoded.width > 20 && decoded.height > 20;
+    final needsResize =
+        maxDimension != null &&
+        maxDimension > 0 &&
+        (decoded.width > maxDimension || decoded.height > maxDimension);
+    if (!grayscale &&
+        rotationQuarterTurns % 4 == 0 &&
+        !hasCropBounds &&
+        !hasDefaultCrop &&
+        !needsResize) {
+      return Uint8List.fromList(bytes);
+    }
+
     var output = decoded;
     if (grayscale) output = img.grayscale(output);
     if (rotationQuarterTurns != 0) {

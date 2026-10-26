@@ -35,6 +35,125 @@ void main() {
     },
   );
 
+  test('rejects boxes outside the source image bounds', () async {
+    await expectLater(
+      const SearchablePdfService().build([
+        SearchablePdfPage(
+          image: _onePixelPng,
+          ocr: const OcrPageResult(
+            pageIndex: 0,
+            text: 'Outside the image',
+            lines: [
+              OcrTextLine(
+                text: 'Outside',
+                left: 0,
+                top: 0,
+                width: 2,
+                height: 1,
+              ),
+            ],
+            imageWidth: 1,
+            imageHeight: 1,
+          ),
+        ),
+      ], fontBytes: Uint8List(0)),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test(
+    'rejects low-confidence formula text from the searchable layer',
+    () async {
+      const ocr = OcrPageResult(
+        pageIndex: 0,
+        text: 'E = mc2',
+        lines: [
+          OcrTextLine(
+            text: 'E',
+            left: 0,
+            top: 0,
+            width: 1,
+            height: 1,
+            confidence: 100,
+          ),
+          OcrTextLine(
+            text: '=',
+            left: 0,
+            top: 0,
+            width: 1,
+            height: 1,
+            confidence: 100,
+          ),
+          OcrTextLine(
+            text: 'mc2',
+            left: 0,
+            top: 0,
+            width: 1,
+            height: 1,
+            confidence: 100,
+          ),
+          OcrTextLine(
+            text: 'uncertain',
+            left: 0,
+            top: 0,
+            width: 1,
+            height: 1,
+            confidence: 70,
+          ),
+        ],
+        imageWidth: 1,
+        imageHeight: 1,
+      );
+      expect(ocr.hasUsableTextGeometry, isTrue);
+      expect(ocr.averageWordConfidence, greaterThan(90));
+      expect(ocr.hasSufficientSearchableConfidence, isFalse);
+      expect(ocr.canCreateSearchablePdf, isFalse);
+      await expectLater(
+        const SearchablePdfService().build([
+          SearchablePdfPage(image: _onePixelPng, ocr: ocr),
+        ], fontBytes: Uint8List(0)),
+        throwsA(isA<FormatException>()),
+      );
+    },
+  );
+
+  test('rejects searchable text when any OCR confidence is unavailable', () {
+    const ocr = OcrPageResult(
+      pageIndex: 0,
+      text: 'Text without confidence',
+      lines: [
+        OcrTextLine(
+          text: 'Text',
+          left: 0,
+          top: 0,
+          width: 100,
+          height: 20,
+          confidence: 100,
+        ),
+        OcrTextLine(
+          text: 'without',
+          left: 0,
+          top: 0,
+          width: 100,
+          height: 20,
+          confidence: 100,
+        ),
+        OcrTextLine(
+          text: 'confidence',
+          left: 0,
+          top: 0,
+          width: 100,
+          height: 20,
+        ),
+      ],
+      imageWidth: 100,
+      imageHeight: 20,
+    );
+    expect(ocr.hasUsableTextGeometry, isTrue);
+    expect(ocr.averageWordConfidence, isNull);
+    expect(ocr.canCreateSearchablePdf, isFalse);
+  });
+
   test(
     'searchable PDF keeps page images and exposes a real text layer',
     () async {
@@ -59,10 +178,11 @@ void main() {
                   top: 0,
                   width: 100,
                   height: 20,
+                  confidence: 95,
                 ),
               ],
-              imageWidth: 1,
-              imageHeight: 1,
+              imageWidth: 100,
+              imageHeight: 20,
             ),
           ),
       ];

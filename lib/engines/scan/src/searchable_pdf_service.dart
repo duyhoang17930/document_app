@@ -24,9 +24,9 @@ final class SearchablePdfService {
     if (pages.isEmpty) {
       throw const FormatException('No scanned pages to export.');
     }
-    if (pages.any((page) => !page.ocr.hasTextGeometry)) {
+    if (pages.any((page) => !page.ocr.canCreateSearchablePdf)) {
       throw const FormatException(
-        'Searchable PDF requires OCR bounding boxes for every page.',
+        'Searchable PDF requires reliable OCR boxes and confidence for every page.',
       );
     }
     final font =
@@ -75,7 +75,7 @@ Future<Uint8List> _buildInIsolate(
     final image = pw.MemoryImage(images[index]);
     final pageWidth = 595.0;
     final lines = ocr[index];
-    final words = [for (final line in lines) ..._splitLineIntoWordBoxes(line)];
+    final words = lines;
     final sourceWidth = dimensions[index][0].toDouble().clamp(1, 100000);
     final sourceHeight = dimensions[index][1].toDouble().clamp(1, 100000);
     final scale = pageWidth / sourceWidth;
@@ -124,29 +124,4 @@ Future<Uint8List> _buildInIsolate(
     );
   }
   return document.save();
-}
-
-List<Map<String, Object>> _splitLineIntoWordBoxes(Map<String, Object> line) {
-  final text = (line['text'] as String).trim();
-  final words = text.split(RegExp(r'\s+'));
-  if (words.length <= 1) return [line];
-  final totalUnits = words.fold<int>(
-    words.length - 1,
-    (total, word) => total + word.runes.length,
-  );
-  final lineLeft = line['left'] as double;
-  final lineWidth = line['width'] as double;
-  var consumedUnits = 0;
-  final result = <Map<String, Object>>[];
-  for (final word in words) {
-    result.add({
-      'text': word,
-      'left': lineLeft + lineWidth * consumedUnits / totalUnits,
-      'top': line['top']!,
-      'width': lineWidth * word.runes.length / totalUnits,
-      'height': line['height']!,
-    });
-    consumedUnits += word.runes.length + 1;
-  }
-  return result;
 }

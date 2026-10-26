@@ -40,6 +40,7 @@ final class OcrTextLine {
     required this.top,
     required this.width,
     required this.height,
+    this.confidence,
   });
 
   final String text;
@@ -47,6 +48,7 @@ final class OcrTextLine {
   final double top;
   final double width;
   final double height;
+  final double? confidence;
 
   OcrTextLine copyWith({String? text}) => OcrTextLine(
     text: text ?? this.text,
@@ -54,6 +56,7 @@ final class OcrTextLine {
     top: top,
     width: width,
     height: height,
+    confidence: confidence,
   );
 }
 
@@ -73,6 +76,57 @@ final class OcrPageResult {
   final int imageWidth;
   final int imageHeight;
   final bool hasTextGeometry;
+
+  bool get hasUsableTextGeometry {
+    if (!hasTextGeometry ||
+        imageWidth <= 0 ||
+        imageHeight <= 0 ||
+        lines.isEmpty) {
+      return false;
+    }
+    return lines.every(
+      (line) =>
+          line.text.trim().isNotEmpty &&
+          line.left >= 0 &&
+          line.top >= 0 &&
+          line.width > 0 &&
+          line.height > 0 &&
+          line.left + line.width <= imageWidth &&
+          line.top + line.height <= imageHeight,
+    );
+  }
+
+  double? get averageWordConfidence {
+    final values = lines.map((line) => line.confidence).toList();
+    if (values.isEmpty ||
+        values.any(
+          (value) =>
+              value == null || !value.isFinite || value < 0 || value > 100,
+        )) {
+      return null;
+    }
+    final scores = values.cast<double>();
+    var total = 0.0;
+    for (final value in scores) {
+      total += value;
+    }
+    return total / scores.length;
+  }
+
+  bool get hasSufficientSearchableConfidence {
+    final average = averageWordConfidence;
+    if (average == null) return false;
+    final containsMath = RegExp(
+      r'[=+×÷∑∫√∂∇≤≥±^_]|\b[A-Z][a-z]?\d+[A-Za-z]?\b',
+    ).hasMatch(text);
+    if (containsMath) {
+      return lines.every((line) => line.confidence! >= 90);
+    }
+    return average >= 80;
+  }
+
+  bool get canCreateSearchablePdf =>
+      hasUsableTextGeometry && hasSufficientSearchableConfidence;
 
   OcrPageResult copyWithText(String value) {
     final unchanged = value.trim() == text.trim();
@@ -181,10 +235,12 @@ final class OfflineOcrService {
     this.backend = const TesseractOcrBackend(),
     this.temporaryDirectory,
     this.recognitionTimeout = const Duration(minutes: 2),
+    this.enableColumnSegmentation = true,
   });
   final OcrBackend backend;
   final Directory? temporaryDirectory;
   final Duration recognitionTimeout;
+  final bool enableColumnSegmentation;
 
   static const _temporaryPrefix = 'document-app-ocr-';
 
@@ -418,7 +474,23 @@ final class OfflineOcrService {
         decoded.width,
         decoded.height,
       );
-      if (parsed.text.trim().isNotEmpty) return parsed;
+      if (parsed.text.trim().isNotEmpty) {
+        if (enableColumnSegmentation && backend.supportsHocr) {
+          final gutter = _findTwoColumnGutter(decoded);
+          if (gutter != null && _needsColumnSegmentation(parsed, gutter)) {
+            final splitResult = await _recognizeColumns(
+              page,
+              decoded,
+              gutter,
+              operationDirectory,
+              language,
+              isCancelled: isCancelled,
+            );
+            if (splitResult != null) return splitResult;
+          }
+        }
+        return parsed;
+      }
       if (isCancelled?.call() ?? false) throw const OcrCancelled();
 
       // Tesseract's normal preprocessing can fail completely on uneven page
@@ -477,6 +549,85 @@ final class OfflineOcrService {
     }
   }
 
+  Future<OcrPageResult?> _recognizeColumns(
+    OcrImagePage page,
+    img.Image source,
+    (int, int) gutter,
+    Directory operationDirectory,
+    OcrLanguage language, {
+    bool Function()? isCancelled,
+  }) async {
+    final (leftEnd, rightStart) = gutter;
+    final leftImage = img.copyCrop(
+      source,
+      x: 0,
+      y: 0,
+      width: leftEnd,
+      height: source.height,
+    );
+    final rightImage = img.copyCrop(
+      source,
+      x: rightStart,
+      y: 0,
+      width: source.width - rightStart,
+      height: source.height,
+    );
+    final leftPath =
+        '${operationDirectory.path}${Platform.pathSeparator}left-column.png';
+    final rightPath =
+        '${operationDirectory.path}${Platform.pathSeparator}right-column.png';
+    await File(leftPath).writeAsBytes(img.encodePng(leftImage), flush: true);
+    await File(rightPath).writeAsBytes(img.encodePng(rightImage), flush: true);
+    final leftHocr = await _recognizeSafely(
+      leftPath,
+      language,
+      hocr: true,
+      isCancelled: isCancelled,
+    );
+    final rightHocr = await _recognizeSafely(
+      rightPath,
+      language,
+      hocr: true,
+      isCancelled: isCancelled,
+    );
+    final left = _parseHocr(
+      leftHocr,
+      page.pageIndex,
+      leftImage.width,
+      leftImage.height,
+    );
+    final right = _parseHocr(
+      rightHocr,
+      page.pageIndex,
+      rightImage.width,
+      rightImage.height,
+    );
+    if (left.text.trim().isEmpty || right.text.trim().isEmpty) return null;
+    return OcrPageResult(
+      pageIndex: page.pageIndex,
+      text: '${left.text.trim()}\n${right.text.trim()}',
+      lines: [
+        ...left.lines,
+        for (final line in right.lines)
+          OcrTextLine(
+            text: line.text,
+            left: line.left + rightStart,
+            top: line.top,
+            width: line.width,
+            height: line.height,
+            confidence: line.confidence,
+          ),
+      ],
+      imageWidth: source.width,
+      imageHeight: source.height,
+      hasTextGeometry:
+          left.hasTextGeometry &&
+          right.hasTextGeometry &&
+          left.lines.isNotEmpty &&
+          right.lines.isNotEmpty,
+    );
+  }
+
   OcrPageResult _scaleResult(OcrPageResult result, int width, int height) {
     if (result.imageWidth == width && result.imageHeight == height) {
       return result;
@@ -494,6 +645,7 @@ final class OfflineOcrService {
             top: line.top * scaleY,
             width: line.width * scaleX,
             height: line.height * scaleY,
+            confidence: line.confidence,
           ),
       ],
       imageWidth: width,
@@ -563,6 +715,7 @@ final class OfflineOcrService {
               top: wordBox.$2,
               width: wordBox.$3,
               height: wordBox.$4,
+              confidence: _parseConfidence(word.getAttribute('title')),
             ),
           );
         }
@@ -576,19 +729,32 @@ final class OfflineOcrService {
                 top: lineBox.$2,
                 width: lineBox.$3,
                 height: lineBox.$4,
+                confidence: _parseConfidence(element.getAttribute('title')),
               ),
             );
           }
         }
       }
       final text = textLines.join('\n');
+      final hasGeometry =
+          text.isNotEmpty &&
+          boxes.isNotEmpty &&
+          boxes.every(
+            (box) =>
+                box.left >= 0 &&
+                box.top >= 0 &&
+                box.width > 0 &&
+                box.height > 0 &&
+                box.left + box.width <= imageWidth &&
+                box.top + box.height <= imageHeight,
+          );
       return OcrPageResult(
         pageIndex: pageIndex,
         text: text,
         lines: boxes,
         imageWidth: imageWidth,
         imageHeight: imageHeight,
-        hasTextGeometry: true,
+        hasTextGeometry: hasGeometry,
       );
     } on Object {
       return OcrPageResult(
@@ -597,7 +763,7 @@ final class OfflineOcrService {
         lines: const [],
         imageWidth: imageWidth,
         imageHeight: imageHeight,
-        hasTextGeometry: true,
+        hasTextGeometry: false,
       );
     }
   }
@@ -611,6 +777,108 @@ final class OfflineOcrService {
     final values = [for (var i = 1; i <= 4; i++) double.parse(match.group(i)!)];
     return (values[0], values[1], values[2] - values[0], values[3] - values[1]);
   }
+
+  double? _parseConfidence(String? title) {
+    if (title == null) return null;
+    final match = RegExp(r'\bx_wconf\s+(\d+(?:\.\d+)?)').firstMatch(title);
+    return match == null ? null : double.tryParse(match.group(1)!);
+  }
+}
+
+(int, int)? _findTwoColumnGutter(img.Image image) {
+  if (image.width < 700 || image.height < 500) return null;
+  final xStep = (image.width ~/ 700).clamp(1, 3);
+  final yStep = (image.height ~/ 600).clamp(1, 4);
+  final startY = (image.height * .05).round();
+  final endY = (image.height * .95).round();
+  final rowSamples = (endY - startY) ~/ yStep;
+  if (rowSamples < 100) return null;
+
+  final sampledXs = <int>[];
+  final darkPerColumn = <int>[];
+  for (var x = 0; x < image.width; x += xStep) {
+    sampledXs.add(x);
+    var dark = 0;
+    for (var y = startY; y < endY; y += yStep) {
+      if (image.getPixel(x, y).luminance < 205) dark++;
+    }
+    darkPerColumn.add(dark);
+  }
+
+  final quietLimit = (rowSamples * .003).ceil().clamp(1, 3);
+  final searchStart = (image.width * .30).round();
+  final searchEnd = (image.width * .70).round();
+  var bestStart = -1;
+  var bestEnd = -1;
+  var runStart = -1;
+  for (var index = 0; index < sampledXs.length; index++) {
+    final x = sampledXs[index];
+    final quiet =
+        x >= searchStart &&
+        x <= searchEnd &&
+        darkPerColumn[index] <= quietLimit;
+    if (quiet) {
+      runStart = runStart < 0 ? index : runStart;
+      continue;
+    }
+    if (runStart >= 0 &&
+        (bestStart < 0 ||
+            sampledXs[index - 1] - sampledXs[runStart] >
+                sampledXs[bestEnd] - sampledXs[bestStart])) {
+      bestStart = runStart;
+      bestEnd = index - 1;
+    }
+    runStart = -1;
+  }
+  if (runStart >= 0 &&
+      (bestStart < 0 ||
+          sampledXs.last - sampledXs[runStart] >
+              sampledXs[bestEnd] - sampledXs[bestStart])) {
+    bestStart = runStart;
+    bestEnd = sampledXs.length - 1;
+  }
+  if (bestStart < 0) return null;
+
+  final leftEnd = sampledXs[bestStart];
+  final rightStart = sampledXs[bestEnd] + xStep;
+  final gapWidth = rightStart - leftEnd;
+  if (gapWidth < (image.width * .025).round() ||
+      leftEnd < (image.width * .30).round() ||
+      rightStart > (image.width * .70).round()) {
+    return null;
+  }
+
+  var leftInk = 0;
+  var rightInk = 0;
+  var totalInk = 0;
+  for (var index = 0; index < sampledXs.length; index++) {
+    final x = sampledXs[index];
+    final dark = darkPerColumn[index];
+    totalInk += dark;
+    if (x >= image.width * .05 && x < leftEnd) leftInk += dark;
+    if (x >= rightStart && x < image.width * .95) rightInk += dark;
+  }
+  final minimumSideInk = (rowSamples * 2).round();
+  if (leftInk < minimumSideInk ||
+      rightInk < minimumSideInk ||
+      (leftInk < rightInk ? leftInk : rightInk) < totalInk * .12) {
+    return null;
+  }
+  return (leftEnd, rightStart);
+}
+
+bool _needsColumnSegmentation(OcrPageResult page, (int, int) gutter) {
+  final (leftEnd, rightStart) = gutter;
+  var hasVisitedRightColumn = false;
+  for (final line in page.lines) {
+    final centerX = line.left + line.width / 2;
+    if (centerX >= rightStart) {
+      hasVisitedRightColumn = true;
+    } else if (centerX <= leftEnd && hasVisitedRightColumn) {
+      return true;
+    }
+  }
+  return false;
 }
 
 List<OcrPageResult>? _extractEmbeddedPdfText(

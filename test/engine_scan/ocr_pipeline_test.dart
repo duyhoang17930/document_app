@@ -69,6 +69,26 @@ void main() {
     expect(await temporaryDirectory.list().toList(), isEmpty);
   });
 
+  test('hOCR retains confidence and only accepts in-image geometry', () async {
+    const hocr = '''
+<html><body><span class="ocr_line" title="bbox 2 3 20 12">
+<span class="ocrx_word" title="bbox 2 3 9 12; x_wconf 91">Hello</span>
+</span></body></html>
+''';
+    final result =
+        await OfflineOcrService(
+          backend: _HocrBackend(hocr),
+          temporaryDirectory: temporaryDirectory,
+        ).recognizeImages([
+          OcrImagePage(bytes: pageBytes, name: 'hocr.png', pageIndex: 0),
+        ]);
+
+    expect(result.single.text, 'Hello');
+    expect(result.single.lines.single.confidence, 91);
+    expect(result.single.hasUsableTextGeometry, isTrue);
+    expect(result.single.canCreateSearchablePdf, isTrue);
+  });
+
   test(
     'born-digital PDF text is extracted without rasterizing pages',
     () async {
@@ -156,4 +176,21 @@ final class _PendingBackend implements OcrBackend {
     required bool hocr,
     bool Function()? isCancelled,
   }) => result;
+}
+
+final class _HocrBackend implements OcrBackend {
+  const _HocrBackend(this.hocr);
+
+  final String hocr;
+
+  @override
+  bool get supportsHocr => true;
+
+  @override
+  Future<String> recognize(
+    String path,
+    String language, {
+    required bool hocr,
+    bool Function()? isCancelled,
+  }) async => hocr ? this.hocr : 'Hello';
 }
