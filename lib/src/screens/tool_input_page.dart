@@ -245,21 +245,26 @@ class _ToolInputPageState extends State<ToolInputPage> {
           final source = items.single;
           final password = await _pdfPassword(source, tool);
           if (password == null) return;
-          final images = await tool.pdfToImages(
+          final batch = await tool.pdfToImageFiles(
             source,
             password: password,
             onProgress: _updateProgress,
             isCancelled: () => _cancelRequested,
           );
           final outputs = [
-            for (var i = 0; i < images.length; i++)
-              ToolOutputPart(
-                bytes: images[i],
+            for (final page in batch.pages)
+              ToolOutputPart.staged(
+                stagedFile: page.file,
                 type: DocumentFileType.image,
-                name: '${_withoutExtension(source.name)}-page-${i + 1}.png',
+                name:
+                    '${_withoutExtension(source.name)}-page-${page.pageNumber}.png',
               ),
           ];
-          await _showOutput(outputs.first, more: outputs.skip(1).toList());
+          await _showOutput(
+            outputs.first,
+            more: outputs.skip(1).toList(),
+            cleanup: batch.dispose,
+          );
           return;
         case 'merge':
           final ordered = await _chooseMergeOrder(items);
@@ -367,26 +372,35 @@ class _ToolInputPageState extends State<ToolInputPage> {
               'Offline OCR is supported on Android and iOS only.',
             );
           }
-          final pages = source.type == DocumentFileType.pdf
-              ? await ocrService.rasterizePdf(
-                  sourceBytes,
-                  password: password,
-                  onProgress: _updateProgress,
-                  isCancelled: () => _cancelRequested,
-                )
-              : [
-                  OcrImagePage(
-                    bytes: sourceBytes,
-                    name: source.name,
-                    pageIndex: 0,
-                  ),
-                ];
+          final embedded =
+              source.type == DocumentFileType.pdf && password.isEmpty
+              ? await ocrService.extractEmbeddedPdfText(sourceBytes)
+              : null;
+          if (_cancelRequested || !mounted) throw const OcrCancelled();
+          final pages = embedded == null
+              ? source.type == DocumentFileType.pdf
+                    ? await ocrService.rasterizePdf(
+                        sourceBytes,
+                        password: password,
+                        onProgress: _updateProgress,
+                        isCancelled: () => _cancelRequested,
+                      )
+                    : [
+                        OcrImagePage(
+                          bytes: sourceBytes,
+                          name: source.name,
+                          pageIndex: 0,
+                        ),
+                      ]
+              : const <OcrImagePage>[];
           if (mounted) {
             await context.push(
               '/ocr-review',
               extra: OcrReviewArgs(
                 pages: pages,
                 baseName: _withoutExtension(source.name),
+                initialResults: embedded?.pages ?? const [],
+                sourcePdfBytes: embedded == null ? null : sourceBytes,
               ),
             );
           }
@@ -402,6 +416,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
       if (mounted && !_cancelRequested) {
         _showMessage(AppLocalizations.of(context).wordPdfCancelled);
       }
+    } on OcrCancelled {
+      // Cancellation is expected and must not publish partial OCR output.
     } on PdfToolFailure catch (error) {
       if (mounted) {
         _showMessage(error.message, kind: AppAnnouncementKind.error);
@@ -435,21 +451,28 @@ class _ToolInputPageState extends State<ToolInputPage> {
   Future<void> _showOutput(
     ToolOutputPart primary, {
     List<ToolOutputPart> more = const [],
+    Future<void> Function()? cleanup,
   }) async {
-    if (!mounted) return;
-    await context.push(
-      '/tool-preview',
-      extra: ToolOutputDraft(
-        primary: primary,
-        more: more,
-        conversion: const {
-          'imageToPdf',
-          'excelToPdf',
-          'pptToPdf',
-          'pdfToImage',
-        }.contains(widget.args.action),
-      ),
+    if (!mounted) {
+      await cleanup?.call();
+      return;
+    }
+    final draft = ToolOutputDraft(
+      primary: primary,
+      more: more,
+      conversion: const {
+        'imageToPdf',
+        'excelToPdf',
+        'pptToPdf',
+        'pdfToImage',
+      }.contains(widget.args.action),
+      cleanup: cleanup,
     );
+    try {
+      await context.push('/tool-preview', extra: draft);
+    } finally {
+      await draft.dispose();
+    }
   }
 
   bool get _showConversionProgress =>
@@ -459,6 +482,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
         'excelToPdf',
         'pptToPdf',
         'pdfToImage',
+        'ocr',
       }.contains(widget.args.action);
 
   void _cancelConversion() {
@@ -809,7 +833,10 @@ class _ToolInputPageState extends State<ToolInputPage> {
           children: [
             _LibraryPickerHeader(
               title: l.chooseFile,
-              onClose: () => context.pop(),
+              onClose: () {
+                _cancelRequested = true;
+                context.pop();
+              },
               compact: true,
             ),
             Expanded(

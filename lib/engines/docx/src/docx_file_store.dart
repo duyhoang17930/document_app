@@ -22,15 +22,28 @@ class DocxFileStore {
   Future<bool> recover(Uri source) =>
       writer.recover(_file(source), validate: _validateFile);
 
-  Future<Uint8List> read(Uri source) async {
+  Future<Uint8List> read(Uri source, {String? correlationId}) async {
+    final id = correlationId ?? '${DateTime.now().microsecondsSinceEpoch}';
     final file = _file(source);
+    final recoveryWatch = Stopwatch()..start();
     await recover(source);
+    debugPrint(
+      '[WordOpenPerf] id=$id phase=file_recovery ms=${recoveryWatch.elapsedMilliseconds}',
+    );
+    final readWatch = Stopwatch()..start();
     final bytes = await file.readAsBytes();
+    debugPrint(
+      '[WordOpenPerf] id=$id phase=file_read ms=${readWatch.elapsedMilliseconds} bytes=${bytes.lengthInBytes}',
+    );
+    final validationWatch = Stopwatch()..start();
     if (bytes.length < 64 * 1024) {
       validateDocxBytes(bytes);
     } else {
       await compute(validateDocxBytes, bytes);
     }
+    debugPrint(
+      '[WordOpenPerf] id=$id phase=docx_validation ms=${validationWatch.elapsedMilliseconds}',
+    );
     return bytes;
   }
 

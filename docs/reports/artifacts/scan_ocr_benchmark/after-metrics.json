@@ -1,0 +1,424 @@
+{
+  "label": "after",
+  "environment": {
+    "platform": "android",
+    "corpusPages": 15,
+    "englishPages": 13,
+    "vietnameseOrMixedPages": 2,
+    "engModelBytes": 4113088,
+    "vieModelBytes": 531275
+  },
+  "productionDefault": {
+    "name": "production-default",
+    "language": "default",
+    "pages": 15,
+    "elapsedMs": 34368,
+    "millisecondsPerPage": 2291.2,
+    "rssDelta": 38354944,
+    "cer": 0.059429477020602216,
+    "wer": 0.16176470588235295,
+    "punctuationRecall": 1.0,
+    "digitRecall": 1.0,
+    "samples": [
+      {
+        "name": "printed-document",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 108,
+        "lineCount": 6
+      },
+      {
+        "name": "small-text",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 100,
+        "lineCount": 4
+      },
+      {
+        "name": "business-letter",
+        "cer": 0.010638297872340425,
+        "wer": 0.07692307692307693,
+        "recognizedCharacters": 93,
+        "lineCount": 6
+      },
+      {
+        "name": "invoice",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 86,
+        "lineCount": 5
+      },
+      {
+        "name": "receipt",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 70,
+        "lineCount": 5
+      },
+      {
+        "name": "table",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 66,
+        "lineCount": 4
+      },
+      {
+        "name": "two-column",
+        "cer": 0.44660194174757284,
+        "wer": 0.5714285714285714,
+        "recognizedCharacters": 103,
+        "lineCount": 3
+      },
+      {
+        "name": "symbols-currency",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 64,
+        "lineCount": 4
+      },
+      {
+        "name": "low-light",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 66,
+        "lineCount": 3
+      },
+      {
+        "name": "skewed",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 88,
+        "lineCount": 5
+      },
+      {
+        "name": "shadowed",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 89,
+        "lineCount": 5
+      },
+      {
+        "name": "blurred",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 73,
+        "lineCount": 4
+      },
+      {
+        "name": "mixed-case-punctuation",
+        "cer": 0.022988505747126436,
+        "wer": 0.09090909090909091,
+        "recognizedCharacters": 87,
+        "lineCount": 4
+      },
+      {
+        "name": "vietnamese-diacritics",
+        "cer": 0.21428571428571427,
+        "wer": 0.8947368421052632,
+        "recognizedCharacters": 84,
+        "lineCount": 5
+      },
+      {
+        "name": "english-vietnamese-mixed",
+        "cer": 0.09523809523809523,
+        "wer": 0.375,
+        "recognizedCharacters": 86,
+        "lineCount": 5
+      }
+    ]
+  },
+  "englishPsm3": {
+    "name": "english-psm3",
+    "language": "eng",
+    "pages": 13,
+    "elapsedMs": 32151,
+    "millisecondsPerPage": 2473.153846153846,
+    "rssDelta": 3719168,
+    "cer": 0.044789762340036565,
+    "wer": 0.05917159763313609,
+    "punctuationRecall": 1.0,
+    "digitRecall": 1.0,
+    "samples": [
+      {
+        "name": "printed-document",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 108,
+        "lineCount": 6
+      },
+      {
+        "name": "small-text",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 100,
+        "lineCount": 4
+      },
+      {
+        "name": "business-letter",
+        "cer": 0.010638297872340425,
+        "wer": 0.07692307692307693,
+        "recognizedCharacters": 93,
+        "lineCount": 6
+      },
+      {
+        "name": "invoice",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 86,
+        "lineCount": 5
+      },
+      {
+        "name": "receipt",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 70,
+        "lineCount": 5
+      },
+      {
+        "name": "table",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 66,
+        "lineCount": 4
+      },
+      {
+        "name": "two-column",
+        "cer": 0.44660194174757284,
+        "wer": 0.5714285714285714,
+        "recognizedCharacters": 103,
+        "lineCount": 3
+      },
+      {
+        "name": "symbols-currency",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 64,
+        "lineCount": 4
+      },
+      {
+        "name": "low-light",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 66,
+        "lineCount": 3
+      },
+      {
+        "name": "skewed",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 88,
+        "lineCount": 5
+      },
+      {
+        "name": "shadowed",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 89,
+        "lineCount": 5
+      },
+      {
+        "name": "blurred",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 73,
+        "lineCount": 4
+      },
+      {
+        "name": "mixed-case-punctuation",
+        "cer": 0.022988505747126436,
+        "wer": 0.09090909090909091,
+        "recognizedCharacters": 87,
+        "lineCount": 4
+      }
+    ]
+  },
+  "vietnamesePsm3": {
+    "name": "vietnamese-psm3",
+    "language": "vie",
+    "pages": 2,
+    "elapsedMs": 999,
+    "millisecondsPerPage": 499.5,
+    "rssDelta": 47382528,
+    "cer": 0.0,
+    "wer": 0.0,
+    "punctuationRecall": 1.0,
+    "digitRecall": 1.0,
+    "samples": [
+      {
+        "name": "vietnamese-diacritics",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 84,
+        "lineCount": 5
+      },
+      {
+        "name": "english-vietnamese-mixed",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 84,
+        "lineCount": 5
+      }
+    ]
+  },
+  "englishPsm4Subset": {
+    "name": "english-psm4",
+    "language": "eng",
+    "pages": 6,
+    "elapsedMs": 2847,
+    "millisecondsPerPage": 474.5,
+    "rssDelta": 28016640,
+    "cer": 0.08966861598440545,
+    "wer": 0.10126582278481013,
+    "punctuationRecall": 1.0,
+    "digitRecall": 1.0,
+    "samples": [
+      {
+        "name": "small-text",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 100,
+        "lineCount": 4
+      },
+      {
+        "name": "invoice",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 86,
+        "lineCount": 5
+      },
+      {
+        "name": "receipt",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 70,
+        "lineCount": 5
+      },
+      {
+        "name": "two-column",
+        "cer": 0.44660194174757284,
+        "wer": 0.5714285714285714,
+        "recognizedCharacters": 103,
+        "lineCount": 3
+      },
+      {
+        "name": "low-light",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 66,
+        "lineCount": 3
+      },
+      {
+        "name": "skewed",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 88,
+        "lineCount": 5
+      }
+    ]
+  },
+  "englishPsm6Subset": {
+    "name": "english-psm6",
+    "language": "eng",
+    "pages": 6,
+    "elapsedMs": 2635,
+    "millisecondsPerPage": 439.1666666666667,
+    "rssDelta": -4882432,
+    "cer": 0.08966861598440545,
+    "wer": 0.10126582278481013,
+    "punctuationRecall": 1.0,
+    "digitRecall": 1.0,
+    "samples": [
+      {
+        "name": "small-text",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 100,
+        "lineCount": 4
+      },
+      {
+        "name": "invoice",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 86,
+        "lineCount": 5
+      },
+      {
+        "name": "receipt",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 70,
+        "lineCount": 5
+      },
+      {
+        "name": "two-column",
+        "cer": 0.44660194174757284,
+        "wer": 0.5714285714285714,
+        "recognizedCharacters": 103,
+        "lineCount": 3
+      },
+      {
+        "name": "low-light",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 66,
+        "lineCount": 3
+      },
+      {
+        "name": "skewed",
+        "cer": 0.0,
+        "wer": 0.0,
+        "recognizedCharacters": 88,
+        "lineCount": 5
+      }
+    ]
+  },
+  "dpi": [
+    {
+      "dpi": 144,
+      "width": 1191,
+      "height": 1684,
+      "cer": 0.0,
+      "wer": 0.0
+    },
+    {
+      "dpi": 200,
+      "width": 1653,
+      "height": 2338,
+      "cer": 0.0,
+      "wer": 0.0
+    },
+    {
+      "dpi": 300,
+      "width": 2480,
+      "height": 3507,
+      "cer": 0.0,
+      "wer": 0.0
+    }
+  ],
+  "searchablePdf": {
+    "pageCount": 1,
+    "outputBytes": 54822,
+    "hasImage": true,
+    "hasText": true,
+    "textCer": 0.5833333333333334,
+    "textElements": 6
+  },
+  "fixtureGroundTruth": {
+    "printed-document": "DOCUMENT PROCESSING REPORT\nThe quick brown fox jumps over the lazy dog.\nAccuracy, privacy, and speed matter.",
+    "small-text": "SMALL PRINT SAMPLE\nThis paragraph simulates compact 8 pt business text.\nReference ID: DOC-2026-1048.",
+    "business-letter": "October 26, 2026\nDear Customer,\nThank you for choosing DocumentApp.\nSincerely,\nOperations Team",
+    "invoice": "INVOICE #A-2048\nItem Quantity Price\nPaper 12 USD 24.00\nTax 8% USD 1.92\nTOTAL USD 25.92",
+    "receipt": "CITY MARKET\nCoffee x1 $4.50\nSandwich x2 $12.00\nTOTAL $16.50\nThank you!",
+    "table": "QUARTERLY TABLE\nRegion Q1 Q2 Q3\nNorth 120 135 142\nSouth 98 104 111",
+    "two-column": "LEFT COLUMN\nAlpha project summary.\nBudget approved.\nRIGHT COLUMN\nBeta project update.\nLaunch scheduled.",
+    "symbols-currency": "ACCOUNT SUMMARY\nUSD $1,234.56\nEUR €789.10\nDiscount 15% & fee #42",
+    "low-light": "LOW LIGHT DOCUMENT\nContract number L-9087.\nPayment due in 30 days.",
+    "skewed": "SKEWED CAMERA PAGE\nText lines should remain readable.\nAngle approximately three degrees.",
+    "shadowed": "SHADOWED DOCUMENT\nImportant terms and conditions apply.\nKeep punctuation: yes, no, maybe.",
+    "blurred": "BLURRED CAMERA IMAGE\nMeeting starts at 09:30 AM.\nRoom B-12, second floor.",
+    "mixed-case-punctuation": "Dr. Smith's e-mail: Test.User@example.com\nVersion v2.5 (beta) — ready?\nIDs: O0-Il-2026.",
+    "vietnamese-diacritics": "TÀI LIỆU TIẾNG VIỆT\nCộng hòa xã hội chủ nghĩa Việt Nam.\nĐộc lập, tự do và hạnh phúc.",
+    "english-vietnamese-mixed": "BILINGUAL NOTICE\nMeeting schedule: Monday at 9 AM.\nLịch họp: Thứ Hai lúc 9 giờ sáng."
+  },
+  "note": "Single Android profile run; CER/WER preserve punctuation and Unicode, collapse whitespace, and do not strip diacritics."
+}

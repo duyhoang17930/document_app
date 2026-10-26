@@ -7,11 +7,13 @@ import 'package:go_router/go_router.dart';
 import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/features/settings/settings.dart';
 import 'package:document_app/engines/docx/src/web/offline_word_webview_pool.dart';
+import 'package:document_app/engines/scan/engine_scan.dart';
 
 import 'l10n/app_localizations.dart';
 import 'navigation/app_router.dart';
 import 'services/local_document_library.dart';
 import 'services/file_value_store.dart';
+import 'services/offline_document_tool_service.dart';
 import 'widgets/app_splash_screen.dart';
 import 'widgets/app_viewport_background.dart';
 
@@ -46,9 +48,18 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   bool _homeDataReady = false;
 
   @override
+  void dispose() {
+    unawaited(OfflineWordWebViewPool.release());
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
     unawaited(_prepareHomeData());
+    unawaited(OfflineDocumentToolService.cleanupStalePdfImageStaging());
+    unawaited(CunningScannerService.cleanupStaleScans());
+    unawaited(OfflineOcrService.cleanupStaleTemporaryFiles());
     _restoreSettings();
   }
 

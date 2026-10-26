@@ -33,6 +33,7 @@ class _Pdf extends WordPdfService {
     Uint8List snapshot, {
     WordPdfCancellation? cancellation,
     WordPdfMetrics? onMetrics,
+    WordPdfCorrelationCallback? onCorrelationId,
     WordPdfProgressCallback? onProgress,
   }) async {
     report = onProgress;

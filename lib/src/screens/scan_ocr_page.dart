@@ -12,10 +12,17 @@ import 'package:document_app/engines/scan/engine_scan.dart';
 import '../services/tool_output_store.dart';
 
 final class OcrReviewArgs {
-  const OcrReviewArgs({required this.pages, required this.baseName});
+  const OcrReviewArgs({
+    required this.pages,
+    required this.baseName,
+    this.initialResults = const [],
+    this.sourcePdfBytes,
+  });
 
   final List<OcrImagePage> pages;
   final String baseName;
+  final List<OcrPageResult> initialResults;
+  final Uint8List? sourcePdfBytes;
 }
 
 class ScanOcrPage extends StatefulWidget {
@@ -31,7 +38,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
   final _service = const OfflineOcrService();
   final _controllers = <int, TextEditingController>{};
   List<OcrPageResult> _results = const [];
-  OcrLanguage _language = OcrLanguage.englishVietnamese;
+  OcrLanguage _language = OcrLanguage.english;
   bool _busy = false;
   bool _cancelRequested = false;
   String? _error;
@@ -40,7 +47,11 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
   @override
   void initState() {
     super.initState();
-    _runOcr();
+    if (widget.args.initialResults.isNotEmpty) {
+      _setResults(widget.args.initialResults);
+    } else {
+      _runOcr();
+    }
   }
 
   @override
@@ -74,20 +85,10 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
           }
         },
       );
-      for (final controller in _controllers.values) {
-        controller.dispose();
-      }
-      _controllers
-        ..clear()
-        ..addEntries(
-          results.map(
-            (result) => MapEntry(
-              result.pageIndex,
-              TextEditingController(text: result.text),
-            ),
-          ),
-        );
-      if (mounted) setState(() => _results = results);
+      if (mounted) setState(() => _setResults(results));
+    } on OcrCancelled {
+      // Keep the page available for retry without presenting cancellation as
+      // a processing error.
     } catch (_) {
       if (mounted) {
         setState(() => _error = AppLocalizations.of(context).actionFailed);
@@ -106,6 +107,23 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
     }
   }
 
+  void _setResults(List<OcrPageResult> results) {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    _controllers
+      ..clear()
+      ..addEntries(
+        results.map(
+          (result) => MapEntry(
+            result.pageIndex,
+            TextEditingController(text: result.text),
+          ),
+        ),
+      );
+    _results = results;
+  }
+
   Future<void> _copyAll() async {
     final text = _controllers.values
         .map((controller) => controller.text.trim())
@@ -121,20 +139,46 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
   }
 
   Future<void> _export() async {
-    if (_results.length != widget.args.pages.length || _busy) return;
+    final preservesSource = widget.args.sourcePdfBytes != null;
+    if (_results.isEmpty ||
+        (!preservesSource && _results.length != widget.args.pages.length) ||
+        _busy) {
+      return;
+    }
     try {
-      final pages = [
-        for (var index = 0; index < _results.length; index++)
-          SearchablePdfPage(
-            image: widget.args.pages[index].bytes,
-            ocr: _results[index].copyWithText(
-              _controllers[_results[index].pageIndex]!.text,
-            ),
-          ),
+      final editedResults = [
+        for (final result in _results)
+          result.copyWithText(_controllers[result.pageIndex]!.text),
       ];
-      final searchable = await const SearchablePdfService().build(pages);
-      final text = pages
-          .map((page) => page.ocr.text.trim())
+      final hasAccurateGeometry = editedResults.every(
+        (result) => result.hasTextGeometry,
+      );
+      late final Uint8List pdfBytes;
+      late final String pdfSuffix;
+      final source = widget.args.sourcePdfBytes;
+      if (source != null) {
+        pdfBytes = source;
+        pdfSuffix = 'searchable';
+      } else if (hasAccurateGeometry) {
+        pdfBytes = await const SearchablePdfService().build([
+          for (var index = 0; index < editedResults.length; index++)
+            SearchablePdfPage(
+              image: widget.args.pages[index].bytes,
+              ocr: editedResults[index],
+            ),
+        ]);
+        pdfSuffix = 'searchable';
+      } else {
+        // iOS' current Tesseract bridge exposes plain text but no hOCR boxes.
+        // Preserve the scan and export TXT rather than claiming an inaccurate
+        // invisible text layer is searchable.
+        pdfBytes = await const DefaultImageToPdfService().convert([
+          for (final page in widget.args.pages) page.bytes,
+        ]);
+        pdfSuffix = 'scan';
+      }
+      final text = editedResults
+          .map((result) => result.text.trim())
           .where((value) => value.isNotEmpty)
           .join('\n\n');
       if (mounted) {
@@ -142,9 +186,9 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
           '/tool-preview',
           extra: ToolOutputDraft(
             primary: ToolOutputPart(
-              name: '${widget.args.baseName}-searchable.pdf',
+              name: '${widget.args.baseName}-$pdfSuffix.pdf',
               type: DocumentFileType.pdf,
-              bytes: searchable,
+              bytes: pdfBytes,
             ),
             more: [
               ToolOutputPart(
@@ -175,7 +219,11 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
 
   @override
   Widget build(BuildContext context) {
-    final complete = _results.length == widget.args.pages.length && !_busy;
+    final complete =
+        _results.isNotEmpty &&
+        (widget.args.sourcePdfBytes != null ||
+            _results.length == widget.args.pages.length) &&
+        !_busy;
     final canRetry = !_busy && !complete;
     final copiedMessage = AppLocalizations.of(context).actionSucceeded;
     return Scaffold(
@@ -208,7 +256,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                 DropdownButton<OcrLanguage>(
                   isExpanded: true,
                   value: _language,
-                  onChanged: _busy
+                  onChanged: _busy || widget.args.sourcePdfBytes != null
                       ? null
                       : (value) {
                           if (value == null) return;
@@ -217,12 +265,6 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                         },
                   items: [
                     DropdownMenuItem(
-                      value: OcrLanguage.englishVietnamese,
-                      child: Text(
-                        '${AppLocalizations.of(context).englishLanguage} + ${AppLocalizations.of(context).vietnameseLanguage}',
-                      ),
-                    ),
-                    DropdownMenuItem(
                       value: OcrLanguage.english,
                       child: Text(AppLocalizations.of(context).englishLanguage),
                     ),
@@ -230,6 +272,12 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                       value: OcrLanguage.vietnamese,
                       child: Text(
                         AppLocalizations.of(context).vietnameseLanguage,
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: OcrLanguage.englishVietnamese,
+                      child: Text(
+                        '${AppLocalizations.of(context).englishLanguage} + ${AppLocalizations.of(context).vietnameseLanguage}',
                       ),
                     ),
                   ],
@@ -279,6 +327,7 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                           const SizedBox(height: AppSpacing.sm),
                           TextField(
                             controller: controller,
+                            readOnly: widget.args.sourcePdfBytes != null,
                             minLines: 4,
                             maxLines: 12,
                             decoration: InputDecoration(

@@ -36,6 +36,7 @@ class _Renderer extends WordPdfService {
     Uint8List snapshot, {
     WordPdfCancellation? cancellation,
     WordPdfMetrics? onMetrics,
+    WordPdfCorrelationCallback? onCorrelationId,
     WordPdfProgressCallback? onProgress,
   }) async {
     snapshots.add(List.of(snapshot));

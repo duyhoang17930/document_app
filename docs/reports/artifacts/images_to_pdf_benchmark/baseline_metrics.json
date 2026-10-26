@@ -1,0 +1,72 @@
+{
+  "fixtureCount": 8,
+  "pageSizes": [
+    {
+      "width": 595.27559,
+      "height": 841.88976
+    },
+    {
+      "width": 595.27559,
+      "height": 841.88976
+    },
+    {
+      "width": 595.27559,
+      "height": 841.88976
+    },
+    {
+      "width": 595.27559,
+      "height": 841.88976
+    },
+    {
+      "width": 595.27559,
+      "height": 841.88976
+    },
+    {
+      "width": 595.27559,
+      "height": 841.88976
+    },
+    {
+      "width": 595.27559,
+      "height": 841.88976
+    },
+    {
+      "width": 595.27559,
+      "height": 841.88976
+    }
+  ],
+  "outputBytes": 1408657,
+  "jpegDirectEmbed": true,
+  "pngAlphaMask": true,
+  "sourceUnchanged": true,
+  "benchmark": [
+    {
+      "images": 1,
+      "elapsedMs": 5,
+      "outputBytes": 59560,
+      "rssDelta": 544768,
+      "pageCount": 1
+    },
+    {
+      "images": 10,
+      "elapsedMs": 50,
+      "outputBytes": 1525599,
+      "rssDelta": -1253376,
+      "pageCount": 10
+    },
+    {
+      "images": 30,
+      "elapsedMs": 132,
+      "outputBytes": 4577218,
+      "rssDelta": 38522880,
+      "pageCount": 30
+    },
+    {
+      "images": 50,
+      "elapsedMs": 252,
+      "outputBytes": 8566794,
+      "rssDelta": 26828800,
+      "pageCount": 50
+    }
+  ],
+  "note": "Baseline before Images-to-PDF targeted fix."
+}

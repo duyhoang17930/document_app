@@ -129,11 +129,15 @@ Future<Uint8List?> pickWordImage(bool camera) async {
       ),
     ).scan(maxPages: 1);
     if (pages.isEmpty) return null;
-    final path = pages.first.path;
-    final file = path.startsWith('file:')
-        ? File.fromUri(Uri.parse(path))
-        : File(path);
-    return _readWordCameraImage(file);
+    try {
+      final path = pages.first.path;
+      final file = path.startsWith('file:')
+          ? File.fromUri(Uri.parse(path))
+          : File(path);
+      return await _readWordCameraImage(file);
+    } finally {
+      await CunningScannerService.disposePages(pages);
+    }
   }
   final result = await FilePicker.pickFiles(
     type: FileType.custom,

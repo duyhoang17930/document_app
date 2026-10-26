@@ -5,6 +5,9 @@ extension _WordPdfOutput on _DocumentEditorPageState {
     bool print = false,
     bool share = false,
   }) async {
+    final flowId = '${DateTime.now().microsecondsSinceEpoch}';
+    final flowWatch = Stopwatch()..start();
+    debugPrint('[WordPrintFlow] id=$flowId phase=editor_print_tap');
     final saver = _wordSaver;
     if (_wordPdfDialog != null ||
         _saving ||
@@ -14,8 +17,18 @@ extension _WordPdfOutput on _DocumentEditorPageState {
       return;
     }
     Uint8List? checkedSnapshot;
-    Future<Uint8List> snapshotForConversion() async => checkedSnapshot ??=
-        await saver.exclusive<Uint8List>((s) async => s.bytes);
+    Future<Uint8List> snapshotForConversion() async {
+      final existing = checkedSnapshot;
+      if (existing != null) return existing;
+      final watch = Stopwatch()..start();
+      final snapshot = await saver.exclusive<Uint8List>((s) async => s.bytes);
+      checkedSnapshot = snapshot;
+      debugPrint(
+        '[WordPrintFlow] id=$flowId phase=docx_snapshot ms=${watch.elapsedMilliseconds} bytes=${snapshot.lengthInBytes}',
+      );
+      return snapshot;
+    }
+
     final session = WordPdfDialogSession<Object>(
       work: (cancel, report) async {
         // Await the actual immutable snapshot, even when cancelling. It cannot
@@ -26,11 +39,19 @@ extension _WordPdfOutput on _DocumentEditorPageState {
           snapshot,
           cancellation: cancel,
           onMetrics: (metrics) {
-            if (kDebugMode) debugPrint('[WordPdfPerformance] $metrics');
+            debugPrint(
+              '[WordPdfPerf] id=$flowId phase=conversion_metrics metrics=$metrics',
+            );
           },
+          onCorrelationId: (id) => debugPrint(
+            '[WordPrintFlow] id=$flowId phase=correlation conversionId=$id',
+          ),
           onProgress: report,
         );
         cancel.check();
+        debugPrint(
+          '[WordPrintFlow] id=$flowId phase=pdf_ready ms=${flowWatch.elapsedMilliseconds} bytes=${bytes.lengthInBytes}',
+        );
         if (print || share) return bytes;
         report(const WordPdfProgress(WordPdfStage.saving));
         final name =
@@ -48,6 +69,7 @@ extension _WordPdfOutput on _DocumentEditorPageState {
         if (!mounted) return;
         final sent = await WordPrintSheet.show(
           context,
+          correlationId: flowId,
           preparePdf: () async {
             preparingPrint = session.task.start();
             await preparingPrint;

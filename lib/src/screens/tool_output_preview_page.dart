@@ -82,7 +82,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       return;
     }
     try {
-      await printPdfBytes(_selected.bytes, name: _selected.name);
+      await printPdfBytes(await _selected.readBytes(), name: _selected.name);
     } catch (_) {
       if (mounted) {
         _message(
@@ -95,7 +95,9 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
 
   Future<void> _share() async {
     try {
-      await DocumentHandoff.share(context, _selected.bytes, _selected.name);
+      final bytes = await _selected.readBytes();
+      if (!mounted) return;
+      await DocumentHandoff.share(context, bytes, _selected.name);
     } catch (_) {
       if (mounted) {
         _message(
@@ -175,7 +177,10 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
 
   Widget _thumbnail(ToolOutputPart part) {
     final child = switch (part.type) {
-      DocumentFileType.image => Image.memory(part.bytes, fit: BoxFit.cover),
+      DocumentFileType.image =>
+        part.stagedFile == null
+            ? Image.memory(part.bytes!, fit: BoxFit.cover)
+            : Image.file(part.stagedFile!, fit: BoxFit.cover),
       DocumentFileType.pdf => const Image(
         image: AssetImage('assets/images/conversion_result_preview.png'),
         fit: BoxFit.cover,
@@ -250,7 +255,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
     final part = _selected;
     return switch (part.type) {
       DocumentFileType.pdf => PdfViewer.data(
-        part.bytes,
+        part.bytes!,
         key: ValueKey(part),
         sourceName: part.name,
         passwordProvider: part.previewPassword == null
@@ -271,19 +276,22 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
               ),
         ),
       ),
-      DocumentFileType.image => Image.memory(part.bytes, fit: BoxFit.contain),
+      DocumentFileType.image =>
+        part.stagedFile == null
+            ? Image.memory(part.bytes!, fit: BoxFit.contain)
+            : Image.file(part.stagedFile!, fit: BoxFit.contain),
       DocumentFileType.docx ||
       DocumentFileType.xlsx ||
       DocumentFileType.pptx => _officePreview(part),
       DocumentFileType.unknown when part.name.toLowerCase().endsWith('.txt') =>
-        SelectableText(utf8.decode(part.bytes, allowMalformed: true)),
+        SelectableText(utf8.decode(part.bytes!, allowMalformed: true)),
       _ => _archivePreview(),
     };
   }
 
   Widget _officePreview(ToolOutputPart part) {
     try {
-      final package = OoxmlPackage.open(part.bytes);
+      final package = OoxmlPackage.open(part.bytes!);
       final text = switch (part.type) {
         DocumentFileType.docx => DocxDocument(package).plainText,
         DocumentFileType.xlsx => _spreadsheetText(SpreadsheetDocument(package)),
@@ -329,7 +337,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
         ListTile(
           leading: const AppIconifyMaterial(Icons.insert_drive_file_outlined),
           title: Text(part.name),
-          subtitle: Text('${part.bytes.length} bytes'),
+          subtitle: Text('${part.bytes?.lengthInBytes ?? 0} bytes'),
         ),
     ],
   );

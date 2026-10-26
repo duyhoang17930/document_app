@@ -23,6 +23,7 @@ class _Renderer extends WordPdfService {
     Uint8List source, {
     WordPdfCancellation? cancellation,
     WordPdfMetrics? onMetrics,
+    WordPdfCorrelationCallback? onCorrelationId,
     WordPdfProgressCallback? onProgress,
   }) async {
     snapshot = source;

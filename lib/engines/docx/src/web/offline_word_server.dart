@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:convert';
 import 'dart:math';
@@ -24,12 +25,120 @@ class OfflineWordServer {
   final String languageCode;
   final String? ink;
   final Uint8List document;
-  HttpServer? _server;
+  static HttpServer? _sharedServer;
+  static Future<HttpServer>? _binding;
+  static final Map<String, OfflineWordServer> _sessions = {};
+  static bool _retainedForApp = false;
   late final String _token;
   bool _tracking = false;
+  bool _registered = false;
   Uri get uri => Uri.parse(
-    'http://127.0.0.1:${_server!.port}/$_token/index.html?mode=${initiallyEditing ? 'editing' : 'viewing'}&tracking=${_tracking ? 1 : 0}&author=${Uri.encodeQueryComponent(author)}&lang=${Uri.encodeQueryComponent(languageCode)}',
+    'http://127.0.0.1:${_sharedServer!.port}/$_token/index.html?mode=${initiallyEditing ? 'editing' : 'viewing'}&tracking=${_tracking ? 1 : 0}&author=${Uri.encodeQueryComponent(author)}&lang=${Uri.encodeQueryComponent(languageCode)}',
   );
+
+  /// Keeps one loopback origin alive while the app is open so the WebView can
+  /// reuse immutable bundled editor assets across document sessions.
+  static Future<void> retainForApp() async {
+    _retainedForApp = true;
+    await _ensureServer();
+  }
+
+  static Future<void> releaseForApp() async {
+    _retainedForApp = false;
+    await _closeIfIdle();
+  }
+
+  static Future<HttpServer> _ensureServer() async {
+    final active = _sharedServer;
+    if (active != null) return active;
+    final pending = _binding;
+    if (pending != null) return pending;
+    final binding = _bindServer();
+    _binding = binding;
+    try {
+      return await binding;
+    } finally {
+      if (identical(_binding, binding)) _binding = null;
+    }
+  }
+
+  static Future<HttpServer> _bindServer() async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    _sharedServer = server;
+    server.listen((request) => unawaited(_dispatch(request)));
+    return server;
+  }
+
+  static Future<void> _dispatch(HttpRequest request) async {
+    final segments = request.uri.pathSegments;
+    if (segments.length == 2 && segments.first == 'assets') {
+      await _serveAsset(request, segments.last);
+      return;
+    }
+    final session = segments.isEmpty ? null : _sessions[segments.first];
+    if (session == null) {
+      request.response.statusCode = HttpStatus.notFound;
+      await request.response.close();
+      return;
+    }
+    await session._serve(request);
+  }
+
+  static Future<void> _serveAsset(HttpRequest request, String file) async {
+    final response = request.response;
+    try {
+      if (request.method != 'GET' ||
+          !RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(file) ||
+          file == '.' ||
+          file == '..') {
+        response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      response.headers.set(
+        'Cache-Control',
+        'public, max-age=31536000, immutable',
+      );
+      response.headers.set('X-Content-Type-Options', 'nosniff');
+      final canCompress = file.endsWith('.js') || file.endsWith('.css');
+      final useGzip = canCompress && _acceptsGzip(request);
+      ByteData bytes;
+      var compressed = false;
+      if (useGzip) {
+        try {
+          bytes = await rootBundle.load('assets/word_editor/$file.gz');
+          compressed = true;
+        } on FlutterError {
+          bytes = await rootBundle.load('assets/word_editor/$file');
+        }
+      } else {
+        bytes = await rootBundle.load('assets/word_editor/$file');
+      }
+      response.headers.contentType = switch (file.split('.').last) {
+        'html' => ContentType.html,
+        'js' => ContentType('application', 'javascript'),
+        'css' => ContentType('text', 'css'),
+        'wasm' => ContentType('application', 'wasm'),
+        _ => ContentType.binary,
+      };
+      if (canCompress) response.headers.set('Vary', 'Accept-Encoding');
+      if (compressed) response.headers.set('Content-Encoding', 'gzip');
+      final payload = bytes.buffer.asUint8List(
+        bytes.offsetInBytes,
+        bytes.lengthInBytes,
+      );
+      if (compressed && payload.lengthInBytes >= 128 * 1024) {
+        debugPrint(
+          '[WordAsset] gzip file=$file transferBytes=${payload.lengthInBytes}',
+        );
+      }
+      response.add(payload);
+    } catch (error) {
+      debugPrint('[OfflineWordServer] Asset failure: ${error.runtimeType}.');
+      response.statusCode = HttpStatus.notFound;
+    } finally {
+      await response.close();
+    }
+  }
 
   Future<void> start() async {
     _tracking = document.length < 64 * 1024
@@ -39,9 +148,10 @@ class OfflineWordServer {
       24,
       (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
-    _server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    await _ensureServer();
+    _sessions[_token] = this;
+    _registered = true;
     exports?.origin = uri.origin;
-    _server!.listen(_serve);
   }
 
   Future<void> _serve(HttpRequest request) async {
@@ -130,7 +240,21 @@ class OfflineWordServer {
     }
   }
 
-  Future<void> close() async => _server?.close(force: true);
+  Future<void> close() async {
+    if (_registered && identical(_sessions[_token], this)) {
+      _sessions.remove(_token);
+      _registered = false;
+    }
+    await _closeIfIdle();
+  }
+
+  static Future<void> _closeIfIdle() async {
+    if (_retainedForApp || _sessions.isNotEmpty) return;
+    final server = _sharedServer;
+    if (server == null) return;
+    _sharedServer = null;
+    await server.close(force: true);
+  }
 }
 
 bool _acceptsGzip(HttpRequest request) {

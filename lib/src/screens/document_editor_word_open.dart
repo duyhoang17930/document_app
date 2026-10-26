@@ -21,10 +21,11 @@ extension _DocumentEditorWordOpen on _DocumentEditorPageState {
       return;
     }
 
+    final correlationId = '${DateTime.now().microsecondsSinceEpoch}';
     final wordOpenWatch = Stopwatch()..start();
     void logWordOpen(String phase) {
       debugPrint(
-        '[WordOpen] $phase elapsedMs=${wordOpenWatch.elapsedMilliseconds}',
+        '[WordOpen] id=$correlationId $phase elapsedMs=${wordOpenWatch.elapsedMilliseconds}',
       );
     }
 
@@ -34,7 +35,11 @@ extension _DocumentEditorWordOpen on _DocumentEditorPageState {
       switch (widget.item.type) {
         case DocumentFileType.docx:
           final source =
-              sourceOverride ?? await widget.wordFileStore.read(Uri.file(path));
+              sourceOverride ??
+              await widget.wordFileStore.read(
+                Uri.file(path),
+                correlationId: correlationId,
+              );
           _wordSourceBytes = source;
           logWordOpen('source_read bytes=${source.length}');
           _wordSourceHash = source.length < 64 * 1024

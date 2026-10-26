@@ -309,6 +309,8 @@ class _AppShellState extends State<AppShell> {
             final pages = await const CunningScannerService().scan();
             if (context.mounted && pages.isNotEmpty) {
               context.push('/scan-review', extra: pages);
+            } else if (pages.isNotEmpty) {
+              await CunningScannerService.disposePages(pages);
             }
           } catch (error) {
             if (context.mounted) {

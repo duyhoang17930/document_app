@@ -1,0 +1,17 @@
+{
+  "printed-document": "DOCUMENT PROCESSING REPORT\nThe quick brown fox jumps over the lazy dog.\nAccuracy, privacy, and speed matter.",
+  "small-text": "SMALL PRINT SAMPLE\nThis paragraph simulates compact 8 pt business text.\nReference ID: DOC-2026-1048.",
+  "business-letter": "October 26, 2026\nDear Customer,\nThank you for choosing DocumentApp.\nSincerely,\nOperations Team",
+  "invoice": "INVOICE #A-2048\nItem Quantity Price\nPaper 12 USD 24.00\nTax 8% USD 1.92\nTOTAL USD 25.92",
+  "receipt": "CITY MARKET\nCoffee x1 $4.50\nSandwich x2 $12.00\nTOTAL $16.50\nThank you!",
+  "table": "QUARTERLY TABLE\nRegion Q1 Q2 Q3\nNorth 120 135 142\nSouth 98 104 111",
+  "two-column": "LEFT COLUMN\nAlpha project summary.\nBudget approved.\nRIGHT COLUMN\nBeta project update.\nLaunch scheduled.",
+  "symbols-currency": "ACCOUNT SUMMARY\nUSD $1,234.56\nEUR €789.10\nDiscount 15% & fee #42",
+  "low-light": "LOW LIGHT DOCUMENT\nContract number L-9087.\nPayment due in 30 days.",
+  "skewed": "SKEWED CAMERA PAGE\nText lines should remain readable.\nAngle approximately three degrees.",
+  "shadowed": "SHADOWED DOCUMENT\nImportant terms and conditions apply.\nKeep punctuation: yes, no, maybe.",
+  "blurred": "BLURRED CAMERA IMAGE\nMeeting starts at 09:30 AM.\nRoom B-12, second floor.",
+  "mixed-case-punctuation": "Dr. Smith's e-mail: Test.User@example.com\nVersion v2.5 (beta) — ready?\nIDs: O0-Il-2026.",
+  "vietnamese-diacritics": "TÀI LIỆU TIẾNG VIỆT\nCộng hòa xã hội chủ nghĩa Việt Nam.\nĐộc lập, tự do và hạnh phúc.",
+  "english-vietnamese-mixed": "BILINGUAL NOTICE\nMeeting schedule: Monday at 9 AM.\nLịch họp: Thứ Hai lúc 9 giờ sáng."
+}

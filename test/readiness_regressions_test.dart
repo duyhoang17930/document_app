@@ -217,6 +217,7 @@ class _TextOnlyOcr implements OcrBackend {
     String path,
     String language, {
     required bool hocr,
+    bool Function()? isCancelled,
   }) async {
     expect(hocr, isFalse);
     this.language = language;

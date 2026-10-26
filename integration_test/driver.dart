@@ -15,8 +15,25 @@ Future<void> main() => integrationDriver(
         ).writeAsBytes(base64Decode(data[name] as String));
       }
     }
-    await File(
-      '${root.path}/metrics.json',
-    ).writeAsString(jsonEncode(data['metrics']));
+    for (final key in [
+      'metrics',
+      'printServiceMetrics',
+      'printPreviewMetrics',
+      'e2ePrintMetrics',
+    ]) {
+      if (data[key] != null) {
+        await File(
+          '${root.path}/$key.json',
+        ).writeAsString(jsonEncode(data[key]));
+      }
+    }
+    if (data['openMetrics'] != null) {
+      await File('${root.path}/open-metrics.json').writeAsString(
+        jsonEncode({
+          'warmupMs': data['warmupMs'],
+          'opens': data['openMetrics'],
+        }),
+      );
+    }
   },
 );

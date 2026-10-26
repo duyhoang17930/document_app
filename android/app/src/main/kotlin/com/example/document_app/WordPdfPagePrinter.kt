@@ -24,7 +24,7 @@ class WordPdfPagePrinter {
         adapter = null
     }
     fun print(web: WebView, width: Double, height: Double, file: File,
-              finished: (Boolean) -> Unit) {
+              finished: (Boolean, Long, Long) -> Unit) {
         val attrs = PrintAttributes.Builder()
             .setMediaSize(PrintAttributes.MediaSize("word", "Word page",
                 ceil(width * 1000 / 96).toInt(), ceil(height * 1000 / 96).toInt()))
@@ -33,20 +33,26 @@ class WordPdfPagePrinter {
             .setColorMode(PrintAttributes.COLOR_MODE_COLOR).build()
         val print = web.createPrintDocumentAdapter("Word page")
         adapter = print
-        fun done(ok: Boolean) { close(); finished(ok && !signal.isCanceled) }
+        var phaseStartedAt = System.nanoTime()
+        var layoutDurationMs = 0L
+        fun done(ok: Boolean, writeDurationMs: Long = 0L) {
+            close(); finished(ok && !signal.isCanceled, layoutDurationMs, writeDurationMs)
+        }
         print.onStart()
         print.onLayout(null, attrs, signal, object : WordPdfCallbacks.Layout() {
             override fun onLayoutFinished(info: PrintDocumentInfo?, changed: Boolean) {
+                layoutDurationMs = (System.nanoTime() - phaseStartedAt) / 1000000
                 if (signal.isCanceled) { done(false); return }
                 try {
                     descriptor = ParcelFileDescriptor.open(file,
                         ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_TRUNCATE or
                             ParcelFileDescriptor.MODE_READ_WRITE)
+                    phaseStartedAt = System.nanoTime()
                     print.onWrite(arrayOf(PageRange.ALL_PAGES), descriptor!!, signal,
                         object : WordPdfCallbacks.Write() {
-                            override fun onWriteFinished(pages: Array<out PageRange>?) { done(true) }
-                            override fun onWriteFailed(error: CharSequence?) { done(false) }
-                            override fun onWriteCancelled() { done(false) }
+                            override fun onWriteFinished(pages: Array<out PageRange>?) { done(true, (System.nanoTime() - phaseStartedAt) / 1000000) }
+                            override fun onWriteFailed(error: CharSequence?) { done(false, (System.nanoTime() - phaseStartedAt) / 1000000) }
+                            override fun onWriteCancelled() { done(false, (System.nanoTime() - phaseStartedAt) / 1000000) }
                         })
                 } catch (_: Exception) { done(false) }
             }

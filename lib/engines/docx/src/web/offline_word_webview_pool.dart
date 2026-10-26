@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'offline_word_server.dart';
+
 /// Initializes the platform WebView during the app splash, ahead of the first
 /// Word document open. The warmed controller is consumed by the first surface.
 final class OfflineWordWebViewPool {
@@ -24,6 +26,11 @@ final class OfflineWordWebViewPool {
 
     final watch = Stopwatch()..start();
     final warming = _createController().then((controller) async {
+      try {
+        await OfflineWordServer.retainForApp();
+      } catch (_) {
+        // Word still opens with a session-scoped server if app caching fails.
+      }
       // Materialize the native WebView and start its renderer before the first
       // Word open. The document URL replaces this blank page on acquire.
       await controller.loadRequest(Uri.parse('about:blank'));
@@ -65,5 +72,18 @@ final class OfflineWordWebViewPool {
     await controller.setBackgroundColor(const Color(0xFFF3F2F1));
     await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     return controller;
+  }
+
+  static Future<void> release() async {
+    final pending = _warming;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {
+        // App shutdown must not wait on an optional WebView warm-up failure.
+      }
+    }
+    _warmedController = null;
+    await OfflineWordServer.releaseForApp();
   }
 }

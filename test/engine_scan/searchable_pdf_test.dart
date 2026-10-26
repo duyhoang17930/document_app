@@ -14,6 +14,28 @@ final _onePixelPng = base64Decode(
 
 void main() {
   test(
+    'rejects a searchable layer when OCR has no real bounding boxes',
+    () async {
+      await expectLater(
+        const SearchablePdfService().build([
+          SearchablePdfPage(
+            image: _onePixelPng,
+            ocr: const OcrPageResult(
+              pageIndex: 0,
+              text: 'Plain text only',
+              lines: [],
+              imageWidth: 1,
+              imageHeight: 1,
+              hasTextGeometry: false,
+            ),
+          ),
+        ], fontBytes: Uint8List(0)),
+        throwsA(isA<FormatException>()),
+      );
+    },
+  );
+
+  test(
     'searchable PDF keeps page images and exposes a real text layer',
     () async {
       final font = await File(
@@ -26,12 +48,12 @@ void main() {
             ocr: OcrPageResult(
               pageIndex: index,
               text: index == 0
-                  ? 'Hello \u0056i\u1ec7t Nam'
+                  ? 'Hello \u0056i\u1ec7t Nam with a complete searchable line'
                   : 'T\u00e0i li\u1ec7u ngo\u1ea1i tuy\u1ebfn',
               lines: [
                 OcrTextLine(
                   text: index == 0
-                      ? 'Hello \u0056i\u1ec7t Nam'
+                      ? 'Hello \u0056i\u1ec7t Nam with a complete searchable line'
                       : 'T\u00e0i li\u1ec7u ngo\u1ea1i tuy\u1ebfn',
                   left: 0,
                   top: 0,
@@ -73,7 +95,14 @@ void main() {
           .join();
       expect(
         firstText,
-        allOf(contains('Hello'), contains('Vi\u1ec7t'), contains('Nam')),
+        allOf(
+          contains('Hello'),
+          contains('Vi\u1ec7t'),
+          contains('Nam'),
+          contains('complete'),
+          contains('searchable'),
+          contains('line'),
+        ),
       );
       expect(
         secondText,

@@ -34,6 +34,52 @@ void main() {
     await server.close();
   });
 
+  test(
+    'editor assets use stable cacheable URLs while document bytes stay no-store',
+    () async {
+      await OfflineWordServer.retainForApp();
+      addTearDown(OfflineWordServer.releaseForApp);
+
+      final indexResponse = await client
+          .getUrl(server.uri)
+          .then((r) => r.close());
+      expect(indexResponse.statusCode, HttpStatus.ok);
+      expect(indexResponse.headers.value('cache-control'), 'no-store');
+      final index = await utf8.decoder.bind(indexResponse).join();
+      expect(index, contains('src="/assets/index.js"'));
+
+      final assetUri = server.uri.resolve('/assets/fonts.js');
+      final assetResponse = await client
+          .getUrl(assetUri)
+          .then((r) => r.close());
+      expect(assetResponse.statusCode, HttpStatus.ok);
+      expect(
+        assetResponse.headers.value('cache-control'),
+        contains('max-age=31536000'),
+      );
+      await assetResponse.drain<void>();
+
+      final documentUri = server.uri.resolve('document.docx');
+      final documentResponse = await client
+          .getUrl(documentUri)
+          .then((r) => r.close());
+      expect(documentResponse.statusCode, HttpStatus.ok);
+      expect(documentResponse.headers.value('cache-control'), 'no-store');
+      expect(
+        await documentResponse.fold<List<int>>(
+          [],
+          (all, chunk) => all..addAll(chunk),
+        ),
+        bytes,
+      );
+
+      final next = OfflineWordServer(bytes);
+      await next.start();
+      expect(next.uri.authority, server.uri.authority);
+      await next.close();
+    },
+  );
+
   Future<HttpClientResponse> upload(
     int id, {
     String? session,

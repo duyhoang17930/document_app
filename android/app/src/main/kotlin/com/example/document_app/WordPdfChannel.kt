@@ -22,12 +22,13 @@ class WordPdfChannel(private val activity: Activity, messenger: BinaryMessenger)
                     else try {
                         val url = call.argument<String>("url") ?: error("Missing URL")
                         val uri = Uri.parse(url)
+                        val id = call.argument<String>("id") ?: error("Missing ID")
                         require(uri.scheme == "http" && uri.host == "127.0.0.1" &&
                             uri.port > 0 && uri.path?.matches(Regex("/[a-f0-9]{48}/pdf\\.html")) == true &&
-                            uri.query == null && uri.fragment == null)
-                        jobId = call.argument<String>("id") ?: error("Missing ID")
-                        val id = jobId!!
-                        job = WordPdfJob(activity, url, result, { done, total ->
+                            uri.getQueryParameter("cid") == id && uri.queryParameterNames == setOf("cid") &&
+                            uri.fragment == null && id.matches(Regex("[0-9]+")))
+                        jobId = id
+                        job = WordPdfJob(activity, url, id, result, { done, total ->
                             if (jobId == id) channel.invokeMethod("progress", mapOf(
                                 "id" to id, "completedPages" to done, "totalPages" to total))
                         }) { job = null; jobId = null }

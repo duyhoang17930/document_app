@@ -1,5 +1,6 @@
 import '../l10n/app_localizations.dart';
 import 'dart:io';
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -30,12 +31,20 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
   final Map<String, int> _rotations = <String, int>{};
   bool _exporting = false;
 
+  @override
+  void dispose() {
+    unawaited(CunningScannerService.disposePages(widget.pages));
+    super.dispose();
+  }
+
   Future<void> _export() async {
     if (_pages.isEmpty || _exporting) return;
     setState(() => _exporting = true);
     try {
-      final images = await _transformedImages();
-      final bytes = await const DefaultImageToPdfService().convert(images);
+      final bytes = await const DefaultImageToPdfService().convertStream(
+        _transformedImageStream(),
+        totalImages: _pages.length,
+      );
       if (mounted) {
         context.pushReplacement(
           '/tool-preview',
@@ -63,17 +72,42 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
 
   Future<List<Uint8List>> _transformedImages() async {
     final images = <Uint8List>[];
+    var totalBytes = 0;
     for (final page in _pages) {
-      images.add(
-        const ScanImageTransformer().transform(
-          await File(page.path).readAsBytes(),
-          rotationQuarterTurns: _rotations[page.path] ?? 0,
-          grayscale: _grayscale.contains(page.path),
-          cropBounds: _crops[page.path],
-        ),
-      );
+      final bytes = await _transformedImage(page);
+      totalBytes += bytes.length;
+      if (totalBytes > 192 * 1024 * 1024) {
+        throw const FormatException('Scanned pages are too large for OCR.');
+      }
+      images.add(bytes);
     }
     return images;
+  }
+
+  Stream<Uint8List> _transformedImageStream() async* {
+    for (final page in _pages) {
+      yield await _transformedImage(page);
+    }
+  }
+
+  Future<Uint8List> _transformedImage(
+    ScanPage page, {
+    int? maxDimension,
+  }) async {
+    final bytes = await File(page.path).readAsBytes();
+    final rotation = _rotations[page.path] ?? 0;
+    final grayscale = _grayscale.contains(page.path);
+    final crop = _crops[page.path];
+    if (rotation == 0 && !grayscale && crop == null && maxDimension == null) {
+      return bytes;
+    }
+    return const ScanImageTransformer().transformInBackground(
+      bytes,
+      rotationQuarterTurns: rotation,
+      grayscale: grayscale,
+      cropBounds: crop,
+      maxDimension: maxDimension,
+    );
   }
 
   Future<void> _runOcr() async {
@@ -248,11 +282,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
 
   Future<void> _crop(ScanPage page) async {
     try {
-      final bytes = const ScanImageTransformer().transform(
-        await File(page.path).readAsBytes(),
-        rotationQuarterTurns: _rotations[page.path] ?? 0,
-        grayscale: _grayscale.contains(page.path),
-      );
+      final bytes = await _transformedImage(page, maxDimension: 1600);
       final decoded = await decodeImageFromList(bytes);
       final ratio = decoded.width / decoded.height;
       decoded.dispose();
@@ -288,12 +318,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
     );
     final future = _previews.putIfAbsent(
       key,
-      () async => const ScanImageTransformer().transform(
-        await File(page.path).readAsBytes(),
-        rotationQuarterTurns: rotation,
-        grayscale: grayscale,
-        cropBounds: crop,
-      ),
+      () => _transformedImage(page, maxDimension: 240),
     );
     return SizedBox(
       width: 72,

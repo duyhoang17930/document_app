@@ -374,6 +374,8 @@ Future<void> _launchTool(BuildContext context, _ToolSpec tool) async {
         // as the output screen can replace the stack with `go('/home')`,
         // leaving the original push future pending and the Tools page locked.
         unawaited(context.push('/scan-review', extra: pages));
+      } else if (pages.isNotEmpty) {
+        await CunningScannerService.disposePages(pages);
       }
     } else {
       unawaited(

@@ -4,13 +4,13 @@ import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:pdf_document/pdf_document.dart' as reader;
 import 'package:printing/printing.dart';
 import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
 import 'package:document_app/design_system/design_system.dart';
 
 import '../l10n/word_localizations.dart';
 import '../services/word_print_service.dart';
+import '../services/word_pdf/word_pdf_codec.dart';
 import '../services/word_print_settings.dart';
 import 'word_asset_icon.dart';
 
@@ -62,11 +62,9 @@ Future<Uint8List> _rasterPage(Uint8List bytes, int page) async {
 }
 
 List<Size> _inspectPages(Uint8List bytes) {
-  final source = reader.PdfDocument.open(bytes);
-  if (source.pageCount == 0) throw const FormatException('Empty PDF');
   return [
-    for (var i = 0; i < source.pageCount; i++)
-      Size(source.page(i).mediaBox.width, source.page(i).mediaBox.height),
+    for (final (width, height) in inspectWordPdfPages(bytes))
+      Size(width, height),
   ];
 }
 
@@ -82,6 +80,7 @@ class WordPrintSheet extends StatefulWidget {
     this.pdf,
     this.preparePdf,
     required this.name,
+    this.correlationId,
     this.service = const WordPrintService(),
     this.discoverPrinters = _discoverPrinters,
     this.raster = _rasterPage,
@@ -90,6 +89,7 @@ class WordPrintSheet extends StatefulWidget {
   final Uint8List? pdf;
   final Future<Uint8List> Function()? preparePdf;
   final String name;
+  final String? correlationId;
   final WordPrintService service;
   final Future<WordPrinterList> Function() discoverPrinters;
   final WordPrintRaster raster;
@@ -99,7 +99,9 @@ class WordPrintSheet extends StatefulWidget {
     Uint8List? pdf,
     Future<Uint8List> Function()? preparePdf,
     required String name,
+    String? correlationId,
     required WordPrintService service,
+    Future<WordPrinterList> Function() discoverPrinters = _discoverPrinters,
   }) => showModalBottomSheet<bool>(
     context: context,
     sheetAnimationStyle: AppMotion.sheet(context),
@@ -117,7 +119,9 @@ class WordPrintSheet extends StatefulWidget {
         pdf: pdf,
         preparePdf: preparePdf,
         name: name,
+        correlationId: correlationId,
         service: service,
+        discoverPrinters: discoverPrinters,
       ),
     ),
   );
@@ -155,8 +159,13 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
   Future<void> _load() async {
     if (_loadError != null) setState(() => _loadError = null);
     final watch = Stopwatch()..start();
+    final id = widget.correlationId ?? 'unlinked';
+    debugPrint('[WordPrintFlow] id=$id phase=preview_pdf_prepare_start');
     try {
       final bytes = widget.pdf ?? await widget.preparePdf!();
+      debugPrint(
+        '[WordPrintFlow] id=$id phase=preview_pdf_ready ms=${watch.elapsedMilliseconds} bytes=${bytes.lengthInBytes}',
+      );
       if (kDebugMode) {
         debugPrint(
           '[WordPrintPreview] pdf-ready elapsedMs=${watch.elapsedMilliseconds}',
@@ -164,6 +173,9 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
       }
       if (!mounted) return;
       final sizes = await compute(_inspectPages, bytes);
+      debugPrint(
+        '[WordPrintFlow] id=$id phase=preview_pdf_inspected ms=${watch.elapsedMilliseconds} pages=${sizes.length}',
+      );
       if (kDebugMode) {
         debugPrint(
           '[WordPrintPreview] inspected pages=${sizes.length} elapsedMs=${watch.elapsedMilliseconds}',
@@ -292,15 +304,24 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
 
   Future<void> _output({bool share = false}) async {
     if (_busy || settings.pages(_count).isEmpty) return;
+    final traceId =
+        widget.correlationId ?? '${DateTime.now().microsecondsSinceEpoch}';
     final watch = Stopwatch()..start();
+    debugPrint('[WordPrintFlow] id=$traceId phase=print_button_tap');
     setState(() => _busy = true);
     try {
       final bytes = await compute(_preparePrint, (_pdf!, settings));
+      debugPrint(
+        '[WordPrintFlow] id=$traceId phase=print_pdf_prepared ms=${watch.elapsedMilliseconds} bytes=${bytes.lengthInBytes}',
+      );
       if (kDebugMode) {
         debugPrint(
           '[WordPrintOutput] prepared elapsedMs=${watch.elapsedMilliseconds}',
         );
       }
+      debugPrint(
+        '[WordPrintFlow] id=$traceId phase=print_action_return ms=${watch.elapsedMilliseconds}',
+      );
       if (!mounted) return;
       if (share) {
         await Printing.sharePdf(
@@ -312,6 +333,7 @@ class _WordPrintSheetState extends State<WordPrintSheet> {
           bytes,
           widget.name,
           printer: _printer,
+          correlationId: traceId,
         );
         if (mounted) Navigator.pop(context, sent);
       }

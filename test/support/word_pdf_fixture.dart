@@ -12,6 +12,9 @@ Future<Uint8List> wordPdfFixture({
   bool longTable = false,
   bool mixed = false,
   bool breakOnlyInk = false,
+  String marker = '',
+  bool landscape = false,
+  int marginTwips = 1440,
 }) async {
   const w = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const r =
@@ -21,7 +24,7 @@ Future<Uint8List> wordPdfFixture({
       '<w:sectPr><w:headerReference w:type="default" r:id="header"/>'
       '<w:footerReference w:type="default" r:id="footer"/>'
       '<w:pgSz w:w="${landscape ? 16838 : 11906}" w:h="${landscape ? 11906 : 16838}"${landscape ? ' w:orient="landscape"' : ''}/>'
-      '<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720"/></w:sectPr>';
+      '<w:pgMar w:top="$marginTwips" w:right="$marginTwips" w:bottom="$marginTwips" w:left="$marginTwips" w:header="720" w:footer="720"/></w:sectPr>';
   final body = StringBuffer();
   for (var i = 1; i <= pages; i++) {
     body.write(
@@ -30,7 +33,7 @@ Future<Uint8List> wordPdfFixture({
       '<w:jc w:val="${i % 2 == 0 ? 'center' : 'left'}"/><w:spacing w:after="240"/>'
       '</w:pPr><w:r><w:rPr><w:rFonts w:ascii="${i % 2 == 0 ? 'Cambria' : 'Calibri'}"/>'
       '<w:b/><w:sz w:val="32"/><w:color w:val="2455AA"/><w:highlight w:val="yellow"/>'
-      '</w:rPr><w:t>PAGE-${i.toString().padLeft(2, '0')} – Tiếng Việt: Đặng Thị Ánh &amp; Ω</w:t></w:r></w:p>',
+      '</w:rPr><w:t>PAGE-${i.toString().padLeft(2, '0')} – Tiếng Việt: Đặng Thị Ánh &amp; Ω $marker</w:t></w:r></w:p>',
     );
     if (i == 1) body.write(_picture);
     if (i == 2 || (longTable && i == pages ~/ 2)) {
@@ -60,7 +63,7 @@ Future<Uint8List> wordPdfFixture({
       );
     }
   }
-  body.write(section(false));
+  body.write(section(landscape));
   final original = image.Image(width: 60, height: 30)
     ..clear(image.ColorRgb8(255, 128, 0));
   final parts = <String, List<int>>{

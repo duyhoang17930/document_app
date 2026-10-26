@@ -1,3 +1,4 @@
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
@@ -12,6 +13,7 @@ final class ScanImageTransformer {
     bool grayscale = false,
     bool crop = false,
     Rect? cropBounds,
+    int? maxDimension,
   }) {
     final decoded = img.decodeImage(Uint8List.fromList(bytes));
     if (decoded == null) return Uint8List.fromList(bytes);
@@ -54,6 +56,71 @@ final class ScanImageTransformer {
         height: output.height - (y * 2),
       );
     }
+    if (maxDimension != null &&
+        maxDimension > 0 &&
+        (output.width > maxDimension || output.height > maxDimension)) {
+      final scale =
+          maxDimension /
+          (output.width > output.height ? output.width : output.height);
+      output = img.copyResize(
+        output,
+        width: (output.width * scale).round(),
+        height: (output.height * scale).round(),
+        interpolation: img.Interpolation.linear,
+      );
+    }
     return Uint8List.fromList(img.encodePng(output));
   }
+
+  Future<Uint8List> transformInBackground(
+    Uint8List bytes, {
+    int rotationQuarterTurns = 0,
+    bool grayscale = false,
+    bool crop = false,
+    Rect? cropBounds,
+    int? maxDimension,
+  }) {
+    final bounds = cropBounds == null
+        ? null
+        : <double>[
+            cropBounds.left,
+            cropBounds.top,
+            cropBounds.right,
+            cropBounds.bottom,
+          ];
+    return Isolate.run(
+      () => _transformInIsolate((
+        bytes: bytes,
+        rotationQuarterTurns: rotationQuarterTurns,
+        grayscale: grayscale,
+        crop: crop,
+        cropBounds: bounds,
+        maxDimension: maxDimension,
+      )),
+    );
+  }
+}
+
+Uint8List _transformInIsolate(
+  ({
+    Uint8List bytes,
+    int rotationQuarterTurns,
+    bool grayscale,
+    bool crop,
+    List<double>? cropBounds,
+    int? maxDimension,
+  })
+  input,
+) {
+  final bounds = input.cropBounds;
+  return const ScanImageTransformer().transform(
+    input.bytes,
+    rotationQuarterTurns: input.rotationQuarterTurns,
+    grayscale: input.grayscale,
+    crop: input.crop,
+    cropBounds: bounds == null
+        ? null
+        : Rect.fromLTRB(bounds[0], bounds[1], bounds[2], bounds[3]),
+    maxDimension: input.maxDimension,
+  );
 }

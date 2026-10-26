@@ -1,0 +1,187 @@
+{
+  "qualityPageMetrics": [
+    {
+      "page": 1,
+      "width": 1654,
+      "height": 2339,
+      "renderMs": 64,
+      "encodeMs": 552,
+      "writeMs": 50,
+      "rssBefore": 132268032,
+      "rssAfterRender": 148684800,
+      "rssAfterEncode": 131891200,
+      "rssAfterWrite": 131891200
+    },
+    {
+      "page": 2,
+      "width": 2339,
+      "height": 1654,
+      "renderMs": 27,
+      "encodeMs": 328,
+      "writeMs": 12,
+      "rssBefore": 131891200,
+      "rssAfterRender": 147439616,
+      "rssAfterEncode": 130924544,
+      "rssAfterWrite": 130908160
+    },
+    {
+      "page": 3,
+      "width": 2339,
+      "height": 1654,
+      "renderMs": 23,
+      "encodeMs": 316,
+      "writeMs": 13,
+      "rssBefore": 130908160,
+      "rssAfterRender": 146653184,
+      "rssAfterEncode": 130285568,
+      "rssAfterWrite": 130334720
+    },
+    {
+      "page": 4,
+      "width": 1654,
+      "height": 2339,
+      "renderMs": 22,
+      "encodeMs": 295,
+      "writeMs": 12,
+      "rssBefore": 130334720,
+      "rssAfterRender": 145965056,
+      "rssAfterEncode": 130252800,
+      "rssAfterWrite": 130252800
+    },
+    {
+      "page": 5,
+      "width": 2339,
+      "height": 1654,
+      "renderMs": 20,
+      "encodeMs": 303,
+      "writeMs": 14,
+      "rssBefore": 130252800,
+      "rssAfterRender": 145866752,
+      "rssAfterEncode": 129089536,
+      "rssAfterWrite": 129253376
+    },
+    {
+      "page": 6,
+      "width": 1654,
+      "height": 2339,
+      "renderMs": 12,
+      "encodeMs": 315,
+      "writeMs": 13,
+      "rssBefore": 129253376,
+      "rssAfterRender": 144752640,
+      "rssAfterEncode": 128909312,
+      "rssAfterWrite": 128909312
+    }
+  ],
+  "memoryMetrics": [
+    {
+      "dpi": 150,
+      "pages": 1,
+      "elapsedMs": 202,
+      "renderMs": 6,
+      "encodeMs": 161,
+      "writeMs": 16,
+      "observedRssDelta": 8716288,
+      "outputBytes": 18213,
+      "firstWidth": 1240,
+      "firstHeight": 1754
+    },
+    {
+      "dpi": 150,
+      "pages": 10,
+      "elapsedMs": 1869,
+      "renderMs": 71,
+      "encodeMs": 1609,
+      "writeMs": 137,
+      "observedRssDelta": 8945664,
+      "outputBytes": 186545,
+      "firstWidth": 1240,
+      "firstHeight": 1754
+    },
+    {
+      "dpi": 150,
+      "pages": 50,
+      "elapsedMs": 9050,
+      "renderMs": 374,
+      "encodeMs": 7841,
+      "writeMs": 649,
+      "observedRssDelta": 11862016,
+      "outputBytes": 946733,
+      "firstWidth": 1240,
+      "firstHeight": 1754
+    },
+    {
+      "dpi": 200,
+      "pages": 1,
+      "elapsedMs": 318,
+      "renderMs": 11,
+      "encodeMs": 268,
+      "writeMs": 13,
+      "observedRssDelta": 15466496,
+      "outputBytes": 27777,
+      "firstWidth": 1654,
+      "firstHeight": 2339
+    },
+    {
+      "dpi": 200,
+      "pages": 10,
+      "elapsedMs": 3029,
+      "renderMs": 117,
+      "encodeMs": 2712,
+      "writeMs": 146,
+      "observedRssDelta": 15777792,
+      "outputBytes": 284255,
+      "firstWidth": 1654,
+      "firstHeight": 2339
+    },
+    {
+      "dpi": 200,
+      "pages": 50,
+      "elapsedMs": 15241,
+      "renderMs": 567,
+      "encodeMs": 13789,
+      "writeMs": 675,
+      "observedRssDelta": 18857984,
+      "outputBytes": 1443620,
+      "firstWidth": 1654,
+      "firstHeight": 2339
+    },
+    {
+      "dpi": 300,
+      "pages": 1,
+      "elapsedMs": 682,
+      "renderMs": 23,
+      "encodeMs": 617,
+      "writeMs": 15,
+      "observedRssDelta": 34799616,
+      "outputBytes": 52098,
+      "firstWidth": 2480,
+      "firstHeight": 3508
+    },
+    {
+      "dpi": 300,
+      "pages": 10,
+      "elapsedMs": 6205,
+      "renderMs": 229,
+      "encodeMs": 5780,
+      "writeMs": 139,
+      "observedRssDelta": 35143680,
+      "outputBytes": 530758,
+      "firstWidth": 2480,
+      "firstHeight": 3508
+    },
+    {
+      "dpi": 300,
+      "pages": 50,
+      "elapsedMs": 30218,
+      "renderMs": 1174,
+      "encodeMs": 28137,
+      "writeMs": 705,
+      "observedRssDelta": 37191680,
+      "outputBytes": 2688988,
+      "firstWidth": 2480,
+      "firstHeight": 3508
+    }
+  ],
+  "note": "RSS values are point samples after pipeline phases, not profiler peak RSS. Wall times are single profile-mode samples."
+}
