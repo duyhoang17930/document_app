@@ -206,6 +206,44 @@ String? _themeColor(
   return _transformColor(resolved, color);
 }
 
+double _colorOpacity(XmlElement? holder) {
+  final color =
+      _vDesc(holder, 'srgbClr') ??
+      _vDesc(holder, 'sysClr') ??
+      _vDesc(holder, 'schemeClr');
+  if (color == null) return 1;
+  var opacity = 1.0;
+  for (final modifier in color.childElements) {
+    final value = _vNum(modifier, 'val') / 100000;
+    switch (modifier.name.local) {
+      case 'alpha':
+        opacity = value;
+      case 'alphaMod':
+        opacity *= value;
+      case 'alphaOff':
+        opacity += value;
+    }
+  }
+  return opacity.clamp(0.0, 1.0);
+}
+
+String _drawingText(XmlElement? body) =>
+    body?.childElements
+        .where((element) => element.name.local == 'p')
+        .map((paragraph) {
+          final text = StringBuffer();
+          for (final element in paragraph.descendants.whereType<XmlElement>()) {
+            if (element.name.local == 't') {
+              text.write(element.innerText);
+            } else if (element.name.local == 'br') {
+              text.write('\n');
+            }
+          }
+          return text.toString();
+        })
+        .join('\n') ??
+    '';
+
 XmlElement? _matchingPlaceholder(
   PresentationDocument document,
   String part,

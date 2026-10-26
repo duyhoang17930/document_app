@@ -574,8 +574,12 @@ final class OfficePdfExporter {
         final height = (object.height * size.height).ceil().clamp(1, 4096);
         final recorder = ui.PictureRecorder();
         final canvas = ui.Canvas(recorder);
-        Color color(String hex) =>
-            Color(0xFF000000 | int.parse(hex.replaceFirst('#', ''), radix: 16));
+        Color color(String hex, {double opacity = 1}) {
+          final rgb = int.parse(hex.replaceFirst('#', ''), radix: 16);
+          final alpha = (opacity.clamp(0.0, 1.0) * 255).round();
+          return Color((alpha << 24) | (rgb & 0xFFFFFF));
+        }
+
         if (object.chart != null) {
           PresentationChartPainter(
             object.chart!,
@@ -586,7 +590,7 @@ final class OfficePdfExporter {
             color(object.border ?? '000000'),
             fillColor: object.fill == null
                 ? Colors.transparent
-                : color(object.fill!),
+                : color(object.fill!, opacity: object.fillOpacity),
             strokeWidth: object.borderWidth,
           ).paint(canvas, ui.Size(width.toDouble(), height.toDouble()));
         }
@@ -603,6 +607,33 @@ final class OfficePdfExporter {
           picture.dispose();
         }
       }
+      pw.Widget fittedText(PresentationVisual object) {
+        final text = pw.Text(
+          object.text,
+          textAlign: pw.TextAlign.center,
+          softWrap: object.wrapText,
+          style: pw.TextStyle(
+            fontSize: object.fontSize,
+            color: _color(object.fontColor),
+            fontWeight: object.bold ? pw.FontWeight.bold : pw.FontWeight.normal,
+            fontStyle: object.italic
+                ? pw.FontStyle.italic
+                : pw.FontStyle.normal,
+            decoration: object.underline
+                ? pw.TextDecoration.underline
+                : object.strikeThrough
+                ? pw.TextDecoration.lineThrough
+                : pw.TextDecoration.none,
+          ),
+        );
+        return pw.FittedBox(
+          fit: pw.BoxFit.scaleDown,
+          child: object.wrapText
+              ? pw.SizedBox(width: object.width * size.width, child: text)
+              : text,
+        );
+      }
+
       output.addPage(
         pw.Page(
           pageFormat: PdfPageFormat(size.width, size.height),
@@ -631,28 +662,10 @@ final class OfficePdfExporter {
                                 fit: pw.BoxFit.fill,
                               ),
                             ),
-                            if (object.image == null && object.chart == null)
-                              pw.Center(
-                                child: pw.Text(
-                                  object.text,
-                                  textAlign: pw.TextAlign.center,
-                                  style: pw.TextStyle(
-                                    fontSize: object.fontSize,
-                                    color: _color(object.fontColor),
-                                    fontWeight: object.bold
-                                        ? pw.FontWeight.bold
-                                        : pw.FontWeight.normal,
-                                    fontStyle: object.italic
-                                        ? pw.FontStyle.italic
-                                        : pw.FontStyle.normal,
-                                    decoration: object.underline
-                                        ? pw.TextDecoration.underline
-                                        : object.strikeThrough
-                                        ? pw.TextDecoration.lineThrough
-                                        : pw.TextDecoration.none,
-                                  ),
-                                ),
-                              ),
+                            if (object.image == null &&
+                                object.chart == null &&
+                                object.text.trim().isNotEmpty)
+                              pw.Positioned.fill(child: fittedText(object)),
                           ],
                         ),
                       ),

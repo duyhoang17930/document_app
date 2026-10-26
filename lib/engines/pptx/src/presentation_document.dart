@@ -113,12 +113,14 @@ class PresentationVisual {
     this.cropBottom = 0,
     this.preset = 'rect',
     this.fill,
+    this.fillOpacity = 1,
     this.border,
     this.borderWidth = 0,
     this.fontSize = 18,
     this.fontColor = '000000',
     this.fontFamily = 'Arial',
     this.textAlign = 'l',
+    this.wrapText = true,
     this.bold = false,
     this.italic = false,
     this.underline = false,
@@ -141,11 +143,12 @@ class PresentationVisual {
       cropLeft,
       cropTop,
       cropRight,
-      cropBottom;
+      cropBottom,
+      fillOpacity;
   final String? fill, border;
   final Uint8List? image;
   final bool imageIsSvg;
-  final bool bold, italic, underline, strikeThrough;
+  final bool bold, italic, underline, strikeThrough, wrapText;
 }
 
 class PresentationDocument {
@@ -306,6 +309,7 @@ class PresentationDocument {
       final extent = child(transform, 'ext');
       final properties = child(object, 'spPr');
       final line = child(properties, 'ln');
+      final fill = child(properties, 'solidFill');
       final pictureCrop = descendant(
         child(object, 'blipFill') ?? child(properties, 'blipFill'),
         'srcRect',
@@ -313,6 +317,7 @@ class PresentationDocument {
       double crop(String side) =>
           ((_vNum(pictureCrop, side) / 100000).clamp(0, .98)).toDouble();
       final textBody = child(object, 'txBody');
+      final bodyProperties = child(textBody, 'bodyPr');
       final textProperties = descendant(textBody, 'rPr');
       final inheritedPlaceholder = _matchingPlaceholder(this, part, object);
       final inheritedProperties = child(inheritedPlaceholder, 'spPr');
@@ -393,17 +398,7 @@ class PresentationDocument {
           cropBottom: crop('b'),
           text: chartRef != null && chart == null
               ? 'This chart requires its original presentation viewer.'
-              : (textBody?.descendants ?? const <XmlNode>[])
-                    .whereType<XmlElement>()
-                    .where((e) => e.name.local == 'p')
-                    .map(
-                      (p) => p.descendants
-                          .whereType<XmlElement>()
-                          .where((e) => e.name.local == 't')
-                          .map((e) => e.innerText)
-                          .join(),
-                    )
-                    .join('\n'),
+              : _drawingText(textBody),
           image: target != null && package.partNames.contains(target)
               ? _visualMediaCache.putIfAbsent(
                   target,
@@ -417,7 +412,8 @@ class PresentationDocument {
           customPathData: _normalizedCustomPath(
             geometry?.name.local == 'custGeom' ? geometry : null,
           ),
-          fill: _themeColor(this, child(properties, 'solidFill'), entry.$2),
+          fill: _themeColor(this, fill, entry.$2),
+          fillOpacity: _colorOpacity(fill),
           border: _themeColor(this, line ?? inheritedLine, entry.$2),
           borderWidth: _lineWidth(line ?? inheritedLine) / 12700,
           fontSize:
@@ -444,6 +440,7 @@ class PresentationDocument {
                 'lvl1pPr',
               )?.getAttribute('algn') ??
               'l',
+          wrapText: bodyProperties?.getAttribute('wrap') != 'none',
           bold: effectiveTextProperties?.getAttribute('b') == '1',
           italic: effectiveTextProperties?.getAttribute('i') == '1',
           underline:
