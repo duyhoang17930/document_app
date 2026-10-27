@@ -596,14 +596,8 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
   }
 
   Widget _row(BuildContext context, int row, {bool suppressMerges = false}) {
-    final sourceHeight = widget.document.rowHeight(row) * _zoom;
-    if (sourceHeight <= 0 || !widget.document.rowMatchesFilters(row)) {
-      return const SizedBox.shrink();
-    }
-    final height = sourceHeight.clamp(
-      16 * MediaQuery.textScalerOf(context).scale(1) * _zoom,
-      double.infinity,
-    );
+    final height = _height(context, row);
+    if (height <= 0) return const SizedBox.shrink();
     final scroll = _scrollPixels(_horizontalController);
     final viewport = MediaQuery.sizeOf(context).width;
     final frozen = widget.document.frozenPanes.columns.clamp(0, _columnCount);
@@ -670,10 +664,16 @@ class _SpreadsheetGridState extends State<SpreadsheetGrid> {
     if (!widget.document.rowMatchesFilters(row)) return 0;
     final height = widget.document.rowHeight(row) * _zoom;
     if (height <= 0) return 0;
-    return height.clamp(
-      16 * MediaQuery.textScalerOf(context).scale(1) * _zoom,
-      double.infinity,
-    );
+    var minimum = 16 * MediaQuery.textScalerOf(context).scale(1) * _zoom;
+    for (final range in widget.document.mergedRanges) {
+      final bounds = range.split(':');
+      final start = _coordinate(bounds.first).$2;
+      final end = _coordinate(bounds.last).$2;
+      if (start < end && row >= start && row <= end) {
+        minimum = math.max(minimum, 48 * _zoom);
+      }
+    }
+    return height.clamp(minimum, double.infinity);
   }
 
   Widget _rowGroup(BuildContext context, int row) {

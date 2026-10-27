@@ -14,19 +14,23 @@ Widget app(Widget child) => MaterialApp(
 );
 
 void main() {
-  testWidgets('SUM shortcut requests arguments and cancel preserves workbook', (tester) async {
-    final model = SpreadsheetDocument(OoxmlPackage.open(LocalDocumentFactory.xlsx()));
+  testWidgets('SUM shortcut requests arguments and cancel preserves workbook', (
+    tester,
+  ) async {
+    final model = SpreadsheetDocument(
+      OoxmlPackage.open(LocalDocumentFactory.xlsx()),
+    );
     model.setText('B2', '3');
     model.setText('B3', '4');
     await tester.pumpWidget(app(SpreadsheetGrid(document: model)));
     await tester.pumpAndSettle();
     final revision = model.package.revision;
-    await tester.tap(find.text('SUM'));
+    await tester.tap(find.byTooltip('Insert SUM formula'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(model.package.revision, revision);
-    await tester.tap(find.text('SUM'));
+    await tester.tap(find.byTooltip('Insert SUM formula'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'B2:B3');
     await tester.tap(find.text('Insert'));

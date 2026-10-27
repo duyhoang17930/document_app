@@ -1024,3 +1024,11 @@ Không được còn lỗi P0/P1 chưa giải quyết mà vẫn báo READY.
 Hãy thực hiện kiểm thử tổng thể, sửa những regression nhỏ và an toàn, lập báo cáo đầy đủ.
 
 Đây là TASK cuối cùng. Sau đó dừng lại và gửi toàn bộ báo cáo để tôi review.
+
+## FINAL QA UPDATE — 2026-10-27
+
+- Full Flutter suite: 712 passed, 24 skipped, 0 failed (736 actual test cases).
+- All 59 failures from the initial full-suite run were resolved and verified by the final run.
+- The earlier JSON report had 939 `testDone` events because it included 203 hidden runner/lifecycle results; the initial run had 653 passed, 24 skipped, and 59 failed actual cases.
+- Release status remains NOT READY until the licensing, physical-device, iOS, and independent Office-fidelity gates above are complete.
+- See `docs/reports/documentapp_final_17_tools_qa_report.md` and `docs/reports/documentapp_final_release_checklist.md` for current evidence and remaining actions.

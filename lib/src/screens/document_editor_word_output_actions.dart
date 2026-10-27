@@ -17,6 +17,8 @@ extension _DocumentEditorWordOutputActions on _DocumentEditorPageState {
         await _convertToPdf();
       case 'page':
         await _goToWordPage();
+      case 'pageRail':
+        await _toggleWordPageRail();
       case 'print':
         await _printDocument();
       case 'share':

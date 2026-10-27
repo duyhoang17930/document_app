@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/word_test_helpers.dart';
+
 void main() {
+  configureWordTestStorage();
   for (final width in [320.0, 360.0, 600.0]) {
     testWidgets('category search and direct-link back at $width', (
       tester,
@@ -24,7 +27,7 @@ void main() {
           child: const DocumentApp(),
         ),
       );
-      await tester.pumpAndSettle();
+      await pumpUntilFound(tester, find.text('Home'));
       expect(tester.takeException(), isNull);
       router.go('/templates/category/Career?kind=docx');
       await tester.pumpAndSettle();
@@ -44,6 +47,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/templates');
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
     });
   }
 }

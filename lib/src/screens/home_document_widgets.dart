@@ -457,8 +457,8 @@ class _HomeDocumentRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final showExtensions = ref.watch(showExtensionsProvider);
-    return SizedBox(
-      height: 84,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 84),
       child: AppPressable(
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
@@ -495,25 +495,23 @@ class _HomeDocumentRow extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Row(
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 2,
                     children: [
-                      Flexible(
-                        child: Text(
-                          _homeFileAge(
-                            item.lastOpenedAt ?? item.modifiedAt,
-                            Localizations.localeOf(context).languageCode ==
-                                'vi',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w400,
-                          ),
+                      Text(
+                        _homeFileAge(
+                          item.lastOpenedAt ?? item.modifiedAt,
+                          Localizations.localeOf(context).languageCode == 'vi',
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
-                      const SizedBox(width: 14),
                       Text(
                         _homeFileSize(item.sizeBytes),
                         style: TextStyle(

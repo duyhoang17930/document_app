@@ -14,9 +14,13 @@ import 'package:image/image.dart' as image;
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const scanner = MethodChannel('cunning_document_scanner');
+  const pathProvider = MethodChannel('plugins.flutter.io/path_provider');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-  tearDown(() => messenger.setMockMethodCallHandler(scanner, null));
+  tearDown(() {
+    messenger.setMockMethodCallHandler(scanner, null);
+    messenger.setMockMethodCallHandler(pathProvider, null);
+  });
 
   testWidgets('camera photo above 16 MP inserts and survives DOCX reopening', (
     tester,
@@ -35,6 +39,7 @@ void main() {
 
     await tester.runAsync(() async {
       final root = await Directory.systemTemp.createTemp('word-camera-');
+      messenger.setMockMethodCallHandler(pathProvider, (_) async => root.path);
       try {
         // Native camera-sized PNG; the previous path rejected its dimensions
         // before it could resize, even though the compressed file is small.
@@ -60,7 +65,7 @@ void main() {
           expect(call.arguments['noOfPages'], 1);
           expect(call.arguments['asPdf'], isFalse);
           expect(call.arguments['iosScannerOptions']['imageFormat'], 'jpg');
-          return [photo.uri.toString()];
+          return [photo.path];
         });
 
         final doc = DocxDocument(

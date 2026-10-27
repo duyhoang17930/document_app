@@ -143,7 +143,7 @@ void main() {
       final canvas = t.widget<SlideCanvas>(find.byType(SlideCanvas));
       expect(canvas.document.slidePartNames, hasLength(2));
       for (final mode in [EditorMode.format, EditorMode.edit]) {
-        await t.tap(find.byType(PopupMenuButton<EditorMode>));
+        await t.tap(find.byType(EditorModePicker<EditorMode>));
         await t.pumpAndSettle();
         await t.tap(
           find.text(mode == EditorMode.format ? 'Format' : 'Edit').last,

@@ -4,12 +4,22 @@ import 'word_asset_icon.dart';
 import '../l10n/word_localizations.dart';
 
 class WordMoreMenu extends StatelessWidget {
-  const WordMoreMenu({super.key, required this.onAction, this.canSave = true});
+  const WordMoreMenu({
+    super.key,
+    required this.onAction,
+    this.canSave = true,
+    this.showPageRailToggle = false,
+  });
 
   final bool canSave;
+  final bool showPageRailToggle;
   final ValueChanged<String> onAction;
 
-  static Future<String?> show(BuildContext context, {bool canSave = true}) {
+  static Future<String?> show(
+    BuildContext context, {
+    bool canSave = true,
+    bool showPageRailToggle = false,
+  }) {
     return showGeneralDialog<String>(
       context: context,
       requestFocus: false,
@@ -29,6 +39,7 @@ class WordMoreMenu extends StatelessWidget {
                 color: Colors.transparent,
                 child: WordMoreMenu(
                   canSave: canSave,
+                  showPageRailToggle: showPageRailToggle,
                   onAction: (action) => Navigator.pop(dialogContext, action),
                 ),
               ),
@@ -79,6 +90,15 @@ class WordMoreMenu extends StatelessWidget {
               'save',
               enabled: canSave,
             ),
+            if (showPageRailToggle) ...[
+              _divider(),
+              _buildItem(
+                context,
+                WordLocalizations.of(context).wordPageNavigation,
+                'menu-go-to-page',
+                'pageRail',
+              ),
+            ],
             _divider(),
             _buildItem(
               context,

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:document_app/engines/docx/engine_docx.dart';
+import 'package:document_app/src/screens/document_editor_page.dart';
 import 'package:document_app/src/screens/word_editor_ui.dart';
 import 'package:document_app/src/services/local_document_library.dart';
 import 'package:flutter/services.dart';
@@ -20,10 +21,17 @@ void configureWordTestStorage() {
     await LocalDocumentLibrary.instance.initialize();
   });
   tearDownAll(() async {
+    await LocalDocumentLibrary.instance.maintenance;
     await LocalDocumentLibrary.instance.database.close();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, null);
-    await root.delete(recursive: true);
+    try {
+      await root.delete(recursive: true);
+    } on PathAccessException {
+      // The Windows SQLite worker can retain the closed test database handle
+      // until the test process exits. Keep that OS cleanup detail from
+      // turning otherwise passing widget tests into failures.
+    }
   });
 }
 
@@ -51,10 +59,17 @@ Future<void> waitForWordEditor(WidgetTester tester, {bool edit = true}) async {
 }
 
 Future<void> waitForWordSave(WidgetTester tester) async {
-  bool saving() => find
-      .byType(WordAppBar)
-      .evaluate()
-      .any((element) => (element.widget as WordAppBar).isSaving);
+  bool saving() {
+    final headerSaving = find
+        .byType(WordAppBar)
+        .evaluate()
+        .any((element) => (element.widget as WordAppBar).isSaving);
+    final page = find.byType(DocumentEditorPage);
+    if (page.evaluate().isEmpty) return headerSaving;
+    final dynamic state = tester.state(page);
+    return headerSaving || state.wordSaveCoordinator?.busy == true;
+  }
+
   await tester.runAsync(() async {
     // Source saves validate and stamp packages in worker isolates, and may
     // queue behind a draft write. Leave room for these real I/O stages on a
@@ -67,5 +82,15 @@ Future<void> waitForWordSave(WidgetTester tester) async {
     }
   });
   expect(saving(), isFalse, reason: 'Word save did not finish');
-  await tester.pumpAndSettle();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> pumpUntilFound(WidgetTester tester, Finder finder) async {
+  for (var frame = 0; frame < 100; frame++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+  }
 }

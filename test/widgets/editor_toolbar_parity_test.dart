@@ -72,7 +72,11 @@ void main() {
                 )
                 .toList();
             expect(positions, orderedEquals([...positions]..sort()));
-            expect(find.byType(EditorChromeHeader), findsOneWidget);
+            if (header is WordAppBar) {
+              expect(find.byType(WordAppBar), findsOneWidget);
+            } else {
+              expect(find.byType(EditorChromeHeader), findsOneWidget);
+            }
             expect(find.textContaining('fixture.'), findsOneWidget);
             for (final id in ['done', 'undo', 'redo', 'more']) {
               final size = tester.getSize(find.byKey(ValueKey('editor-$id')));
@@ -109,6 +113,8 @@ void main() {
       ),
     );
     await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.colorize_rounded));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '#wrong');
     await tester.tap(find.text('Apply'));

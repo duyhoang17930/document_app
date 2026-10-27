@@ -42,30 +42,30 @@
   "benchmark": [
     {
       "images": 1,
-      "elapsedMs": 10,
+      "elapsedMs": 8,
       "outputBytes": 59560,
-      "rssDelta": 479232,
+      "rssDelta": 544768,
       "pageCount": 1
     },
     {
       "images": 10,
-      "elapsedMs": 102,
+      "elapsedMs": 52,
       "outputBytes": 1525577,
-      "rssDelta": 14721024,
+      "rssDelta": 14753792,
       "pageCount": 10
     },
     {
       "images": 30,
-      "elapsedMs": 243,
+      "elapsedMs": 159,
       "outputBytes": 4577160,
-      "rssDelta": 3895296,
+      "rssDelta": 6680576,
       "pageCount": 30
     },
     {
       "images": 50,
-      "elapsedMs": 430,
+      "elapsedMs": 250,
       "outputBytes": 8566699,
-      "rssDelta": 28991488,
+      "rssDelta": 86573056,
       "pageCount": 50
     }
   ],

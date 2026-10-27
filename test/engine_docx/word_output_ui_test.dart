@@ -14,6 +14,7 @@ import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart'
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/src/screens/document_editor_page.dart';
 import 'package:document_app/src/screens/word_editor_ui.dart';
+import 'package:document_app/src/l10n/app_localizations.dart';
 import 'package:document_app/src/services/local_document_library.dart';
 import 'package:document_app/src/services/word_output_service.dart';
 import '../support/word_test_helpers.dart';
@@ -136,7 +137,13 @@ void main() {
         router.dispose();
         await root.delete(recursive: true);
       });
-      await t.pumpWidget(MaterialApp.router(routerConfig: router));
+      await t.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+        ),
+      );
       await t.tap(find.text('Open'));
       await waitForWordEditor(t);
       WordAppBar bar() => t.widget<WordAppBar>(find.byType(WordAppBar));

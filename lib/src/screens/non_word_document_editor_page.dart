@@ -476,7 +476,9 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     // Word opens in its read-only preview unless navigation explicitly asks
     // for an editing mode. Keep Excel's launch behavior consistent.
     _officePreviewMode = _isOffice && !_modes.contains(widget.initialMode);
-    _open();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_open());
+    });
   }
 
   @override

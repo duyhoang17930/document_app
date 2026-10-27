@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/src/services/document_template_library.dart';
 import 'package:document_app/src/widgets/ink_capture_dialog.dart';
 import 'package:document_app/src/l10n/app_localizations.dart';
@@ -29,7 +30,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AppDialog),
         matching: find.byType(TextField),
       ),
       'A1:C4',

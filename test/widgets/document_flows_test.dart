@@ -1,4 +1,5 @@
 import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/src/l10n/app_localizations.dart';
 import 'package:document_app/src/screens/app_pages.dart';
 import 'package:document_app/src/services/local_document_library.dart';
@@ -117,7 +118,7 @@ void main() {
       await t.tap(find.text(l.blankDocument));
       await t.pumpAndSettle();
       final field = find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AppDialog),
         matching: find.byType(TextField),
       );
       await t.enterText(field, '');

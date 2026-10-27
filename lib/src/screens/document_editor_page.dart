@@ -675,6 +675,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
       final action = await WordMoreMenu.show(
         context,
         canSave: _hasUnsavedChanges && !blocked,
+        showPageRailToggle: MediaQuery.sizeOf(context).width < 600,
       );
       if (mounted && action != null) await _handleWordMoreAction(action);
     }
@@ -793,6 +794,9 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
                         : Stack(
                             children: [
                               Positioned.fill(
+                                right: _wordPageRailVisible && !_wordFullScreen
+                                    ? 60
+                                    : 0,
                                 child: Stack(
                                   children: [
                                     Positioned.fill(

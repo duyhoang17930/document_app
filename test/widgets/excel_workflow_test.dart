@@ -68,7 +68,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: NonWordDocumentEditorPage(item: item),
+        home: NonWordDocumentEditorPage(item: item, initialMode: 'Edit'),
       ),
     );
     await t.runAsync(() async {
@@ -86,7 +86,7 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AppDialog),
         matching: find.byType(TextField),
       ),
       'A1:B1',
@@ -113,14 +113,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.enterText(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AppDialog),
         matching: find.byType(TextField),
       ),
       '0',
     );
     await t.tap(find.text('Apply'));
     await t.pump();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(AppDialog), findsOneWidget);
     await t.tap(find.text('Cancel'));
     await t.pumpAndSettle();
     expect(bold().mixed, isTrue);
@@ -174,4 +174,3 @@ void main() {
     },
   );
 }
-

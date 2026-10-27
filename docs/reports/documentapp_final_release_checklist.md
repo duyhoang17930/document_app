@@ -1,16 +1,16 @@
 # DocumentApp final release checklist
 
-**Current decision: NOT READY.** This checklist is the remaining work before submitting a release to Google Play or the App Store. A passing build alone does not clear the listed compatibility, test, or licensing gates.
+**Current decision: NOT READY.** The final Flutter suite is green (712 passed, 24 skipped, 0 failed), but this checklist tracks the remaining work before submitting a release to Google Play or the App Store. A passing build alone does not clear the listed compatibility or licensing gates.
 
 ## Release blockers
 
 - [ ] Resolve the Syncfusion PDF license for the actual publisher and distribution model. Record the applicable commercial license or the approved Community License and evidence that every eligibility condition is met. The current dependency is `syncfusion_flutter_pdf` 33.2.13.
 - [ ] Resolve SuperDoc 1.47.2 licensing for the shipped editor. Record legal approval for AGPLv3 compliance or the commercial license that covers this app and its distribution.
 - [ ] Reconcile the stale dependency/license matrix with the current lockfile, Flutter/Dart versions, package licenses, bundled assets, and required notices. Have the final notice bundle reviewed before submission.
-- [ ] Triage and close the remaining failures in the full Flutter test suite. Update stale tests only when the current behavior is independently verified; do not weaken product assertions to obtain a green run.
-- [ ] Resolve the four Word chrome golden mismatches and the compact editor workflow's stale widget finder. Capture and approve new goldens only after confirming the rendered UI is intended.
-- [ ] Fix or explicitly accept the phone vertical-merge layout assertion and verify the flow at supported small-screen sizes.
-- [ ] Verify the editor's native keyboard behavior on Android and iOS. The two host widget tests currently fail their expected key-event order on Windows.
+- [x] Triage and close the 59 failures from the initial full-suite run. The final suite passes; stale selectors, test setup/waits, goldens, and confirmed layout defects were corrected against current behavior.
+- [x] Resolve the four Word chrome golden mismatches and the compact editor workflow's stale widget finder. The updated goldens and workflow tests pass.
+- [x] Fix the phone vertical-merge row sizing assertion and verify the regression test at supported small-screen sizes.
+- [ ] Verify the editor's native keyboard behavior on Android and iOS. The host widget tests pass against the current `hideAnimated` behavior; device checks remain open.
 
 ## Platform and device verification
 
@@ -43,4 +43,4 @@
 - Android evidence is from an Android 17 x86_64 emulator in Profile mode. No physical Android device was available.
 - iOS build/runtime and real-device behavior were not tested in this Windows environment.
 - Microsoft Office visual comparison was unavailable; WPS automation was not a trustworthy reference and LibreOffice was absent.
-- The full-suite run, test failures, and unformatted-file list are recorded in [the final QA report](documentapp_final_17_tools_qa_report.md).
+- The final full-suite run passed 712 tests, skipped 24, and had 0 failures. The previous JSON run's 939 `testDone` events included 203 hidden runner/lifecycle results; it contained 59 failing cases among 736 actual cases. See [the final QA report](documentapp_final_17_tools_qa_report.md).

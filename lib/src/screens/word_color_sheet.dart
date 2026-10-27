@@ -213,6 +213,7 @@ class _WordColorSheetContentState extends State<_WordColorSheetContent> {
     return SafeArea(
       top: false,
       child: Padding(
+        key: const ValueKey('word-color-palette'),
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -281,6 +282,15 @@ class _WordColorSheetContentState extends State<_WordColorSheetContent> {
       button: true,
       selected: isSelected,
       child: InkWell(
+        key: ValueKey(
+          'word-color-${color == Colors.transparent
+              ? 'No color'
+              : color == fontColorPalette[5]
+              ? 'Red'
+              : color.toARGB32() == 0xFF00FFFF
+              ? 'Cyan'
+              : editorColorHex(color)}',
+        ),
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Container(

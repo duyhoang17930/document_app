@@ -4,11 +4,13 @@ import 'dart:io';
 import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
 
 import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/engines/docx/src/docx_preservation_failure.dart';
 import 'package:document_app/engines/docx/src/persistence/word_snapshot_builder.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/src/screens/document_editor_page.dart';
+import 'package:document_app/src/l10n/word_localizations.dart';
 import 'package:document_app/src/screens/word_editor_ui.dart';
 import 'package:document_app/src/services/local_document_library.dart';
 import 'package:flutter/material.dart';
@@ -123,7 +125,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AppDialog),
         matching: find.text('Enter a new file name'),
       ),
       findsOneWidget,
@@ -201,7 +203,10 @@ void main() {
           null,
         ),
       );
-      await tester.tap(find.text('Copy diagnostics'));
+      final copyDiagnostics = WordLocalizations.of(
+        tester.element(find.byType(DocumentEditorPage)),
+      ).wordCopySaveDiagnostics;
+      await tester.tap(find.text(copyDiagnostics));
       await tester.pump();
       final diagnostic = jsonDecode(clipboard!) as Map;
       expect(diagnostic['preservationCode'], 'protected-structure-changed');
@@ -273,7 +278,7 @@ void main() {
     await saveAsDialog(tester);
     await tester.enterText(
       find.descendant(
-        of: find.byType(AlertDialog),
+        of: find.byType(AppDialog),
         matching: find.byType(TextField),
       ),
       'Report',

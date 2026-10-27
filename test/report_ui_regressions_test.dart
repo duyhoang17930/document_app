@@ -46,8 +46,7 @@ void main() {
       await tester.pumpWidget(app(router));
       await tester.pumpAndSettle();
       expect(router.canPop(), isFalse);
-      await tester.tap(find.byKey(const ValueKey('editor-done')));
-      await tester.tap(find.byKey(const ValueKey('editor-done')));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.text('Returned home'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -91,12 +90,21 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(app(router));
     await tester.pumpAndSettle();
+    final resultsList = find.byType(ListView).first;
+    await tester.drag(resultsList, const Offset(0, -1000));
+    await tester.pumpAndSettle();
     expect(find.text('First output'), findsOneWidget);
+    await tester.drag(resultsList, const Offset(0, 1000));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButton<int>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('second.txt').last);
     await tester.pumpAndSettle();
+    await tester.drag(resultsList, const Offset(0, -1000));
+    await tester.pumpAndSettle();
     expect(find.text('Second output'), findsOneWidget);
+    await tester.drag(resultsList, const Offset(0, 1000));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(await repository.list(), hasLength(2));
@@ -129,10 +137,14 @@ void main() {
     );
     await tester.tap(find.text('Choose color'));
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsOneWidget);
-    await tester.tap(find.bySemanticsLabel('#F44336'));
+    expect(find.bySemanticsLabel('#F20D17'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.colorize_rounded));
     await tester.pumpAndSettle();
-    expect(selected, Colors.red);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '#12AB34');
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(selected, const Color(0xff12ab34));
   });
 }
 

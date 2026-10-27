@@ -49,75 +49,137 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       readOnly;
   final double textScale;
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => Size.fromHeight(
+    readOnly ? kToolbarHeight : kToolbarHeight + 12 * textScale,
+  );
   static String modeLabel(String m) => m;
   @override
   Widget build(BuildContext context) {
     final s = wordStrings(context);
+    final compact = MediaQuery.sizeOf(context).width < 600;
     if (!readOnly) {
-      Widget button(String label, String asset, VoidCallback? action) =>
-          SizedBox(
-            width: 34,
-            height: 44,
-            child: IconButton(
-              style: IconButton.styleFrom(
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              tooltip: label,
-              onPressed: action,
-              constraints: const BoxConstraints(minWidth: 34, minHeight: 44),
-              padding: const EdgeInsets.all(6),
-              icon: WordAssetIcon(
-                'word_editor/toolbar/$asset',
-                size: 16,
-                color: action == null ? Colors.white38 : Colors.white,
-              ),
-            ),
-          );
+      Widget button(
+        String id,
+        String label,
+        String asset,
+        VoidCallback? action,
+      ) => IconButton(
+        key: ValueKey('editor-$id'),
+        style: IconButton.styleFrom(
+          minimumSize: Size.square(AppLayout.minHitTarget),
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+        tooltip: label,
+        onPressed: action,
+        constraints: BoxConstraints.tightFor(
+          width: AppLayout.minHitTarget,
+          height: AppLayout.minHitTarget,
+        ),
+        padding: const EdgeInsets.all(6),
+        icon: WordAssetIcon(
+          'word_editor/toolbar/$asset',
+          size: 16,
+          color: action == null ? Colors.white38 : Colors.white,
+        ),
+      );
       return AppBar(
         backgroundColor: WordUi.blueColor(context),
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         titleSpacing: 0,
-        leadingWidth: 110,
+        toolbarHeight: kToolbarHeight + 12 * textScale,
+        leadingWidth: AppLayout.minHitTarget * 3,
         centerTitle: true,
         leading: Row(
           children: [
             button(
+              'done',
               s.wordDone,
               'topbar-check',
               isSaving || isEditingBlocked ? null : onDone,
             ),
             button(
+              'undo',
               s.wordUndo,
               'topbar-undo',
               canUndo && !isEditingBlocked ? onUndo : null,
             ),
             button(
+              'redo',
               s.wordRedo,
               'topbar-redo',
               canRedo && !isEditingBlocked ? onRedo : null,
             ),
           ],
         ),
-        title: WordModeSelector(
-          mode: mode,
-          modes: modes.where((value) => value != 'Paragraph').toList(),
-          enabled: !isSaving && !isEditingBlocked,
-          onChanged: onModeChanged ?? (_) => onSelectMode?.call(),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WordModeSelector(
+              mode: mode,
+              modes: modes.where((value) => value != 'Paragraph').toList(),
+              enabled: !isSaving && !isEditingBlocked,
+              onChanged: onModeChanged ?? (_) => onSelectMode?.call(),
+            ),
+            Text(
+              '$documentName${hasUnsavedChanges ? ' *' : ''}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: Colors.white),
+            ),
+          ],
         ),
         actions: [
-          button(
-            WordLocalizations.of(context).wordPageNavigation,
-            'topbar-sync',
-            isSaving ? null : onToggleFit,
+          if (!compact)
+            button(
+              'view',
+              WordLocalizations.of(context).wordPageNavigation,
+              'topbar-sync',
+              isSaving ? null : onToggleFit,
+            ),
+          IconButton(
+            key: const ValueKey('editor-save'),
+            tooltip: s.wordSave,
+            onPressed: isSaving || isEditingBlocked ? null : onSave,
+            icon: isSaving
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const WordAssetIcon(
+                    'word_editor/menu/menu-save',
+                    color: Colors.white,
+                    size: 16,
+                  ),
           ),
-          button(
-            s.wordMore,
-            'topbar-more-horizontal',
-            isSaving ? null : onMore,
+          if (!compact)
+            TextButton(
+              onPressed: isSaving || isEditingBlocked ? null : onDone,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                disabledForegroundColor: Colors.white54,
+                minimumSize: Size(
+                  AppLayout.minHitTarget,
+                  AppLayout.minHitTarget,
+                ),
+              ),
+              child: Text(s.wordDone),
+            ),
+          IconButton(
+            key: const ValueKey('editor-more'),
+            tooltip: s.wordMore,
+            onPressed: isSaving ? null : onMore,
+            icon: const WordAssetIcon(
+              'word_editor/toolbar/topbar-more-horizontal',
+              color: Colors.white,
+              size: 16,
+            ),
           ),
         ],
       );

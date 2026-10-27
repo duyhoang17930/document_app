@@ -1,5 +1,5 @@
 {
-  "generatedAtUtc": "2026-10-26T22:01:55.498293Z",
+  "generatedAtUtc": "2026-10-26T23:24:51.736751Z",
   "renderer": "OfficePdfExporter with preserveSpreadsheetLayout=true",
   "reference": "OOXML package parts and PDF text/page structure",
   "xlsx": [
@@ -12,7 +12,7 @@
       "sourceDrawingAnchorCount": 0,
       "chartDiagnostics": [],
       "exporterChartDiagnostics": [],
-      "elapsedMs": 795,
+      "elapsedMs": 653,
       "error": null,
       "pdfBytes": 15593,
       "pdfPages": 4,
@@ -52,7 +52,7 @@
         "xl/charts/chart1.xml:null",
         "xl/charts/chart2.xml:null"
       ],
-      "elapsedMs": 2490,
+      "elapsedMs": 2126,
       "error": null,
       "pdfBytes": 250699,
       "pdfPages": 23,
@@ -162,7 +162,7 @@
       "sourceDrawingAnchorCount": 1,
       "chartDiagnostics": [],
       "exporterChartDiagnostics": [],
-      "elapsedMs": 804,
+      "elapsedMs": 716,
       "error": null,
       "pdfBytes": 79931,
       "pdfPages": 9,
@@ -216,7 +216,7 @@
       "sourceDrawingAnchorCount": 0,
       "chartDiagnostics": [],
       "exporterChartDiagnostics": [],
-      "elapsedMs": 94,
+      "elapsedMs": 68,
       "error": null,
       "pdfBytes": 12956,
       "pdfPages": 3,
@@ -256,7 +256,7 @@
         "xl/charts/chart2.xml:null",
         "xl/charts/chart3.xml:null"
       ],
-      "elapsedMs": 673,
+      "elapsedMs": 626,
       "error": null,
       "pdfBytes": 50398,
       "pdfPages": 7,
@@ -306,7 +306,7 @@
       "exporterChartDiagnostics": [
         "xl/charts/chart1.xml:null"
       ],
-      "elapsedMs": 663,
+      "elapsedMs": 580,
       "error": null,
       "pdfBytes": 213944,
       "pdfPages": 9,
@@ -364,7 +364,7 @@
       "exporterChartDiagnostics": [
         "xl/charts/chart1.xml:84,22"
       ],
-      "elapsedMs": 247,
+      "elapsedMs": 230,
       "error": null,
       "pdfBytes": 36719,
       "pdfPages": 5,
@@ -410,7 +410,7 @@
         "xl/charts/chart1.xml:null",
         "xl/charts/chart3.xml:null"
       ],
-      "elapsedMs": 799,
+      "elapsedMs": 824,
       "error": null,
       "pdfBytes": 62224,
       "pdfPages": 14,
@@ -490,7 +490,7 @@
         "xl/charts/chart1.xml:6,6",
         "xl/charts/chart2.xml:6,6"
       ],
-      "elapsedMs": 620,
+      "elapsedMs": 696,
       "error": null,
       "pdfBytes": 54056,
       "pdfPages": 12,
@@ -607,7 +607,7 @@
         "ppt/slides/slide8.xml:77:text=0:image=false:chart=false:unsupported=false:size=0.0x0.2194384660250802",
         "ppt/slides/slide8.xml:80:text=0:image=false:chart=false:unsupported=false:size=0.0x0.3043177311169437"
       ],
-      "elapsedMs": 3069,
+      "elapsedMs": 3361,
       "error": null,
       "pdfBytes": 1621964,
       "pdfPages": 9,
@@ -725,7 +725,7 @@
         "ppt/slides/slide12.xml:ppt/slideLayouts/slideLayout12.xml:15:text=0:image=false:chart=false:unsupported=false:size=0.2613179695335687x0.0",
         "ppt/slides/slide12.xml:ppt/slideLayouts/slideLayout12.xml:16:text=0:image=false:chart=false:unsupported=false:size=0.2613179695335687x0.0"
       ],
-      "elapsedMs": 2412,
+      "elapsedMs": 2534,
       "error": null,
       "pdfBytes": 4292888,
       "pdfPages": 13,
@@ -861,7 +861,7 @@
         "ppt/slides/slide14.xml:ppt/slideLayouts/slideLayout15.xml:85:text=0:image=false:chart=false:unsupported=false:size=0.05046833989501312x0.0",
         "ppt/slides/slide14.xml:ppt/slideLayouts/slideLayout15.xml:86:text=0:image=false:chart=false:unsupported=false:size=0.05046833989501312x0.0"
       ],
-      "elapsedMs": 1405,
+      "elapsedMs": 1413,
       "error": null,
       "pdfBytes": 967893,
       "pdfPages": 19,
@@ -973,7 +973,7 @@
         "ppt/slides/slide8.xml:ppt/diagrams/drawing1.xml:0:text=0:image=false:chart=false:unsupported=false:size=0.0x0.164444298629338",
         "ppt/slides/slide8.xml:ppt/diagrams/drawing1.xml:0:text=0:image=false:chart=false:unsupported=false:size=0.0x0.16444444444444445"
       ],
-      "elapsedMs": 2297,
+      "elapsedMs": 1460,
       "error": null,
       "pdfBytes": 388462,
       "pdfPages": 13,
@@ -1061,7 +1061,7 @@
       "zeroOrNegativeVisualDimensions": 0,
       "invalidCustomPathValues": 0,
       "zeroDimensionVisuals": [],
-      "elapsedMs": 4327,
+      "elapsedMs": 2120,
       "error": null,
       "pdfBytes": 5753416,
       "pdfPages": 19,
@@ -1183,7 +1183,7 @@
       "zeroOrNegativeVisualDimensions": 0,
       "invalidCustomPathValues": 0,
       "zeroDimensionVisuals": [],
-      "elapsedMs": 1874,
+      "elapsedMs": 1530,
       "error": null,
       "pdfBytes": 3049752,
       "pdfPages": 12,
@@ -1283,7 +1283,7 @@
         "ppt/slides/slide12.xml:ppt/slideLayouts/slideLayout12.xml:14:text=0:image=false:chart=false:unsupported=false:size=1.0x0.0",
         "ppt/slides/slide13.xml:ppt/slideLayouts/slideLayout1.xml:10:text=0:image=false:chart=false:unsupported=false:size=0.99975x0.0"
       ],
-      "elapsedMs": 1177,
+      "elapsedMs": 1099,
       "error": null,
       "pdfBytes": 3118084,
       "pdfPages": 13,

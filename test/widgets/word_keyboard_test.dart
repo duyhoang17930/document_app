@@ -39,7 +39,7 @@ void main() {
         return true;
       });
       await hideWordKeyboardImmediately();
-      expect(calls, ['hideImmediately', 'TextInput.hide']);
+      expect(calls, ['hideAnimated', 'TextInput.hide']);
     },
   );
 
@@ -51,7 +51,7 @@ void main() {
       return false;
     });
     await hideWordKeyboardImmediately();
-    expect(calls, ['hideImmediately', 'TextInput.hide']);
+    expect(calls, ['hideAnimated', 'TextInput.hide']);
   });
 
   test('falls back when native channel fails', () async {

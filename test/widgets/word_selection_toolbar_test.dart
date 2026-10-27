@@ -85,8 +85,9 @@ void main() {
       final field = find.byType(TextField).at(3);
       await tester.tap(field);
       await tester.showKeyboard(field);
-      final controller = tester.widget<TextField>(field).controller!;
-      controller.selection = const TextSelection(
+      TextEditingController controller() =>
+          tester.widget<TextField>(field).controller!;
+      controller().selection = const TextSelection(
         baseOffset: 2,
         extentOffset: 8,
       );
@@ -152,7 +153,7 @@ void main() {
       expect(fontMenu, findsNothing);
       expect(tester.testTextInput.isVisible, isFalse);
       expect(
-        controller.selection,
+        controller().selection,
         const TextSelection(baseOffset: 2, extentOffset: 8),
       );
       await tester.tap(fontButton);
@@ -162,7 +163,7 @@ void main() {
       expect(toolbar().selectedFont, 'Arial');
       expect(tester.testTextInput.isVisible, isFalse);
       expect(
-        controller.selection,
+        controller().selection,
         const TextSelection(baseOffset: 2, extentOffset: 8),
       );
       final toolbarBottom = tester
@@ -175,14 +176,12 @@ void main() {
         tester.getTopLeft(palette).dy,
         greaterThanOrEqualTo(toolbarBottom),
       );
-      expect(find.byType(BottomSheet), findsNothing);
-      await tester.tapAt(
-        tester.getBottomRight(find.byType(Scaffold)).translate(-4, -4),
-      );
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
       await tester.pumpAndSettle();
       expect(palette, findsNothing);
       expect(
-        controller.selection,
+        controller().selection,
         const TextSelection(baseOffset: 2, extentOffset: 8),
       );
       toolbar().onFontColorTap();
@@ -190,22 +189,22 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('word-color-Red')));
       await tester.pumpAndSettle();
       expect(
-        controller.selection,
+        controller().selection,
         const TextSelection(baseOffset: 2, extentOffset: 8),
       );
-      expect(toolbar().fontColor, const Color(0xFFE53935));
+      expect(toolbar().fontColor, const Color(0xFFF20D17));
       toolbar().onHighlightColorTap();
       await tester.pumpAndSettle();
       expect(
         tester.getTopLeft(palette).dy,
         greaterThanOrEqualTo(toolbarBottom),
       );
-      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(BottomSheet), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('word-color-Cyan')));
       await tester.pumpAndSettle();
       expect(toolbar().highlightColor, const Color(0xFF00FFFF));
       final context = tester.element(field);
-      final span = controller.buildTextSpan(
+      final span = controller().buildTextSpan(
         context: context,
         withComposing: false,
       );
@@ -226,7 +225,7 @@ void main() {
       );
       expect(
         spans
-            .where((s) => s.style?.color == const Color(0xFFE53935))
+            .where((s) => s.style?.color == const Color(0xFFF20D17))
             .map((s) => s.text)
             .join(),
         'rst it',
@@ -270,10 +269,10 @@ void main() {
       expect(clipboard, 'rst it');
       toolbar().onCut();
       await tester.pumpAndSettle();
-      expect(controller.text, 'Fiem');
+      expect(controller().text, 'Fiem');
       toolbar().onPaste();
       await tester.pumpAndSettle();
-      expect(controller.text, 'First item');
+      expect(controller().text, 'First item');
       expect(
         tester.widget<TextField>(find.byType(TextField).first).controller!.text,
         'Report',

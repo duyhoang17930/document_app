@@ -141,6 +141,12 @@ void main() {
           await t.tap(find.byKey(const ValueKey('word-save-choice-save')));
           await waitForWordSave(t);
         }
+        // Finishing the edit session returns to the read-only editor. A
+        // second back action leaves that route before reopening the file.
+        expect(bar(t).readOnly, isTrue);
+        bar(t).onBack();
+        await t.pumpAndSettle();
+        expect(find.byType(DocumentEditorPage), findsNothing);
         await t.tap(find.text('Open'));
         await waitForWordEditor(t);
         expect(overlay(t).drawingModel.encode(), before);
@@ -238,7 +244,9 @@ void main() {
       await draw(t);
       bar(t).onBack();
       await t.pumpAndSettle();
-      await t.tap(find.byKey(ValueKey('word-save-choice-${action.toLowerCase()}')));
+      await t.tap(
+        find.byKey(ValueKey('word-save-choice-${action.toLowerCase()}')),
+      );
       await waitForWordSave(t);
       if (action == 'Save') {
         expect(find.byType(DocumentEditorPage), findsOneWidget);

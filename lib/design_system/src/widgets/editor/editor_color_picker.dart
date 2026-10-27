@@ -78,62 +78,18 @@ class _ColorPicker extends StatefulWidget {
 
 class _ColorPickerState extends State<_ColorPicker> {
   Future<void> _customColor() async {
-    final input = TextEditingController(
-      text: editorColorHex(widget.current ?? Colors.black),
-    );
-    String? error;
     final selected = await showDialog<Color>(
       context: context,
       animationStyle: AppMotion.dialog(context),
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AppDialog(
-          title: Text(widget.title),
-          content: TextField(
-            controller: input,
-            autofocus: true,
-            decoration: InputDecoration(labelText: '#RRGGBB', errorText: error),
-            onSubmitted: (_) => _submit(
-              dialogContext,
-              input,
-              setDialogState,
-              (value) => error = value,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(widget.cancelLabel),
-            ),
-            FilledButton(
-              onPressed: () => _submit(
-                dialogContext,
-                input,
-                setDialogState,
-                (value) => error = value,
-              ),
-              child: Text(widget.applyLabel),
-            ),
-          ],
-        ),
+      builder: (_) => _EditorHexColorDialog(
+        title: widget.title,
+        cancelLabel: widget.cancelLabel,
+        applyLabel: widget.applyLabel,
+        invalidLabel: widget.invalidLabel,
+        initialValue: editorColorHex(widget.current ?? Colors.black),
       ),
     );
-    input.dispose();
     if (selected != null && mounted) Navigator.pop(context, selected);
-  }
-
-  void _submit(
-    BuildContext context,
-    TextEditingController input,
-    void Function(void Function()) setDialogState,
-    void Function(String?) setError,
-  ) {
-    final value = input.text.trim().replaceFirst('#', '');
-    if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) {
-      setDialogState(() => setError(widget.invalidLabel));
-      return;
-    }
-    setDialogState(() => setError(null));
-    Navigator.pop(context, Color(0xff000000 | int.parse(value, radix: 16)));
   }
 
   @override
@@ -251,4 +207,58 @@ class _ColorPickerState extends State<_ColorPicker> {
       ),
     );
   }
+}
+
+class _EditorHexColorDialog extends StatefulWidget {
+  const _EditorHexColorDialog({
+    required this.title,
+    required this.cancelLabel,
+    required this.applyLabel,
+    required this.invalidLabel,
+    required this.initialValue,
+  });
+
+  final String title, cancelLabel, applyLabel, invalidLabel, initialValue;
+
+  @override
+  State<_EditorHexColorDialog> createState() => _EditorHexColorDialogState();
+}
+
+class _EditorHexColorDialogState extends State<_EditorHexColorDialog> {
+  late final _input = TextEditingController(text: widget.initialValue);
+  String? _error;
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = _input.text.trim().replaceFirst('#', '');
+    if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(value)) {
+      setState(() => _error = widget.invalidLabel);
+      return;
+    }
+    setState(() => _error = null);
+    Navigator.pop(context, Color(0xff000000 | int.parse(value, radix: 16)));
+  }
+
+  @override
+  Widget build(BuildContext context) => AppDialog(
+    title: Text(widget.title),
+    content: TextField(
+      controller: _input,
+      autofocus: true,
+      decoration: InputDecoration(labelText: '#RRGGBB', errorText: _error),
+      onSubmitted: (_) => _submit(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(widget.cancelLabel),
+      ),
+      FilledButton(onPressed: _submit, child: Text(widget.applyLabel)),
+    ],
+  );
 }

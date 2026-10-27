@@ -1,5 +1,6 @@
-﻿import 'package:document_app/src/editing/editor_action.dart';
+import 'package:document_app/src/editing/editor_action.dart';
 import 'package:document_app/src/editing/editor_shell.dart';
+import 'package:document_app/design_system/src/widgets/editor/editor_mode_picker.dart';
 import 'package:document_app/src/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,11 +40,11 @@ void main() {
     }
     expect(
       tester
-          .widget<PopupMenuButton<EditorMode>>(
-            find.byType(PopupMenuButton<EditorMode>),
+          .widget<EditorModePicker<EditorMode>>(
+            find.byType(EditorModePicker<EditorMode>),
           )
-          .enabled,
-      isFalse,
+          .onChanged,
+      isNull,
     );
     expect(calls, 0);
   });
@@ -117,4 +118,3 @@ void main() {
     }
   }
 }
-

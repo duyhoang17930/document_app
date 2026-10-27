@@ -1,9 +1,13 @@
 import 'package:document_app/main.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/word_test_helpers.dart';
+
 void main() {
+  configureWordTestStorage();
   testWidgets('all four Settings actions work through the app router', (
     tester,
   ) async {
@@ -26,7 +30,7 @@ void main() {
       ),
     );
     await tester.pumpWidget(const MainApp());
-    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.byType(FloatingActionButton));
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
     Future<void> open(String label) async {
@@ -43,8 +47,10 @@ void main() {
     }
 
     await open('Help & Support');
-    expect(find.text('Getting started'), findsOneWidget);
-    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('maixuantruongcvdev@gmail.com'), findsOneWidget);
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
     await open('Privacy policy');
     await open('Terms of use');
@@ -59,9 +65,13 @@ void main() {
     // A missing browser must produce a recoverable dialog, not an exception.
     launchSucceeds = false;
     await open('Privacy policy');
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(AppDialog), findsOneWidget);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
   });
 }

@@ -3,6 +3,7 @@ import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart'
 import 'dart:typed_data';
 
 import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/engines/docx/src/word_document_image.dart';
 import 'package:document_app/src/screens/document_editor_page.dart';
@@ -119,9 +120,9 @@ void main() {
       expect(current(tester).images.single.bytes, isNot(firstBytes));
       final replacement = current(tester).images.single.bytes;
       tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('word-save-choice-save')));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 300));
       await waitForWordSave(tester);
       late DocxDocument reopened;
       await tester.runAsync(() async {
@@ -146,7 +147,7 @@ void main() {
     await tester.enterText(find.byType(TextFormField).first, '0');
     await tester.tap(find.text('Apply'));
     await tester.pump();
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(AppDialog), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, '2');
     await tester.tap(find.text('Apply'));
     await waitForWordSave(tester);

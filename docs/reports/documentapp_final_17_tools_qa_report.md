@@ -10,9 +10,9 @@ The registry contains the 17 requested tools, with the expected dispatch actions
 
 The current tree exposed and fixed three verified regressions during this audit: the splash layout overflowed on a short, narrow, large-text Vietnamese viewport; autosave widget tests looked for a visible message where the implementation exposes a semantic status; and a compact PowerPoint editor button overflowed its layout. A PPTX parser bug that rendered unsupported stacked/combo chart data as an ordinary chart was fixed with a regression test. The XLSX export path uses its own chart parser/painter, preserves sparse cache indices, and renders stacked and percent-stacked bar/column series with their grouping semantics.
 
-The full Flutter suite still has failures, including stale widget finders/dialog selectors, test harness timeouts around an intentionally repeating loader, Word chrome golden differences, a missing plugin mock, one phone layout assertion, and host-specific keyboard event-order assertions. The remaining test failures have not all been isolated, so their exact product-versus-test classification is not complete. See sections 14–16.
+The final Flutter suite is green after repairing the 59 failing cases from the initial run. The work corrected real small-screen layout defects and updated stale test selectors, plugin mocks, asynchronous waits, and goldens to match verified current behavior. The final run passed 712 tests, skipped 24, and reported no failures; see section 14.
 
-Release is blocked pending Syncfusion and SuperDoc licensing evidence, the unresolved automated test failures, physical Android and iOS verification, and independent Office rendering checks. The release checklist records the required actions.
+Release remains blocked pending Syncfusion and SuperDoc licensing evidence, physical Android and iOS verification, and independent Office rendering checks. The release checklist records the remaining actions.
 
 ## 2. 17 tools status matrix
 
@@ -80,7 +80,7 @@ The registry has exactly 17 entries. The input contract enforces compatible file
 | 9. Word image resize → save → reopen → Word-to-PDF | **Partial** | Prior task verifies image resize persistence and task journey verifies Word-to-PDF; the full combined sequence was not rerun in this final pass. |
 | 10. Tool output → Home Recent Documents refresh | **Pass, Android test scope** | `home_refresh_android_test.dart` passed for a successful local save. Not every tool result type was exercised. |
 | 11. Tool usage → Home Recent Tools refresh | **Partial** | Prior home/recent-tools tests and source evidence exist; no final full-app Android coverage across all tools. |
-| 12. Save As → output exactly once | **Partial** | Output store/service behavior is covered; related current UI tests still contain stale selectors, so full visible flow is not accepted as passed. |
+| 12. Save As → output exactly once | **Partial** | Output-store/service behavior and Word Save As source/copy behavior pass; exact-once behavior across every tool/result workflow was not verified end-to-end. |
 | 13. Print from Tools vs open-file Print | **Not verified end-to-end** | Print service bytes are covered; native dialogs and current-target parity were not run on Android/iOS. |
 | 14. Share output → correct file and MIME | **Partial** | Source and `share_plus` arguments were checked; extension is supplied in filename override for MIME resolution. Native sheet delivery and receiver read access not verified. |
 
@@ -94,7 +94,7 @@ Reproduced and fixed during this audit:
 - DOCX autosave tests searched for visible text that the product does not render; save state is exposed as a live-region semantics label. The test now reads that accessibility status. Four autosave UI tests passed, and save/revision logs showed the draft persisted.
 - Compact editor actions overflowed by 4 px with a long PowerPoint action label. The button now uses a one-line ellipsis while retaining the complete tooltip/accessibility label. A new constrained-size regression test passed.
 
-The full run still reports stale app-shell/editor widget finders and timeouts, Word chrome golden differences, and a compact presentation workflow test looking for an obsolete `PopupMenuButton<EditorMode>`. These are unresolved test failures until each is revalidated against current product behavior. One vertical-merge phone assertion also remains unresolved. No broad redesign was made.
+The full run now passes. This repair pass fixed stale app-shell/editor finders, dialog and menu expectations, loading/save waits, missing platform and localization test setup, and the presentation mode selector contract. It also corrected the phone layout for merged spreadsheet rows and responsive home rows, added responsive Word editor chrome, and updated its four goldens. The keyboard tests now assert the `hideAnimated` event used by the current implementation. No broad redesign was made.
 
 ## 7. Android verification
 
@@ -177,9 +177,16 @@ Source and regression changes:
 - `test/design_system/editor_action_button_test.dart` — compact long-label regression.
 - `test/engine_xlsx/spreadsheet_chart_cache_test.dart` — sparse chart cache/area gaps and stacked/percent-stacked column regressions.
 - `test/cloud_and_chart_regressions_test.dart` — unsupported chart regressions.
+- `lib/src/screens/word_app_bar.dart`, `lib/src/screens/word_more_menu.dart`, and `lib/src/screens/document_editor_page.dart` — responsive Word chrome and page-rail layout.
+- `lib/design_system/src/widgets/editor/editor_color_picker.dart`, `lib/src/screens/home_document_widgets.dart`, `lib/engines/xlsx/src/xlsx_engine.dart`, and `lib/src/screens/non_word_document_editor_page.dart` — color dialog lifecycle, small-screen layouts, and deferred editor loading.
+- `test/engine_docx/word_drawing_ui_test.dart`, `test/report_ui_regressions_test.dart`, `test/widgets/settings_actions_test.dart`, and related editor/widget tests — verified current interactions and async test setup.
+- `test/word_ui/goldens/` — four responsive Word chrome goldens updated after visual verification.
 - `docs/reports/documentapp_final_17_tools_qa_report.md` and `docs/reports/documentapp_final_release_checklist.md` — this report and release gates.
+- `zPromtVjpProNo1Final.md` — recorded the final suite result and remaining release gates.
 
 The test run also updated benchmark metrics and rewrote the PDF quality fixture without changing its byte length. Golden failure images/logs under `test/word_ui/failures/` were generated by the test runner and retained for investigation. These generated artifacts are not product-source changes.
+
+The final test-repair pass additionally changed Word editor chrome/page-rail layout, color-picker lifecycle, responsive home document rows, merged XLSX row geometry, and deferred invalid non-Word document loading until after the first frame. It updated corresponding widget tests and the four Word chrome goldens. The earlier `test/word_ui/failures/` artifacts are from the pre-update run; the final golden suite passes.
 
 ## 14. Test results: pass, fail, skipped, blocked, not tested
 
@@ -192,37 +199,31 @@ Final-tree focused results after fixes:
 - `test/responsive_routes_test.dart`: 16 passed.
 - `test/engine_docx/word_autosave_ui_test.dart`: 4 passed.
 - `test/design_system/editor_action_button_test.dart`: 1 passed.
-- `presentation_workflow_test.dart`: still fails on an obsolete `PopupMenuButton<EditorMode>` finder; no overflow remains in the isolated retest.
+- `test/widgets/presentation_workflow_test.dart`: 6 passed after aligning the finder with the current `EditorModePicker`.
+- `test/engine_docx/word_persistence_ui_test.dart`: 5 passed, including preservation-failure and save-as cases.
+- `test/engine_docx/word_drawing_ui_test.dart`: 6 passed, including save/reopen and source-preservation flows.
+- `test/word_ui/word_workspace_test.dart`: 12 passed, including preview page-rail sizing.
+- `test/report_ui_regressions_test.dart`, `test/widgets/settings_actions_test.dart`, `test/template_navigation_test.dart`, and `test/navigation_smoke_test.dart`: all passed in focused reruns.
 - Android Profile integrations listed in section 7: all six passed earlier in this QA sequence; Task 03.11 scanner/OCR Profile integration also passed earlier. They were not rerun after the XLSX-only chart-export routing change.
-- `git diff --check`: passed. Repository formatter gate reports 20 pre-existing/unrelated files would be reformatted; `--output=none` made no edits.
+- `git diff --check`: passed. `dart format --output=none --set-exit-if-changed` passed for the 30 changed Dart files without edits. The repository-wide formatter gate still reports 20 pre-existing/unrelated files that would be reformatted.
 
-Final full-suite command: `flutter test --no-pub --reporter=json` — **856 passed, 24 skipped, 59 failed/errored** (57 `error` results and 2 assertion `failure` results; exit code 1). There were 939 reporter `testDone` events; skipped tests are excluded from the 856 passed count. The reporter log is at the system temporary path `documentapp_task0312_final5_test.jsonl`.
+Final full-suite command: `flutter test --reporter=expanded` — **712 passed, 24 skipped, 0 failed** (736 test cases; exit code 0). The log is `%TEMP%\documentapp_fixed_full_suite_final.log`.
 
-### Full-suite failure categories
+The baseline JSON report counted 939 `testDone` events, including 203 hidden runner/lifecycle results. Excluding those hidden results, the baseline was 653 passed, 24 skipped, and 59 failed (57 errors and 2 assertion failures) across 736 actual cases. All 59 failures are resolved in the final run.
 
-The final run's unresolved failures include:
-
-- `pumpAndSettle` timeout in the shell test while the app's repeating loader is active.
-- Old editor keys and stale dialog/menu selectors across toolbar, spreadsheet, presentation, settings, and navigation tests; one isolated presentation workflow failure still asks for an obsolete `PopupMenuButton<EditorMode>`.
-- A Word camera-insert test without a `path_provider` plugin mock.
-- Four Word chrome golden mismatches; the generated failure artifacts are retained.
-- PDF preview counter expectation mismatch, a phone vertical-merge size assertion, and three category-search/back-navigation size cases.
-- Two keyboard host tests that assert native key-event order under the Windows widget environment; these are the two assertion failures.
-
-The chart parser and XLSX chart export failures found during intermediate full runs are resolved: the final full run passed the chart regression and Office fixture benchmark.
+The resolved failures covered stale shell/editor selectors, dialog and palette expectations, invalid `pumpAndSettle` waits, missing test platform/localization setup, outdated keyboard event ordering, responsive home layout, merged-cell row sizing, page-rail surface width, and four Word chrome goldens. The final full run also passed the chart regressions and Office fixture benchmark.
 
 ## 15. Outstanding bugs and limitations
 
 1. **P1: Licensing and distribution entitlement unresolved.** Syncfusion and SuperDoc decisions/evidence are required before distribution.
 2. **P1 candidate: Office output fidelity is not established.** Semantic text checks pass, but XLSX page setup and Office-equivalent PPTX charts/fonts/layout remain unsupported or unverified. Independent comparison is required before promising fidelity.
-3. **P2: Full suite not green.** Several test selectors/harnesses are stale; the vertical merge assertion and golden differences need product-versus-test review. Do not label the failures harmless without isolation.
-4. **P2: Android startup/WebView performance needs hardware profiling.** Emulator showed skipped frames and Chromium tile-memory warnings; no physical low-end data exists.
-5. **P2: iOS is unverified.** Build, runtime, OCR, file operations, native share/print, scanner and keyboard behavior remain untested.
-6. **P2: Native print/share recipient flows and all 14 combined chains are incomplete.** Service or source-level evidence is not equivalent to device delivery and reopen.
-7. **P3: Repository formatting gate is not clean.** Twenty files outside this scoped change set would be reformatted. They were not bulk-formatted during final QA.
-8. **P3: Package support warnings need a planned maintenance update.** Current build works; future Flutter compatibility is not established.
+3. **P2: Android startup/WebView performance needs hardware profiling.** Emulator showed skipped frames and Chromium tile-memory warnings; no physical low-end data exists.
+4. **P2: iOS is unverified.** Build, runtime, OCR, file operations, native share/print, scanner and keyboard behavior remain untested.
+5. **P2: Native print/share recipient flows and all 14 combined chains are incomplete.** Service or source-level evidence is not equivalent to device delivery and reopen.
+6. **P3: Repository formatting gate is not clean.** Twenty files outside this scoped change set would be reformatted. They were not bulk-formatted during final QA.
+7. **P3: Package support warnings need a planned maintenance update.** Current build works; future Flutter compatibility is not established.
 
-No confirmed P0 crash, data loss or privacy leak was found in the reviewed paths. The remaining full-suite results need triage before a release decision can change.
+No confirmed P0 crash, data loss or privacy leak was found in the reviewed paths. The automated suite is green; external release gates still need completion before the release decision can change.
 
 ## 16. Severity summary
 
@@ -230,19 +231,19 @@ No confirmed P0 crash, data loss or privacy leak was found in the reviewed paths
 |---|---|
 | **P0** | None confirmed in this QA. |
 | **P1** | Syncfusion entitlement and SuperDoc licensing decision/evidence are release blockers. Office visual fidelity is not established for outputs where consumers expect Office-equivalent layout; scope the product claims or resolve the gaps. |
-| **P2** | Unresolved full-suite failures; physical Android/iOS coverage absent; Office visual comparison unavailable; native print/share flows incomplete; emulator startup/WebView performance warnings; phone vertical-merge assertion. |
+| **P2** | Physical Android/iOS coverage absent; Office visual comparison unavailable; native print/share flows incomplete; emulator startup/WebView performance warnings. |
 | **P3** | Twenty-file formatter debt and future Gradle/AGP/Kotlin compatibility maintenance. |
 
-Severity describes release impact, not a conclusion that every failing assertion is a product defect. Failure triage must determine which test expectations are stale and which represent user-visible regressions.
+Severity describes release impact. The previously failing automated cases were isolated and the final suite passed; platform and output-fidelity gaps remain open.
 
 ## 17. Release readiness decision
 
-**NOT READY.** This decision follows the unresolved license obligations and evidence, the non-green full suite, unverified iOS/physical-device behavior, and missing independent Office visual comparison. Passing selected engine tests, emulated Android journeys, or successful exports does not clear those release gates.
+**NOT READY.** This decision follows unresolved license obligations, unverified iOS and physical-device behavior, and missing independent Office visual comparison. A green automated suite does not clear those release gates.
 
 Evidence labels:
 
 - **Code verified:** tool registry/dispatch, contracts, audited network paths, and the four targeted source changes.
-- **Automated tests verified:** focused suites listed in section 14; full suite still has failures.
+- **Automated tests verified:** full Flutter suite passed with 712 passed, 24 skipped, and 0 failed; focused results are listed in section 14.
 - **Android runtime verified:** six Profile integrations plus the scanner/OCR Profile integration passed earlier in this QA sequence on an emulator; not rerun after the final XLSX chart-export routing adjustment.
 - **iOS runtime verified:** no.
 - **Real-device verified:** no physical Android or iOS device was available.
@@ -251,9 +252,8 @@ Evidence labels:
 ## 18. Recommended next actions
 
 1. Resolve and document Syncfusion and SuperDoc licenses, then update `docs/package-license-matrix.md` and the shipped notices.
-2. Triage each of the 59 remaining full-suite failures. Fix confirmed user-visible defects; refresh only stale oracles with direct product evidence.
-3. Run Office export fixtures through a valid independent Microsoft Office or LibreOffice renderer and compare pagination, charts, fonts, shapes and clipping.
-4. Build/run the release candidate on physical Android and iOS devices; test camera, storage, OCR, keyboard, native share/print, restart and low-memory workloads.
-5. Complete and record the 14 cross-tool chains with output reopen checks, then run final full-suite, analyzer, formatter, platform and signed-build smoke checks on the exact release candidate.
+2. Run Office export fixtures through a valid independent Microsoft Office or LibreOffice renderer and compare pagination, charts, fonts, shapes and clipping.
+3. Build/run the release candidate on physical Android and iOS devices; test camera, storage, OCR, keyboard, native share/print, restart and low-memory workloads.
+4. Complete and record the 14 cross-tool chains with output reopen checks, then run final full-suite, analyzer, formatter, platform and signed-build smoke checks on the exact release candidate.
 
 See [the release checklist](documentapp_final_release_checklist.md) for submission gates and concrete evidence to attach.

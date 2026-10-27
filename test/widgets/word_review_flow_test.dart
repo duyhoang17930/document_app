@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/engines/docx/src/persistence/word_draft_store.dart';
 import 'package:document_app/engines/docx/src/persistence/word_save_config.dart';
@@ -114,7 +115,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(AppDialog),
           matching: find.byType(TextField),
         ),
         'Review comment',
@@ -142,7 +143,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(
         find.descendant(
-          of: find.byType(AlertDialog),
+          of: find.byType(AppDialog),
           matching: find.byType(TextField),
         ),
         'Updated review',
@@ -214,9 +215,7 @@ void main() {
       tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
       await tester.runAsync(() async {
-        await tester.tap(
-          find.byKey(const ValueKey('word-save-choice-save')),
-        );
+        await tester.tap(find.byKey(const ValueKey('word-save-choice-save')));
         await tester.pump();
         await Future<void>.delayed(const Duration(milliseconds: 100));
       });
