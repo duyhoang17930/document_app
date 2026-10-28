@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:document_app/design_system/design_system.dart'
+    show EditorToolbarMetrics;
 import 'word_ui_tokens.dart';
 import 'word_asset_icon.dart';
 import 'word_ribbon.dart';
@@ -107,7 +109,7 @@ class WordEditToolbar extends StatelessWidget {
                   children: [
                     WordAssetIcon(
                       'word_editor/toolbar/$asset',
-                      size: swatch != null ? 18 : 20,
+                      size: EditorToolbarMetrics.iconSize,
                       color: enabled
                           ? Theme.of(context).colorScheme.onSurface
                           : Theme.of(context).disabledColor,
@@ -168,7 +170,7 @@ class WordEditToolbar extends StatelessWidget {
       ),
     ];
     return WordRibbon(
-      height: 84,
+      height: 74,
       children: [
         if (!paragraphTools) ...[
           Column(

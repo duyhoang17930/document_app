@@ -842,8 +842,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                     },
                     onAction: _handleTopAction,
                   ),
-                if (!isWord &&
-                    (!isOffice || (!_officePreviewMode && !_officeFullScreen)))
+                if (isOffice && !_officePreviewMode && !_officeFullScreen)
                   widget.item.type == DocumentFileType.pptx
                       ? PptxRibbon(
                           mode: _typedMode,
@@ -857,7 +856,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                           mode: _typedMode,
                           twoRows: isOffice ? false : null,
                           compact: false,
-                          minHeight: isOffice ? 84 : null,
+                          minHeight: isOffice ? 74 : null,
                           iconSize: widget.item.type == DocumentFileType.pdf
                               ? 20
                               : null,

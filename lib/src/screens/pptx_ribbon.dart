@@ -51,12 +51,23 @@ class PptxRibbon extends StatelessWidget {
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         ),
         icon: asset == null
-            ? Icon(icon, size: 21)
-            : AppIconifyMaterial(
-                icon,
-                assetPath: asset,
-                assetColor: action == null ? ink.withValues(alpha: .25) : ink,
-                size: 21,
+            ? Icon(icon, size: EditorToolbarMetrics.iconSize)
+            : SizedBox.square(
+                dimension: EditorToolbarMetrics.iconSize,
+                child: OverflowBox(
+                  minWidth: 0,
+                  minHeight: 0,
+                  maxWidth: EditorToolbarMetrics.iconSize * 1.5,
+                  maxHeight: EditorToolbarMetrics.iconSize * 1.5,
+                  child: AppIconifyMaterial(
+                    icon,
+                    assetPath: asset,
+                    assetColor: action == null
+                        ? ink.withValues(alpha: .25)
+                        : ink,
+                    size: EditorToolbarMetrics.iconSize * 1.5,
+                  ),
+                ),
               ),
       ),
     );
@@ -75,19 +86,14 @@ class PptxRibbon extends StatelessWidget {
     );
     Widget format(String label, IconData icon, String kind, Object value) =>
         button(label, icon, enabled ? () => onFormat(kind, value) : null);
-    final textScale = (MediaQuery.textScalerOf(context).scale(12) - 12)
-        .clamp(0.0, 12.0)
-        .toDouble();
-    final isTwoRowMode = mode == EditorMode.edit;
-    final height =
-        (isTwoRowMode ? 84.0 : 60.0) + textScale * (isTwoRowMode ? 3 : 2);
+    final height = EditorToolbarMetrics.heightFor(context);
     return Material(
       color: colors.surface,
       child: SizedBox(
         height: height,
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          padding: EditorToolbarMetrics.padding,
           child: mode != EditorMode.edit
               ? Row(
                   children: [

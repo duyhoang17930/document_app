@@ -12,7 +12,7 @@ const wordRibbonText = TextStyle(
 );
 
 class WordRibbon extends StatelessWidget {
-  const WordRibbon({super.key, required this.children, this.height = 84});
+  const WordRibbon({super.key, required this.children, this.height = 74});
   final List<Widget> children;
   final double height;
   @override
@@ -30,9 +30,9 @@ class WordRibbon extends StatelessWidget {
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: EditorToolbarMetrics.padding,
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: children,
         ),
       ),
@@ -40,9 +40,7 @@ class WordRibbon extends StatelessWidget {
   );
 
   double _ribbonHeight(BuildContext context) {
-    final scaledLabel = MediaQuery.textScalerOf(context).scale(12);
-    // Two-line labels need additional room when the system text size grows.
-    return height + ((scaledLabel - 12) * 3).clamp(0.0, 36.0);
+    return EditorToolbarMetrics.heightFor(context);
   }
 }
 

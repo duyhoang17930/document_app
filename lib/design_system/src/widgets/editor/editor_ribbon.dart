@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../theme/office_app_colors.dart';
 import 'editor_action_button.dart';
 import 'editor_action_group.dart';
+import 'editor_toolbar_metrics.dart';
 
 class EditorChromeRibbon extends StatelessWidget {
   const EditorChromeRibbon({
@@ -27,29 +28,20 @@ class EditorChromeRibbon extends StatelessWidget {
     return Material(
       color: colors.editorChrome,
       child: Container(
-        constraints: BoxConstraints(
-          minHeight: minHeight ?? (compact ? 52 : 72),
-        ),
+        height: EditorToolbarMetrics.heightFor(context),
         decoration: BoxDecoration(
           border: Border(bottom: BorderSide(color: colors.editorDivider)),
         ),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: compact ? 1 : 4,
-          ),
+          padding: EditorToolbarMetrics.padding,
           child: Row(
             children: [
               for (final entry in groups.entries) ...[
                 if (entry.key != groups.keys.first)
                   Container(
                     width: 1,
-                    height: twoRows
-                        ? 80
-                        : compact
-                        ? 40
-                        : 48,
+                    height: 54,
                     margin: const EdgeInsets.symmetric(horizontal: 8),
                     color: colors.editorDivider,
                   ),

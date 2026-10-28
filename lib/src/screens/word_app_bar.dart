@@ -49,9 +49,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       readOnly;
   final double textScale;
   @override
-  Size get preferredSize => Size.fromHeight(
-    readOnly ? kToolbarHeight : kToolbarHeight + 12 * textScale,
-  );
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
   static String modeLabel(String m) => m;
   @override
   Widget build(BuildContext context) {
@@ -88,7 +86,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         titleSpacing: 0,
-        toolbarHeight: kToolbarHeight + 12 * textScale,
+        toolbarHeight: kToolbarHeight,
         leadingWidth: AppLayout.minHitTarget * 3,
         centerTitle: true,
         leading: Row(
@@ -113,24 +111,11 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ],
         ),
-        title: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            WordModeSelector(
-              mode: mode,
-              modes: modes.where((value) => value != 'Paragraph').toList(),
-              enabled: !isSaving && !isEditingBlocked,
-              onChanged: onModeChanged ?? (_) => onSelectMode?.call(),
-            ),
-            Text(
-              '$documentName${hasUnsavedChanges ? ' *' : ''}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: Colors.white),
-            ),
-          ],
+        title: WordModeSelector(
+          mode: mode,
+          modes: modes.where((value) => value != 'Paragraph').toList(),
+          enabled: !isSaving && !isEditingBlocked,
+          onChanged: onModeChanged ?? (_) => onSelectMode?.call(),
         ),
         actions: [
           if (!compact)
