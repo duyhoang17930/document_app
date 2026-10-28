@@ -370,6 +370,7 @@ class _DocumentTypeIcon extends StatelessWidget {
       DocumentFileType.pptx => DocumentSemanticColor.slide,
       DocumentFileType.pdf => DocumentSemanticColor.pdf,
       DocumentFileType.image => DocumentSemanticColor.image,
+      DocumentFileType.zip ||
       DocumentFileType.unknown => DocumentSemanticColor.unknown,
     };
     return DocumentTypeBadge(type: semantic, size: size);

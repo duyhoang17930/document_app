@@ -299,6 +299,7 @@ final class OfflineDocumentToolService {
             (file) => const PptxEngine().open(Uri.file(file.path)),
           );
         case DocumentFileType.image:
+        case DocumentFileType.zip:
         case DocumentFileType.unknown:
           break;
       }
@@ -340,6 +341,7 @@ final class OfflineDocumentToolService {
       DocumentFileType.xlsx ||
       DocumentFileType.pptx => await officeToPdf(item),
       DocumentFileType.image => await imagesToPdf([item]),
+      DocumentFileType.zip ||
       DocumentFileType.unknown => throw UnsupportedFileFailure(item.name),
     };
     _validatePdfOutput(bytes);
@@ -1165,6 +1167,7 @@ final class OfflineDocumentToolService {
               .join('\n\n');
         case DocumentFileType.pdf:
         case DocumentFileType.image:
+        case DocumentFileType.zip:
         case DocumentFileType.unknown:
           throw UnsupportedFileFailure(
             '${item.type.name} is not an Office file',

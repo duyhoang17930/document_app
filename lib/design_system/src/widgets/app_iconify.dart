@@ -18,6 +18,7 @@ class AppIconifyMaterial extends StatelessWidget {
     this.iconifyAsset,
     this.assetPath,
     this.assetColor,
+    this.assetForegroundColor,
   });
 
   final IconData icon;
@@ -27,6 +28,7 @@ class AppIconifyMaterial extends StatelessWidget {
   final String? iconifyAsset;
   final String? assetPath;
   final Color? assetColor;
+  final Color? assetForegroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +46,9 @@ class AppIconifyMaterial extends StatelessWidget {
                 assetPath!,
                 width: size,
                 height: size,
+                colorMapper: assetForegroundColor == null
+                    ? null
+                    : EditorIconForegroundMapper(assetForegroundColor!),
                 colorFilter: svgColor == null
                     ? null
                     : ColorFilter.mode(svgColor, BlendMode.srcIn),
@@ -73,6 +78,26 @@ class AppIconifyMaterial extends StatelessWidget {
     return semanticLabel == null
         ? widget
         : Semantics(label: semanticLabel, child: widget);
+  }
+}
+
+/// Theme neutral SVG strokes without flattening semantic color accents.
+class EditorIconForegroundMapper extends ColorMapper {
+  const EditorIconForegroundMapper(this.foreground);
+  final Color foreground;
+
+  @override
+  Color substitute(
+    String? id,
+    String elementName,
+    String attributeName,
+    Color color,
+  ) {
+    final channels = [color.r, color.g, color.b]..sort();
+    if (channels.last - channels.first <= 16 / 255) {
+      return foreground.withValues(alpha: color.a);
+    }
+    return color;
   }
 }
 

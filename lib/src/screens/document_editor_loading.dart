@@ -206,6 +206,11 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           rebuild = () => PdfEditorViewer(
             source: model,
             readOnly: _officePreviewMode,
+            tool: _pdfCanvasTool,
+            // Compatibility hook for viewer closures retained by hot reload.
+            // This callback intentionally does not create notes.
+            onNoteRequested: _addPdfNoteAt,
+            onAreaSelected: _applyPdfArea,
             onSelectionChanged: () {
               if (mounted) _updateState(() {});
             },
@@ -238,6 +243,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
             ),
           );
         case DocumentFileType.unknown:
+        case DocumentFileType.zip:
           throw const UnsupportedFileFailure('unsupported document type');
       }
       if (!mounted) return;

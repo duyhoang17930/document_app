@@ -1772,4 +1772,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get wordStrokeThickness => 'Độ dày nét vẽ';
+
+  @override
+  String get pdfRedactionUnsupported =>
+      'Trang này chứa hình ảnh, nội dung lồng nhau hoặc phông chữ nhúng mà trình chỉnh sửa chưa thể che xóa an toàn. Không có thay đổi nào được áp dụng.';
+
+  @override
+  String get zipArchiveEmpty => 'Tệp nén này trống.';
+
+  @override
+  String get zipArchiveOpenHint =>
+      'Chạm vào tệp để giải nén một bản sao vào thư viện và mở tệp.';
 }

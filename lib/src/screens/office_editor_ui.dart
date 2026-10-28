@@ -188,10 +188,7 @@ class _OfficeModeSelector extends StatelessWidget {
     );
   }
 
-  String _label(EditorMode mode, AppLocalizations l) =>
-      assetRoot.contains('word_editor') && mode == EditorMode.annotate
-      ? l.editorNote
-      : mode.label(l);
+  String _label(EditorMode mode, AppLocalizations l) => mode.label(l);
 }
 
 String _toolbarIconPath(String assetRoot, String iconName) =>

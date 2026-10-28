@@ -634,5 +634,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "pdfRedactionUnsupported": "Trang này chứa hình ảnh, nội dung lồng nhau hoặc phông chữ nhúng mà trình chỉnh sửa chưa thể che xóa an toàn. Không có thay đổi nào được áp dụng.",
+  "zipArchiveEmpty": "Tệp nén này trống.",
+  "zipArchiveOpenHint": "Chạm vào tệp để giải nén một bản sao vào thư viện và mở tệp."
 }

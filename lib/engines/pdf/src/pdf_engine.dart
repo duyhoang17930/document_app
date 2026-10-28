@@ -1,16 +1,17 @@
-import 'package:document_app/design_system/design_system.dart';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:pdfrx/pdfrx.dart';
+import 'package:pdfrx/pdfrx.dart' hide PdfRect;
+import 'package:pdf_document/pdf_document.dart' show PdfRect;
 
 import 'package:document_app/core/document_app_core.dart';
 
 import 'pdf_mutation.dart';
 import 'pdf_binary_save_service.dart';
 import 'pdf_placement_overlay.dart';
-import '../../../src/l10n/app_localizations.dart';
+import 'pdf_text_redaction.dart';
+export 'pdf_placement_overlay.dart' show PdfCanvasTool;
 
 class PdfSource {
   PdfSource(this.path, Uint8List bytes, {String? password})
@@ -28,6 +29,27 @@ class PdfSource {
   bool hasSearch = false;
   bool get hasSearchMatches => _searcher?.hasMatches ?? false;
   int get searchMatchCount => _searcher?.matches.length ?? 0;
+  ({int pageIndex, PdfRect rect})? markedTextAnnotation;
+  bool get hasSelectedText =>
+      markedTextAnnotation != null ||
+      (viewer.isReady && viewer.textSelectionDelegate.hasSelectedText);
+
+  Future<Map<int, List<PdfRect>>> selectedTextRedactionRegions() async {
+    // Native selection changes are debounced by pdfrx. Read its current state
+    // before the last annotation selection so Apply cannot use a stale box.
+    if (viewer.isReady && viewer.textSelectionDelegate.hasSelectedText) {
+      final ranges = await viewer.textSelectionDelegate.getSelectedTextRanges();
+      return pdfTextRedactionRegions(ranges, adapter.pageTextBounds);
+    }
+    final annotation = markedTextAnnotation;
+    if (annotation != null) {
+      return {
+        annotation.pageIndex: [annotation.rect],
+      };
+    }
+    return {};
+  }
+
   void _notifySearchState() {
     if (!_disposed) searchState.value++;
   }
@@ -43,6 +65,7 @@ class PdfSource {
   int get revision => _revision;
 
   void markViewerDirty() {
+    markedTextAnnotation = null;
     _revision++;
     _searcher?.dispose();
     _searcher = null;
@@ -128,22 +151,32 @@ class PdfEditorViewer extends StatefulWidget {
     required this.source,
     this.readOnly = false,
     this.onSelectionChanged,
+    this.tool = PdfCanvasTool.select,
+    this.onNoteRequested,
+    this.onAreaSelected,
     super.key,
   });
 
   final PdfSource source;
   final bool readOnly;
   final VoidCallback? onSelectionChanged;
+  final PdfCanvasTool tool;
+  final void Function(int pageIndex, Offset point)? onNoteRequested;
+  final void Function(int pageIndex, PdfRect rect)? onAreaSelected;
 
   @override
   State<PdfEditorViewer> createState() => _PdfEditorViewerState();
 }
 
 class _PdfEditorViewerState extends State<PdfEditorViewer> {
-  int _pageNumber = 1;
-  bool _placing = false;
-  PdfPointerMode _pointerMode = PdfPointerMode.select;
+  Matrix4? _gestureViewport;
   bool _statusScheduled = false;
+  void _rememberViewport() {
+    if (widget.source.viewer.isReady) {
+      _gestureViewport = widget.source.viewer.value.clone();
+    }
+  }
+
   void _searchChanged() {
     if (_statusScheduled) return;
     _statusScheduled = true;
@@ -169,6 +202,15 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
       oldWidget.source.searchState.removeListener(_searchChanged);
       widget.source.searchState.addListener(_searchChanged);
     }
+    if (oldWidget.tool == PdfCanvasTool.markText &&
+        widget.tool != oldWidget.tool) {
+      widget.source.markedTextAnnotation = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.source.viewer.isReady) {
+          widget.source.viewer.textSelectionDelegate.clearTextSelection();
+        }
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.source.attachSearcher();
     });
@@ -177,7 +219,6 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
   @override
   void initState() {
     super.initState();
-    _pageNumber = widget.source.adapter.activePageIndex + 1;
     widget.source.searchState.addListener(_searchChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.source.attachSearcher();
@@ -186,136 +227,113 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        PdfViewer.data(
-          widget.source.bytes,
-          key: ValueKey('${widget.source.path}:${widget.source.revision}'),
-          sourceName: '${widget.source.path}:${widget.source.revision}',
-          controller: widget.source.viewer,
-          initialPageNumber: widget.source.adapter.activePageIndex + 1,
-          passwordProvider: () => widget.source.password,
-          params: PdfViewerParams(
-            pageOverlaysBuilder: (context, pageRect, page) => [
-              if (_placing && !widget.readOnly)
-                Positioned.fill(
-                  child: PdfPlacementOverlay(
-                    adapter: widget.source.adapter,
-                    pageIndex: page.pageNumber - 1,
-                    mode: _pointerMode,
-                    onChanged: () {
-                      widget.source.markViewerDirty();
-                      setState(() {});
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        if (mounted) widget.source.attachSearcher();
-                      });
-                      widget.onSelectionChanged?.call();
-                    },
-                    onSelected: () {
-                      if (_pointerMode == PdfPointerMode.select) {
-                        setState(() => _placing = false);
-                      }
-                      widget.onSelectionChanged?.call();
-                    },
+    return PdfViewer.data(
+      widget.source.bytes,
+      key: ValueKey('${widget.source.path}:${widget.source.revision}'),
+      sourceName: '${widget.source.path}:${widget.source.revision}',
+      controller: widget.source.viewer,
+      initialPageNumber: widget.source.adapter.activePageIndex + 1,
+      passwordProvider: () => widget.source.password,
+      params: PdfViewerParams(
+        textSelectionParams: widget.tool == PdfCanvasTool.markText
+            ? PdfTextSelectionParams(
+                enableSelectionHandles: false,
+                onTextSelectionChange: (_) {
+                  if (widget
+                      .source
+                      .viewer
+                      .textSelectionDelegate
+                      .hasSelectedText) {
+                    widget.source.markedTextAnnotation = null;
+                  }
+                  _searchChanged();
+                },
+                showContextMenuAutomatically: false,
+              )
+            : null,
+        onGeneralTap: widget.tool != PdfCanvasTool.markText
+            ? null
+            : (_, controller, details) {
+                if (details.type != PdfViewerGeneralTapType.tap) return false;
+                widget.source.markedTextAnnotation = null;
+                controller.textSelectionDelegate.selectWord(
+                  details.documentPosition,
+                );
+                return true;
+              },
+        onViewerReady: (_, controller) {
+          final viewport = _gestureViewport;
+          _gestureViewport = null;
+          if (viewport != null) {
+            controller.goTo(viewport, duration: Duration.zero);
+          }
+        },
+        pageOverlaysBuilder: (context, pageRect, page) => [
+          if (!widget.readOnly && widget.tool == PdfCanvasTool.markText)
+            for (final rect in widget.source.adapter.freeTextRects(
+              page.pageNumber - 1,
+            ))
+              Positioned.fromRect(
+                rect: pdfDisplayRect(
+                  rect,
+                  pageRect.size,
+                  widget.source.adapter.pageCropBox(page.pageNumber - 1),
+                  widget.source.adapter.pageRotation(page.pageNumber - 1),
+                ),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _markTextAnnotation(page.pageNumber - 1, rect),
+                  onPanStart: (_) =>
+                      _markTextAnnotation(page.pageNumber - 1, rect),
+                  child: ColoredBox(
+                    color:
+                        widget.source.markedTextAnnotation?.pageIndex ==
+                                page.pageNumber - 1 &&
+                            widget.source.markedTextAnnotation?.rect == rect
+                        ? Colors.blue.withValues(alpha: .25)
+                        : Colors.transparent,
                   ),
                 ),
-            ],
-            onPageChanged: (page) {
-              if (page != null && mounted) {
-                widget.source.adapter.activatePage(page - 1);
-                setState(() => _pageNumber = page);
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (mounted) widget.onSelectionChanged?.call();
-                });
-              }
-            },
-          ),
-        ),
-        if (!widget.readOnly)
-          Positioned(
-            left: 8,
-            right: 8,
-            bottom: 8,
-            child: Material(
-              color: Theme.of(
-                context,
-              ).colorScheme.surface.withValues(alpha: .95),
-              borderRadius: BorderRadius.circular(16),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    FilledButton.tonalIcon(
-                      onPressed: () => setState(() {
-                        _placing = !_placing;
-                        _pointerMode = PdfPointerMode.select;
-                      }),
-                      icon: AppIconifyMaterial(
-                        _placing
-                            ? Icons.close_rounded
-                            : Icons.crop_free_rounded,
-                      ),
-                      label: Text(
-                        _placing
-                            ? AppLocalizations.of(context).done
-                            : AppLocalizations.of(context).select,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: AppLocalizations.of(context).pdfMoveItem,
-                      isSelected:
-                          _placing && _pointerMode == PdfPointerMode.move,
-                      icon: const AppIconifyMaterial(Icons.open_with_rounded),
-                      onPressed: () => setState(() {
-                        _placing =
-                            !(_placing && _pointerMode == PdfPointerMode.move);
-                        _pointerMode = PdfPointerMode.move;
-                      }),
-                    ),
-                    IconButton(
-                      tooltip: AppLocalizations.of(context).pdfEraseItem,
-                      isSelected:
-                          _placing && _pointerMode == PdfPointerMode.erase,
-                      icon: const AppIconifyMaterial(
-                        Icons.delete_outline_rounded,
-                      ),
-                      onPressed: () => setState(() {
-                        _placing =
-                            !(_placing && _pointerMode == PdfPointerMode.erase);
-                        _pointerMode = PdfPointerMode.erase;
-                      }),
-                    ),
-                    // The controller's value is unavailable until pdfrx attaches
-                    // its viewer state, including while reloading the document.
-                    ListenableBuilder(
-                      listenable: widget.source.viewer,
-                      builder: (context, child) => Text(
-                        AppLocalizations.of(context).pdfPageStatus(
-                          _pageNumber.clamp(1, widget.source.adapter.pageCount),
-                          widget.source.adapter.pageCount,
-                          widget.source.viewer.isReady
-                              ? (widget.source.viewer.currentZoom * 100).round()
-                              : 100,
-                        ),
-                      ),
-                    ),
-                    if (widget.source.adapter.placement != null)
-                      Text(AppLocalizations.of(context).pdfAreaSelected),
-                    if (widget.source.hasSearch)
-                      Text(
-                        AppLocalizations.of(
-                          context,
-                        ).pdfSearchStatus(widget.source.searchMatchCount),
-                      ),
-                  ],
-                ),
+              ),
+          if (!widget.readOnly && widget.tool != PdfCanvasTool.markText)
+            Positioned.fill(
+              child: PdfAnnotationOverlay(
+                adapter: widget.source.adapter,
+                pageIndex: page.pageNumber - 1,
+                tool: widget.tool,
+                onNoteRequested: (pageIndex, point) {
+                  _rememberViewport();
+                  widget.onNoteRequested?.call(pageIndex, point);
+                },
+                onAreaSelected: (pageIndex, rect) {
+                  _rememberViewport();
+                  widget.onAreaSelected?.call(pageIndex, rect);
+                },
+                onSelected: _searchChanged,
+                onChanged: () {
+                  _rememberViewport();
+                  widget.source.markViewerDirty();
+                  _searchChanged();
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) widget.source.attachSearcher();
+                  });
+                },
               ),
             ),
-          ),
-      ],
+        ],
+        onPageChanged: (page) {
+          if (page != null && mounted) {
+            widget.source.adapter.activatePage(page - 1);
+            _searchChanged();
+          }
+        },
+      ),
     );
+  }
+
+  void _markTextAnnotation(int pageIndex, PdfRect rect) {
+    widget.source.viewer.textSelectionDelegate.clearTextSelection();
+    widget.source.markedTextAnnotation = (pageIndex: pageIndex, rect: rect);
+    _searchChanged();
   }
 }

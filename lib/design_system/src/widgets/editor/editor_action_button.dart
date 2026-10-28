@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/office_app_colors.dart';
+import 'editor_toolbar_metrics.dart';
 
 @immutable
 class EditorActionView {
@@ -19,6 +20,7 @@ class EditorActionView {
     this.assetPath,
     this.customIcon,
     this.labelStyle,
+    this.themeAssetForeground = false,
   });
   final String id, label, group;
   final IconData icon;
@@ -28,6 +30,7 @@ class EditorActionView {
   final String? assetPath;
   final Widget? customIcon;
   final TextStyle? labelStyle;
+  final bool themeAssetForeground;
 }
 
 class EditorActionButton extends StatelessWidget {
@@ -55,23 +58,24 @@ class EditorActionButton extends StatelessWidget {
       action.label,
       if (action.value != null) action.value!,
     ].join(': ');
-    final renderedIconSize = iconSize ?? (dense || compact ? 20.0 : 24.0);
+    const renderedIconSize = EditorToolbarMetrics.iconSize;
     final icon = AppIconifyMaterial(
       action.mixed ? Icons.remove_rounded : action.icon,
-      size: iconSize != null && action.assetPath != null
+      size: action.assetPath != null
           ? renderedIconSize * 1.5
           : renderedIconSize,
       color: action.onPressed == null
           ? Theme.of(context).disabledColor
           : foreground,
       assetPath: action.assetPath,
+      assetForegroundColor: action.themeAssetForeground ? foreground : null,
       // Keep the supplied SVG palette when an action is selected. Tinting
       // with srcIn would flatten multi-tone artwork into one solid color.
       assetColor: action.onPressed == null
           ? Theme.of(context).disabledColor
           : null,
     );
-    final iconWidget = iconSize != null && action.assetPath != null
+    final iconWidget = action.assetPath != null
         ? SizedBox.square(
             dimension: renderedIconSize,
             child: OverflowBox(
@@ -104,24 +108,26 @@ class EditorActionButton extends StatelessWidget {
             child: ConstrainedBox(
               constraints: BoxConstraints(
                 minWidth: compact ? 44 : 48,
-                minHeight: compact ? 40 : 48,
+                minHeight: iconOnly ? 32 : 48,
               ),
               child: Padding(
-                padding: compact
-                    ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-                    : dense
-                    ? const EdgeInsets.symmetric(horizontal: 6, vertical: 2)
-                    : const EdgeInsets.all(8),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 child: ExcludeSemantics(
                   child: Column(
-                    mainAxisSize: dense ? MainAxisSize.max : MainAxisSize.min,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Opacity(
                         opacity: action.onPressed == null ? .4 : 1,
-                        child: action.customIcon ?? iconWidget,
+                        child: SizedBox.square(
+                          dimension: renderedIconSize,
+                          child: FittedBox(
+                            fit: BoxFit.contain,
+                            child: action.customIcon ?? iconWidget,
+                          ),
+                        ),
                       ),
                       if (!iconOnly) ...[
-                        SizedBox(height: dense || compact ? 2 : 4),
+                        const SizedBox(height: 2),
                         if (dense)
                           Flexible(
                             child: Text(
@@ -133,6 +139,8 @@ class EditorActionButton extends StatelessWidget {
                                   (action.labelStyle ??
                                           EditorTypography.control)
                                       .copyWith(
+                                        fontSize: 12,
+                                        height: 1.2,
                                         color: action.onPressed == null
                                             ? Theme.of(context).disabledColor
                                             : foreground,
@@ -149,7 +157,8 @@ class EditorActionButton extends StatelessWidget {
                             style:
                                 (action.labelStyle ?? EditorTypography.control)
                                     .copyWith(
-                                      fontSize: compact ? 11 : null,
+                                      fontSize: 12,
+                                      height: 1.2,
                                       color: action.onPressed == null
                                           ? Theme.of(context).disabledColor
                                           : foreground,

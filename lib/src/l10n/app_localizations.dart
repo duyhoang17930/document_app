@@ -3415,6 +3415,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stroke width'**
   String get wordStrokeThickness;
+
+  /// No description provided for @pdfRedactionUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This page contains images, nested content, or embedded fonts that this editor cannot safely redact. No changes were applied.'**
+  String get pdfRedactionUnsupported;
+
+  /// No description provided for @zipArchiveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This archive is empty.'**
+  String get zipArchiveEmpty;
+
+  /// No description provided for @zipArchiveOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a file to extract a copy to your library and open it.'**
+  String get zipArchiveOpenHint;
 }
 
 class _AppLocalizationsDelegate

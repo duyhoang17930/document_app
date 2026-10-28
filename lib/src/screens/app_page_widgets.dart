@@ -741,6 +741,10 @@ class _FileThumbnail extends ConsumerWidget {
   }
 
   Widget _filePlaceholder(BuildContext context) {
+    final typeIcon = FittedBox(
+      fit: BoxFit.scaleDown,
+      child: _DocumentTypeIcon(item.type, size: large ? 34 : 30),
+    );
     final layout = large ? 'grid' : 'list';
     final format = switch (item.type) {
       DocumentFileType.pdf => 'pdf',
@@ -750,14 +754,13 @@ class _FileThumbnail extends ConsumerWidget {
       _ => null,
     };
     if (format == null) {
-      return Center(child: _DocumentTypeIcon(item.type, size: large ? 34 : 30));
+      return FileTypeArtwork(type: item.type);
     }
 
     return Image.asset(
       'assets/images/file_placeholders/${layout}_$format.png',
       fit: BoxFit.contain,
-      errorBuilder: (context, error, stackTrace) =>
-          _DocumentTypeIcon(item.type, size: large ? 34 : 30),
+      errorBuilder: (context, error, stackTrace) => Center(child: typeIcon),
     );
   }
 }

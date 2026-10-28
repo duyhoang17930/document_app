@@ -24,9 +24,9 @@ class _HomeRecentTools extends StatelessWidget {
       color: appColors.accentBorder,
       radius: 17,
       child: Container(
-        height: 138,
+        height: 150,
         margin: const EdgeInsets.symmetric(horizontal: 14),
-        padding: const EdgeInsets.fromLTRB(15, 4, 15, 0),
+        padding: const EdgeInsets.fromLTRB(15, 4, 15, 12),
         decoration: BoxDecoration(
           color: scheme.surface,
           borderRadius: BorderRadius.all(Radius.circular(17)),

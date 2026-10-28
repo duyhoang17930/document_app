@@ -20,9 +20,12 @@ final class ToolFilePickerSpec {
 
   List<String> get extensions => [
     for (final type in types)
-      if (type == DocumentFileType.image)
-        ...const ['jpg', 'jpeg', 'png', 'webp']
-      else if (type != DocumentFileType.unknown)
+      if (type == DocumentFileType.image) ...const [
+        'jpg',
+        'jpeg',
+        'png',
+        'webp',
+      ] else if (type != DocumentFileType.unknown)
         type.extension,
   ];
 }
@@ -50,7 +53,8 @@ final class ToolFilePicker {
 
     final imported = <FileItem>[];
     for (final picked in result.files) {
-      final bytes = picked.bytes ??
+      final bytes =
+          picked.bytes ??
           (picked.path == null ? null : await File(picked.path!).readAsBytes());
       if (bytes == null || bytes.isEmpty) {
         throw const CorruptFileFailure();
@@ -88,6 +92,11 @@ final class ToolFileValidator {
         }
       case DocumentFileType.image:
         if (!_isSupportedImage(bytes)) throw const CorruptFileFailure();
+      case DocumentFileType.zip:
+        if (!_startsWith(bytes, const [80, 75, 3, 4]) &&
+            !_startsWith(bytes, const [80, 75, 5, 6])) {
+          throw const CorruptFileFailure();
+        }
       case DocumentFileType.unknown:
         break;
     }
@@ -104,7 +113,8 @@ final class ToolFileValidator {
   static bool _isSupportedImage(List<int> bytes) {
     final png = _startsWith(bytes, const [137, 80, 78, 71, 13, 10, 26, 10]);
     final jpeg = _startsWith(bytes, const [255, 216, 255]);
-    final webp = bytes.length >= 12 &&
+    final webp =
+        bytes.length >= 12 &&
         String.fromCharCodes(bytes.take(4)) == 'RIFF' &&
         String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP';
     return png || jpeg || webp;

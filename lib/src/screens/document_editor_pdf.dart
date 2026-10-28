@@ -1,12 +1,44 @@
 part of 'non_word_document_editor_page.dart';
 
 extension _EditorPdfActions on _NonWordDocumentEditorPageState {
+  // Old viewer closures can retain this tear-off across hot reload. Page taps
+  // no longer insert notes; keep the compatibility entry point inert.
+  void _addPdfNoteAt(int pageIndex, Offset point) {}
+
   Future<void> _handlePdfAction(String action) async {
     final source = _pdfSource;
     if (source == null) return;
     final adapter = source.adapter;
     final before = adapter.bytes;
     final l = AppLocalizations.of(context);
+    final areaAction = EditorAction.values
+        .where((item) => item.command == action)
+        .firstOrNull;
+    if (areaAction != null && _isPdfAreaTool(areaAction)) {
+      _updateState(() {
+        _pdfAreaAction = _mode == 'Annotate' && _pdfAreaAction == areaAction
+            ? null
+            : areaAction;
+        if (_rebuildViewer != null) _viewer = _rebuildViewer!();
+      });
+      _transientActionApplied = true;
+      return;
+    }
+    // Insert tools place a new item independently of the previous selection.
+    if ({
+      'Text',
+      'Image',
+      'Link',
+      'Stamp',
+      'Attachment',
+      'Note',
+      'Comment',
+      'Pen',
+      'New signature',
+      'History',
+    }.contains(action)) {
+      adapter.placement = null;
+    }
     switch (action) {
       case 'Text':
         final value = await _promptPdfText(l.editorText);
@@ -36,37 +68,8 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         final value = await _promptPdfText(l.editorNote);
         if (value != null) adapter.addNote(value);
       case 'Pen':
-        final strokes = await showInkCaptureDialog(
-          context,
-          color: adapter.color,
-          strokeWidth: adapter.strokeWidth,
-        );
-        if (strokes != null) {
-          final page = adapter.pageCropBox();
-          final target =
-              adapter.placement ??
-              PdfRect(
-                page.left + 36,
-                page.bottom + page.height * 0.45,
-                page.right - 36,
-                page.bottom + page.height * 0.75,
-              );
-          final width = 1.0;
-          final height = 1.0;
-          adapter.addInk(
-            rect: target,
-            strokes: [
-              for (final stroke in strokes)
-                [
-                  for (final point in stroke)
-                    (
-                      target.left + point.dx / width * target.width,
-                      target.top - point.dy / height * target.height,
-                    ),
-                ],
-            ],
-          );
-        }
+        _setEditorMode('Draw');
+        _transientActionApplied = true;
       case 'Color':
         final color = await showDocumentColorPicker(
           context,
@@ -74,6 +77,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         );
         if (color == null) return;
         adapter.setColor(color);
+        _refreshViewer();
         _transientActionApplied = true;
       case 'Thickness':
         final width = await showEditorNumberDialog(
@@ -88,6 +92,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         );
         if (width == null || !mounted) return;
         adapter.setStrokeWidth(width);
+        _refreshViewer();
         _transientActionApplied = true;
       case 'Erase':
         if (!await _confirmPdfOperation(
@@ -97,23 +102,22 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           return;
         }
         adapter.deleteSelected();
-      case 'Highlight':
-        adapter.addMarkup(PdfMarkupKind.highlight);
-      case 'Underline':
-        adapter.addMarkup(PdfMarkupKind.underline);
-      case 'Squiggly':
-        adapter.addMarkup(PdfMarkupKind.squiggly);
-      case 'Strikeout':
-        adapter.addMarkup(PdfMarkupKind.strikeOut);
-      case 'Redact':
-      case 'Mark text':
-      case 'Mark area':
-        adapter.addRedaction();
       case 'Apply':
+        final textRegions = _pdfCanvasTool == PdfCanvasTool.markText
+            ? await source.selectedTextRedactionRegions()
+            : <int, List<PdfRect>>{};
+        if (!mounted) return;
+        try {
+          adapter.validateRedactions(textRegions: textRegions);
+        } on UnsupportedPdfRedaction {
+          _showCapability(l.pdfRedactionUnsupported);
+          return;
+        }
         if (!await _confirmPdfOperation(l.editorApply, l.pdfRedactionWarning)) {
           return;
         }
-        if (!adapter.applyRedactions()) {
+        if (!mounted) return;
+        if (!adapter.applyRedactions(textRegions: textRegions)) {
           _showCapability(l.pdfMarkRedactionFirst);
         }
       case 'Delete':
@@ -210,6 +214,48 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
       source.markViewerDirty();
       _refreshViewer();
     }
+  }
+
+  void _applyPdfArea(int pageIndex, PdfRect rect) {
+    final source = _pdfSource;
+    final action = _pdfAreaAction;
+    if (!mounted || source == null || action == null) return;
+    final adapter = source.adapter;
+    adapter.activatePage(pageIndex);
+    switch (action) {
+      case EditorAction.highlight:
+        adapter.addMarkup(
+          PdfMarkupKind.highlight,
+          pageIndex: pageIndex,
+          rect: rect,
+        );
+      case EditorAction.underline:
+        adapter.addMarkup(
+          PdfMarkupKind.underline,
+          pageIndex: pageIndex,
+          rect: rect,
+        );
+      case EditorAction.squiggly:
+        adapter.addMarkup(
+          PdfMarkupKind.squiggly,
+          pageIndex: pageIndex,
+          rect: rect,
+        );
+      case EditorAction.strikeout:
+        adapter.addMarkup(
+          PdfMarkupKind.strikeOut,
+          pageIndex: pageIndex,
+          rect: rect,
+        );
+      case EditorAction.markText:
+      case EditorAction.markArea:
+      case EditorAction.redact:
+        adapter.addRedaction(pageIndex: pageIndex, rect: rect);
+      default:
+        return;
+    }
+    source.markViewerDirty();
+    _refreshViewer();
   }
 
   Future<bool> _confirmPdfOperation(String title, String message) async {

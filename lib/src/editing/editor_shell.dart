@@ -132,7 +132,23 @@ class EditorRibbon extends StatelessWidget {
               selected: isSelected?.call(action) ?? false,
               mixed: isMixed?.call(action) ?? false,
               value: value?.call(action),
+              customIcon: kind == EditorKind.pdf && action == EditorAction.color
+                  ? Icon(
+                      Icons.circle,
+                      color: Color(
+                        0xff000000 |
+                            (int.tryParse(
+                                  (value?.call(action) ?? '#D02020')
+                                      .replaceFirst('#', ''),
+                                  radix: 16,
+                                ) ??
+                                0xd02020),
+                      ),
+                      size: iconSize ?? 24,
+                    )
+                  : null,
               assetPath: assetPathFor?.call(action),
+              themeAssetForeground: kind == EditorKind.pdf,
               disabledReason:
                   disabledReason?.call(action) ?? l.unsupportedMessage,
               onPressed: isEnabled(action) ? () => onAction(action) : null,

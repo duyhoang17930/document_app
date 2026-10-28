@@ -144,6 +144,7 @@ class WordReviewToolbar extends StatelessWidget {
             ],
             icon: const WordAssetIcon(
               'word_editor/toolbar/topbar-more-horizontal',
+              size: 22,
             ),
           ),
       ],

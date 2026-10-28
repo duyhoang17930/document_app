@@ -37,7 +37,7 @@ class EditorActionGroup extends StatelessWidget {
               if (i + 1 < actions.length)
                 EditorActionButton(action: actions[i + 1], iconOnly: true)
               else
-                const SizedBox(height: 48),
+                const SizedBox(height: 32),
             ],
           ),
       ],

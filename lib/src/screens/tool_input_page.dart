@@ -360,7 +360,7 @@ class _ToolInputPageState extends State<ToolInputPage> {
           await _showOutput(
             ToolOutputPart(
               bytes: bytes,
-              type: DocumentFileType.unknown,
+              type: DocumentFileType.zip,
               name: 'Archive-${DateTime.now().millisecondsSinceEpoch}.zip',
             ),
           );
