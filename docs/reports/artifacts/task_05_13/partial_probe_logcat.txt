@@ -1,0 +1,29 @@
+﻿--------- beginning of main
+10-28 10:47:50.451 23279 23354 I flutter : The Dart VM service is listening on http://127.0.0.1:35561/klU84-DEJe0=/
+10-28 10:47:50.481 23279 23347 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+10-28 10:47:56.523 23279 23279 I flutter : 00:00 +0: Android OCR native language lifecycle stress probe
+10-28 10:47:58.350 23279 23279 I flutter : TASK_05_13_OCR_PROBE_READY
+10-28 10:48:04.072 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:05.324 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:05.842 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:07.168 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:08.655 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:09.399 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:10.064 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:10.867 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:11.351 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:12.006 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:12.756 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:13.370 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:13.861 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:14.346 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:14.928 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:15.655 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:17.689 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:18.730 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:20.720 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:48:38.654 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:48:59.994 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:50:08.308 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:50:55.998 23279 23279 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:51:10.793 23279 23279 I Tesseract(native): Initialized Tesseract API with language=vie

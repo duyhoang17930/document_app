@@ -57,13 +57,19 @@ void main() {
         name: 'draft.docx',
       );
       final sourcePath = (source.location as SandboxLocation).path;
-      final recovery = File('$sourcePath.recovery');
+      final legacyRecovery = File('$sourcePath.recovery')
+        ..writeAsBytesSync([9, 9, 9]);
       await service.writeSiblingArtifact(
         source,
         suffix: '.recovery',
         bytes: [4, 5, 6],
       );
+      final recovery = (await service.siblingArtifactFile(
+        source,
+        suffix: '.recovery',
+      ))!;
       expect(await recovery.readAsBytes(), [4, 5, 6]);
+      expect(await legacyRecovery.readAsBytes(), [9, 9, 9]);
 
       await service.delete(source);
       await service.deleteSiblingArtifacts(
@@ -71,6 +77,7 @@ void main() {
         suffixes: const ['.recovery', '.recovery.tmp', '.recovery.bak'],
       );
       expect(await recovery.exists(), isFalse);
+      expect(await legacyRecovery.readAsBytes(), [9, 9, 9]);
 
       final outside = File(
         '${temporaryRoot.path}${Platform.pathSeparator}sentinel.docx',

@@ -88,7 +88,7 @@ void main() {
   );
 
   test(
-    'corrupt/empty export never replaces a good draft, disk failure can retry',
+    'corrupt export preserves a draft and a legacy .tmp path remains user-owned',
     () async {
       final bytes = LocalDocumentFactory.docx(text: 'Good draft');
       Future<void> write(List<int> data, int revision) => drafts.write(
@@ -104,8 +104,9 @@ void main() {
       final target = await drafts.file('id');
       final blocker = Directory('${target.path}.tmp');
       await blocker.create();
-      await expectLater(write(bytes, 2), throwsA(anything));
-      await blocker.delete();
+      await write(bytes, 2);
+      expect((await drafts.read('id', 'hash')).revision, 2);
+      expect(await blocker.exists(), isTrue);
       await write(bytes, 3);
       expect((await drafts.read('id', 'hash')).revision, 3);
     },

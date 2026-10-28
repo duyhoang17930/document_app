@@ -9,6 +9,11 @@ import 'package:document_app/engines/docx/src/docx_validation.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
 import 'package:document_app/src/services/local_document_library.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as path;
+
+const _atomicStoragePrefix = '.documentapp-storage-v1';
+const _atomicStorageMarker = '.documentapp-storage-owner.json';
+const _atomicTransactionManifest = 'transaction.json';
 
 void main() {
   late Directory root;
@@ -83,25 +88,27 @@ void main() {
   test(
     'open restores a valid backup when the source was interrupted',
     () async {
-      await File('${source.path}.bak').writeAsBytes(original);
       await source.writeAsBytes([80, 75]);
-      await File('${source.path}.tmp').writeAsBytes([1, 2]);
+      await _createOwnedTransaction(source, payload: [1, 2], backup: original);
       expect((await engine.open(source.uri)).plainText, 'Original');
       expect(await source.readAsBytes(), original);
     },
   );
 
   test('mobile read restores a missing source from backup', () async {
-    await source.rename('${source.path}.bak');
+    await source.delete();
+    await _createOwnedTransaction(source, backup: original);
     expect(await store.read(source.uri), original);
     expect(await source.exists(), isTrue);
   });
 
   test('open keeps a completed save when old backup remains', () async {
     await File('${source.path}.bak').writeAsBytes(original);
-    await source.writeAsBytes(LocalDocumentFactory.docx(text: 'Committed'));
+    final committed = LocalDocumentFactory.docx(text: 'Committed');
+    await source.writeAsBytes(committed);
     expect((await engine.open(source.uri)).plainText, 'Committed');
-    expect(await File('${source.path}.bak').exists(), isFalse);
+    expect(await File('${source.path}.bak').readAsBytes(), original);
+    expect(await source.readAsBytes(), committed);
   });
 
   test('opening an empty document never silently replaces it', () async {
@@ -192,4 +199,49 @@ void main() {
     bytes[offset] = 'X'.codeUnitAt(0);
     expect(() => validateDocxBytes(bytes), throwsA(isA<CorruptFileFailure>()));
   });
+}
+
+Future<Directory> _createOwnedTransaction(
+  File destination, {
+  List<int>? payload,
+  List<int>? backup,
+}) async {
+  final storage = Directory(
+    path.join(destination.parent.path, _atomicStoragePrefix),
+  );
+  await storage.create();
+  final storagePath = await storage.resolveSymbolicLinks();
+  final parentPath = await destination.parent.resolveSymbolicLinks();
+  await File(path.join(storage.path, _atomicStorageMarker)).writeAsString(
+    jsonEncode({
+      'format': 'documentapp.storage.v1',
+      'version': 1,
+      'parent': parentPath,
+      'directory': storagePath,
+    }),
+    flush: true,
+  );
+  final operations = Directory(path.join(storage.path, 'operations'));
+  await operations.create();
+  const id = 'fedcba9876543210fedcba9876543210';
+  final transaction = Directory(path.join(operations.path, id));
+  await transaction.create();
+  await File(
+    path.join(transaction.path, _atomicTransactionManifest),
+  ).writeAsString(
+    jsonEncode({
+      'format': 'documentapp.atomic-write.v1',
+      'version': 1,
+      'id': id,
+      'target': path.join(parentPath, path.basename(destination.path)),
+    }),
+    flush: true,
+  );
+  if (payload != null) {
+    await File(path.join(transaction.path, 'payload')).writeAsBytes(payload);
+  }
+  if (backup != null) {
+    await File(path.join(transaction.path, 'backup')).writeAsBytes(backup);
+  }
+  return transaction;
 }

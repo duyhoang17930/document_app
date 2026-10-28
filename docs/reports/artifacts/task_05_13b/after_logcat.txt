@@ -1,0 +1,24 @@
+﻿10-28 11:18:37.884 24303 24402 D nativeloader: Load /data/app/~~8sXhHd96Na8NSZohU7sDcg==/com.example.document_app-OrIVZRaTnZivZ-rvm2DtDg==/base.apk!/lib/x86_64/libtesseract.so using class loader ns clns-9 (caller=/data/app/~~8sXhHd96Na8NSZohU7sDcg==/com.example.document_app-OrIVZRaTnZivZ-rvm2DtDg==/base.apk!classes15.dex): ok
+10-28 11:18:38.180 24303 24402 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 11:18:38.539 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=eng
+10-28 11:18:38.673 24303 24402 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 11:18:38.975 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=vie
+10-28 11:18:39.134 24303 24402 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 11:18:39.731 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=eng
+10-28 11:18:39.844 24303 24402 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 11:18:40.094 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=vie
+10-28 11:18:40.230 24303 24402 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 11:18:40.525 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=eng
+10-28 11:18:40.663 24303 24402 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 11:18:40.915 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=vie
+10-28 11:18:41.022 24303 24402 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 11:18:41.271 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=eng
+10-28 11:18:41.383 24303 24402 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 11:18:41.522 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=vie
+10-28 11:18:41.523 24303 24402 E Tesseract(native): Could not initialize Tesseract API with language=missing_lifecycle_model!
+10-28 11:18:41.525 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=missing_lifecycle_model
+10-28 11:18:41.832 24303 24402 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 11:18:42.317 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=eng
+10-28 11:18:42.448 24303 24402 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 11:18:42.694 24303 24402 I FlutterTesseractOcrPlugin: Recycled TessBaseAPI for language=vie
+10-28 11:18:42.800 24303 24402 I Tesseract(native): Initialized Tesseract API with language=eng

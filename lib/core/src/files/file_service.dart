@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -8,10 +9,16 @@ import '../errors/core_failure.dart';
 import '../models/document_file_type.dart';
 import '../models/file_item.dart';
 import 'atomic_file_writer.dart';
+import 'app_storage_namespace.dart';
 import 'document_location.dart';
 import 'file_name_sanitizer.dart';
 
 typedef FileBytesValidator = FutureOr<void> Function(List<int> bytes);
+
+const _ownedArtifactDirectoryPrefix = 'artifact-';
+const _ownedArtifactManifestName = 'owner.json';
+const _ownedArtifactPayloadName = 'payload';
+const _ownedArtifactFormat = 'documentapp.sandbox-artifact.v1';
 
 abstract interface class FileService {
   /// Validates the staged bytes, when supplied, before publishing the import.
@@ -49,6 +56,7 @@ final class SandboxFileService implements FileService {
     Future<void> Function(FileItem)? commit,
   }) => _writer.withDirectoryLock(_root, () async {
     final renamed = await _renameLocked(item, name);
+    if (identical(renamed, item)) return item;
     if (commit == null) return renamed;
     try {
       await commit(renamed);
@@ -73,9 +81,12 @@ final class SandboxFileService implements FileService {
         DocumentFileType.fromFileName(safe) != item.type) {
       throw const FormatException('Invalid file name or extension.');
     }
-    if (safe == item.name) return item;
-
     final source = await _fileFor(item);
+    if (safe == item.name) {
+      await _validateSameNameSource(source, item);
+      return item;
+    }
+
     await _writer.recover(source);
     if (await FileSystemEntity.type(source.path, followLinks: false) !=
         FileSystemEntityType.file) {
@@ -207,9 +218,60 @@ final class SandboxFileService implements FileService {
     required List<int> bytes,
   }) async {
     _validateArtifactSuffix(suffix);
-    await withExistingFile(item, (source) {
-      return _writer.write(File('${source.path}$suffix'), bytes);
+    await withExistingFile(item, (source) async {
+      final directories = await _ownedArtifactDirectories(
+        item,
+        suffix,
+        create: true,
+      );
+      if (directories.length != 1) {
+        throw FileSystemException(
+          'Ambiguous owned recovery artifact',
+          source.path,
+        );
+      }
+      await _writer.write(
+        File(_paths.join(directories.single.path, _ownedArtifactPayloadName)),
+        bytes,
+        coordinationDirectory: _root,
+      );
     });
+  }
+
+  /// Returns the app-owned recovery file for [item], if one exists.
+  /// Legacy sibling files are deliberately not adopted by suffix alone.
+  Future<File?> siblingArtifactFile(
+    FileItem item, {
+    required String suffix,
+  }) async {
+    _validateArtifactSuffix(suffix);
+    return withValidatedFilePath(item, (source) async {
+      final directories = await _ownedArtifactDirectories(
+        item,
+        suffix,
+        create: false,
+      );
+      if (directories.isEmpty) return null;
+      if (directories.length != 1) {
+        throw FileSystemException(
+          'Ambiguous owned recovery artifact',
+          source.path,
+        );
+      }
+      final payload = File(
+        _paths.join(directories.single.path, _ownedArtifactPayloadName),
+      );
+      await _writer.recover(payload, coordinationDirectory: _root);
+      final type = await FileSystemEntity.type(
+        payload.path,
+        followLinks: false,
+      );
+      if (type == FileSystemEntityType.notFound) return null;
+      if (type != FileSystemEntityType.file) {
+        throw const PermissionFailure();
+      }
+      return payload;
+    }, requireExisting: true);
   }
 
   /// Removes known app-owned sidecars without following links. Missing primary
@@ -224,18 +286,153 @@ final class SandboxFileService implements FileService {
     }
     await withValidatedFilePath(item, (source) async {
       for (final suffix in checkedSuffixes) {
-        final artifact = File('${source.path}$suffix');
-        final type = await FileSystemEntity.type(
-          artifact.path,
-          followLinks: false,
+        final directories = await _ownedArtifactDirectories(
+          item,
+          suffix,
+          create: false,
         );
-        if (type == FileSystemEntityType.notFound) continue;
-        if (type != FileSystemEntityType.file) {
-          throw const PermissionFailure();
+        for (final directory in directories) {
+          final payload = File(
+            _paths.join(directory.path, _ownedArtifactPayloadName),
+          );
+          await _writer.recover(payload, coordinationDirectory: _root);
+          final type = await FileSystemEntity.type(
+            payload.path,
+            followLinks: false,
+          );
+          if (type == FileSystemEntityType.link ||
+              (type != FileSystemEntityType.notFound &&
+                  type != FileSystemEntityType.file)) {
+            throw const PermissionFailure();
+          }
+          if (type == FileSystemEntityType.file) await payload.delete();
+
+          final manifest = File(
+            _paths.join(directory.path, _ownedArtifactManifestName),
+          );
+          final manifestType = await FileSystemEntity.type(
+            manifest.path,
+            followLinks: false,
+          );
+          if (manifestType == FileSystemEntityType.file) {
+            await manifest.delete();
+          } else if (manifestType != FileSystemEntityType.notFound) {
+            throw const PermissionFailure();
+          }
+          if (await directory.list(followLinks: false).isEmpty) {
+            await directory.delete();
+          }
         }
-        await _writer.withExclusiveFiles([artifact], artifact.delete);
       }
     });
+  }
+
+  Future<List<Directory>> _ownedArtifactDirectories(
+    FileItem item,
+    String suffix, {
+    required bool create,
+  }) async {
+    final canonicalRoot = await _canonicalRootPath();
+    final roots = create
+        ? [await _writer.privateStorageDirectory(_root)]
+        : await AppStorageNamespace.findOwned(_root);
+    if (roots.isEmpty) return const [];
+
+    final artifacts = Directory(_paths.join(roots.first.path, 'artifacts'));
+    final artifactsType = await FileSystemEntity.type(
+      artifacts.path,
+      followLinks: false,
+    );
+    if (artifactsType == FileSystemEntityType.notFound) {
+      if (!create) return const [];
+      await artifacts.create(recursive: false);
+    } else if (artifactsType != FileSystemEntityType.directory) {
+      throw FileSystemException(
+        'Unsafe private artifact directory',
+        artifacts.path,
+      );
+    }
+
+    final directories = <Directory>[];
+    await for (final entity in artifacts.list(followLinks: false)) {
+      if (_paths
+              .basename(entity.path)
+              .startsWith(_ownedArtifactDirectoryPrefix) &&
+          await FileSystemEntity.type(entity.path, followLinks: false) ==
+              FileSystemEntityType.directory) {
+        final directory = Directory(entity.path);
+        final manifest = File(
+          _paths.join(directory.path, _ownedArtifactManifestName),
+        );
+        if (await FileSystemEntity.type(manifest.path, followLinks: false) !=
+            FileSystemEntityType.file) {
+          continue;
+        }
+        try {
+          final value = jsonDecode(await manifest.readAsString());
+          if (value is Map &&
+              value['format'] == _ownedArtifactFormat &&
+              value['version'] == 1 &&
+              value['root'] is String &&
+              _samePath(value['root'] as String, canonicalRoot) &&
+              value['fileId'] == item.id &&
+              value['suffix'] == suffix) {
+            directories.add(directory);
+          }
+        } on FormatException {
+          // An incomplete or unknown artifact manifest is never adopted.
+        }
+      }
+    }
+    if (directories.isNotEmpty || !create) return directories;
+
+    final random = Random.secure();
+    for (var attempt = 0; attempt < 8; attempt++) {
+      final id = List.generate(
+        16,
+        (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ).join();
+      final directory = Directory(
+        _paths.join(artifacts.path, '$_ownedArtifactDirectoryPrefix$id'),
+      );
+      try {
+        await directory.create(recursive: false);
+      } on FileSystemException {
+        continue;
+      }
+      final manifest = File(
+        _paths.join(directory.path, _ownedArtifactManifestName),
+      );
+      try {
+        await manifest.create(exclusive: true);
+        await manifest.writeAsString(
+          jsonEncode({
+            'format': _ownedArtifactFormat,
+            'version': 1,
+            'root': canonicalRoot,
+            'fileId': item.id,
+            'suffix': suffix,
+          }),
+          flush: true,
+        );
+        return [directory];
+      } on FileSystemException {
+        // Leave an incomplete directory untouched; the next operation uses a
+        // fresh random directory rather than inferring ownership from its name.
+      }
+    }
+    throw FileSystemException(
+      'Unable to reserve an owned recovery artifact directory',
+      artifacts.path,
+    );
+  }
+
+  bool _samePath(String left, String right) {
+    final normalizedLeft = _paths.normalize(_paths.absolute(left));
+    final normalizedRight = _paths.normalize(_paths.absolute(right));
+    return Platform.isWindows
+        ? normalizedLeft.toLowerCase() == normalizedRight.toLowerCase()
+        : normalizedLeft == normalizedRight;
   }
 
   void _validateArtifactSuffix(String suffix) {
@@ -313,6 +510,22 @@ final class SandboxFileService implements FileService {
     return File(resolved);
   }
 
+  Future<void> _validateSameNameSource(File source, FileItem item) async {
+    final type = await FileSystemEntity.type(source.path, followLinks: false);
+    if (type == FileSystemEntityType.notFound) {
+      throw NotFoundFailure(item.name);
+    }
+    if (type != FileSystemEntityType.file) {
+      throw const PermissionFailure();
+    }
+
+    final sourceName = _paths.basename(source.path);
+    final sameName = Platform.isWindows
+        ? sourceName.toLowerCase() == item.name.toLowerCase()
+        : sourceName == item.name;
+    if (!sameName) throw const PermissionFailure();
+  }
+
   bool _isStrictChild(String relative) {
     if (relative.isEmpty || relative == '.' || _paths.isAbsolute(relative)) {
       return false;
@@ -348,16 +561,7 @@ final class SandboxFileService implements FileService {
 
   Future<bool> _nameInUse(String rootPath, String name) async {
     final candidatePath = _paths.join(rootPath, name);
-    for (final candidate in [
-      candidatePath,
-      '$candidatePath.bak',
-      '$candidatePath.tmp',
-    ]) {
-      if (await FileSystemEntity.type(candidate, followLinks: false) !=
-          FileSystemEntityType.notFound) {
-        return true;
-      }
-    }
-    return false;
+    return await FileSystemEntity.type(candidatePath, followLinks: false) !=
+        FileSystemEntityType.notFound;
   }
 }

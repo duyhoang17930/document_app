@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:path/path.dart' as path;
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/src/services/word_pdf/word_pdf_codec.dart';
 import 'package:document_app/src/services/word_pdf/word_pdf_publisher.dart';
@@ -43,6 +44,80 @@ class _Repository implements FileRepository {
   Future<void> delete(String id) async {
     values.remove(id);
   }
+}
+
+Future<List<String>> _storageContractViolations(
+  Directory directory,
+  _Repository repository, {
+  Map<String, int> expectedFiles = const {documentAppStorageLockName: 0},
+  Set<String> expectedRepositoryIds = const {},
+}) async {
+  final violations = <String>[];
+  final entries = await directory.list(followLinks: false).toList();
+  final foundNames = <String>{};
+
+  for (final entry in entries) {
+    final name = path.basename(entry.path);
+    foundNames.add(name);
+    if (!expectedFiles.containsKey(name)) {
+      violations.add('unexpected filesystem entry: ${entry.path}');
+      continue;
+    }
+
+    final type = await FileSystemEntity.type(entry.path, followLinks: false);
+    if (type != FileSystemEntityType.file) {
+      violations.add('expected a regular file at ${entry.path}, found $type');
+      continue;
+    }
+
+    final length = await File(entry.path).length();
+    final expectedLength = expectedFiles[name]!;
+    if (length != expectedLength) {
+      violations.add(
+        'unexpected byte length at ${entry.path}: $length, expected $expectedLength',
+      );
+    }
+  }
+
+  for (final expectedName in expectedFiles.keys) {
+    if (!foundNames.contains(expectedName)) {
+      violations.add(
+        'missing expected file: ${path.join(directory.path, expectedName)}',
+      );
+    }
+  }
+
+  final rows = await repository.list();
+  final rowIds = rows.map((item) => item.id).toList()..sort();
+  final expectedIds = expectedRepositoryIds.toList()..sort();
+  if (rowIds.length != expectedIds.length ||
+      !expectedIds.every(rowIds.contains)) {
+    violations.add(
+      'repository rows were ${rows.map((item) => '${item.id}:${item.name}').toList()}, '
+      'expected IDs $expectedIds',
+    );
+  }
+
+  return violations;
+}
+
+Future<void> _expectStorageContract(
+  Directory directory,
+  _Repository repository, {
+  Map<String, int> expectedFiles = const {documentAppStorageLockName: 0},
+  Set<String> expectedRepositoryIds = const {},
+}) async {
+  final violations = await _storageContractViolations(
+    directory,
+    repository,
+    expectedFiles: expectedFiles,
+    expectedRepositoryIds: expectedRepositoryIds,
+  );
+  expect(
+    violations,
+    isEmpty,
+    reason: 'Storage cleanup contract violations:\n${violations.join('\n')}',
+  );
 }
 
 class _CorruptFiles implements FileService {
@@ -131,6 +206,7 @@ void main() {
       final files = SandboxFileService(root: dir);
       final repository = _Repository();
       final bytes = await testPdf('Complete');
+      final sourceSnapshot = Uint8List.fromList(bytes);
       final corrupt = WordPdfPublisher(
         files: _CorruptFiles(files),
         repository: repository,
@@ -140,8 +216,9 @@ void main() {
         corrupt.save(bytes, 'Bad.pdf', WordPdfCancellation()),
         throwsA(anything),
       );
-      expect(await repository.list(), isEmpty);
-      expect(await dir.list().toList(), isEmpty);
+      expect(bytes, sourceSnapshot);
+      await _expectStorageContract(dir, repository);
+
       final fail = WordPdfPublisher(
         files: files,
         repository: repository,
@@ -153,16 +230,41 @@ void main() {
         fail.save(bytes, 'Retry.pdf', WordPdfCancellation()),
         throwsA(anything),
       );
-      expect(await repository.list(), isEmpty);
-      expect(await dir.list().toList(), isEmpty);
+      expect(bytes, sourceSnapshot);
+      await _expectStorageContract(dir, repository);
+
       final good = WordPdfPublisher(
         files: files,
         repository: repository,
         persistMetadata: () async {},
       );
-      expect(
-        (await good.save(bytes, 'Retry.pdf', WordPdfCancellation())).name,
+      final published = await good.save(
+        bytes,
         'Retry.pdf',
+        WordPdfCancellation(),
+      );
+      expect(published.name, 'Retry.pdf');
+      expect(published.location, isA<SandboxLocation>());
+      expect(
+        (published.location as SandboxLocation).path,
+        path.join(dir.path, 'Retry.pdf'),
+      );
+      expect(await files.read(published), bytes);
+      final registered = await repository.findById(published.id);
+      expect(registered?.name, 'Retry.pdf');
+      expect(registered?.location, isA<SandboxLocation>());
+      expect(
+        (registered!.location as SandboxLocation).path,
+        path.join(dir.path, 'Retry.pdf'),
+      );
+      await _expectStorageContract(
+        dir,
+        repository,
+        expectedFiles: {
+          documentAppStorageLockName: 0,
+          published.name: bytes.length,
+        },
+        expectedRepositoryIds: {published.id},
       );
     },
   );
@@ -174,6 +276,8 @@ void main() {
       final files = SandboxFileService(root: dir);
       final repository = _Repository();
       final cancel = WordPdfCancellation();
+      final bytes = await testPdf('Cancelled');
+      final sourceSnapshot = Uint8List.fromList(bytes);
       final store = WordPdfPublisher(
         files: files,
         repository: repository,
@@ -182,11 +286,86 @@ void main() {
         },
       );
       await expectLater(
-        store.save(await testPdf('Cancelled'), 'Cancelled.pdf', cancel),
+        store.save(bytes, 'Cancelled.pdf', cancel),
         throwsA(isA<WordPdfCancelled>()),
       );
-      expect(await repository.list(), isEmpty);
-      expect(await dir.list().toList(), isEmpty);
+      expect(bytes, sourceSnapshot);
+      await _expectStorageContract(dir, repository);
+    },
+  );
+
+  test(
+    'rollback cleanup assertion rejects orphaned storage artifacts',
+    () async {
+      final fixtures = await Directory.systemTemp.createTemp(
+        'word-pdf-ra04-negative-controls-',
+      );
+      addTearDown(() => fixtures.delete(recursive: true));
+
+      final controls = <String, Future<void> Function(Directory, _Repository)>{
+        'output PDF': (directory, _) => File(
+          path.join(directory.path, 'orphan.pdf'),
+        ).writeAsBytes([1, 2, 3]),
+        'staging .tmp': (directory, _) =>
+            File(path.join(directory.path, 'unowned.tmp')).writeAsBytes([4]),
+        'backup .bak': (directory, _) =>
+            File(path.join(directory.path, 'unowned.bak')).writeAsBytes([5]),
+        'recovery file': (directory, _) => File(
+          path.join(directory.path, 'unowned.recovery'),
+        ).writeAsBytes([6]),
+        'unfinished transaction directory': (directory, _) async {
+          final operation = Directory(
+            path.join(
+              directory.path,
+              '.documentapp-storage-v1',
+              'operations',
+              'fixture-operation',
+            ),
+          );
+          await operation.create(recursive: true);
+          await File(path.join(operation.path, 'payload')).writeAsBytes([7]);
+        },
+        'orphan repository row': (directory, repository) async {
+          await repository.save(
+            FileItem(
+              id: 'orphan-row',
+              name: 'orphan.pdf',
+              type: DocumentFileType.pdf,
+              location: SandboxLocation(
+                path.join(directory.path, 'orphan.pdf'),
+              ),
+              sizeBytes: 3,
+              modifiedAt: DateTime.utc(2026),
+            ),
+          );
+        },
+        'arbitrary file': (directory, _) =>
+            File(path.join(directory.path, 'unexpected.bin')).writeAsBytes([8]),
+        'coordination lock with wrong type': (directory, _) async {
+          await File(
+            path.join(directory.path, documentAppStorageLockName),
+          ).delete();
+          await Directory(
+            path.join(directory.path, documentAppStorageLockName),
+          ).create();
+        },
+      };
+
+      for (final control in controls.entries) {
+        final directory = Directory(path.join(fixtures.path, control.key));
+        await directory.create();
+        await File(
+          path.join(directory.path, documentAppStorageLockName),
+        ).create();
+        final repository = _Repository();
+        await control.value(directory, repository);
+
+        await expectLater(
+          _expectStorageContract(directory, repository),
+          throwsA(isA<TestFailure>()),
+          reason: 'The cleanup assertion must reject ${control.key}.',
+        );
+      }
     },
   );
 }

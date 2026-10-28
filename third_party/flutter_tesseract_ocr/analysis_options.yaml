@@ -1,0 +1,11 @@
+# Keep the published Dart API/source unchanged. These diagnostics are present
+# in the resolved upstream 0.4.31 snapshot and are unrelated to Android native
+# lifecycle work. This local package does not inherit the app's lint preset.
+analyzer:
+  errors:
+    constant_identifier_names: ignore
+    deprecated_member_use: ignore
+    unnecessary_const: ignore
+    unnecessary_import: ignore
+    unnecessary_library_name: ignore
+    unused_element: ignore

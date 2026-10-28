@@ -1,0 +1,62 @@
+﻿--------- beginning of main
+10-28 10:43:35.490 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:37.450 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:38.123 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:39.675 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:41.010 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:41.572 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:42.291 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:43.311 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:44.536 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:45.760 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:46.655 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:47.750 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:48.863 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:49.788 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:51.203 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:51.878 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:52.514 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:43:55.726 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:43:58.364 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:44:11.604 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:12.510 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:14.046 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:15.147 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:15.526 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:15.860 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:16.339 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:44:16.686 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:16.718 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:16.815 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:16.884 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.091 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.142 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.194 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.226 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.291 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.340 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.403 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.420 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:17.439 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:18.748 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:44:19.417 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:44:19.459 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:19.496 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:20.014 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:44:20.653 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:44:21.271 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:44:21.702 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:21.765 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:21.850 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:22.040 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:44:22.701 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:44:23.330 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:44:23.855 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:44:23.867 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:23.884 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:23.913 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:23.947 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:25.595 22834 22834 I Tesseract(native): Initialized Tesseract API with language=vie
+10-28 10:44:25.902 22834 22834 I Tesseract(native): Initialized Tesseract API with language=eng
+10-28 10:44:26.160 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()
+10-28 10:44:26.263 22834 22865 W TessBaseAPI: TessBaseAPI was not terminated using recycle()

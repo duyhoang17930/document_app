@@ -4,6 +4,11 @@ import 'dart:io';
 import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/src/services/local_document_library.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as path;
+
+const _storePrefix = '.documentapp-storage-v1';
+const _storeMarker = '.documentapp-storage-owner.json';
+const _transactionManifest = 'transaction.json';
 
 void main() {
   late Directory root;
@@ -25,28 +30,79 @@ void main() {
   });
   tearDown(() => root.delete(recursive: true));
 
+  Future<Directory> createOwnedFirstSave(List<int> bytes) async {
+    final storage = Directory(path.join(root.path, _storePrefix));
+    await storage.create();
+    final storagePath = await storage.resolveSymbolicLinks();
+    final parentPath = await root.resolveSymbolicLinks();
+    await File(path.join(storage.path, _storeMarker)).writeAsString(
+      jsonEncode({
+        'format': 'documentapp.storage.v1',
+        'version': 1,
+        'parent': parentPath,
+        'directory': storagePath,
+      }),
+      flush: true,
+    );
+    final operations = Directory(path.join(storage.path, 'operations'));
+    await operations.create();
+    const id = 'abcdef0123456789abcdef0123456789';
+    final transaction = Directory(path.join(operations.path, id));
+    await transaction.create();
+    await File(path.join(transaction.path, _transactionManifest)).writeAsString(
+      jsonEncode({
+        'format': 'documentapp.atomic-write.v1',
+        'version': 1,
+        'id': id,
+        'target': path.join(parentPath, path.basename(document.path)),
+      }),
+      flush: true,
+    );
+    await File(path.join(transaction.path, 'payload')).writeAsBytes(bytes);
+    return transaction;
+  }
+
   test(
-    'startup restores metadata and missing DOCX before filtering library',
+    'startup preserves an ambiguous legacy DOCX backup without adopting it',
     () async {
-      await File('${metadata.path}.bak').writeAsString(records);
-      await File(
+      final legacyMetadataBackup = File('${metadata.path}.bak')
+        ..writeAsStringSync(records);
+      final legacyDocumentBackup = File(
         '${document.path}.bak',
-      ).writeAsBytes(LocalDocumentFactory.docx(text: 'Recovered content'));
+      )..writeAsBytesSync(LocalDocumentFactory.docx(text: 'Recovered content'));
+      await File('${root.path}/.welcome-initialized').writeAsBytes([1]);
       final library = LocalDocumentLibrary(root: root);
       addTearDown(library.database.close);
       expect(await library.initialize(), isNotNull);
-      expect((await library.repository.list()).single.id, document.path);
+      expect(await library.repository.list(), isEmpty);
+      expect(await document.exists(), isFalse);
       expect(
-        (await const DocxEngine().open(document.uri)).plainText,
-        'Recovered content',
+        jsonDecode(await legacyMetadataBackup.readAsString()),
+        isA<List>(),
       );
-      expect(jsonDecode(await metadata.readAsString()), isA<List>());
-      expect(await File('${document.path}.bak').exists(), isFalse);
-      await library.persistMetadata();
-      expect(await File('${metadata.path}.tmp').exists(), isFalse);
-      expect(await File('${metadata.path}.bak').exists(), isFalse);
+      expect(
+        await legacyDocumentBackup.readAsBytes(),
+        LocalDocumentFactory.docx(text: 'Recovered content'),
+      );
     },
   );
+
+  test('startup recovers DOCX from a manifest-owned transaction', () async {
+    await metadata.writeAsString(records);
+    final bytes = LocalDocumentFactory.docx(text: 'Recovered content');
+    final transaction = await createOwnedFirstSave(bytes);
+    final library = LocalDocumentLibrary(root: root);
+    addTearDown(library.database.close);
+
+    await library.initialize();
+
+    expect((await library.repository.list()).single.id, document.path);
+    expect(
+      (await const DocxEngine().open(document.uri)).plainText,
+      'Recovered content',
+    );
+    expect(await transaction.exists(), isFalse);
+  });
 
   test('startup retains committed DOCX with stale backup', () async {
     await metadata.writeAsString(records);
@@ -59,6 +115,10 @@ void main() {
     await library.initialize();
     expect((await library.repository.list()).single.name, 'Recovered.docx');
     expect((await const DocxEngine().open(document.uri)).plainText, 'Newest');
+    expect(
+      await File('${document.path}.bak').readAsBytes(),
+      LocalDocumentFactory.docx(text: 'Older'),
+    );
   });
 
   test('metadata cannot initiate recovery outside its library root', () async {

@@ -24,10 +24,12 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
       );
       final path = sourceFile.path;
       var sourcePath = path;
-      final draft = File('$path.recovery');
-      if (!await draft.exists()) await const AtomicFileWriter().recover(draft);
+      final draft = await files.siblingArtifactFile(
+        widget.item,
+        suffix: '.recovery',
+      );
       if (widget.item.type != DocumentFileType.docx &&
-          await draft.exists() &&
+          draft != null &&
           mounted) {
         final l = AppLocalizations.of(context);
         final restore = await showDialog<bool>(

@@ -186,10 +186,10 @@ final class LocalDocumentLibrary extends ChangeNotifier {
         .toList();
     recent.insert(0, templateId);
     final trimmed = recent.take(8).toList();
-    final temporary = File('${file.path}.tmp');
-    await temporary.writeAsString(jsonEncode(trimmed), flush: true);
-    if (await file.exists()) await file.delete();
-    await temporary.rename(file.path);
+    await const AtomicFileWriter().write(
+      file,
+      utf8.encode(jsonEncode(trimmed)),
+    );
   }
 
   Future<void> markOpened(FileItem item) async {

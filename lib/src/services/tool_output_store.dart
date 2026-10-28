@@ -6,9 +6,8 @@ import 'package:document_app/core/document_app_core.dart';
 import 'local_document_library.dart';
 import 'tool_file_picker.dart';
 
-final Expando<_ToolOutputSaveState> _saveStates = Expando<_ToolOutputSaveState>(
-  'tool output save state',
-);
+final Expando<Expando<_ToolOutputSaveState>> _saveStatesByStore =
+    Expando<Expando<_ToolOutputSaveState>>('tool output store save states');
 
 final class ToolOutputPart {
   const ToolOutputPart({
@@ -115,6 +114,8 @@ final class _ToolOutputSaveState {
 
 /// Persists generated outputs as unique app-owned files and registers every
 /// file in the durable repository. Source files are never used as targets.
+/// Idempotency is scoped to this immutable store instance and parts-list
+/// identity; separate stores always own independent save operations.
 final class LocalToolOutputStore {
   const LocalToolOutputStore({
     this.fileService,
@@ -157,7 +158,12 @@ final class LocalToolOutputStore {
     if (parts.isEmpty) {
       return Future.error(const FormatException('No output was produced.'));
     }
-    final state = _saveStates[parts] ??= _ToolOutputSaveState();
+    // Expando keeps state weakly attached to both the store and draft parts,
+    // so cached results cannot be reused by a different storage target and do
+    // not keep otherwise-unused stores or drafts alive.
+    final statesByParts = _saveStatesByStore[this] ??=
+        Expando<_ToolOutputSaveState>('tool output draft save state');
+    final state = statesByParts[parts] ??= _ToolOutputSaveState();
     final completed = state.completed;
     if (completed != null) return Future.value(completed);
     final pending = state.pending;

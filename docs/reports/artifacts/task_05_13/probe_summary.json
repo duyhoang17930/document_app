@@ -1,0 +1,37 @@
+{
+  "environment": {
+    "flutter": "3.47.8 stable",
+    "dart": "3.13.7",
+    "device": "emulator-5554",
+    "android": "17 / API 37 / x86_64"
+  },
+  "runA": {
+    "mode": "Android Profile; synthetic English/Vietnamese images",
+    "highLevelLanguageSwitchIterationsCompleted": 20,
+    "tesseractInitializations": 31,
+    "finalizerRecycleWarnings": 30,
+    "multiPage": "completed assertions",
+    "concurrentRequestsThroughDartQueue": "completed assertions",
+    "cancelBetweenPages": "completed assertions and temporary cleanup assertion",
+    "overallTest": "failed at malformed image: RangeError before native backend",
+    "metricsArtifact": "not emitted because the widget test failed before reportData",
+    "memorySampling": "frequent dumpsys sampling was intrusive; not used to infer retained leak"
+  },
+  "runB": {
+    "mode": "Android Profile; low-frequency system sampling",
+    "preOcrNativeHeapSummaryKiB": 25300,
+    "preOcrPssKiB": 125464,
+    "preOcrRssKiB": 185996,
+    "preOcrMemAvailableKiB": 441548,
+    "initializationsBeforeSafetyStop": 24,
+    "switchIterationsCompleted": 16,
+    "switchIterationsPlanned": 20,
+    "finalizerWarningsBeforeStop": 0,
+    "peakProcessResidentMiB": 668,
+    "peakProcessCpuPercent": 69.6,
+    "systemMemFreeKiBAtStop": 34772,
+    "systemSwapFreeKiBAtStop": 124,
+    "result": "aborted and force-stopped at the safety limit; no OOM observed"
+  },
+  "interpretation": "The source and finalizer warnings confirm delayed explicit handle cleanup. RSS/PSS and process pressure do not identify which native allocations are retained; no leak conclusion is made."
+}

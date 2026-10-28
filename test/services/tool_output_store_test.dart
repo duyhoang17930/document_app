@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/src/services/tool_output_store.dart';
 import 'package:document_app/src/services/local_document_library.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -116,6 +120,259 @@ void main() {
       expect(await files.read(saved[1]), secondBytes);
       expect(firstBytes, [37, 80, 68, 70, 1, 2]);
       expect(secondBytes, [37, 80, 68, 70, 3, 4]);
+    },
+  );
+
+  test(
+    'same draft saves independently to sequentially used storage targets',
+    () async {
+      final containerA = await Directory.systemTemp.createTemp(
+        'tool-output-target-a-',
+      );
+      final containerB = await Directory.systemTemp.createTemp(
+        'tool-output-target-b-',
+      );
+      final rootA = Directory(
+        '${containerA.path}${Platform.pathSeparator}sandbox',
+      );
+      final rootB = Directory(
+        '${containerB.path}${Platform.pathSeparator}sandbox',
+      );
+      await Future.wait([rootA.create(), rootB.create()]);
+      final previousDriftWarning =
+          driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+      final databaseA = DocumentAppDatabase(
+        NativeDatabase(
+          File('${containerA.path}${Platform.pathSeparator}library.sqlite'),
+        ),
+      );
+      final databaseB = DocumentAppDatabase(
+        NativeDatabase(
+          File('${containerB.path}${Platform.pathSeparator}library.sqlite'),
+        ),
+      );
+      addTearDown(() async {
+        await databaseA.close();
+        await databaseB.close();
+        driftRuntimeOptions.dontWarnAboutMultipleDatabases =
+            previousDriftWarning;
+        if (await containerA.exists()) await containerA.delete(recursive: true);
+        if (await containerB.exists()) await containerB.delete(recursive: true);
+      });
+
+      final filesA = SandboxFileService(root: rootA);
+      final filesB = SandboxFileService(root: rootB);
+      final repositoryA = DriftFileRepository(databaseA);
+      final repositoryB = DriftFileRepository(databaseB);
+      final storeA = LocalToolOutputStore(
+        fileService: filesA,
+        repository: repositoryA,
+        persistMetadata: () async {},
+      );
+      final storeB = LocalToolOutputStore(
+        fileService: filesB,
+        repository: repositoryB,
+        persistMetadata: () async {},
+      );
+      final sourceBytes = Uint8List.fromList([37, 80, 68, 70, 11, 12, 13]);
+      final parts = [
+        ToolOutputPart(
+          name: 'shared.pdf',
+          type: DocumentFileType.pdf,
+          bytes: sourceBytes,
+        ),
+        ToolOutputPart(
+          name: 'shared-copy.pdf',
+          type: DocumentFileType.pdf,
+          bytes: Uint8List.fromList([37, 80, 68, 70, 21, 22, 23]),
+        ),
+      ];
+
+      final savedA = await storeA.save(parts);
+      final savedB = await storeB.save(parts);
+      final rowsA = await repositoryA.list();
+      final rowsB = await repositoryB.list();
+      final binariesA = await _binaryHashes(rootA);
+      final binariesB = await _binaryHashes(rootB);
+      final evidence = {
+        'draftPartsIdentity': identityHashCode(parts),
+        'storeAIdentity': identityHashCode(storeA),
+        'storeBIdentity': identityHashCode(storeB),
+        'targetA': await rootA.resolveSymbolicLinks(),
+        'targetB': await rootB.resolveSymbolicLinks(),
+        'repositoryAIdentity': identityHashCode(repositoryA),
+        'repositoryBIdentity': identityHashCode(repositoryB),
+        'returnedA': savedA
+            .map(
+              (item) => {
+                'id': item.id,
+                'path': (item.location as SandboxLocation).path,
+              },
+            )
+            .toList(),
+        'returnedB': savedB
+            .map(
+              (item) => {
+                'id': item.id,
+                'path': (item.location as SandboxLocation).path,
+              },
+            )
+            .toList(),
+        'rowCounts': {'A': rowsA.length, 'B': rowsB.length},
+        'binaryCounts': {'A': binariesA.length, 'B': binariesB.length},
+        'binaryHashes': {'A': binariesA, 'B': binariesB},
+      };
+      // ignore: avoid_print
+      print('RA03_CROSS_TARGET_EVIDENCE ${jsonEncode(evidence)}');
+
+      expect(rowsA, hasLength(2));
+      expect(rowsB, hasLength(2));
+      expect(savedA, hasLength(2));
+      expect(savedB, hasLength(2));
+      expect(
+        savedA
+            .map((item) => item.id)
+            .toSet()
+            .intersection(savedB.map((item) => item.id).toSet()),
+        isEmpty,
+      );
+      for (var index = 0; index < parts.length; index++) {
+        final pathA = (savedA[index].location as SandboxLocation).path;
+        final pathB = (savedB[index].location as SandboxLocation).path;
+        expect(pathA, isNot(pathB));
+        expect(pathA, startsWith(rootA.path));
+        expect(pathB, startsWith(rootB.path));
+        expect(await filesA.read(savedA[index]), parts[index].bytes);
+        expect(await filesB.read(savedB[index]), parts[index].bytes);
+      }
+      expect(await _binaryHashes(rootA), hasLength(2));
+      expect(await _binaryHashes(rootB), hasLength(2));
+      expect(sourceBytes, [37, 80, 68, 70, 11, 12, 13]);
+
+      // A distinct list identity is a distinct logical save. Reverse the
+      // target order to verify that B-first cannot seed A's cached result.
+      final sameContentNewIdentity = List<ToolOutputPart>.of(parts);
+      final savedBFirst = await storeB.save(sameContentNewIdentity);
+      final savedASecond = await storeA.save(sameContentNewIdentity);
+      expect(
+        savedBFirst
+            .map((item) => item.id)
+            .toSet()
+            .intersection(savedASecond.map((item) => item.id).toSet()),
+        isEmpty,
+      );
+      expect(await repositoryA.list(), hasLength(4));
+      expect(await repositoryB.list(), hasLength(4));
+      expect(await _binaryHashes(rootA), hasLength(4));
+      expect(await _binaryHashes(rootB), hasLength(4));
+      expect(await filesA.read(savedASecond.first), parts.first.bytes);
+      expect(await filesB.read(savedBFirst.first), parts.first.bytes);
+    },
+  );
+
+  test(
+    'concurrent target failures roll back and retry only their own batch',
+    () async {
+      await _crossTargetFailureScenario(failA: true);
+      await _crossTargetFailureScenario(failA: false);
+    },
+  );
+
+  test('idempotency scope is one store instance for a shared target', () async {
+    final root = await Directory.systemTemp.createTemp(
+      'tool-output-shared-target-',
+    );
+    final database = DocumentAppDatabase.memory();
+    addTearDown(() async {
+      await database.close();
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+    final files = SandboxFileService(root: root);
+    final repository = DriftFileRepository(database);
+    var metadataWrites = 0;
+    final storeA = LocalToolOutputStore(
+      fileService: files,
+      repository: repository,
+      persistMetadata: () async => metadataWrites++,
+    );
+    final storeB = LocalToolOutputStore(
+      fileService: files,
+      repository: repository,
+      persistMetadata: () async => metadataWrites++,
+    );
+    final parts = [
+      ToolOutputPart(
+        name: 'shared-target.pdf',
+        type: DocumentFileType.pdf,
+        bytes: Uint8List.fromList([37, 80, 68, 70, 51]),
+      ),
+    ];
+
+    final savedA = await storeA.save(parts);
+    final repeatedA = await storeA.save(parts);
+    final savedB = await storeB.save(parts);
+    final repeatedB = await storeB.save(parts);
+
+    expect(savedA.single.id, repeatedA.single.id);
+    expect(savedB.single.id, repeatedB.single.id);
+    expect(savedA.single.id, isNot(savedB.single.id));
+    expect(savedA.single.name, 'shared-target.pdf');
+    expect(savedB.single.name, 'shared-target (1).pdf');
+    expect(await repository.list(), hasLength(2));
+    expect(await _outputFiles(root), hasLength(2));
+    expect(metadataWrites, 2);
+    expect(await files.read(savedA.single), [37, 80, 68, 70, 51]);
+    expect(await files.read(savedB.single), [37, 80, 68, 70, 51]);
+  });
+
+  test(
+    'a saved parts identity replays its original bytes; revisions need a new list',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'tool-output-content-revision-',
+      );
+      final database = DocumentAppDatabase.memory();
+      addTearDown(() async {
+        await database.close();
+        if (await root.exists()) await root.delete(recursive: true);
+      });
+      final files = SandboxFileService(root: root);
+      final repository = DriftFileRepository(database);
+      final store = LocalToolOutputStore(
+        fileService: files,
+        repository: repository,
+        persistMetadata: () async {},
+      );
+      final mutableSource = Uint8List.fromList([37, 80, 68, 70, 11, 12]);
+      final draft = ToolOutputDraft(
+        primary: ToolOutputPart(
+          name: 'revision.pdf',
+          type: DocumentFileType.pdf,
+          bytes: mutableSource,
+        ),
+      );
+      final savedBytes = List<int>.of(mutableSource);
+      final first = await store.save(draft.parts);
+      expect(mutableSource, savedBytes);
+
+      mutableSource[5] = 99;
+      final replay = await store.save(draft.parts);
+      expect(replay.single.id, first.single.id);
+      expect(await files.read(replay.single), savedBytes);
+      expect(await _outputFiles(root), hasLength(1));
+
+      final revisedDraft = ToolOutputDraft(
+        primary: ToolOutputPart(
+          name: 'revision.pdf',
+          type: DocumentFileType.pdf,
+          bytes: Uint8List.fromList(mutableSource),
+        ),
+      );
+      final revised = await store.save(revisedDraft.parts);
+      expect(revised.single.id, isNot(first.single.id));
+      expect(await files.read(revised.single), mutableSource);
+      expect(await _outputFiles(root), hasLength(2));
     },
   );
 
@@ -571,6 +828,165 @@ Future<List<String>> _outputFiles(Directory root) async =>
         .where((name) => name != documentAppStorageLockName)
         .toList()
       ..sort();
+
+Future<void> _crossTargetFailureScenario({required bool failA}) async {
+  final containerA = await Directory.systemTemp.createTemp(
+    'tool-output-failure-target-a-',
+  );
+  final containerB = await Directory.systemTemp.createTemp(
+    'tool-output-failure-target-b-',
+  );
+  final rootA = Directory('${containerA.path}${Platform.pathSeparator}sandbox');
+  final rootB = Directory('${containerB.path}${Platform.pathSeparator}sandbox');
+  await Future.wait([rootA.create(), rootB.create()]);
+  final previousDriftWarning =
+      driftRuntimeOptions.dontWarnAboutMultipleDatabases;
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  final databaseA = DocumentAppDatabase(
+    NativeDatabase(
+      File('${containerA.path}${Platform.pathSeparator}library.sqlite'),
+    ),
+  );
+  final databaseB = DocumentAppDatabase(
+    NativeDatabase(
+      File('${containerB.path}${Platform.pathSeparator}library.sqlite'),
+    ),
+  );
+  try {
+    final delegateA = DriftFileRepository(databaseA);
+    final delegateB = DriftFileRepository(databaseB);
+    final FileRepository repositoryA = failA
+        ? _FailOnceBatchRepository(delegateA)
+        : delegateA;
+    final FileRepository repositoryB = failA
+        ? delegateB
+        : _FailOnceBatchRepository(delegateB);
+    final filesA = SandboxFileService(root: rootA);
+    final filesB = SandboxFileService(root: rootB);
+    var metadataWritesA = 0;
+    var metadataWritesB = 0;
+    final storeA = LocalToolOutputStore(
+      fileService: filesA,
+      repository: repositoryA,
+      persistMetadata: () async => metadataWritesA++,
+    );
+    final storeB = LocalToolOutputStore(
+      fileService: filesB,
+      repository: repositoryB,
+      persistMetadata: () async => metadataWritesB++,
+    );
+    final sourceBytes = <Uint8List>[
+      Uint8List.fromList([37, 80, 68, 70, 31, 32]),
+      Uint8List.fromList([37, 80, 68, 70, 41, 42]),
+    ];
+    final parts = [
+      for (var index = 0; index < sourceBytes.length; index++)
+        ToolOutputPart(
+          name: 'parallel-$index.pdf',
+          type: DocumentFileType.pdf,
+          bytes: sourceBytes[index],
+        ),
+    ];
+
+    Future<Object> capture(Future<List<FileItem>> future) => future
+        .then<Object>((items) => items)
+        .catchError((Object error) => error);
+
+    final outcomes = await Future.wait<Object>([
+      capture(storeA.save(parts)),
+      capture(storeB.save(parts)),
+    ]);
+    final outcomeA = outcomes[0];
+    final outcomeB = outcomes[1];
+    final successOutcome = failA ? outcomeB : outcomeA;
+    final failedOutcome = failA ? outcomeA : outcomeB;
+    final successItems = successOutcome as List<FileItem>;
+    expect(failedOutcome, isA<StateError>());
+
+    final failedRepository = failA ? repositoryA : repositoryB;
+    final successfulRepository = failA ? repositoryB : repositoryA;
+    final failedRoot = failA ? rootA : rootB;
+    final successfulRoot = failA ? rootB : rootA;
+    final failedDatabase = failA ? databaseA : databaseB;
+    final successfulDatabase = failA ? databaseB : databaseA;
+    expect(await failedRepository.list(), isEmpty);
+    expect(
+      await failedDatabase.select(failedDatabase.documentEntries).get(),
+      isEmpty,
+    );
+    expect(await _outputFiles(failedRoot), isEmpty);
+    expect(await _transactionArtifacts(failedRoot), isEmpty);
+    expect(failA ? metadataWritesA : metadataWritesB, 0);
+    expect(await successfulRepository.list(), hasLength(2));
+    expect(
+      await successfulDatabase.select(successfulDatabase.documentEntries).get(),
+      hasLength(2),
+    );
+    expect(await _outputFiles(successfulRoot), hasLength(2));
+    expect(failA ? metadataWritesB : metadataWritesA, 1);
+
+    final failedStore = failA ? storeA : storeB;
+    final successfulStore = failA ? storeB : storeA;
+    final retryItems = await failedStore.save(parts);
+    final repeatedSuccessfulItems = await successfulStore.save(parts);
+    expect(retryItems, hasLength(2));
+    expect(
+      retryItems
+          .map((item) => item.id)
+          .toSet()
+          .intersection(successItems.map((item) => item.id).toSet()),
+      isEmpty,
+    );
+    expect(
+      retryItems.map((item) => item.id).toSet(),
+      (await failedRepository.list()).map((item) => item.id).toSet(),
+    );
+    expect(
+      repeatedSuccessfulItems.map((item) => item.id),
+      successItems.map((item) => item.id),
+    );
+    expect(await failedRepository.list(), hasLength(2));
+    expect(await _outputFiles(failedRoot), hasLength(2));
+    expect(failA ? metadataWritesA : metadataWritesB, 1);
+    expect(failA ? metadataWritesB : metadataWritesA, 1);
+
+    for (var index = 0; index < parts.length; index++) {
+      final itemA = (failA ? retryItems : successItems)[index];
+      final itemB = (failA ? successItems : retryItems)[index];
+      expect((itemA.location as SandboxLocation).path, startsWith(rootA.path));
+      expect((itemB.location as SandboxLocation).path, startsWith(rootB.path));
+      expect(await filesA.read(itemA), sourceBytes[index]);
+      expect(await filesB.read(itemB), sourceBytes[index]);
+    }
+    expect(sourceBytes[0], [37, 80, 68, 70, 31, 32]);
+    expect(sourceBytes[1], [37, 80, 68, 70, 41, 42]);
+  } finally {
+    await databaseA.close();
+    await databaseB.close();
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = previousDriftWarning;
+    if (await containerA.exists()) await containerA.delete(recursive: true);
+    if (await containerB.exists()) await containerB.delete(recursive: true);
+  }
+}
+
+Future<List<Map<String, Object>>> _binaryHashes(Directory root) async {
+  final files =
+      (await root.list(followLinks: false).toList())
+          .whereType<File>()
+          .where(
+            (file) => file.uri.pathSegments.last != documentAppStorageLockName,
+          )
+          .toList()
+        ..sort((left, right) => left.path.compareTo(right.path));
+  return [
+    for (final file in files)
+      {
+        'path': file.path,
+        'bytes': await file.length(),
+        'sha256': sha256.convert(await file.readAsBytes()).toString(),
+      },
+  ];
+}
 
 Future<List<String>> _transactionArtifacts(Directory root) async =>
     (await root.list(followLinks: false).toList())

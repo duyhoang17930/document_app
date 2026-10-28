@@ -1,0 +1,11 @@
+Command (Flutter 3.47.8 / Dart 3.13.7): flutter test --no-pub
+Result: PASS
+Passed: 787
+Skipped: 26
+Failed: 0
+Blocked: 0
+Elapsed: 02:53
+
+The suite ran against the pre-existing Task 05.9-05.12 worktree changes.
+The two benchmark JSON files rewritten by host benchmark tests were restored
+byte-for-byte to their clean-at-start HEAD contents after the run.

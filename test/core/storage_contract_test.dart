@@ -75,17 +75,20 @@ void main() {
       expect(await service.read(items[1]), [2]);
     });
 
-    test('imports reserve names with interrupted-save artifacts', () async {
-      final backup = File('${root.path}/report.docx.bak');
-      await backup.writeAsBytes([1]);
-      final imported = await service.importBytes(
-        bytes: [2],
-        name: 'report.docx',
-      );
-      expect(imported.name, 'report (1).docx');
-      expect(await backup.readAsBytes(), [1]);
-      expect(await File('${root.path}/report.docx').exists(), isFalse);
-    });
+    test(
+      'imports preserve a legacy .bak while reusing the primary name',
+      () async {
+        final backup = File('${root.path}/report.docx.bak');
+        await backup.writeAsBytes([1]);
+        final imported = await service.importBytes(
+          bytes: [2],
+          name: 'report.docx',
+        );
+        expect(imported.name, 'report.docx');
+        expect(await backup.readAsBytes(), [1]);
+        expect(await service.read(imported), [2]);
+      },
+    );
 
     test('rejected staged imports never publish a file', () async {
       await expectLater(
@@ -104,24 +107,21 @@ void main() {
     });
   });
 
-  test(
-    'atomic writer retains a committed target with a stale backup',
-    () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'document_app_atomic_',
-      );
-      addTearDown(() async {
-        if (await directory.exists()) await directory.delete(recursive: true);
-      });
-      final target = File('${directory.path}${Platform.pathSeparator}file.txt');
-      await target.writeAsString('safe');
-      await File('${target.path}.bak').writeAsString('backup');
+  test('atomic writer preserves an ambiguous legacy backup', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'document_app_atomic_',
+    );
+    addTearDown(() async {
+      if (await directory.exists()) await directory.delete(recursive: true);
+    });
+    final target = File('${directory.path}${Platform.pathSeparator}file.txt');
+    await target.writeAsString('safe');
+    await File('${target.path}.bak').writeAsString('backup');
 
-      expect(await const AtomicFileWriter().recover(target), isFalse);
-      expect(await target.readAsString(), 'safe');
-      expect(await File('${target.path}.bak').exists(), isFalse);
-    },
-  );
+    expect(await const AtomicFileWriter().recover(target), isFalse);
+    expect(await target.readAsString(), 'safe');
+    expect(await File('${target.path}.bak').readAsString(), 'backup');
+  });
 
   test('repository filters favorites and searches names', () async {
     final database = DocumentAppDatabase.memory();

@@ -1,0 +1,105 @@
+{
+  "label": "task_05_13b_after",
+  "environment": {
+    "platform": "android",
+    "switchesRequested": 5,
+    "switchesCompleted": 5,
+    "stoppedForMemorySafety": false,
+    "failureInjectionEnabled": true
+  },
+  "memory": {
+    "processRssBeforeBytes": 130220032,
+    "sampledPeakProcessRssBytes": 179273728,
+    "processRssDeltaBytes": 28573696,
+    "safetyLimitBytes": 734003200
+  },
+  "latency": {
+    "sampleCount": 10,
+    "medianMs": 399,
+    "samplesMs": [
+      911,
+      404,
+      475,
+      299,
+      374,
+      406,
+      409,
+      360,
+      372,
+      394
+    ]
+  },
+  "accuracy": {
+    "englishCer": 0.0,
+    "vietnameseCer": 0.0,
+    "englishText": "DocumentApp\n      OCR\n      English\n      sample\n      2048",
+    "vietnameseText": "Tài\n      liệu\n      tiếng\n      Việt\n      mẫu\n      số\n      2048"
+  },
+  "failureInjection": {
+    "invalidLanguageErrorCode": "ocr_initialization_failed",
+    "englishRetryAfterFailure": true
+  },
+  "concurrency": {
+    "twoRequestsCompleted": 2
+  },
+  "cancellation": {
+    "cancelledBetweenPages": true,
+    "temporaryEntriesAfter": 0
+  },
+  "sourceIntegrity": {
+    "englishPngUnchanged": true,
+    "vietnamesePngUnchanged": true
+  },
+  "outputs": [
+    {
+      "language": "eng",
+      "elapsedMs": 911,
+      "text": "DocumentApp\n      OCR\n      English\n      sample\n      2048"
+    },
+    {
+      "language": "vie",
+      "elapsedMs": 404,
+      "text": "Tài\n      liệu\n      tiếng\n      Việt\n      mẫu\n      số\n      2048"
+    },
+    {
+      "language": "eng",
+      "elapsedMs": 475,
+      "text": "DocumentApp\n      OCR\n      English\n      sample\n      2048"
+    },
+    {
+      "language": "eng",
+      "elapsedMs": 299,
+      "text": "DocumentApp\n      OCR\n      English\n      sample\n      2048"
+    },
+    {
+      "language": "vie",
+      "elapsedMs": 374,
+      "text": "Tài\n      liệu\n      tiếng\n      Việt\n      mẫu\n      số\n      2048"
+    },
+    {
+      "language": "eng",
+      "elapsedMs": 406,
+      "text": "DocumentApp\n      OCR\n      English\n      sample\n      2048"
+    },
+    {
+      "language": "vie",
+      "elapsedMs": 409,
+      "text": "Tài\n      liệu\n      tiếng\n      Việt\n      mẫu\n      số\n      2048"
+    },
+    {
+      "language": "eng",
+      "elapsedMs": 360,
+      "text": "DocumentApp\n      OCR\n      English\n      sample\n      2048"
+    },
+    {
+      "language": "vie",
+      "elapsedMs": 372,
+      "text": "Tài\n      liệu\n      tiếng\n      Việt\n      mẫu\n      số\n      2048"
+    },
+    {
+      "language": "eng",
+      "elapsedMs": 394,
+      "text": "DocumentApp\n      OCR\n      English\n      sample\n      2048"
+    }
+  ]
+}

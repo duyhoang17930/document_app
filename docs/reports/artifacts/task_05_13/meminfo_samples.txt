@@ -1,0 +1,70 @@
+﻿sample=0 time=2026-10-28T10:42:22.0756234+07:00
+No process found for: com.example.document_app
+sample=1 time=2026-10-28T10:42:24.1983484+07:00
+No process found for: com.example.document_app
+sample=2 time=2026-10-28T10:42:26.3176957+07:00
+No process found for: com.example.document_app
+sample=3 time=2026-10-28T10:42:28.5483981+07:00
+No process found for: com.example.document_app
+sample=4 time=2026-10-28T10:42:30.7448522+07:00
+No process found for: com.example.document_app
+sample=5 time=2026-10-28T10:42:32.9252685+07:00
+No process found for: com.example.document_app
+sample=6 time=2026-10-28T10:42:35.1591797+07:00
+No process found for: com.example.document_app
+sample=7 time=2026-10-28T10:42:37.4285336+07:00
+No process found for: com.example.document_app
+sample=8 time=2026-10-28T10:42:39.5229231+07:00
+No process found for: com.example.document_app
+sample=9 time=2026-10-28T10:42:41.6117360+07:00
+No process found for: com.example.document_app
+sample=10 time=2026-10-28T10:42:43.7604397+07:00
+No process found for: com.example.document_app
+sample=11 time=2026-10-28T10:42:45.8442211+07:00
+No process found for: com.example.document_app
+sample=0 time=2026-10-28T10:42:58.3306572+07:00
+No process found for: com.example.document_app
+sample=1 time=2026-10-28T10:43:00.6485416+07:00
+No process found for: com.example.document_app
+sample=2 time=2026-10-28T10:43:02.9801167+07:00
+No process found for: com.example.document_app
+sample=3 time=2026-10-28T10:43:05.2046106+07:00
+No process found for: com.example.document_app
+sample=4 time=2026-10-28T10:43:07.2947299+07:00
+No process found for: com.example.document_app
+sample=5 time=2026-10-28T10:43:11.9134768+07:00
+No process found for: com.example.document_app
+sample=6 time=2026-10-28T10:43:14.5163991+07:00
+No process found for: com.example.document_app
+sample=7 time=2026-10-28T10:43:16.8238155+07:00
+No process found for: com.example.document_app
+sample=8 time=2026-10-28T10:43:20.3541569+07:00
+  Native Heap     1853     1712       80      132     2876    14624     7474     2588
+  Dalvik Heap      237      204        4     1179     1388     4393     2229     2164
+         Native Heap:     1712                           2876
+           TOTAL PSS:    39244            TOTAL RSS:    94272       TOTAL SWAP PSS:     1456
+sample=9 time=2026-10-28T10:43:24.6983863+07:00
+  Native Heap     9975     9956        4       69    10848    22912    16901     2002
+  Dalvik Heap     3707     1196     2324       50     5148     5225     2613     2612
+         Native Heap:     9956                          10848
+           TOTAL PSS:    72765            TOTAL RSS:   139624       TOTAL SWAP PSS:      213
+sample=10 time=2026-10-28T10:43:27.4663845+07:00
+  Native Heap    18906    18892        0       65    19752    29696    22902     2710
+  Dalvik Heap     4689     2200     2308       45     6108     5880     2940     2940
+         Native Heap:    18892                          19752
+           TOTAL PSS:   100614            TOTAL RSS:   167308       TOTAL SWAP PSS:      202
+sample=11 time=2026-10-28T10:43:30.1408444+07:00
+  Native Heap    18919    18900        4       64    19756    38896    32132     2419
+  Dalvik Heap     5177     2688     2308       45     6596     6216     3108     3108
+         Native Heap:    18900                          19756
+           TOTAL PSS:   102853            TOTAL RSS:   169800       TOTAL SWAP PSS:      199
+sample=12 time=2026-10-28T10:43:32.8096010+07:00
+  Native Heap    20471    20452        4       64    21308    40928    34595     2300
+  Dalvik Heap     5369     2880     2308       45     6788     7432     3716     3716
+         Native Heap:    20452                          21308
+           TOTAL PSS:   112778            TOTAL RSS:   180640       TOTAL SWAP PSS:      198
+sample=13 time=2026-10-28T10:43:35.2575003+07:00
+  Native Heap    29240    29220        4       64    30080    48512    42621     2363
+  Dalvik Heap     6017     3532     2304       45     7432     7336     3668     3668
+         Native Heap:    29220                          30080
+           TOTAL PSS:   128543            TOTAL RSS:   195244       TOTAL SWAP PSS:      198
