@@ -155,6 +155,7 @@ extension _DocumentEditorWordOpen on _DocumentEditorPageState {
         case DocumentFileType.pptx:
         case DocumentFileType.pdf:
         case DocumentFileType.image:
+        case DocumentFileType.zip:
         case DocumentFileType.unknown:
           throw const UnsupportedFileFailure('Word editor requires DOCX');
       }

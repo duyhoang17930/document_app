@@ -4,6 +4,7 @@ enum DocumentFileType {
   pptx,
   pdf,
   image,
+  zip,
   unknown;
 
   static DocumentFileType fromFileName(String fileName) {
@@ -13,6 +14,7 @@ enum DocumentFileType {
       'xlsx' => DocumentFileType.xlsx,
       'pptx' => DocumentFileType.pptx,
       'pdf' => DocumentFileType.pdf,
+      'zip' => DocumentFileType.zip,
       'jpg' || 'jpeg' || 'png' || 'webp' || 'heic' => DocumentFileType.image,
       _ => DocumentFileType.unknown,
     };
@@ -24,6 +26,7 @@ enum DocumentFileType {
     DocumentFileType.pptx => 'pptx',
     DocumentFileType.pdf => 'pdf',
     DocumentFileType.image => 'jpg',
+    DocumentFileType.zip => 'zip',
     DocumentFileType.unknown => 'bin',
   };
 }

@@ -241,6 +241,7 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
             ),
           );
         case DocumentFileType.unknown:
+        case DocumentFileType.zip:
           throw const UnsupportedFileFailure('unsupported document type');
       }
       if (!mounted) return;

@@ -28,9 +28,8 @@ void main() {
         DocumentFileType.image => DocumentSemanticColor.image.editorHeader(
           scheme,
         ),
-        DocumentFileType.unknown => DocumentSemanticColor.unknown.editorHeader(
-          scheme,
-        ),
+        DocumentFileType.zip || DocumentFileType.unknown =>
+          DocumentSemanticColor.unknown.editorHeader(scheme),
       };
 
       expect(

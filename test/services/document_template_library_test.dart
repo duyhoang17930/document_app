@@ -72,6 +72,7 @@ void main() {
             );
           case DocumentFileType.pdf:
           case DocumentFileType.image:
+          case DocumentFileType.zip:
           case DocumentFileType.unknown:
             fail('Unexpected template type: ${definition.type}');
         }

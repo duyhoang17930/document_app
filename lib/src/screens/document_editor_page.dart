@@ -13,6 +13,7 @@ import 'package:document_app/engines/docx/src/web/offline_word_controller.dart';
 import 'package:document_app/engines/docx/src/web/offline_word_surface.dart';
 
 import 'package:flutter/material.dart';
+import 'zip_archive_page.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
@@ -640,6 +641,12 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.item.type == DocumentFileType.zip ||
+        (widget.item.type == DocumentFileType.unknown &&
+            DocumentFileType.fromFileName(widget.item.name) ==
+                DocumentFileType.zip)) {
+      return ZipArchivePage(item: widget.item, fileService: widget.fileService);
+    }
     if (widget.item.type != DocumentFileType.docx) {
       return NonWordDocumentEditorPage(
         item: widget.item,

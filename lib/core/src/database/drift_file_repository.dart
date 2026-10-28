@@ -22,7 +22,13 @@ final class DriftFileRepository implements BatchFileRepository {
     final rows =
         await (database.select(database.documentEntries)..where((row) {
               var predicate = row.deletedAt.isNull();
-              if (type != null) predicate &= row.type.equals(type.name);
+              if (type != null) {
+                predicate &= type == DocumentFileType.zip
+                    ? (row.type.equals('zip') |
+                          (row.type.equals('unknown') &
+                              row.name.lower().like('%.zip')))
+                    : row.type.equals(type.name);
+              }
               if (folderId != null) predicate &= row.folderId.equals(folderId);
               if (favoritesOnly) predicate &= row.isFavorite.equals(true);
               final normalizedQuery = query?.trim().toLowerCase();
@@ -147,10 +153,14 @@ final class DriftFileRepository implements BatchFileRepository {
     return FileItem(
       id: row.id,
       name: row.name,
-      type: DocumentFileType.values.firstWhere(
-        (value) => value.name == row.type,
-        orElse: () => DocumentFileType.unknown,
-      ),
+      type:
+          row.type == 'unknown' &&
+              DocumentFileType.fromFileName(row.name) == DocumentFileType.zip
+          ? DocumentFileType.zip
+          : DocumentFileType.values.firstWhere(
+              (value) => value.name == row.type,
+              orElse: () => DocumentFileType.unknown,
+            ),
       location: location,
       sizeBytes: row.sizeBytes,
       modifiedAt: row.modifiedAt,

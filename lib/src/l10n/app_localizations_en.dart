@@ -1774,4 +1774,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pdfRedactionUnsupported =>
       'This page contains images, nested content, or embedded fonts that this editor cannot safely redact. No changes were applied.';
+
+  @override
+  String get zipArchiveEmpty => 'This archive is empty.';
+
+  @override
+  String get zipArchiveOpenHint =>
+      'Tap a file to extract a copy to your library and open it.';
 }
