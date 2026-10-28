@@ -12,7 +12,6 @@ import 'package:go_router/go_router.dart';
 import 'package:printing/printing.dart';
 import 'package:flutter/services.dart';
 import 'package:cunning_document_scanner/cunning_document_scanner.dart';
-import 'package:pdf_document/pdf_document.dart';
 import 'package:pdf_cos/pdf_cos.dart' show CosPasswordException;
 
 import 'package:document_app/core/document_app_core.dart';
@@ -31,7 +30,7 @@ import 'spreadsheet_formula_dialog.dart';
 import 'spreadsheet_pdf_options.dart';
 import '../services/offline_document_tool_service.dart';
 import '../services/signature_repository.dart';
-import '../widgets/ink_capture_dialog.dart';
+import 'package:pdf_document/pdf_document.dart' show PdfRect;
 import '../widgets/signature_capture_dialog.dart';
 import '../widgets/document_color_picker.dart';
 import '../widgets/presentation_shape_picker.dart';
@@ -112,6 +111,26 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   bool _officeFullScreen = false;
   bool _transientActionApplied = false;
   String _mode = 'Edit';
+  EditorAction? _pdfAreaAction;
+
+  PdfCanvasTool get _pdfCanvasTool => switch (_mode) {
+    'Draw' => PdfCanvasTool.draw,
+    'Annotate' =>
+      _pdfAreaAction == null ? PdfCanvasTool.select : PdfCanvasTool.area,
+    'Compose' => PdfCanvasTool.area,
+    _ => _pdfAreaAction == null ? PdfCanvasTool.select : PdfCanvasTool.area,
+  };
+
+  void _setEditorMode(String mode) {
+    setState(() {
+      _mode = mode;
+      _pdfAreaAction = mode == 'Compose' ? EditorAction.markArea : null;
+      if (_pdfSource != null && _rebuildViewer != null) {
+        _viewer = _rebuildViewer!();
+      }
+    });
+  }
+
   PdfSource? _pdfSource;
   final CommandHistory _history = CommandHistory();
   VoidCallback? _undo;
@@ -222,14 +241,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     (m) => m.command == _mode,
     orElse: () => EditorMode.edit,
   );
-  bool _needsPdfPlacement(EditorAction action) => {
-    EditorAction.text,
-    EditorAction.image,
-    EditorAction.link,
-    EditorAction.stamp,
-    EditorAction.attachment,
-    EditorAction.note,
-    EditorAction.pen,
+  bool _isPdfAreaTool(EditorAction action) => {
     EditorAction.highlight,
     EditorAction.underline,
     EditorAction.squiggly,
@@ -237,8 +249,6 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     EditorAction.markText,
     EditorAction.markArea,
     EditorAction.redact,
-    EditorAction.newSignature,
-    EditorAction.history,
   }.contains(action);
 
   bool _rangesOverlap(String first, String second) {
@@ -264,6 +274,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       .map((style) => _sheetStyleValue(style, action))
       .toSet();
   bool _actionSelected(EditorAction action) {
+    if (_pdfSource != null) {
+      return action == _pdfAreaAction ||
+          (action == EditorAction.pen && _pdfCanvasTool == PdfCanvasTool.draw);
+    }
     final presentation = _presentationDocument;
     final part = _selectedPresentationSlide;
     if (presentation != null &&
@@ -361,7 +375,6 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     }
     final adapter = _pdfSource?.adapter;
     if (adapter == null) return false;
-    if (_needsPdfPlacement(action) && adapter.placement == null) return false;
     if (_mode == 'Compose' && action == EditorAction.previous) {
       return adapter.activePageIndex > 0;
     }
@@ -491,6 +504,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     _mode = _modes.contains(widget.initialMode)
         ? widget.initialMode!
         : _modes.first;
+    _pdfAreaAction = _mode == 'Compose' ? EditorAction.markArea : null;
     // Word opens in its read-only preview unless navigation explicitly asks
     // for an editing mode. Keep Excel's launch behavior consistent.
     _officePreviewMode = _isOffice && !_modes.contains(widget.initialMode);
@@ -703,7 +717,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 onDone: () => _setOfficePreviewMode(true),
                 onUndo: _canUndo ? _undo : null,
                 onRedo: _canRedo ? _redo : null,
-                onMode: (mode) => setState(() => _mode = mode.command),
+                onMode: (mode) => _setEditorMode(mode.command),
                 onSheets: isExcel
                     ? _showExcelSheetPicker
                     : widget.item.type == DocumentFileType.pdf
@@ -780,7 +794,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                     ? _sharePdf
                     : null,
                 onMenu: _showEditorMenu,
-                onMode: (mode) => setState(() => _mode = mode.command),
+                onMode: (mode) => _setEditorMode(mode.command),
               ),
         bottomNavigationBar:
             isOffice && !_officeFullScreen && _officePreviewMode
@@ -844,12 +858,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                           isSelected: _actionSelected,
                           isMixed: _actionMixed,
                           value: _actionValue,
-                          disabledReason: (action) =>
-                              _kind == EditorKind.pdf &&
-                                  _needsPdfPlacement(action) &&
-                                  _pdfSource?.adapter.placement == null
-                              ? AppLocalizations.of(context).uiSelectPdfArea
-                              : _kind == EditorKind.sheet
+                          disabledReason: (action) => _kind == EditorKind.sheet
                               ? AppLocalizations.of(context).editorSelectRange
                               : _kind == EditorKind.slide
                               ? AppLocalizations.of(context).editorSelectObject

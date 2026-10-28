@@ -3,6 +3,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('PDF icon foreground replaces pale gray and keeps color accents', () {
+    const mapper = EditorIconForegroundMapper(Colors.black);
+    expect(
+      mapper.substitute(null, 'path', 'stroke', const Color(0xffb9bcbe)),
+      Colors.black,
+    );
+    expect(
+      mapper.substitute(null, 'path', 'stroke', const Color(0xffb6b8b9)),
+      Colors.black,
+    );
+    expect(
+      mapper.substitute(null, 'path', 'stroke', const Color(0xfff4df18)),
+      const Color(0xfff4df18),
+    );
+    const dark = EditorIconForegroundMapper(Colors.white);
+    expect(
+      dark.substitute(null, 'path', 'stroke', const Color(0xff333333)),
+      Colors.white,
+    );
+  });
   testWidgets('compact editor action keeps a long label within ribbon height', (
     tester,
   ) async {

@@ -133,6 +133,7 @@ class EditorRibbon extends StatelessWidget {
               mixed: isMixed?.call(action) ?? false,
               value: value?.call(action),
               assetPath: assetPathFor?.call(action),
+              themeAssetForeground: kind == EditorKind.pdf,
               disabledReason:
                   disabledReason?.call(action) ?? l.unsupportedMessage,
               onPressed: isEnabled(action) ? () => onAction(action) : null,

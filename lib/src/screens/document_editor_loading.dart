@@ -204,6 +204,8 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           rebuild = () => PdfEditorViewer(
             source: model,
             readOnly: _officePreviewMode,
+            tool: _pdfCanvasTool,
+            onAreaSelected: _applyPdfArea,
             onSelectionChanged: () {
               if (mounted) _updateState(() {});
             },

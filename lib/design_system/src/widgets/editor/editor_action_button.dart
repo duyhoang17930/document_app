@@ -19,6 +19,7 @@ class EditorActionView {
     this.assetPath,
     this.customIcon,
     this.labelStyle,
+    this.themeAssetForeground = false,
   });
   final String id, label, group;
   final IconData icon;
@@ -28,6 +29,7 @@ class EditorActionView {
   final String? assetPath;
   final Widget? customIcon;
   final TextStyle? labelStyle;
+  final bool themeAssetForeground;
 }
 
 class EditorActionButton extends StatelessWidget {
@@ -65,6 +67,7 @@ class EditorActionButton extends StatelessWidget {
           ? Theme.of(context).disabledColor
           : foreground,
       assetPath: action.assetPath,
+      assetForegroundColor: action.themeAssetForeground ? foreground : null,
       // Keep the supplied SVG palette when an action is selected. Tinting
       // with srcIn would flatten multi-tone artwork into one solid color.
       assetColor: action.onPressed == null

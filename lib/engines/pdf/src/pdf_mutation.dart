@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' show Color;
 import 'package:pdf_document/pdf_document.dart';
+import 'package:pdf_cos/pdf_cos.dart' show CosString;
 
 enum PdfMutationCapability {
   textAnnotation,
@@ -76,6 +77,77 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   }
 
   PdfRect? placement;
+  List<PdfRect> annotationRects(int pageIndex) => [
+    for (final annotation in _document.page(pageIndex).annotations)
+      annotation.rect,
+  ];
+
+  void selectAnnotation(int pageIndex, int index) {
+    activatePage(pageIndex);
+    final annotation = _document.page(pageIndex).annotations[index];
+    placement = null;
+    _selectedAnnotation = PdfAnnotationHandle(
+      pageIndex: pageIndex,
+      name: annotation.name,
+      index: index,
+    );
+  }
+
+  void clearSelection() {
+    _selectedAnnotation = null;
+    placement = null;
+  }
+
+  /// Commits a complete pointer gesture as one undoable operation.
+  bool transformSelected(PdfRect rect) {
+    final annotation = _findSelectedAnnotation();
+    if (annotation == null || !_hasFiniteArea(rect)) return false;
+    final crop = pageCropBox();
+    if (rect.left < crop.left ||
+        rect.right > crop.right ||
+        rect.bottom < crop.bottom ||
+        rect.top > crop.top) {
+      return false;
+    }
+    final current = annotation.rect;
+    if ((current.left - rect.left).abs() < .001 &&
+        (current.bottom - rect.bottom).abs() < .001 &&
+        (current.width - rect.width).abs() < .001 &&
+        (current.height - rect.height).abs() < .001) {
+      return false;
+    }
+    final before = bytes;
+    _commit(() {
+      _nameSelected(annotation);
+      final textStyle = annotation.freeTextStyle;
+      final appearance = annotation.defaultAppearance;
+      if (textStyle != null &&
+          appearance != null &&
+          annotation.richContent == null &&
+          current.width > 6 &&
+          current.height > 6) {
+        // FreeText regenerates its appearance when resized, but preserves /DA's
+        // font size unless we scale it explicitly. Keep its 3pt inner padding.
+        final scale = math.min(
+          (rect.width - 6) / (current.width - 6),
+          (rect.height - 6) / (current.height - 6),
+        );
+        if (scale > 0 && (scale - 1).abs() > .001) {
+          final size = textStyle.fontSize * scale;
+          annotation.dict['DA'] = CosString.fromText(
+            appearance.replaceAllMapped(
+              RegExp(r'(/[^\s]+)\s+[\d.]+\s+Tf'),
+              (match) => '${match[1]} $size Tf',
+            ),
+          );
+        }
+      }
+      _editor.resizeAnnotation(activePageIndex, annotation, rect);
+      return _editor.save();
+    });
+    return !_sameBytes(before, _bytes);
+  }
+
   int get pageCount => _document.pageCount;
   int pageRotation(int index) => _document.page(index).rotation;
   bool get hasRedactions => _document.pages.any(
@@ -173,6 +245,12 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   PdfAnnotationHandle? get selectedAnnotation =>
       _findSelectedAnnotation() == null ? null : _selectedAnnotation;
 
+  int? get selectedAnnotationIndex {
+    final annotation = _findSelectedAnnotation();
+    if (annotation == null) return null;
+    return _document.page(activePageIndex).annotations.indexOf(annotation);
+  }
+
   PdfRect pageCropBox([int? pageIndex]) {
     pageIndex ??= activePageIndex;
     if (pageIndex < 0 || pageIndex >= _document.pageCount) {
@@ -216,12 +294,56 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
 
   void addFreeText(String text, {int? pageIndex, PdfRect? rect}) {
     if (text.trim().isEmpty) return;
+    final targetPage = pageIndex ?? activePageIndex;
+    if (targetPage < 0 || targetPage >= pageCount) return;
     _mutate(
       pageIndex: pageIndex,
-      rect: rect,
+      rect: rect ?? placement ?? _textPlacement(text.trim(), targetPage),
       operation: (editor, page, box, name) {
         editor.addFreeText(page, box, text.trim(), color: _color, name: name);
       },
+    );
+  }
+
+  PdfRect _textPlacement(String text, int pageIndex) {
+    // Match addFreeText's font, padding and wrapping in pdf_document.
+    const fontSize = 12.0;
+    const padding = 3.0;
+    final PdfTextFont font = text.codeUnits.any((c) => c > 0xff)
+        ? PdfUnicodeFont(PdfStandardFont.helvetica)
+        : PdfStandardFont.helvetica;
+    final crop = pageCropBox(pageIndex);
+    final rotated = pageRotation(pageIndex) % 180 != 0;
+    final pageWidth = rotated ? crop.height : crop.width;
+    final pageHeight = rotated ? crop.width : crop.height;
+    final inset = math.min(24.0, math.min(pageWidth, pageHeight) / 10);
+    final maxWidth = math.min(280.0, pageWidth - 2 * inset);
+    final lines = pdfWrapText(
+      text,
+      math.max(1, maxWidth - 2 * padding),
+      (line) => font.measure(line, fontSize),
+    );
+    final width = math.min(
+      maxWidth,
+      lines.fold<double>(
+            0,
+            (width, line) => math.max(width, font.measure(line, fontSize)),
+          ) +
+          2 * padding +
+          .01,
+    );
+    final height = math.min(
+      pageHeight - 2 * inset,
+      fontSize +
+          (lines.length - 1) * fontSize * kPdfFreeTextDefaultLineSpacing +
+          2 * padding,
+    );
+    return _topLeftPlacement(
+      pageIndex,
+      rotated ? height : width,
+      rotated ? width : height,
+      inset,
+      inset,
     );
   }
 
@@ -538,10 +660,11 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
       if (selectLast) {
         final annotations = _document.page(pageIndex).annotations;
         final last = annotations.isEmpty ? null : annotations.last;
-        if (last?.name != null) {
+        if (last != null) {
           _selectedAnnotation = PdfAnnotationHandle(
             pageIndex: pageIndex,
-            name: last!.name!,
+            name: last.name,
+            index: annotations.length - 1,
           );
         }
       }
@@ -555,13 +678,35 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
 
   PdfRect _defaultPlacement(int pageIndex) {
     final box = _document.page(pageIndex).cropBox;
-    final width = box.width.clamp(120, 280).toDouble();
-    final height = box.height.clamp(28, 64).toDouble();
-    final left = box.left + 36;
-    final bottom = (box.bottom + box.height * 0.65).clamp(
-      box.bottom,
-      box.top - height,
-    );
+    final inset = math.min(24.0, math.min(box.width, box.height) / 10);
+    final width = math.min(280.0, box.width - inset * 2);
+    final height = math.min(64.0, box.height - inset * 2);
+    return _topLeftPlacement(pageIndex, width, height, inset, inset);
+  }
+
+  PdfRect get defaultInsertionRect => _defaultPlacement(activePageIndex);
+
+  PdfRect _topLeftPlacement(
+    int pageIndex,
+    double width,
+    double height,
+    double insetX,
+    double insetY,
+  ) {
+    final box = pageCropBox(pageIndex);
+    final rotation = pageRotation(pageIndex) % 360;
+    final left =
+        (rotation == 180 || rotation == 270
+                ? box.right - insetX - width
+                : box.left + insetX)
+            .clamp(box.left, box.right - width)
+            .toDouble();
+    final bottom =
+        (rotation == 90 || rotation == 180
+                ? box.bottom + insetY
+                : box.top - insetY - height)
+            .clamp(box.bottom, box.top - height)
+            .toDouble();
     return PdfRect(left, bottom, left + width, bottom + height);
   }
 
@@ -580,13 +725,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     }
     width = math.min(width, box.width);
     height = math.min(height, box.height);
-    final left = (box.left + insetX)
-        .clamp(box.left, box.right - width)
-        .toDouble();
-    final bottom = (box.bottom + box.height * 0.65)
-        .clamp(box.bottom, box.top - height)
-        .toDouble();
-    return PdfRect(left, bottom, left + width, bottom + height);
+    return _topLeftPlacement(pageIndex, width, height, insetX, insetY);
   }
 
   PdfRect? _fitSignatureWithin(
