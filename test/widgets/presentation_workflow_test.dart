@@ -120,7 +120,11 @@ void main() {
         MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: NonWordDocumentEditorPage(item: item, initialMode: 'Insert'),
+          home: NonWordDocumentEditorPage(
+            item: item,
+            fileService: SandboxFileService(root: root),
+            initialMode: 'Insert',
+          ),
         ),
       );
       await t.runAsync(() async {

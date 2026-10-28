@@ -39,7 +39,9 @@ void main() {
         );
       }
 
-      const service = OfflineDocumentToolService();
+      final service = OfflineDocumentToolService(
+        fileService: SandboxFileService(root: root),
+      );
       final output = await service.imagesToPdf(files);
       final document = pdf_document.PdfDocument.open(output);
       expect(document.pageCount, fixtures.length);

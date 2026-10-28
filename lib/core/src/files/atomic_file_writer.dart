@@ -2,56 +2,188 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Stages and validates bytes before replacing a file. Operations on the same
-/// path are serialized in this isolate, including across writer instances.
+import 'package:path/path.dart' as path;
+
+/// Stable advisory lock shared by cooperating DocumentApp processes.
+const documentAppStorageLockName = '.documentapp-operation.lock';
+
+/// Stages and validates bytes before replacing a file. Directory locks
+/// coordinate save, recovery, import and rename across service instances.
 final class AtomicFileWriter {
   const AtomicFileWriter();
 
   static final _pending = <String, Future<void>>{};
+  static final _directoryPending = <String, Future<void>>{};
+  static final Object _heldDirectoryLocksKey = Object();
 
   Future<void> write(
     File target,
     List<int> bytes, {
     FutureOr<void> Function(File)? validate,
-  }) {
-    // The caller may keep editing its buffer while the write is queued.
+    bool requireExisting = false,
+  }) async {
     final snapshot = Uint8List.fromList(bytes);
-    return _exclusive(target, () async {
-      await _recover(target, validate);
-      final temporary = File('${target.path}.tmp');
-      final backup = File('${target.path}.bak');
-      await target.parent.create(recursive: true);
-      try {
-        await temporary.writeAsBytes(snapshot, flush: true);
-        await validate?.call(temporary);
-        if (await target.exists()) {
-          await target.copy(backup.path);
-          await _flush(backup);
+    if (_paths.basename(target.path).toLowerCase() ==
+        documentAppStorageLockName.toLowerCase()) {
+      throw FileSystemException(
+        'Reserved storage coordination file',
+        target.path,
+      );
+    }
+    await target.parent.create(recursive: true);
+    await withDirectoryLock(target.parent, () {
+      return _exclusive(target, () async {
+        await _recover(target, validate);
+        final targetType = await FileSystemEntity.type(
+          target.path,
+          followLinks: false,
+        );
+        if (targetType == FileSystemEntityType.link) {
+          throw FileSystemException(
+            'Refusing a symbolic link in an atomic save',
+            target.path,
+          );
         }
-        await temporary.rename(target.path);
-      } catch (_) {
-        await _remove(temporary);
-        // Preserve the original exception. Keep the backup if recovery fails.
-        if (await backup.exists()) {
-          try {
-            await _recover(target, validate);
-          } catch (_) {}
+        if (requireExisting && targetType == FileSystemEntityType.notFound) {
+          throw FileSystemException(
+            'The source document no longer exists',
+            target.path,
+          );
         }
-        rethrow;
-      }
-      // A cleanup failure after commit must not turn a successful save into a
-      // failed save. Recovery recognizes a valid committed target next time.
-      await _remove(backup);
+
+        final temporary = File('${target.path}.tmp');
+        final backup = File('${target.path}.bak');
+        try {
+          await temporary.writeAsBytes(snapshot, flush: true);
+          await validate?.call(temporary);
+          if (targetType != FileSystemEntityType.notFound) {
+            await target.copy(backup.path);
+            await _flush(backup);
+          }
+          await temporary.rename(target.path);
+        } catch (_) {
+          await _remove(temporary);
+          // Preserve the original exception. Keep the backup if recovery fails.
+          if (await backup.exists()) {
+            try {
+              await _recover(target, validate);
+            } catch (_) {}
+          }
+          rethrow;
+        }
+        // A cleanup failure after commit must not turn a successful save into
+        // a failed save. Recovery recognizes a valid committed target next time.
+        await _remove(backup);
+      });
     });
   }
 
-  /// Retains a valid target (including a completed save with stale backup).
-  /// Otherwise restores a valid backup, or a staged first save when no backup
-  /// exists. Unrecoverable artifacts are retained for manual recovery.
+  /// Reads a complete file while excluding coordinated rename and save work.
+  Future<Uint8List> read(File source) async {
+    if (!await source.parent.exists()) {
+      throw FileSystemException(
+        'Document directory does not exist',
+        source.parent.path,
+      );
+    }
+    return withDirectoryLock(
+      source.parent,
+      () => _exclusive(source, () async {
+        final sourceType = await FileSystemEntity.type(
+          source.path,
+          followLinks: false,
+        );
+        if (sourceType == FileSystemEntityType.link) {
+          throw FileSystemException(
+            'Refusing to read a symbolic link',
+            source.path,
+          );
+        }
+        if (sourceType != FileSystemEntityType.file) {
+          throw FileSystemException(
+            'Document file does not exist',
+            source.path,
+          );
+        }
+        return source.readAsBytes();
+      }),
+    );
+  }
+
+  /// Acquires a directory-scoped advisory file lock. The lock file remains in
+  /// place so all processes lock the same object; uncooperative external
+  /// filesystem writers can still race this Dart-level coordination.
+  Future<T> withDirectoryLock<T>(
+    Directory directory,
+    Future<T> Function() action,
+  ) async {
+    if (!await directory.exists()) await directory.create(recursive: true);
+    final canonicalDirectory = await directory.resolveSymbolicLinks();
+    final key = _pathKey(canonicalDirectory);
+    final held =
+        Zone.current[_heldDirectoryLocksKey] as Set<String>? ?? const {};
+    if (held.contains(key)) return action();
+
+    final previous = _directoryPending[key] ?? Future<void>.value();
+    final released = Completer<void>();
+    _directoryPending[key] = released.future;
+    await previous;
+    try {
+      final lockPath = _paths.join(
+        canonicalDirectory,
+        documentAppStorageLockName,
+      );
+      final lockType = await FileSystemEntity.type(
+        lockPath,
+        followLinks: false,
+      );
+      if (lockType == FileSystemEntityType.link ||
+          lockType == FileSystemEntityType.directory) {
+        throw FileSystemException('Unsafe storage coordination file', lockPath);
+      }
+      final handle = await File(lockPath).open(mode: FileMode.append);
+      var locked = false;
+      try {
+        await handle.lock(FileLock.blockingExclusive);
+        locked = true;
+        return await runZoned(
+          action,
+          zoneValues: {
+            _heldDirectoryLocksKey: {...held, key},
+          },
+        );
+      } finally {
+        if (locked) await handle.unlock();
+        await handle.close();
+      }
+    } finally {
+      released.complete();
+      if (identical(_directoryPending[key], released.future)) {
+        _directoryPending.remove(key);
+      }
+    }
+  }
+
+  /// Acquires path locks in a stable order to avoid lock-order deadlocks.
+  Future<T> withExclusiveFiles<T>(
+    Iterable<File> files,
+    Future<T> Function() action,
+  ) {
+    final keys = files.map((file) => _pathKey(file.path)).toSet().toList()
+      ..sort();
+    return _withPathKeys(keys, 0, action);
+  }
+
   Future<bool> recover(
     File target, {
     FutureOr<void> Function(File)? validate,
-  }) => _exclusive(target, () => _recover(target, validate));
+  }) async {
+    if (!await target.parent.exists()) return false;
+    return withDirectoryLock(
+      target.parent,
+      () => _exclusive(target, () => _recover(target, validate)),
+    );
+  }
 
   Future<bool> _recover(
     File target,
@@ -59,12 +191,12 @@ final class AtomicFileWriter {
   ) async {
     final temporary = File('${target.path}.tmp');
     final backup = File('${target.path}.bak');
-    for (final path in [target.path, temporary.path, backup.path]) {
-      if (await FileSystemEntity.type(path, followLinks: false) ==
+    for (final file in [target, temporary, backup]) {
+      if (await FileSystemEntity.type(file.path, followLinks: false) ==
           FileSystemEntityType.link) {
         throw FileSystemException(
           'Refusing a symbolic link in an atomic save',
-          path,
+          file.path,
         );
       }
     }
@@ -129,17 +261,34 @@ final class AtomicFileWriter {
     }
   }
 
-  Future<T> _exclusive<T>(File target, Future<T> Function() action) async {
-    final key = target.absolute.uri.normalizePath().toFilePath();
+  Future<T> _exclusive<T>(File target, Future<T> Function() action) =>
+      _withPathKeys([_pathKey(target.path)], 0, action);
+
+  Future<T> _withPathKeys<T>(
+    List<String> keys,
+    int index,
+    Future<T> Function() action,
+  ) async {
+    if (index == keys.length) return action();
+    final key = keys[index];
     final previous = _pending[key] ?? Future<void>.value();
-    final completed = Completer<void>();
-    _pending[key] = completed.future;
+    final released = Completer<void>();
+    _pending[key] = released.future;
     await previous;
     try {
-      return await action();
+      return await _withPathKeys(keys, index + 1, action);
     } finally {
-      completed.complete();
-      if (identical(_pending[key], completed.future)) _pending.remove(key);
+      released.complete();
+      if (identical(_pending[key], released.future)) _pending.remove(key);
     }
   }
+
+  static String _pathKey(String value) {
+    final normalized = _paths.normalize(_paths.absolute(value));
+    return Platform.isWindows ? normalized.toLowerCase() : normalized;
+  }
+
+  static path.Context get _paths => path.Context(
+    style: Platform.isWindows ? path.Style.windows : path.Style.posix,
+  );
 }

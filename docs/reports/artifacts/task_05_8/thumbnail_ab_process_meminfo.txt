@@ -1,0 +1,10 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 1386467 Realtime: 1386467
+
+** MEMINFO in pid 6152 [com.example.document_app] **
+
+*** SERVICE 'meminfo' DUMP TIMEOUT (10000ms) EXPIRED ***
+
+
+*** SERVICE 'meminfo' DUMP TIMEOUT (10000ms) EXPIRED ***
+

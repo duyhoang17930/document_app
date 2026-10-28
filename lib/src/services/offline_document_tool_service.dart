@@ -17,6 +17,7 @@ import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/scan/engine_scan.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
+import 'local_document_library.dart';
 import 'tool_file_picker.dart';
 import 'office_pdf_exporter.dart';
 import 'word_pdf/word_pdf_service.dart';
@@ -188,10 +189,12 @@ final class OfflineDocumentToolService {
   const OfflineDocumentToolService({
     this.wordPdf = const WordPdfService(),
     this.pdfImageTemporaryDirectory,
+    this.fileService,
   });
 
   final WordPdfService wordPdf;
   final Directory? pdfImageTemporaryDirectory;
+  final SandboxFileService? fileService;
 
   /// Removes only old, app-owned PDF-to-image staging directories. Active
   /// operations are newer than the TTL and are left untouched.
@@ -241,16 +244,29 @@ final class OfflineDocumentToolService {
   /// External/device files are materialized into the app sandbox by
   /// [ToolFilePicker] before this service is called.
   Future<Uint8List> readBytes(FileItem item) async {
-    final file = File(_path(item));
-    if (!await file.exists()) throw NotFoundFailure(item.name);
     try {
-      final bytes = await file.readAsBytes();
+      final bytes = await _withExistingFile(item, (file) => file.readAsBytes());
       if (bytes.isEmpty) throw const CorruptFileFailure();
       return Uint8List.fromList(bytes);
     } on FileSystemException {
       throw const PermissionFailure();
     }
   }
+
+  Future<SandboxFileService> _files() async {
+    final configured = fileService;
+    if (configured != null) return configured;
+    final library = LocalDocumentLibrary.instance;
+    final initialized =
+        library.fileService ?? await library.initializeForDisplay();
+    if (initialized == null) throw const PermissionFailure();
+    return initialized;
+  }
+
+  Future<T> _withExistingFile<T>(
+    FileItem item,
+    Future<T> Function(File file) action,
+  ) async => (await _files()).withExistingFile(item, action);
 
   Future<void> validateInput(
     FileItem item, {
@@ -268,11 +284,20 @@ final class OfflineDocumentToolService {
           final document = _openPdf(bytes, password: password);
           if (document.pageCount < 1) throw const CorruptFileFailure();
         case DocumentFileType.docx:
-          await const DocxEngine().open(Uri.file(_path(item)));
+          await _withExistingFile(
+            item,
+            (file) => const DocxEngine().open(Uri.file(file.path)),
+          );
         case DocumentFileType.xlsx:
-          await const XlsxEngine().open(Uri.file(_path(item)));
+          await _withExistingFile(
+            item,
+            (file) => const XlsxEngine().open(Uri.file(file.path)),
+          );
         case DocumentFileType.pptx:
-          await const PptxEngine().open(Uri.file(_path(item)));
+          await _withExistingFile(
+            item,
+            (file) => const PptxEngine().open(Uri.file(file.path)),
+          );
         case DocumentFileType.image:
         case DocumentFileType.unknown:
           break;
@@ -403,7 +428,7 @@ final class OfflineDocumentToolService {
     );
     if (item.type == DocumentFileType.docx) {
       return wordPdf.convert(
-        await File(_path(item)).readAsBytes(),
+        await readBytes(item),
         cancellation: cancellation,
         onProgress: onWordPdfProgress,
       );
@@ -411,7 +436,10 @@ final class OfflineDocumentToolService {
     if (item.type == DocumentFileType.xlsx) {
       cancellation?.check();
       final bytes = await OfficePdfExporter.spreadsheet(
-        await const XlsxEngine().open(Uri.file(_path(item))),
+        await _withExistingFile(
+          item,
+          (file) => const XlsxEngine().open(Uri.file(file.path)),
+        ),
         preserveLayout: preserveSpreadsheetLayout,
       );
       cancellation?.check();
@@ -421,7 +449,10 @@ final class OfflineDocumentToolService {
     if (item.type == DocumentFileType.pptx) {
       cancellation?.check();
       final bytes = await OfficePdfExporter.presentation(
-        await const PptxEngine().open(Uri.file(_path(item))),
+        await _withExistingFile(
+          item,
+          (file) => const PptxEngine().open(Uri.file(file.path)),
+        ),
       );
       cancellation?.check();
       _validatePdfOutput(bytes);
@@ -451,12 +482,14 @@ final class OfflineDocumentToolService {
       allowedTypes: const {DocumentFileType.pdf},
       password: password,
     );
-    return (await const PdfWordService().convert(
-      _path(item),
-      password: password,
-      cancellation: cancellation,
-      onProgress: onProgress,
-    )).bytes;
+    return _withExistingFile(item, (file) async {
+      return (await const PdfWordService().convert(
+        file.path,
+        password: password,
+        cancellation: cancellation,
+        onProgress: onProgress,
+      )).bytes;
+    });
   }
 
   Future<bool> needsPdfPassword(FileItem item) async {
@@ -511,10 +544,13 @@ final class OfflineDocumentToolService {
       allowedTypes: const {DocumentFileType.pdf},
       password: password,
     );
-    final document = await PdfDocument.openFile(
-      _path(item),
-      passwordProvider: () => password,
-      firstAttemptByEmptyPassword: password.isEmpty,
+    final document = await _withExistingFile(
+      item,
+      (file) => PdfDocument.openFile(
+        file.path,
+        passwordProvider: () => password,
+        firstAttemptByEmptyPassword: password.isEmpty,
+      ),
     );
     try {
       return await _exportPdfImagePages(
@@ -544,10 +580,13 @@ final class OfflineDocumentToolService {
       allowedTypes: const {DocumentFileType.pdf},
       password: password,
     );
-    final document = await PdfDocument.openFile(
-      _path(item),
-      passwordProvider: () => password,
-      firstAttemptByEmptyPassword: password.isEmpty,
+    final document = await _withExistingFile(
+      item,
+      (file) => PdfDocument.openFile(
+        file.path,
+        passwordProvider: () => password,
+        firstAttemptByEmptyPassword: password.isEmpty,
+      ),
     );
     try {
       if (document.pages.isEmpty ||
@@ -769,7 +808,7 @@ final class OfflineDocumentToolService {
     for (var index = 0; index < items.length; index++) {
       _throwIfCancelled(isCancelled);
       final source = _openPdf(
-        Uint8List.fromList(await File(_path(items[index])).readAsBytes()),
+        await readBytes(items[index]),
         password: passwords[items[index].id] ?? '',
       );
       if (source.pageCount == 0) {
@@ -801,7 +840,7 @@ final class OfflineDocumentToolService {
       allowedTypes: const {DocumentFileType.pdf},
       password: password,
     );
-    final bytes = Uint8List.fromList(await File(_path(item)).readAsBytes());
+    final bytes = await readBytes(item);
     return splitPdfBytes(
       bytes,
       startPage: startPage,
@@ -923,7 +962,7 @@ final class OfflineDocumentToolService {
     PdfLockOptions options = const PdfLockOptions(),
   }) async {
     await validateInput(item, allowedTypes: const {DocumentFileType.pdf});
-    final input = Uint8List.fromList(await File(_path(item)).readAsBytes());
+    final input = await readBytes(item);
     return lockPdfBytes(
       input,
       userPassword: userPassword,
@@ -981,7 +1020,7 @@ final class OfflineDocumentToolService {
       allowedTypes: const {DocumentFileType.pdf},
       password: password,
     );
-    final input = Uint8List.fromList(await File(_path(item)).readAsBytes());
+    final input = await readBytes(item);
     return unlockPdfBytes(input, password: password);
   }
 
@@ -1097,43 +1136,40 @@ final class OfflineDocumentToolService {
       bytes[7] == 0x0a;
 
   Future<String> _readOfficeText(FileItem item) async {
-    final path = _path(item);
-    switch (item.type) {
-      case DocumentFileType.docx:
-        final document = await const DocxEngine().open(Uri.file(path));
-        return document.plainText;
-      case DocumentFileType.xlsx:
-        final document = await const XlsxEngine().open(Uri.file(path));
-        final rows = <String>[];
-        for (var row = 1; row <= 50; row++) {
-          final values = <String>[];
-          for (var column = 0; column < 12; column++) {
-            final address = '${String.fromCharCode(65 + column)}$row';
-            final value = document.readCell(address).value;
-            if (value != null && value.isNotEmpty) values.add(value);
+    return _withExistingFile(item, (file) async {
+      switch (item.type) {
+        case DocumentFileType.docx:
+          final document = await const DocxEngine().open(Uri.file(file.path));
+          return document.plainText;
+        case DocumentFileType.xlsx:
+          final document = await const XlsxEngine().open(Uri.file(file.path));
+          final rows = <String>[];
+          for (var row = 1; row <= 50; row++) {
+            final values = <String>[];
+            for (var column = 0; column < 12; column++) {
+              final address = '${String.fromCharCode(65 + column)}$row';
+              final value = document.readCell(address).value;
+              if (value != null && value.isNotEmpty) values.add(value);
+            }
+            if (values.isNotEmpty) rows.add(values.join('    '));
           }
-          if (values.isNotEmpty) rows.add(values.join('    '));
-        }
-        return rows.join('\n');
-      case DocumentFileType.pptx:
-        final document = await const PptxEngine().open(Uri.file(path));
-        return document.slideTexts
-            .asMap()
-            .entries
-            .map((entry) {
-              return 'Slide ${entry.key + 1}\n${entry.value}';
-            })
-            .join('\n\n');
-      case DocumentFileType.pdf:
-      case DocumentFileType.image:
-      case DocumentFileType.unknown:
-        throw UnsupportedFileFailure('${item.type.name} is not an Office file');
-    }
-  }
-
-  String _path(FileItem item) {
-    final location = item.location;
-    if (location is SandboxLocation) return location.path;
-    throw const UnsupportedFileFailure('The selected file is not local.');
+          return rows.join('\n');
+        case DocumentFileType.pptx:
+          final document = await const PptxEngine().open(Uri.file(file.path));
+          return document.slideTexts
+              .asMap()
+              .entries
+              .map((entry) {
+                return 'Slide ${entry.key + 1}\n${entry.value}';
+              })
+              .join('\n\n');
+        case DocumentFileType.pdf:
+        case DocumentFileType.image:
+        case DocumentFileType.unknown:
+          throw UnsupportedFileFailure(
+            '${item.type.name} is not an Office file',
+          );
+      }
+    });
   }
 }

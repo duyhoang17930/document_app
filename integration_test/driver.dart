@@ -27,6 +27,37 @@ Future<void> main() => integrationDriver(
         ).writeAsString(jsonEncode(data[key]));
       }
     }
+    const printImages = {
+      'printAnnotationSourcePng': 'signed-source.png',
+      'printAnnotationPreparedPng': 'signed-prepared.png',
+      'printAnnotationRotatedPng': 'signed-rotated-prepared.png',
+    };
+    final printImageKeys = printImages.keys.where(
+      (name) => data[name] is String,
+    );
+    if (printImageKeys.isNotEmpty) {
+      final printRoot = Directory('docs/reports/artifacts/task_05_2');
+      await printRoot.create(recursive: true);
+      for (final key in printImageKeys) {
+        await File(
+          '${printRoot.path}/${printImages[key]}',
+        ).writeAsBytes(base64Decode(data[key] as String));
+      }
+      if (data['printAnnotationPixelMetrics'] != null ||
+          data['printAnnotationRotatedPixelMetrics'] != null) {
+        final metrics = <String, dynamic>{
+          if (data['printAnnotationPixelMetrics'] is Map)
+            ...Map<String, dynamic>.from(
+              data['printAnnotationPixelMetrics'] as Map,
+            ),
+          if (data['printAnnotationRotatedPixelMetrics'] != null)
+            'rotated90': data['printAnnotationRotatedPixelMetrics'],
+        };
+        await File(
+          '${printRoot.path}/print-pixel-metrics.json',
+        ).writeAsString(jsonEncode(metrics));
+      }
+    }
     if (data['openMetrics'] != null) {
       await File('${root.path}/open-metrics.json').writeAsString(
         jsonEncode({

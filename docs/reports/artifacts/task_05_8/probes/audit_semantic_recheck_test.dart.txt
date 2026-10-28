@@ -1,0 +1,48 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/engines/pdf/engine_pdf.dart';
+import 'package:document_app/src/services/tool_output_store.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+import 'package:pdf_document/pdf_document.dart';
+
+class FailingRepository implements FileRepository {
+  FailingRepository(this.delegate);
+  final FileRepository delegate;
+  int calls=0;
+  @override Future<void> save(FileItem item) {if(++calls==2) throw StateError('injected');return delegate.save(item);}
+  @override Future<void> delete(String id)=>delegate.delete(id);
+  @override Future<FileItem?> findById(String id)=>delegate.findById(id);
+  @override Future<List<FileItem>> list({String? query,DocumentFileType? type,String? folderId,bool favoritesOnly=false})=>delegate.list(query:query,type:type,folderId:folderId,favoritesOnly:favoritesOnly);
+}
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ test('FA02 semantic recheck counts documents and preserves both binary hashes',()async{
+  final root=await Directory.systemTemp.createTemp('reaudit-fa02-');addTearDown(()=>root.delete(recursive:true));
+  final service=SandboxFileService(root:root);
+  final a=await service.importBytes(bytes:[1],name:'one.pdf');final b=await service.importBytes(bytes:[2],name:'two.pdf');
+  final results=await Future.wait([service.rename(a,'target.pdf').then<Object>((x)=>x,onError:(Object e)=>e),service.rename(b,'target.pdf').then<Object>((x)=>x,onError:(Object e)=>e)]);
+  final documents=await root.list().where((x)=>x.path.endsWith('.pdf')).toList();
+  final contents=await Future.wait(documents.map((x)=>File(x.path).readAsBytes()));
+  print('FA02 documents=${documents.length} contents=$contents results=${results.map((x)=>x.runtimeType)}');
+  expect(results.whereType<FileItem>().length,1);expect(documents.length,2);expect(contents.map((x)=>x.single).toSet(),{1,2});
+ });
+ test('FA04 semantic recheck new signature API preserves aspect; generic image remains stretch',()async{
+  final bytes=await const DefaultPdfExportService().createBlankDocument(title:'recheck');final image=Uint8List.fromList(img.encodePng(img.Image(width:200,height:50)));
+  final signature=PdfEditingMutationAdapter(bytes)..selectPlacement(0,const PdfRect(20,20,120,120));signature.addSignatureImage(image);
+  final generic=PdfEditingMutationAdapter(bytes)..selectPlacement(0,const PdfRect(20,20,120,120));generic.addImage(image);
+  final rect=signature.selectedAnnotationRect!;final gr=generic.selectedAnnotationRect!;
+  print('FA04 signatureAspect=${rect.width/rect.height} genericAspect=${gr.width/gr.height}');
+  expect(rect.width/rect.height,closeTo(4,.01));expect(gr.width/gr.height,closeTo(1,.01));
+ });
+ test('FA07 semantic recheck retry creates exactly two documents with matching bytes',()async{
+  final root=await Directory.systemTemp.createTemp('reaudit-fa07-');final db=DocumentAppDatabase.memory();addTearDown(()async{await db.close();await root.delete(recursive:true);});
+  final repo=FailingRepository(DriftFileRepository(db));final files=SandboxFileService(root:root);final store=LocalToolOutputStore(fileService:files,repository:repo,persistMetadata:()async{});
+  final parts=[for(var i=0;i<2;i++) ToolOutputPart(name:'part$i.txt',type:DocumentFileType.unknown,bytes:Uint8List.fromList([i]))];
+  await expectLater(store.save(parts),throwsStateError);final saved=await store.save(parts);final again=await store.save(parts);
+  final binaries=await root.list().where((x)=>x.path.endsWith('.txt')).toList();final rows=await repo.list();
+  print('FA07 binaries=${binaries.length} rows=${rows.length} repeatSameIds=${saved.map((x)=>x.id).join()==again.map((x)=>x.id).join()}');
+  expect(binaries.length,2);expect(rows.length,2);expect(again.map((x)=>x.id),saved.map((x)=>x.id));for(var i=0;i<2;i++){expect(await files.read(saved[i]),[i]);}
+ });
+}

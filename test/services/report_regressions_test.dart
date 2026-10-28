@@ -14,11 +14,13 @@ void main() {
   test(
     'file-based unlock and split authenticate before validating encrypted PDF',
     () async {
-      const service = OfflineDocumentToolService();
       final directory = await Directory.systemTemp.createTemp(
         'pdf-regression-',
       );
       addTearDown(() => directory.delete(recursive: true));
+      final service = OfflineDocumentToolService(
+        fileService: SandboxFileService(root: directory),
+      );
       final original = await const DefaultPdfExportService()
           .createBlankDocument(title: 'Locked');
       final bytes = await service.lockPdfBytes(

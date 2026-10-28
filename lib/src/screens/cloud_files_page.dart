@@ -137,7 +137,7 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
       actions: [
         if (connected)
           IconButton(
-            tooltip: 'Disconnect',
+            tooltip: AppLocalizations.of(context).cloudDisconnect,
             onPressed: busy
                 ? null
                 : () async {
@@ -177,16 +177,14 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
         if (error != null)
           Padding(padding: const EdgeInsets.all(16), child: Text(error!)),
         if (!cloud.configured)
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Text(
-              'Cloud connection is not available in this build. Use Device files to import from an installed provider.',
-            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(AppLocalizations.of(context).cloudUnavailable),
           ),
         if (!connected)
           FilledButton(
             onPressed: busy || !cloud.configured ? null : () => _load(),
-            child: const Text('Connect'),
+            child: Text(AppLocalizations.of(context).cloudConnect),
           ),
         if (connected)
           Wrap(
@@ -200,19 +198,24 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
                           folders.removeLast();
                           _load();
                         },
-                  child: const Text('Parent folder'),
+                  child: Text(AppLocalizations.of(context).cloudParentFolder),
                 ),
               TextButton(
                 onPressed: busy ? null : () => _load(),
-                child: const Text('Refresh'),
+                child: Text(AppLocalizations.of(context).cloudRefresh),
               ),
               TextButton(
                 onPressed: busy ? null : _upload,
-                child: const Text('Upload file'),
+                child: Text(AppLocalizations.of(context).cloudUploadFile),
               ),
             ],
           ),
-        if (connected) Text(folders.last.$2),
+        if (connected)
+          Text(
+            folders.length > 1
+                ? folders.last.$2
+                : AppLocalizations.of(context).allFiles,
+          ),
         Expanded(
           child: ListView.builder(
             itemCount: files.length + (cursor != null ? 1 : 0),
@@ -220,7 +223,7 @@ class _CloudFilesPageState extends State<CloudFilesPage> {
               if (index == files.length) {
                 return TextButton(
                   onPressed: busy ? null : () => _load(more: true),
-                  child: const Text('Load more'),
+                  child: Text(AppLocalizations.of(context).cloudLoadMore),
                 );
               }
               final file = files[index];

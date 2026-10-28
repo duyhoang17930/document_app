@@ -71,9 +71,10 @@ class ToolSuccessLayout extends StatelessWidget {
                 onPressed: onClose,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints.tightFor(
-                  width: 32,
-                  height: 32,
+                  width: 48,
+                  height: 48,
                 ),
+                key: const ValueKey('tool-success-close'),
                 icon: AppIconifyMaterial(
                   Icons.close,
                   size: 20,
@@ -179,10 +180,7 @@ class ToolSuccessLayout extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ToolSuccessActionGrid(actions: actions),
-            if (details != null) ...[
-              const SizedBox(height: 20),
-              details!,
-            ],
+            if (details != null) ...[const SizedBox(height: 20), details!],
           ],
         ),
       ),
@@ -321,11 +319,7 @@ class _ToolSuccessActionIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (action == 'home') {
-      return const Icon(
-        Icons.home,
-        size: 32,
-        color: Color(0xFF2588F8),
-      );
+      return const Icon(Icons.home, size: 32, color: Color(0xFF2588F8));
     }
     final asset = switch (action) {
       'annotate' => 'assets/icons/word_office_transparent/annotate.png',

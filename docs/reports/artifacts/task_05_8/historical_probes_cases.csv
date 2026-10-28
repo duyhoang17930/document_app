@@ -1,0 +1,8 @@
+﻿id,suite,name,status,skipReason,errors
+7,audit_adversarial_test.dart,AUDIT sandbox refuses parent-segment read/write/delete,PASS,,[]
+8,audit_adversarial_test.dart,AUDIT settings wrong field types fall back without throwing,PASS,,[]
+9,audit_adversarial_test.dart,AUDIT simultaneous rename does not overwrite either document,FAIL,,['Expected: <2>\n  Actual: <3>\n']
+10,audit_adversarial_test.dart,AUDIT selected signature box preserves image aspect,FAIL,,['Expected: a numeric value within <0.01> of <4>\n  Actual: <1.0>\n   Which:  differs by <3.0>\n']
+12,audit_output_test.dart,AUDIT failed output batch retry does not leave partial duplicates,FAIL,,['Expected: <2>\n  Actual: <3>\n']
+14,audit_print_annotation_test.dart,AUDIT Sign Save Reopen Print retains annotation appearance,PASS,,[]
+15,audit_output_test.dart,AUDIT output Print uses edited saved file after returning from editor,PASS,,[]

@@ -2,8 +2,7 @@ part of 'non_word_document_editor_page.dart';
 
 extension _EditorLoading on _NonWordDocumentEditorPageState {
   Future<void> _open() async {
-    final path = _path;
-    if (path == null) {
+    if (_path == null) {
       AppAnnouncementBar.show(
         context,
         message: AppLocalizations.of(context).actionFailed,
@@ -17,6 +16,13 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
     }
 
     try {
+      final files = await _storageFiles();
+      if (files == null) throw const PermissionFailure();
+      final sourceFile = await files.withExistingFile(
+        widget.item,
+        (file) async => file,
+      );
+      final path = sourceFile.path;
       var sourcePath = path;
       final draft = File('$path.recovery');
       if (!await draft.exists()) await const AtomicFileWriter().recover(draft);
@@ -64,7 +70,10 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
       switch (widget.item.type) {
         case DocumentFileType.docx:
           final engine = const DocxEngine();
-          final model = await engine.open(Uri.file(sourcePath));
+          final model = await files.withExistingFile(
+            widget.item,
+            (_) => engine.open(Uri.file(sourcePath)),
+          );
           _wordDocument = model;
           late Widget Function() rebuild;
           rebuild = () => WordEditorSurface(
@@ -91,10 +100,16 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           };
           _rebuildViewer = rebuild;
           viewer = rebuild();
-          save = () => engine.save(model, Uri.file(path));
+          save = () => files.withExistingFile(
+            widget.item,
+            (_) => engine.save(model, Uri.file(path)),
+          );
         case DocumentFileType.xlsx:
           final engine = const XlsxEngine();
-          final model = await engine.open(Uri.file(sourcePath));
+          final model = await files.withExistingFile(
+            widget.item,
+            (_) => engine.open(Uri.file(sourcePath)),
+          );
           _spreadsheetDocument = model;
           final session = SpreadsheetEditingSession(
             model,
@@ -134,10 +149,16 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           };
           _rebuildViewer = rebuild;
           viewer = rebuild();
-          save = () => engine.save(model, Uri.file(path));
+          save = () => files.withExistingFile(
+            widget.item,
+            (_) => engine.save(model, Uri.file(path)),
+          );
         case DocumentFileType.pptx:
           final engine = const PptxEngine();
-          final model = await engine.open(Uri.file(sourcePath));
+          final model = await files.withExistingFile(
+            widget.item,
+            (_) => engine.open(Uri.file(sourcePath)),
+          );
           _presentationDocument = model;
           _selectedPresentationSlide = model.slidePartNames.firstOrNull;
           late Widget Function() rebuild;
@@ -170,10 +191,13 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           };
           _rebuildViewer = rebuild;
           viewer = rebuild();
-          save = () => engine.save(model, Uri.file(path));
+          save = () => files.withExistingFile(
+            widget.item,
+            (_) => engine.save(model, Uri.file(path)),
+          );
         case DocumentFileType.pdf:
           final engine = const PdfEngine();
-          final model = await _openPdf(sourcePath);
+          final model = await _openPdf(sourcePath, files);
           _pdfSource = model;
           _savedPdfSignatures = await _signatureRepository.load();
           late Widget Function() rebuild;
@@ -200,9 +224,17 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
           };
           _rebuildViewer = rebuild;
           viewer = rebuild();
-          save = () => engine.save(model, Uri.file(path));
+          save = () => files.withExistingFile(
+            widget.item,
+            (_) => engine.save(model, Uri.file(path)),
+          );
         case DocumentFileType.image:
-          viewer = Center(child: Image.file(File(path), fit: BoxFit.contain));
+          viewer = Center(
+            child: Image.memory(
+              Uint8List.fromList(await files.read(widget.item)),
+              fit: BoxFit.contain,
+            ),
+          );
         case DocumentFileType.unknown:
           throw const UnsupportedFileFailure('unsupported document type');
       }
@@ -230,11 +262,14 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
     }
   }
 
-  Future<PdfSource> _openPdf(String path) async {
+  Future<PdfSource> _openPdf(String path, SandboxFileService files) async {
     String? password = widget.initialPdfPassword;
     while (mounted) {
       try {
-        return await const PdfEngine().open(Uri.file(path), password: password);
+        return await files.withExistingFile(
+          widget.item,
+          (_) => const PdfEngine().open(Uri.file(path), password: password),
+        );
       } on CosPasswordException {
         if (!mounted) rethrow;
         final l = AppLocalizations.of(context);

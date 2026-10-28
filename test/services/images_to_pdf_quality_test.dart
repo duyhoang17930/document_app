@@ -32,7 +32,9 @@ Future<void> main() async {
       );
     }
 
-    const service = OfflineDocumentToolService();
+    final service = OfflineDocumentToolService(
+      fileService: SandboxFileService(root: root),
+    );
     final output = await service.imagesToPdf(files);
     final document = pdf_document.PdfDocument.open(output);
     expect(document.pageCount, fixtures.length);
@@ -137,17 +139,17 @@ Future<void> main() async {
         throwsA(isA<FormatException>()),
       );
 
+      final service = OfflineDocumentToolService(
+        fileService: SandboxFileService(root: root),
+      );
       await expectLater(
-        const OfflineDocumentToolService().imagesToPdf(
-          files,
-          isCancelled: () => true,
-        ),
+        service.imagesToPdf(files, isCancelled: () => true),
         throwsA(isA<PdfToolCancelled>()),
       );
 
       final outputs = await Future.wait([
-        const OfflineDocumentToolService().imagesToPdf([files[0]]),
-        const OfflineDocumentToolService().imagesToPdf([files[1]]),
+        service.imagesToPdf([files[0]]),
+        service.imagesToPdf([files[1]]),
       ]);
       expect(outputs, hasLength(2));
       expect(

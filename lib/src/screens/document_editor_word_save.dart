@@ -12,6 +12,8 @@ extension _DocumentEditorWordSave on _DocumentEditorPageState {
       _savingWordFile = true;
     });
     try {
+      final files = await _storageFiles();
+      if (files == null) throw const PermissionFailure();
       await save();
       if (mounted && widget.item.type != DocumentFileType.docx) {
         setState(() => _savedWordXml = savedXml);
@@ -79,12 +81,17 @@ extension _DocumentEditorWordSave on _DocumentEditorPageState {
   Future<bool> _updateSavedWordMetadata() async {
     try {
       final library = LocalDocumentLibrary.instance;
+      final files = await _storageFiles();
+      if (files == null) return false;
       final existing = await library.repository.findById(widget.item.id);
       if (existing == null) return true;
-      final stat = await File(_path!).stat();
-      await library.repository.save(
-        existing.copyWith(sizeBytes: stat.size, modifiedAt: stat.modified),
-      );
+      await files.withExistingFile(widget.item, (file) async {
+        final stat = await file.stat();
+        await library.repository.save(
+          existing.copyWith(sizeBytes: stat.size, modifiedAt: stat.modified),
+        );
+      });
+      DocumentThumbnailService.instance.invalidate(widget.item);
       await library.persistMetadata();
       return true;
     } catch (error) {

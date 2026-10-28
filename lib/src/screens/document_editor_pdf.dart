@@ -131,7 +131,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
           if (name == null || !mounted) return;
           final signature = await _signatureRepository.save(bytes, name: name);
           _savedPdfSignatures = [signature, ..._savedPdfSignatures];
-          adapter.addImage(signature.bytes);
+          adapter.addSignatureImage(signature.bytes);
         }
       case 'History':
         await _showSignatureHistory(adapter);
@@ -265,7 +265,7 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
       ),
     );
     if (!mounted || signature == null) return;
-    adapter.addImage(signature.bytes);
+    adapter.addSignatureImage(signature.bytes);
   }
 
   Future<({double first, double second})?> _promptPdfPair(

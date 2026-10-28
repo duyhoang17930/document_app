@@ -7,6 +7,54 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
+    'stale XLSX and PPTX editor snapshots cannot recreate renamed sources',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'office-rename-save-race-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final files = SandboxFileService(root: directory);
+
+      final xlsxBytes = LocalDocumentFactory.xlsx();
+      final xlsxItem = await files.importBytes(
+        bytes: xlsxBytes,
+        name: 'budget.xlsx',
+      );
+      final xlsxLocation = (xlsxItem.location as SandboxLocation).path;
+      final xlsxModel = await const XlsxEngine().open(Uri.file(xlsxLocation));
+      xlsxModel.setText('A1', 'Edited while open');
+      final renamedXlsx = await files.rename(xlsxItem, 'budget-renamed.xlsx');
+      await expectLater(
+        files.withExistingFile(
+          xlsxItem,
+          (_) => const XlsxEngine().save(xlsxModel, Uri.file(xlsxLocation)),
+        ),
+        throwsA(isA<NotFoundFailure>()),
+      );
+      expect(await files.read(renamedXlsx), xlsxBytes);
+      expect(await File(xlsxLocation).exists(), isFalse);
+
+      final pptxBytes = LocalDocumentFactory.pptx(text: 'Original');
+      final pptxItem = await files.importBytes(
+        bytes: pptxBytes,
+        name: 'slides.pptx',
+      );
+      final pptxLocation = (pptxItem.location as SandboxLocation).path;
+      final pptxModel = await const PptxEngine().open(Uri.file(pptxLocation));
+      final renamedPptx = await files.rename(pptxItem, 'slides-renamed.pptx');
+      await expectLater(
+        files.withExistingFile(
+          pptxItem,
+          (_) => const PptxEngine().save(pptxModel, Uri.file(pptxLocation)),
+        ),
+        throwsA(isA<NotFoundFailure>()),
+      );
+      expect(await files.read(renamedPptx), pptxBytes);
+      expect(await File(pptxLocation).exists(), isFalse);
+    },
+  );
+
+  test(
     'Excel edit undo redo save and reopen leaves source fixture untouched',
     () async {
       final directory = await Directory.systemTemp.createTemp(

@@ -1,0 +1,34 @@
+{
+  "cases": 1,
+  "PASS": 0,
+  "FAIL": 1,
+  "SKIPPED": 0,
+  "suites": 1,
+  "runnerDone": {
+    "success": false,
+    "type": "done",
+    "time": 5166
+  },
+  "failures": [
+    {
+      "id": 3,
+      "suite": "audit_default_preferences_test.dart",
+      "name": "RA06 fresh preferences default thumbnails off as previously requested",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: false\n  Actual: <true>\nUser requested show thumbnails disabled by default.\n"
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "testID": 3,
+      "error": "Expected: false\n  Actual: <true>\nUser requested show thumbnails disabled by default.\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\naudit_default_preferences_test.dart 10:3            main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 5126
+    }
+  ]
+}

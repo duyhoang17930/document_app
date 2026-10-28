@@ -110,6 +110,66 @@ abstract class AppLocalizations {
   /// **'DocumentApp'**
   String get workspaceTitle;
 
+  /// No description provided for @cloudConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get cloudConnect;
+
+  /// No description provided for @cloudDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get cloudDisconnect;
+
+  /// No description provided for @cloudParentFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent folder'**
+  String get cloudParentFolder;
+
+  /// No description provided for @cloudRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get cloudRefresh;
+
+  /// No description provided for @cloudUploadFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload file'**
+  String get cloudUploadFile;
+
+  /// No description provided for @cloudLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get cloudLoadMore;
+
+  /// No description provided for @signatureDrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw signature'**
+  String get signatureDrawTitle;
+
+  /// No description provided for @signatureDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a reusable handwritten appearance, not a digital certificate.'**
+  String get signatureDescription;
+
+  /// No description provided for @signatureClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get signatureClear;
+
+  /// No description provided for @signatureUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use signature'**
+  String get signatureUse;
+
   /// No description provided for @search.
   ///
   /// In en, this message translates to:

@@ -1,0 +1,98 @@
+[
+  {
+    "rotation": 0,
+    "annotationRect": {
+      "left": 72.0,
+      "bottom": 525.0,
+      "right": 272.0,
+      "top": 575.0
+    },
+    "renderedInk": {
+      "left": 73,
+      "top": 267,
+      "width": 199,
+      "height": 49,
+      "pixelCount": 9751,
+      "right": 271,
+      "bottom": 315
+    },
+    "inkAspect": 4.061224489795919,
+    "pagePixels": {
+      "width": 595,
+      "height": 841
+    },
+    "renderer": "printing.raster / PDFium Android"
+  },
+  {
+    "rotation": 90,
+    "annotationRect": {
+      "left": 72.0,
+      "bottom": 525.0,
+      "right": 272.0,
+      "top": 575.0
+    },
+    "renderedInk": {
+      "left": 372,
+      "top": 262,
+      "width": 37,
+      "height": 141,
+      "pixelCount": 5217,
+      "right": 408,
+      "bottom": 402
+    },
+    "inkAspect": 0.2624113475177305,
+    "pagePixels": {
+      "width": 595,
+      "height": 841
+    },
+    "renderer": "printing.raster / PDFium Android"
+  },
+  {
+    "rotation": 180,
+    "annotationRect": {
+      "left": 72.0,
+      "bottom": 525.0,
+      "right": 272.0,
+      "top": 575.0
+    },
+    "renderedInk": {
+      "left": 324,
+      "top": 525,
+      "width": 199,
+      "height": 49,
+      "pixelCount": 9751,
+      "right": 522,
+      "bottom": 573
+    },
+    "inkAspect": 4.061224489795919,
+    "pagePixels": {
+      "width": 595,
+      "height": 841
+    },
+    "renderer": "printing.raster / PDFium Android"
+  },
+  {
+    "rotation": 270,
+    "annotationRect": {
+      "left": 72.0,
+      "bottom": 525.0,
+      "right": 272.0,
+      "top": 575.0
+    },
+    "renderedInk": {
+      "left": 187,
+      "top": 439,
+      "width": 36,
+      "height": 141,
+      "pixelCount": 5076,
+      "right": 222,
+      "bottom": 579
+    },
+    "inkAspect": 0.2553191489361702,
+    "pagePixels": {
+      "width": 595,
+      "height": 841
+    },
+    "renderer": "printing.raster / PDFium Android"
+  }
+]

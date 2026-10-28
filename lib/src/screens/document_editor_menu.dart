@@ -46,7 +46,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
         if (widget.item.type == DocumentFileType.pdf) {
           await _sharePdf();
         } else if (await _saveDocument() && mounted) {
-          final bytes = await File(_path!).readAsBytes();
+          final bytes = await _readStoredDocument();
           if (mounted) {
             await DocumentHandoff.share(context, bytes, widget.item.name);
           }
@@ -179,7 +179,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     final path = _path;
     if (path == null || !await _saveDocument() || !mounted) return;
     try {
-      final bytes = await File(path).readAsBytes();
+      final bytes = await _readStoredDocument();
       if (mounted) {
         await DocumentHandoff.share(context, bytes, widget.item.name);
       }
@@ -238,7 +238,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       documentName: widget.item.name,
     );
     final path = _path;
-    final service = LocalDocumentLibrary.instance.fileService;
+    final service = await _storageFiles();
     if (!mounted ||
         name == null ||
         name.isEmpty ||
@@ -285,7 +285,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       return;
     }
     try {
-      var bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+      var bytes = _pdfSource?.bytes ?? await _readStoredDocument();
       final password = _pdfSource?.password ?? '';
       if (password.isNotEmpty) {
         bytes = await const OfflineDocumentToolService().unlockPdfBytes(
@@ -310,6 +310,12 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     }
   }
 
+  Future<Uint8List> _readStoredDocument() async {
+    final files = await _storageFiles();
+    if (files == null) throw const PermissionFailure();
+    return Uint8List.fromList(await files.read(widget.item));
+  }
+
   Future<void> _convertToPdf() async {
     if (widget.item.type == DocumentFileType.pdf) {
       _showCapability(AppLocalizations.of(context).unsupportedMessage);
@@ -321,7 +327,8 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
-    final service = LocalDocumentLibrary.instance.fileService;
+    final service = await _storageFiles();
+    if (!mounted) return;
     if (service == null) {
       _showCapability(AppLocalizations.of(context).editorStorageUnavailable);
       return;
@@ -374,7 +381,8 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
       ),
     );
     if (!mounted || confirmed != true || _saving) return;
-    final service = LocalDocumentLibrary.instance.fileService;
+    final service = await _storageFiles();
+    if (!mounted) return;
     if (service == null) {
       _showCapability(AppLocalizations.of(context).actionFailed);
       return;
@@ -384,6 +392,7 @@ extension _EditorMenu on _NonWordDocumentEditorPageState {
     try {
       await _clearDraft();
       await service.delete(widget.item);
+      DocumentThumbnailService.instance.invalidate(widget.item);
       await LocalDocumentLibrary.instance.repository.delete(widget.item.id);
       await LocalDocumentLibrary.instance.persistMetadata();
       if (mounted) {

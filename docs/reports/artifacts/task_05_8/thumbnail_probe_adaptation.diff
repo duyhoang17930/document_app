@@ -1,0 +1,75 @@
+--- original integration test
++++ scratch production-only probe
+@@ -6,6 +6,7 @@
+ import 'package:crypto/crypto.dart' as crypto;
+ import 'package:flutter/foundation.dart';
+ import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:image/image.dart' as raster;
+ import 'package:integration_test/integration_test.dart';
+@@ -22,7 +23,7 @@
+ void main() {
+   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+ 
+-  testWidgets('thumbnail memory baseline and codec A/B profile', (
++  testWidgets('production thumbnail profile using host-generated 12/24 MP fixtures', (
+     tester,
+   ) async {
+     await tester.pumpWidget(
+@@ -41,9 +42,10 @@
+       try {
+         for (final size in const [(4000, 3000), (6000, 4000)]) {
+           final fixtureWatch = Stopwatch()..start();
+-          final bytes = await compute(_createJpegFixture, size);
++          final data = await rootBundle.load('assets/images/reaudit-${size.$1 * size.$2}.jpg');
++          final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+           fixtureWatch.stop();
+-          final fixtureEncodeMs = fixtureWatch.elapsedMilliseconds;
++          final fixtureAssetLoadMs = fixtureWatch.elapsedMilliseconds;
+           final pixels = size.$1 * size.$2;
+ 
+           for (
+@@ -66,11 +68,14 @@
+             final deduplicated = identical(firstRequest, duplicateRequest);
+             expect(deduplicated, isTrue);
+             final service = await _sampleRss(() => firstRequest);
++            expect(service.value, isNotNull);
++            final largeSize = _decodedSize(service.value)!;
++            expect(largeSize['width'], lessThanOrEqualTo(288));
++            expect(largeSize['height'], lessThanOrEqualTo(288));
++            expect(listEquals(encoded, Uint8List.fromList(await files.read(item))), isTrue);
++
+             final warm = await _sampleRss(
+               () => DocumentThumbnailService.instance.load(item),
+-            );
+-            final legacy = await _sampleRss(
+-              () => compute(_legacyPreviewWithMetrics, encoded),
+             );
+             final codec = await _sampleRss(
+               () => _targetCodecPreviewWithMetrics(encoded),
+@@ -80,23 +85,13 @@
+               'pixels': pixels,
+               'sample': sample,
+               'encodedBytes': encoded.lengthInBytes,
+-              'fixtureEncodeMs': fixtureEncodeMs,
++              'fixtureAssetLoadMs': fixtureAssetLoadMs,
+               'read': read.metrics,
+-              'legacyAlgorithm': {
+-                ...legacy.metrics,
+-                ...legacy.value.metrics,
+-                'outputBytes': legacy.value.bytes?.lengthInBytes ?? 0,
+-                'outputSize': _decodedSize(legacy.value.bytes),
+-              },
+               'flutterTargetCodec': {
+                 ...codec.metrics,
+                 ...codec.value.metrics,
+                 'outputBytes': codec.value.bytes?.lengthInBytes ?? 0,
+                 'outputSize': _decodedSize(codec.value.bytes),
+-                'pixelDifferenceFromLegacy': _pixelDifference(
+-                  legacy.value.bytes,
+-                  codec.value.bytes,
+-                ),
+               },
+               'productionService': {
+                 ...service.metrics,

@@ -1,0 +1,24 @@
+{
+  "visits": [
+    {
+      "visit": 1,
+      "focus": "  mCurrentFocus=Window{49446c0 u0 com.android.printspooler/com.android.printspooler.ui.PrintActivity}",
+      "observedEpoch": 1793128095.3108203,
+      "xmlAttempts": 1,
+      "hasLoadingText": false,
+      "captureEpoch": 1793128098.6696348,
+      "physicalPrintSubmitted": false,
+      "backIssued": true
+    },
+    {
+      "visit": 2,
+      "focus": "  mCurrentFocus=Window{264018b u0 com.android.printspooler/com.android.printspooler.ui.PrintActivity}",
+      "observedEpoch": 1793128104.078655,
+      "xmlAttempts": 1,
+      "hasLoadingText": false,
+      "captureEpoch": 1793128107.5866408,
+      "physicalPrintSubmitted": false,
+      "backIssued": true
+    }
+  ]
+}

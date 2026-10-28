@@ -132,6 +132,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _delete(FileItem item) async {
     final service = LocalDocumentLibrary.instance.fileService;
     if (service != null) await service.delete(item);
+    DocumentThumbnailService.instance.invalidate(item);
     await LocalDocumentLibrary.instance.repository.delete(item.id);
     await LocalDocumentLibrary.instance.persistMetadata();
     await _loadRecent();
@@ -244,9 +245,9 @@ class _HomePageState extends State<HomePage> {
       _showMessage(AppLocalizations.of(context).singlePdfRequired);
       return;
     }
-    final bytes = await File(
-      (item.location as SandboxLocation).path,
-    ).readAsBytes();
+    final files = _library.fileService;
+    if (files == null) return;
+    final bytes = Uint8List.fromList(await files.read(item));
     if (!mounted) return;
     await WordPrintSheet.show(
       context,
@@ -273,8 +274,10 @@ class _HomePageState extends State<HomePage> {
       _showMessage(AppLocalizations.of(context).singlePdfRequired);
       return;
     }
+    final files = _library.fileService;
+    if (files == null) return;
     await Printing.sharePdf(
-      bytes: await File((item.location as SandboxLocation).path).readAsBytes(),
+      bytes: Uint8List.fromList(await files.read(item)),
       filename: item.name,
     );
   }

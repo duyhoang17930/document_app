@@ -15,6 +15,37 @@ class AppLocalizationsVi extends AppLocalizations {
   String get workspaceTitle => 'DocumentApp';
 
   @override
+  String get cloudConnect => 'Kết nối';
+
+  @override
+  String get cloudDisconnect => 'Ngắt kết nối';
+
+  @override
+  String get cloudParentFolder => 'Thư mục cha';
+
+  @override
+  String get cloudRefresh => 'Làm mới';
+
+  @override
+  String get cloudUploadFile => 'Tải tệp lên';
+
+  @override
+  String get cloudLoadMore => 'Tải thêm';
+
+  @override
+  String get signatureDrawTitle => 'Vẽ chữ ký';
+
+  @override
+  String get signatureDescription =>
+      'Đây là hình ảnh chữ ký viết tay có thể dùng lại, không phải chứng thư số.';
+
+  @override
+  String get signatureClear => 'Xóa';
+
+  @override
+  String get signatureUse => 'Dùng chữ ký';
+
+  @override
   String get search => 'Tìm kiếm';
 
   @override

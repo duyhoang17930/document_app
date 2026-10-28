@@ -229,53 +229,57 @@ extension _WordPersistence on _DocumentEditorPageState {
   }
 
   Future<void> _commitWordSource(_WordSnapshot snapshot) async {
-    final uri = Uri.file(_path!);
-    _wordSaver!.phase = 'source-read';
-    final current = await widget.wordFileStore.read(uri);
-    _wordSaver!.phase = 'source-conflict';
-    if (await compute(wordSourceHash, current) != _wordSourceHash) {
-      throw StateError('Word source changed outside the session');
-    }
-    final nextHash = await compute(wordSourceHash, snapshot.bytes);
-    _wordSaver!.phase = 'source-write';
-    await widget.wordFileStore.write(uri, snapshot.bytes);
-    _wordSourceBytes = snapshot.bytes;
-    _wordSourceRevision = snapshot.revision;
-    _wordSaver!.record('file-committed', {
-      'committedRevision': snapshot.revision,
-      'bytes': snapshot.bytes.length,
-    });
-    // From this point the file HAS committed, even if draft cleanup fails.
-    _savedWordXml = snapshot.xml;
-    _savedReviewTracking = snapshot.reviewTracking;
-    if (snapshot.textRevision != null) {
-      _offlineWord?.markSaved(snapshot.textRevision!);
-    }
-    _drawingHistory.markSaved(snapshot.ink);
-    _wordRestored = false;
-    _wordSourceHash = nextHash;
-    try {
-      _wordSaver!.phase = 'draft-cleanup';
-      await widget.wordDraftStore.discardCovered(
-        widget.item.id,
-        _wordSession,
-        snapshot.revision,
-        _wordSourceHash,
-      );
-      final recovered = _recoveredWordDraft;
-      if (recovered?.session != null) {
+    final files = await _storageFiles();
+    if (files == null) throw const PermissionFailure();
+    await files.withExistingFile(widget.item, (_) async {
+      final uri = Uri.file(_path!);
+      _wordSaver!.phase = 'source-read';
+      final current = await widget.wordFileStore.read(uri);
+      _wordSaver!.phase = 'source-conflict';
+      if (await compute(wordSourceHash, current) != _wordSourceHash) {
+        throw StateError('Word source changed outside the session');
+      }
+      final nextHash = await compute(wordSourceHash, snapshot.bytes);
+      _wordSaver!.phase = 'source-write';
+      await widget.wordFileStore.write(uri, snapshot.bytes);
+      _wordSourceBytes = snapshot.bytes;
+      _wordSourceRevision = snapshot.revision;
+      _wordSaver!.record('file-committed', {
+        'committedRevision': snapshot.revision,
+        'bytes': snapshot.bytes.length,
+      });
+      // From this point the file HAS committed, even if draft cleanup fails.
+      _savedWordXml = snapshot.xml;
+      _savedReviewTracking = snapshot.reviewTracking;
+      if (snapshot.textRevision != null) {
+        _offlineWord?.markSaved(snapshot.textRevision!);
+      }
+      _drawingHistory.markSaved(snapshot.ink);
+      _wordRestored = false;
+      _wordSourceHash = nextHash;
+      try {
+        _wordSaver!.phase = 'draft-cleanup';
         await widget.wordDraftStore.discardCovered(
           widget.item.id,
-          recovered!.session!,
-          recovered.revision,
+          _wordSession,
+          snapshot.revision,
           _wordSourceHash,
         );
+        final recovered = _recoveredWordDraft;
+        if (recovered?.session != null) {
+          await widget.wordDraftStore.discardCovered(
+            widget.item.id,
+            recovered!.session!,
+            recovered.revision,
+            _wordSourceHash,
+          );
+        }
+      } catch (error) {
+        _wordSaver!.record('post-commit-cleanup-error', {
+          'errorType': error.runtimeType.toString(),
+        });
+        /* A retained draft is safer than reporting a failed commit. */
       }
-    } catch (error) {
-      _wordSaver!.record('post-commit-cleanup-error', {
-        'errorType': error.runtimeType.toString(),
-      });
-      /* A retained draft is safer than reporting a failed commit. */
-    }
+    });
   }
 }

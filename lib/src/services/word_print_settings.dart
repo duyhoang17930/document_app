@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:pdf_document/pdf_document.dart' as pdf_doc;
 import 'package:syncfusion_flutter_pdf/pdf.dart' as pdf;
 
 enum WordPrintBorder { none, singleThin, singleThick, doubleThin, doubleThick }
@@ -78,11 +79,25 @@ Future<Uint8List> buildWordPrintPdf(
   Uint8List bytes,
   WordPrintSettings settings,
 ) async {
-  final source = pdf.PdfDocument(inputBytes: bytes);
+  final input = pdf.PdfDocument(inputBytes: bytes);
   final output = pdf.PdfDocument();
+  pdf.PdfDocument? source;
+  final sourceSnapshot = Uint8List.fromList(bytes);
   try {
-    final sheets = settings.sheets(source.pages.count);
+    final sheets = settings.sheets(input.pages.count);
     if (sheets.isEmpty) throw const FormatException('No selected pages');
+    final selectedPages = sheets
+        .expand((sheet) => sheet)
+        .whereType<int>()
+        .toSet();
+    final printableSource = _flattenPrintableAnnotations(bytes, selectedPages);
+    if (!_sameBytes(bytes, sourceSnapshot)) {
+      throw const FormatException(
+        'Source PDF changed during print preparation',
+      );
+    }
+    final printableDocument = pdf.PdfDocument(inputBytes: printableSource);
+    source = printableDocument;
     final size = settings.sheetSize;
     output.pageSettings.orientation = size.width > size.height
         ? pdf.PdfPageOrientation.landscape
@@ -97,13 +112,20 @@ Future<Uint8List> buildWordPrintPdf(
         for (var slot = 0; slot < sheet.length; slot++) {
           final index = sheet[slot];
           if (index == null) continue;
-          final template = source.pages[index].createTemplate();
+          final sourcePage = printableDocument.pages[index];
+          final template = sourcePage.createTemplate();
+          final pageRotation = sourcePage.rotation.index;
+          final effectiveSize = pageRotation.isOdd
+              ? Size(template.size.height, template.size.width)
+              : template.size;
           final rotate =
               settings.landscape &&
               !settings.booklet &&
               settings.pagesPerSheet == 1 &&
-              template.size.height > template.size.width;
-          final original = rotate
+              effectiveSize.height > effectiveSize.width;
+          final totalRotation = (pageRotation + (rotate ? 3 : 0)) % 4;
+          final rotationDegrees = pageRotation * 90 - (rotate ? 90 : 0);
+          final original = totalRotation.isOdd
               ? Size(template.size.height, template.size.width)
               : template.size;
           final factor =
@@ -127,15 +149,15 @@ Future<Uint8List> buildWordPrintPdf(
             ),
           );
           graphics.translateTransform(center.dx, center.dy);
-          if (rotate) graphics.rotateTransform(-90);
+          if (rotationDegrees != 0) {
+            graphics.rotateTransform(rotationDegrees.toDouble());
+          }
           final drawn = Size(
             template.size.width * factor,
             template.size.height * factor,
           );
-          // A signed template size mirrors its vector content. After rotation,
-          // mirror the local Y axis to keep the sheet's horizontal flip.
-          final flipX = settings.flip && !rotate;
-          final flipY = settings.flip && rotate;
+          final flipX = settings.flip && totalRotation.isEven;
+          final flipY = settings.flip && totalRotation.isOdd;
           graphics.drawPdfTemplate(
             template,
             Offset(
@@ -170,9 +192,96 @@ Future<Uint8List> buildWordPrintPdf(
         }
       }
     }
-    return Uint8List.fromList(await output.save());
+    if (!_sameBytes(bytes, sourceSnapshot)) {
+      throw const FormatException(
+        'Source PDF changed during print preparation',
+      );
+    }
+    final printable = Uint8List.fromList(await output.save());
+    final validated = pdf.PdfDocument(inputBytes: printable);
+    try {
+      if (validated.pages.count != sheets.length * settings.copies) {
+        throw const FormatException(
+          'Prepared print PDF has an invalid page count',
+        );
+      }
+    } finally {
+      validated.dispose();
+    }
+    return printable;
   } finally {
+    source?.dispose();
     output.dispose();
-    source.dispose();
+    input.dispose();
   }
+}
+
+Uint8List _flattenPrintableAnnotations(
+  Uint8List bytes,
+  Set<int> selectedPages,
+) {
+  if (selectedPages.isEmpty) return Uint8List.fromList(bytes);
+  var document = pdf_doc.PdfDocument.open(Uint8List.fromList(bytes));
+  var editor = pdf_doc.PdfEditor(document);
+  var needsReload = false;
+
+  for (final pageIndex in selectedPages) {
+    if (pageIndex < 0 || pageIndex >= document.pageCount) {
+      throw const FormatException('Selected PDF page is out of range');
+    }
+    final annotations = List<pdf_doc.PdfAnnotation>.of(
+      document.page(pageIndex).annotations,
+    );
+    for (final annotation in annotations) {
+      if (!annotation.isPrint ||
+          annotation.isHidden ||
+          annotation.subtype == 'Popup') {
+        editor.removeAnnotation(pageIndex, annotation);
+      } else if (annotation.isNoView) {
+        // NoView affects on-screen display; Print still makes it printable.
+        editor.setAnnotationFlags(
+          pageIndex,
+          annotation,
+          annotation.flags & ~32,
+        );
+        needsReload = true;
+      }
+    }
+  }
+
+  if (needsReload) {
+    document = pdf_doc.PdfDocument.open(editor.save());
+    editor = pdf_doc.PdfEditor(document);
+  }
+  for (final pageIndex in selectedPages) {
+    editor.flattenAnnotations(pageIndex);
+  }
+  final flattenedBytes = editor.save();
+  final flattenedDocument = pdf_doc.PdfDocument.open(flattenedBytes);
+  for (final pageIndex in selectedPages) {
+    final unflattened = flattenedDocument
+        .page(pageIndex)
+        .annotations
+        .where(
+          (annotation) =>
+              annotation.isPrint &&
+              !annotation.isHidden &&
+              !annotation.isNoView &&
+              annotation.subtype != 'Popup',
+        );
+    if (unflattened.isNotEmpty) {
+      throw UnsupportedError(
+        'A printable PDF annotation has no supported appearance stream.',
+      );
+    }
+  }
+  return Uint8List.fromList(flattenedBytes);
+}
+
+bool _sameBytes(Uint8List left, Uint8List right) {
+  if (left.length != right.length) return false;
+  for (var i = 0; i < left.length; i++) {
+    if (left[i] != right[i]) return false;
+  }
+  return true;
 }

@@ -25,6 +25,7 @@ void main() {
       await staging.create();
       final service = OfflineDocumentToolService(
         pdfImageTemporaryDirectory: staging,
+        fileService: SandboxFileService(root: root),
       );
       try {
         final sourceBytes = await _qualityFixture();

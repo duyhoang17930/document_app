@@ -1,0 +1,52 @@
+{
+  "cases": 5,
+  "PASS": 3,
+  "FAIL": 2,
+  "SKIPPED": 0,
+  "suites": 1,
+  "runnerDone": {
+    "success": false,
+    "type": "done",
+    "time": 8208
+  },
+  "failures": [
+    {
+      "id": 6,
+      "suite": "test/word_pdf/word_pdf_storage_test.dart",
+      "name": "corrupt staging and metadata failure publish no result, then retry succeeds",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: empty\n  Actual: [\n            _File:File: 'C:\\Users\\dangh\\AppData\\Local\\Temp\\word-pdf-failure-7896e4df\\.documentapp-operation.lock'\n          ]\n"
+      ]
+    },
+    {
+      "id": 7,
+      "suite": "test/word_pdf/word_pdf_storage_test.dart",
+      "name": "cancel during metadata commit removes the new file and registration",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: empty\n  Actual: [\n            _File:File: 'C:\\Users\\dangh\\AppData\\Local\\Temp\\word-pdf-cancel-ce1b8db6\\.documentapp-operation.lock'\n          ]\n"
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "testID": 6,
+      "error": "Expected: empty\n  Actual: [\n            _File:File: 'C:\\Users\\dangh\\AppData\\Local\\Temp\\word-pdf-failure-7896e4df\\.documentapp-operation.lock'\n          ]\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\ntest\\word_pdf\\word_pdf_storage_test.dart 144:7      main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 8080
+    },
+    {
+      "testID": 7,
+      "error": "Expected: empty\n  Actual: [\n            _File:File: 'C:\\Users\\dangh\\AppData\\Local\\Temp\\word-pdf-cancel-ce1b8db6\\.documentapp-operation.lock'\n          ]\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\ntest\\word_pdf\\word_pdf_storage_test.dart 189:7      main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 8148
+    }
+  ]
+}

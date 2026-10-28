@@ -1,0 +1,24 @@
+﻿{
+    "sourceRevision":  "73d99477e1cbe44b9b3fa162506db69192b55809",
+    "date":  "2026-10-27",
+    "timezone":  "Asia/Bangkok",
+    "scratch":  "C:\\Users\\dangh\\AppData\\Local\\Temp\\documentapp-audit-a5c04339818c403a957615239dc923da",
+    "fullSuite":  {
+                      "exitCode":  0,
+                      "elapsedMs":  241218,
+                      "skipped":  24,
+                      "passed":  712,
+                      "cases":  736,
+                      "suites":  151,
+                      "hiddenRunnerEvents":  211,
+                      "failed":  0
+                  },
+    "coverage":  {
+                     "linePercent":  72.08,
+                     "scope":  "Executed Dart unit/widget tests, excluding generated *.g.dart and generated AppLocalizations",
+                     "files":  275,
+                     "note":  "Measured files only; missing/unexecuted files are listed separately. No Android/iOS/native/JS coverage implied.",
+                     "hitLines":  22264,
+                     "measuredLines":  30888
+                 }
+}

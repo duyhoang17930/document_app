@@ -1,0 +1,108 @@
+{
+  "date": "2026-10-27",
+  "timezone": "Asia/Bangkok",
+  "sourceRevision": "73d99477e1cbe44b9b3fa162506db69192b55809",
+  "mode": "AUDIT ONLY — no product/test/config/dependency changes",
+  "inventory": {
+    "capabilityEntryPointRecords": 173,
+    "modules": 15,
+    "registeredRoutes": 13,
+    "note": "Capability and tool entrypoint overlap; discovery is not executed coverage."
+  },
+  "execution": {
+    "existingHost": {
+      "cases": 736,
+      "passed": 712,
+      "failed": 0,
+      "skipped": 24,
+      "blocked": 0,
+      "suites": 151
+    },
+    "androidProfile": {
+      "cases": 7,
+      "passed": 7,
+      "failed": 0,
+      "skipped": 0,
+      "blocked": 0
+    },
+    "exploratoryScratch": {
+      "cases": 7,
+      "passed": 0,
+      "failed": 7,
+      "skipped": 0,
+      "blocked": 0,
+      "note": "Expected-correctness assertions fail on existing product; these are confirmed discoveries, not audit-introduced regressions."
+    },
+    "totals": {
+      "caseRecords": 750,
+      "passed": 719,
+      "failed": 7,
+      "skipped": 24,
+      "blocked": 0
+    },
+    "excluded": "Hidden lifecycle runner events, harness retries/failed initial wiring, repeated benchmark samples.",
+    "environmentBlockedGroups": [
+      "iOS runtime: no macOS/iOS environment",
+      "Physical-device testing: no physical Android/iOS device"
+    ],
+    "notTested": [
+      "Actual Android system Print UI/preview/physical printer",
+      "Live cloud accounts and traffic",
+      "OS process-kill/disk-full/upgrade end-to-end",
+      "Independent Office visual reference in this run",
+      "Physical camera corner accuracy",
+      "TalkBack/VoiceOver and complete manual internationalization",
+      "Cold process startup/frame p95/low-end soak"
+    ]
+  },
+  "issues": {
+    "P0": 0,
+    "P1": 7,
+    "P2": 7,
+    "P3": 1,
+    "total": 15,
+    "confirmedFindings": 10,
+    "unverifiedRisksOrGates": 3,
+    "technicalDebt": 2,
+    "note": "P1 includes5confirmed and2unverified distribution/entitlement gates."
+  },
+  "coverage": {
+    "measuredDartFiles": 275,
+    "hitLines": 22264,
+    "measuredExecutableLines": 30888,
+    "linePercent": 72.08,
+    "scope": "Host LCOV measured files only, excludes generated g.dart/AppLocalizations. No native/JS/runtime coverage implied."
+  },
+  "verdict": "NOT READY",
+  "evidence": {
+    "existingHost": "unit_widget_events.jsonl",
+    "android": [
+      "android_journeys_readonly_avd.log",
+      "android_profile_suite.log",
+      "android_profile_metrics.json"
+    ],
+    "confirmedProbes": [
+      {
+        "file": "adversarial_windows_events.jsonl",
+        "uniqueFailedCases": 4
+      },
+      {
+        "file": "print_annotation_events.jsonl",
+        "uniqueFailedCases": 1
+      },
+      {
+        "file": "output_workflow_retry_events.jsonl",
+        "uniqueFailedCases": 1,
+        "selection": "Only partial batch save case; ignore initial stale-output harness wiring failure"
+      },
+      {
+        "file": "output_stale_verified_events.jsonl",
+        "uniqueFailedCases": 1
+      }
+    ],
+    "analyzer": "analyzer.log",
+    "inventory": "feature_inventory.json",
+    "issues": "issues.json",
+    "matrix": "coverage_matrix.md"
+  }
+}

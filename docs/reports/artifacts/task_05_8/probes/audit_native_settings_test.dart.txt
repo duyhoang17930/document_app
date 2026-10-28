@@ -1,0 +1,60 @@
+import 'lib/main.dart' as app;
+import 'lib/src/screens/app_pages.dart';
+import 'lib/src/l10n/app_localizations.dart';
+import 'package:document_app/features/settings/settings.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+
+void main(){
+ final binding=IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+ testWidgets('native main entrypoint applies and restores settings picker selections',(t)async{
+  Future<void> waitFor(bool Function() ready)async{
+   await t.runAsync(()async{
+    final deadline=DateTime.now().add(const Duration(seconds:45));
+    while(!ready()&&DateTime.now().isBefore(deadline)){
+     await Future<void>.delayed(const Duration(milliseconds:40));
+     await t.pump(const Duration(milliseconds:20));
+    }
+   });
+   expect(ready(),isTrue);
+  }
+  app.main();await t.pump();
+  await waitFor(()=>find.byType(FloatingActionButton).evaluate().isNotEmpty);
+  final context=t.element(find.byType(app.DocumentApp));
+  final container=ProviderScope.containerOf(context);
+  final start=container.read(app.localeProvider).languageCode;
+  await t.tap(find.byTooltip(start=='vi'?'Cài đặt':'Settings'));await t.pumpAndSettle();
+  var strings=AppLocalizations.of(t.element(find.byType(SettingsPage)));
+  await t.ensureVisible(find.text(strings.language));await t.tap(find.text(strings.language));await t.pumpAndSettle();
+  final target=start=='vi'?'en':'vi';
+  await t.tap(find.text(target=='vi'?'Tiếng Việt':'English'));await t.pumpAndSettle();
+  final expectedLabel=target=='vi'?'Ngôn ngữ':'Language';
+  await waitFor(()=>find.text(expectedLabel).evaluate().isNotEmpty);
+  expect(container.read(app.localeProvider).languageCode,target);
+  strings=AppLocalizations.of(t.element(find.byType(SettingsPage)));
+  await t.ensureVisible(find.text(strings.theme));await t.tap(find.text(strings.theme));await t.pumpAndSettle();
+  await t.tap(find.text(strings.darkTheme));await t.pumpAndSettle();
+  expect(container.read(app.themeModeProvider),ThemeMode.dark);
+  expect(Theme.of(t.element(find.byType(SettingsPage))).brightness,Brightness.dark);
+  SettingsSnapshot? saved;
+  await t.runAsync(()async{
+   for(var i=0;i<100;i++){
+    saved=await container.read(app.settingsRepositoryProvider).load();
+    if(saved!.languageCode==target&&saved!.theme==ThemePreference.dark)break;
+    await Future<void>.delayed(const Duration(milliseconds:30));
+   }
+  });
+  expect(saved!.languageCode,target);expect(saved!.theme,ThemePreference.dark);
+  await t.pumpWidget(const SizedBox.shrink());await t.pump();
+  app.main();await t.pump();
+  await waitFor(()=>find.byType(FloatingActionButton).evaluate().isNotEmpty);
+  final restored=ProviderScope.containerOf(t.element(find.byType(app.DocumentApp)));
+  await waitFor(()=>restored.read(app.localeProvider).languageCode==target&&restored.read(app.themeModeProvider)==ThemeMode.dark);
+  expect(restored.read(app.localeProvider).languageCode,target);
+  expect(restored.read(app.themeModeProvider),ThemeMode.dark);
+  binding.reportData={'nativeSettings':{'entrypoint':'lib/main.dart imported by file URI','startLanguage':start,'selectedLanguage':target,'localizedVisibleLabel':true,'darkThemeApplied':true,'persistedFileReadback':true,'rootReconstructionRestored':true,'osProcessKillTested':false}};
+  await t.pumpWidget(const SizedBox.shrink());
+ },timeout:const Timeout(Duration(minutes:4)));
+}

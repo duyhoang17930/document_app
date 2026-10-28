@@ -1,0 +1,6 @@
+﻿id,suite,name,status,skipReason,errors
+3,test/word_pdf/word_pdf_storage_test.dart,"merging keeps text layers, page order and mixed page sizes",PASS,,[]
+4,test/word_pdf/word_pdf_storage_test.dart,invalid PDFs and unexpected extra print pages are rejected,PASS,,[]
+5,test/word_pdf/word_pdf_storage_test.dart,publish validates staged bytes and never overwrites an existing output,PASS,,[]
+6,test/word_pdf/word_pdf_storage_test.dart,"corrupt staging and metadata failure publish no result, then retry succeeds",FAIL,,"[""Expected: empty\n  Actual: [\n            _File:File: 'C:\\Users\\dangh\\AppData\\Local\\Temp\\word-pdf-failure-7896e4df\\.documentapp-operation.lock'\n          ]\n""]"
+7,test/word_pdf/word_pdf_storage_test.dart,cancel during metadata commit removes the new file and registration,FAIL,,"[""Expected: empty\n  Actual: [\n            _File:File: 'C:\\Users\\dangh\\AppData\\Local\\Temp\\word-pdf-cancel-ce1b8db6\\.documentapp-operation.lock'\n          ]\n""]"

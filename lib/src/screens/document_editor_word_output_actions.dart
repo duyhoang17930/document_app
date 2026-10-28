@@ -63,8 +63,8 @@ extension _DocumentEditorWordOutputActions on _DocumentEditorPageState {
   Future<void> _saveAs() async {
     if (_saving || _loading) return;
     final path = _path;
-    final service =
-        widget.saveAsFiles ?? LocalDocumentLibrary.instance.fileService;
+    final service = widget.saveAsFiles ?? await _storageFiles();
+    if (!mounted) return;
     final strings = WordLocalizations.of(context);
     if (path == null || service == null) {
       _showCapability(strings.editorStorageUnavailable);
@@ -91,7 +91,7 @@ extension _DocumentEditorWordOutputActions on _DocumentEditorPageState {
         );
       } else {
         item = await service.importBytes(
-          bytes: await File(path).readAsBytes(),
+          bytes: Uint8List.fromList(await service.read(widget.item)),
           name: fileName,
         );
       }
@@ -139,7 +139,9 @@ extension _DocumentEditorWordOutputActions on _DocumentEditorPageState {
       return;
     }
     try {
-      final bytes = await File(path).readAsBytes();
+      final files = await _storageFiles();
+      if (files == null) throw const PermissionFailure();
+      final bytes = Uint8List.fromList(await files.read(widget.item));
       if (!mounted) return;
       await WordPrintSheet.show(
         context,
@@ -172,7 +174,8 @@ extension _DocumentEditorWordOutputActions on _DocumentEditorPageState {
       _showCapability(AppLocalizations.of(context).unsupportedMessage);
       return;
     }
-    final service = LocalDocumentLibrary.instance.fileService;
+    final service = await _storageFiles();
+    if (!mounted) return;
     if (service == null) {
       _showCapability(AppLocalizations.of(context).editorStorageUnavailable);
       return;
@@ -219,8 +222,9 @@ extension _DocumentEditorWordOutputActions on _DocumentEditorPageState {
       ),
     );
     if (!mounted || confirmed != true) return;
-    final service = LocalDocumentLibrary.instance.fileService;
+    final service = await _storageFiles();
     if (service != null) await service.delete(widget.item);
+    DocumentThumbnailService.instance.invalidate(widget.item);
     await LocalDocumentLibrary.instance.repository.delete(widget.item.id);
     await LocalDocumentLibrary.instance.persistMetadata();
     if (mounted) {
@@ -263,9 +267,17 @@ extension _DocumentEditorWordOutputActions on _DocumentEditorPageState {
     var sizeBytes = widget.item.sizeBytes;
     if (_path != null) {
       try {
-        sizeBytes = await File(_path!).length();
+        final files = await _storageFiles();
+        sizeBytes =
+            await files?.withExistingFile(
+              widget.item,
+              (file) => file.length(),
+            ) ??
+            sizeBytes;
       } on FileSystemException {
         /* Use the library metadata if unavailable. */
+      } on CoreFailure {
+        /* The library metadata remains available for a moved document. */
       }
     }
     if (!mounted) return;

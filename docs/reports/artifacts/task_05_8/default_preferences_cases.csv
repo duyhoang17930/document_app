@@ -1,0 +1,2 @@
+﻿id,suite,name,status,skipReason,errors
+3,audit_default_preferences_test.dart,RA06 fresh preferences default thumbnails off as previously requested,FAIL,,['Expected: false\n  Actual: <true>\nUser requested show thumbnails disabled by default.\n']

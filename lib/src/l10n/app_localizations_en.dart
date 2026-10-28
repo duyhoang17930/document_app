@@ -15,6 +15,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get workspaceTitle => 'DocumentApp';
 
   @override
+  String get cloudConnect => 'Connect';
+
+  @override
+  String get cloudDisconnect => 'Disconnect';
+
+  @override
+  String get cloudParentFolder => 'Parent folder';
+
+  @override
+  String get cloudRefresh => 'Refresh';
+
+  @override
+  String get cloudUploadFile => 'Upload file';
+
+  @override
+  String get cloudLoadMore => 'Load more';
+
+  @override
+  String get signatureDrawTitle => 'Draw signature';
+
+  @override
+  String get signatureDescription =>
+      'This is a reusable handwritten appearance, not a digital certificate.';
+
+  @override
+  String get signatureClear => 'Clear';
+
+  @override
+  String get signatureUse => 'Use signature';
+
+  @override
   String get search => 'Search';
 
   @override

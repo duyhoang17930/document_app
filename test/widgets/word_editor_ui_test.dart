@@ -76,6 +76,7 @@ void main() {
             path: '/editor',
             builder: (_, _) => DocumentEditorPage(
               item: item,
+              fileService: SandboxFileService(root: directory),
               wordDraftStore: WordDraftStore(
                 root: Directory('${directory.path}/private-drafts'),
               ),

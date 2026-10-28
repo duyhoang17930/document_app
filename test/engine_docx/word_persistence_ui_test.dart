@@ -59,7 +59,8 @@ void main() {
   late Directory root;
   late File source;
   late GoRouter router;
-  late FileService files;
+  late SandboxFileService files;
+  late SandboxFileService saveAsFiles;
 
   Future<void> open(
     WidgetTester tester, {
@@ -70,7 +71,8 @@ void main() {
       source = File('${root.path}/test.docx');
       await source.writeAsBytes(LocalDocumentFactory.docx(text: 'Original'));
     });
-    files = SandboxFileService(root: Directory('${root.path}/copies'));
+    files = SandboxFileService(root: root);
+    saveAsFiles = SandboxFileService(root: Directory('${root.path}/copies'));
     final item = FileItem(
       id: source.path,
       name: 'test.docx',
@@ -94,11 +96,12 @@ void main() {
           path: '/editor',
           builder: (_, _) => DocumentEditorPage(
             item: item,
+            fileService: files,
             wordDraftStore: WordDraftStore(
               root: Directory('${root.path}/private-drafts'),
             ),
             wordFileStore: store,
-            saveAsFiles: files,
+            saveAsFiles: saveAsFiles,
           ),
         ),
       ],
@@ -184,9 +187,16 @@ void main() {
       tester.widget<WordAppBar>(find.byType(WordAppBar)).onBack();
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('word-save-choice-save')));
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(seconds: 10));
+        while (store.captures < 2 && DateTime.now().isBefore(deadline)) {
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      expect(store.captures, 2);
       await waitForWordSave(tester);
       expect(find.byType(DocumentEditorPage), findsOneWidget);
-      expect(store.captures, 2);
       String? clipboard;
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,

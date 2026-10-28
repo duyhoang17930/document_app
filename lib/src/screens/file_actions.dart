@@ -126,13 +126,8 @@ Future<void> showLibraryFileActions(
       case _FileAction.rename:
         final name = await _fileTextInput(context, l.rename, item.name);
         if (name == null || name.isEmpty) return;
-        final renamed = await service.rename(item, name);
-        try {
-          await library.repository.save(renamed);
-        } catch (_) {
-          await service.rename(renamed, item.name);
-          rethrow;
-        }
+        await service.rename(item, name, commit: library.repository.save);
+        DocumentThumbnailService.instance.invalidate(item);
       case _FileAction.duplicate:
         final copy = await service.importBytes(
           bytes: await service.read(item),
@@ -186,6 +181,7 @@ Future<void> showLibraryFileActions(
       case _FileAction.delete:
         if (!await _confirmFileDelete(context)) return;
         await service.delete(item);
+        DocumentThumbnailService.instance.invalidate(item);
         await library.repository.delete(item.id);
     }
   } catch (_) {

@@ -7,7 +7,7 @@ import '../models/file_item.dart';
 import 'document_database.dart';
 import 'file_repository.dart';
 
-final class DriftFileRepository implements FileRepository {
+final class DriftFileRepository implements BatchFileRepository {
   const DriftFileRepository(this.database);
 
   final DocumentAppDatabase database;
@@ -67,6 +67,33 @@ final class DriftFileRepository implements FileRepository {
     await database
         .into(database.documentEntries)
         .insertOnConflictUpdate(_toCompanion(item));
+  }
+
+  @override
+  Future<void> saveBatch(List<FileItem> items) async {
+    if (items.isEmpty) return;
+    for (final item in items) {
+      if (item.id.trim().isEmpty) throw const CorruptFileFailure();
+    }
+    await database.transaction(() async {
+      for (final item in items) {
+        await database
+            .into(database.documentEntries)
+            .insert(_toCompanion(item));
+      }
+    });
+  }
+
+  @override
+  Future<void> discardBatch(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await database.transaction(() async {
+      for (final id in ids) {
+        await (database.delete(
+          database.documentEntries,
+        )..where((entry) => entry.id.equals(id))).go();
+      }
+    });
   }
 
   @override

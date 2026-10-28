@@ -722,6 +722,9 @@ class _FileThumbnail extends ConsumerWidget {
           DocumentFileType.pptx,
         }.contains(item.type)) {
       return FutureBuilder<Uint8List?>(
+        key: ValueKey(
+          '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}',
+        ),
         future: DocumentThumbnailService.instance.load(item),
         builder: (context, snapshot) => snapshot.data == null
             ? fallback

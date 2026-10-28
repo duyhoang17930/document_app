@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -18,15 +19,21 @@ import '../services/word_print_service.dart';
 import 'tool_success_widgets.dart';
 import 'word_print_sheet.dart';
 
+typedef ToolOutputHandoff = Future<void> Function(Uint8List bytes, String name);
+
 class ToolOutputPreviewPage extends StatefulWidget {
   const ToolOutputPreviewPage({
     required this.draft,
     this.outputStore = const LocalToolOutputStore(),
+    this.printOutput,
+    this.shareOutput,
     super.key,
   });
 
   final ToolOutputDraft draft;
   final LocalToolOutputStore outputStore;
+  final ToolOutputHandoff? printOutput;
+  final ToolOutputHandoff? shareOutput;
 
   @override
   State<ToolOutputPreviewPage> createState() => _ToolOutputPreviewPageState();
@@ -37,22 +44,157 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   bool _previewFailureAnnounced = false;
   int _selectedOutput = 0;
   List<FileItem> _savedItems = const [];
+  FileItem? _resolvedItem;
+  Uint8List? _resolvedBytes;
+  Object? _resolvedError;
+  bool _resolvingSavedOutput = false;
+  int _resolveGeneration = 0;
+  int _previewRevision = 0;
 
   ToolOutputPart get _selected => widget.draft.parts[_selectedOutput];
 
   bool get _selectedIsSaved => _savedItems.length > _selectedOutput;
 
+  String get _selectedName => _selectedIsSaved
+      ? (_resolvedItem ?? _savedItems[_selectedOutput]).name
+      : _selected.name;
+
   bool get _canOpen => _selected.type != DocumentFileType.unknown;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.outputStore.changeListenable?.addListener(_onStoreChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant ToolOutputPreviewPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.outputStore.changeListenable !=
+        widget.outputStore.changeListenable) {
+      oldWidget.outputStore.changeListenable?.removeListener(_onStoreChanged);
+      widget.outputStore.changeListenable?.addListener(_onStoreChanged);
+    }
+    if (oldWidget.draft != widget.draft) {
+      _resolveGeneration++;
+      _selectedOutput = 0;
+      _savedItems = const [];
+      _resolvedItem = null;
+      _resolvedBytes = null;
+      _resolvedError = null;
+      _resolvingSavedOutput = false;
+      _refreshSelectedSavedOutput();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.outputStore.changeListenable?.removeListener(_onStoreChanged);
+    super.dispose();
+  }
+
+  void _onStoreChanged() {
+    if (_selectedIsSaved) _refreshSelectedSavedOutput();
+  }
+
+  Future<void> _refreshSelectedSavedOutput() async {
+    if (!_selectedIsSaved) return;
+    final selectedIndex = _selectedOutput;
+    final identity = _savedItems[selectedIndex];
+    final generation = ++_resolveGeneration;
+    if (mounted) {
+      setState(() {
+        _resolvingSavedOutput = true;
+        _resolvedError = null;
+      });
+    }
+    try {
+      final result = await widget.outputStore.resolveSaved(identity);
+      if (!mounted ||
+          generation != _resolveGeneration ||
+          selectedIndex != _selectedOutput) {
+        return;
+      }
+      setState(() {
+        _resolvedItem = result.item;
+        _resolvedBytes = result.bytes;
+        _resolvedError = null;
+        _resolvingSavedOutput = false;
+        _previewRevision++;
+      });
+    } on Object catch (error) {
+      if (!mounted ||
+          generation != _resolveGeneration ||
+          selectedIndex != _selectedOutput) {
+        return;
+      }
+      setState(() {
+        _resolvedItem = null;
+        _resolvedBytes = null;
+        _resolvedError = error;
+        _resolvingSavedOutput = false;
+        _previewRevision++;
+      });
+    }
+  }
+
+  Future<({Uint8List bytes, String name})> _readSelectedForAction() async {
+    final selectedIndex = _selectedOutput;
+    final part = _selected;
+    if (_selectedIsSaved) {
+      final generation = ++_resolveGeneration;
+      final result = await widget.outputStore.resolveSaved(
+        _savedItems[selectedIndex],
+      );
+      if (mounted &&
+          selectedIndex == _selectedOutput &&
+          generation == _resolveGeneration) {
+        setState(() {
+          _resolvedItem = result.item;
+          _resolvedBytes = result.bytes;
+          _resolvedError = null;
+          _resolvingSavedOutput = false;
+          _previewRevision++;
+        });
+      }
+      return (bytes: result.bytes, name: result.item.name);
+    }
+    return (bytes: await part.readBytes(), name: part.name);
+  }
 
   Future<FileItem?> _saveLocally() async {
     if (_saving) return null;
-    if (_selectedIsSaved) return _savedItems[_selectedOutput];
+    if (_selectedIsSaved) {
+      try {
+        final latest = await widget.outputStore.resolveSaved(
+          _savedItems[_selectedOutput],
+        );
+        if (mounted) {
+          setState(() {
+            _resolvedItem = latest.item;
+            _resolvedBytes = latest.bytes;
+            _resolvedError = null;
+            _previewRevision++;
+          });
+        }
+        return latest.item;
+      } on Object {
+        if (mounted) {
+          _message(
+            AppLocalizations.of(context).actionFailed,
+            kind: AppAnnouncementKind.error,
+          );
+        }
+        return null;
+      }
+    }
     setState(() => _saving = true);
     try {
       final saved = await widget.outputStore.save(widget.draft.parts);
       if (!mounted) return null;
       setState(() => _savedItems = saved);
-      return saved[_selectedOutput];
+      await _refreshSelectedSavedOutput();
+      return _resolvedItem;
     } catch (_) {
       if (mounted) {
         _message(
@@ -75,6 +217,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
     if (!mounted || item == null) return;
     final location = mode == null ? '/editor' : '/editor?mode=$mode';
     await context.push(location, extra: item);
+    if (mounted && _selectedIsSaved) await _refreshSelectedSavedOutput();
   }
 
   Future<void> _print() async {
@@ -83,14 +226,19 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       return;
     }
     try {
-      final bytes = await _selected.readBytes();
+      final output = await _readSelectedForAction();
       if (!mounted) return;
-      await WordPrintSheet.show(
-        context,
-        pdf: bytes,
-        name: _selected.name,
-        service: const WordPrintService(),
-      );
+      final handler = widget.printOutput;
+      if (handler != null) {
+        await handler(output.bytes, output.name);
+      } else {
+        await WordPrintSheet.show(
+          context,
+          pdf: output.bytes,
+          name: output.name,
+          service: const WordPrintService(),
+        );
+      }
     } catch (_) {
       if (mounted) {
         _message(
@@ -103,9 +251,14 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
 
   Future<void> _share() async {
     try {
-      final bytes = await _selected.readBytes();
+      final output = await _readSelectedForAction();
       if (!mounted) return;
-      await DocumentHandoff.share(context, bytes, _selected.name);
+      final handler = widget.shareOutput;
+      if (handler != null) {
+        await handler(output.bytes, output.name);
+      } else {
+        await DocumentHandoff.share(context, output.bytes, output.name);
+      }
     } catch (_) {
       if (mounted) {
         _message(
@@ -184,6 +337,26 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
   }
 
   Widget _thumbnail(ToolOutputPart part) {
+    if (part.type == DocumentFileType.image && _selectedIsSaved) {
+      if (_resolvingSavedOutput) {
+        return const ToolSuccessPreview(
+          child: Center(
+            child: SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        );
+      }
+      if (_resolvedBytes == null) {
+        return const ToolSuccessPreview(
+          child: Center(child: Icon(Icons.broken_image_outlined)),
+        );
+      }
+      return ToolSuccessPreview(
+        child: Image.memory(_resolvedBytes!, fit: BoxFit.cover),
+      );
+    }
     final child = switch (part.type) {
       DocumentFileType.image =>
         part.stagedFile == null
@@ -237,7 +410,11 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
           setState(() {
             _selectedOutput = index;
             _previewFailureAnnounced = false;
+            _resolvedItem = null;
+            _resolvedBytes = null;
+            _resolvedError = null;
           });
+          if (_selectedIsSaved) _refreshSelectedSavedOutput();
         }
       },
     );
@@ -252,6 +429,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       ),
       const SizedBox(height: AppSpacing.sm),
       Card(
+        key: ValueKey('output-preview-$_previewRevision'),
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
         child: SizedBox(height: 320, child: _preview()),
@@ -261,11 +439,25 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
 
   Widget _preview() {
     final part = _selected;
+    if (_selectedIsSaved && _resolvingSavedOutput) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_selectedIsSaved &&
+        (_resolvedError != null || _resolvedBytes == null)) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Text(AppLocalizations.of(context).actionFailed),
+        ),
+      );
+    }
+    final bytes = _selectedIsSaved ? _resolvedBytes : part.bytes;
+    final name = _selectedName;
     return switch (part.type) {
       DocumentFileType.pdf => PdfViewer.data(
-        part.bytes!,
-        key: ValueKey(part),
-        sourceName: part.name,
+        bytes!,
+        key: ValueKey('pdf-output-$_previewRevision'),
+        sourceName: name,
         passwordProvider: part.previewPassword == null
             ? null
             : () => part.previewPassword,
@@ -285,21 +477,21 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
         ),
       ),
       DocumentFileType.image =>
-        part.stagedFile == null
-            ? Image.memory(part.bytes!, fit: BoxFit.contain)
+        _selectedIsSaved || part.stagedFile == null
+            ? Image.memory(bytes!, fit: BoxFit.contain)
             : Image.file(part.stagedFile!, fit: BoxFit.contain),
       DocumentFileType.docx ||
       DocumentFileType.xlsx ||
-      DocumentFileType.pptx => _officePreview(part),
-      DocumentFileType.unknown when part.name.toLowerCase().endsWith('.txt') =>
-        SelectableText(utf8.decode(part.bytes!, allowMalformed: true)),
+      DocumentFileType.pptx => _officePreview(part, bytes!),
+      DocumentFileType.unknown when name.toLowerCase().endsWith('.txt') =>
+        SelectableText(utf8.decode(bytes!, allowMalformed: true)),
       _ => _archivePreview(),
     };
   }
 
-  Widget _officePreview(ToolOutputPart part) {
+  Widget _officePreview(ToolOutputPart part, Uint8List bytes) {
     try {
-      final package = OoxmlPackage.open(part.bytes!);
+      final package = OoxmlPackage.open(bytes);
       final text = switch (part.type) {
         DocumentFileType.docx => DocxDocument(package).plainText,
         DocumentFileType.xlsx => _spreadsheetText(SpreadsheetDocument(package)),
@@ -339,7 +531,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
     children: [
       const AppIconifyMaterial(Icons.archive_outlined, size: 80),
       const SizedBox(height: AppSpacing.md),
-      Text(_selected.name, textAlign: TextAlign.center),
+      Text(_selectedName, textAlign: TextAlign.center),
       const SizedBox(height: AppSpacing.md),
       for (final part in widget.draft.parts)
         ListTile(
@@ -368,7 +560,7 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       successTitle: widget.draft.conversion
           ? l10n.conversionSuccess
           : l10n.actionSucceeded,
-      fileName: _selected.name,
+      fileName: _selectedName,
       preview: _thumbnail(_selected),
       primaryLabel: primaryLabel,
       primaryAction: primaryAction,

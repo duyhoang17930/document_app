@@ -45,6 +45,7 @@ void main() {
             path: '/editor',
             builder: (_, _) => DocumentEditorPage(
               item: item,
+              fileService: SandboxFileService(root: directory),
               wordDraftStore: WordDraftStore(
                 root: Directory('${directory.path}/private-drafts'),
               ),
@@ -99,10 +100,7 @@ void main() {
       }
       await tester.runAsync(() async {
         final model = await const DocxEngine().open(Uri.file(file.path));
-        expect(
-          model.plainText,
-          action == 'Save' ? 'Changed' : 'Original',
-        );
+        expect(model.plainText, action == 'Save' ? 'Changed' : 'Original');
       });
       await tester.pumpWidget(const SizedBox.shrink());
     });

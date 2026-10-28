@@ -1,0 +1,52 @@
+{
+  "cases": 4,
+  "PASS": 2,
+  "FAIL": 2,
+  "SKIPPED": 0,
+  "suites": 1,
+  "runnerDone": {
+    "success": false,
+    "type": "done",
+    "time": 11413
+  },
+  "failures": [
+    {
+      "id": 4,
+      "suite": "audit_new_reaudit_test.dart",
+      "name": "RA02 atomic save preserves independently imported .bak file",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n"
+      ]
+    },
+    {
+      "id": 5,
+      "suite": "audit_new_reaudit_test.dart",
+      "name": "RA02 atomic save preserves independently imported .tmp file",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n"
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "testID": 4,
+      "error": "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\naudit_new_reaudit_test.dart 36:7                    main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 11173
+    },
+    {
+      "testID": 5,
+      "error": "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\naudit_new_reaudit_test.dart 36:7                    main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 11209
+    }
+  ]
+}

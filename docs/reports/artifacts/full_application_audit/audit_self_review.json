@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-27",
+  "featureCount": 173,
+  "uniqueFeatureIds": 173,
+  "invalidFeatureSources": [],
+  "issueCount": 15,
+  "uniqueIssueIds": 15,
+  "sourceReferences": 18,
+  "invalidIssueReferences": [],
+  "missingMarkdownLinks": [],
+  "gitDiffCheckExit": 0,
+  "trackedDiffFromAuditStartRevisionExit": 0,
+  "gitStatus": [
+    "?? docs/reports/artifacts/full_application_audit/",
+    "?? docs/reports/documentapp_full_application_audit_report.md",
+    "?? docs/reports/documentapp_full_application_issues.md"
+  ],
+  "ownReadOnlyEmulatorStopped": true,
+  "note": "Logs manually reconciled against cases and final probe observations. Initial harness wiring attempts excluded; static/license findings not counted as runtime test failures."
+}

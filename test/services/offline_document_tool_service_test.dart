@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/src/services/offline_document_tool_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart' as pdf;
@@ -25,6 +27,42 @@ Future<Uint8List> _fixture({
 
 void main() {
   const service = OfflineDocumentToolService();
+
+  test(
+    'file based tool reads reject paths outside their configured sandbox',
+    () async {
+      final root = await Directory.systemTemp.createTemp('tool-file-boundary-');
+      final parent = root.parent;
+      addTearDown(() => root.delete(recursive: true));
+      final sandbox = Directory('${root.path}${Platform.pathSeparator}sandbox');
+      await sandbox.create();
+      final outside = File(
+        '${parent.path}${Platform.pathSeparator}outside.pdf',
+      );
+      final original = <int>[1, 2, 3, 4];
+      await outside.writeAsBytes(original);
+      addTearDown(() async {
+        if (await outside.exists()) await outside.delete();
+      });
+
+      final files = SandboxFileService(root: sandbox);
+      final tools = OfflineDocumentToolService(fileService: files);
+      final escaped = FileItem(
+        id: 'outside',
+        name: 'outside.pdf',
+        type: DocumentFileType.pdf,
+        location: SandboxLocation(outside.path),
+        sizeBytes: original.length,
+        modifiedAt: DateTime.now(),
+      );
+
+      await expectLater(
+        tools.readBytes(escaped),
+        throwsA(isA<PermissionFailure>()),
+      );
+      expect(await outside.readAsBytes(), original);
+    },
+  );
 
   test('merges PDFs in requested order and preserves page sizes', () async {
     final first = await _fixture(

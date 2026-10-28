@@ -1,0 +1,88 @@
+{
+  "cases": 7,
+  "PASS": 3,
+  "FAIL": 4,
+  "SKIPPED": 0,
+  "suites": 2,
+  "runnerDone": {
+    "success": false,
+    "type": "done",
+    "time": 6970
+  },
+  "failures": [
+    {
+      "id": 5,
+      "suite": "audit_new_test.dart",
+      "name": "RA01 unchanged-name rename still validates the sandbox boundary",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: <Instance of 'PermissionFailure'>\n  Actual: <null>\n   Which: is not an instance of 'PermissionFailure'\n"
+      ]
+    },
+    {
+      "id": 6,
+      "suite": "audit_new_test.dart",
+      "name": "RA02 atomic save preserves independently imported .bak file",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n"
+      ]
+    },
+    {
+      "id": 9,
+      "suite": "audit_new_test.dart",
+      "name": "RA02 atomic save preserves independently imported .tmp file",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n"
+      ]
+    },
+    {
+      "id": 10,
+      "suite": "audit_new_test.dart",
+      "name": "RA03 save idempotency is isolated between distinct storage targets",
+      "status": "FAIL",
+      "skipReason": null,
+      "errors": [
+        "Expected: <1>\n  Actual: <0>\n"
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "testID": 5,
+      "error": "Expected: <Instance of 'PermissionFailure'>\n  Actual: <null>\n   Which: is not an instance of 'PermissionFailure'\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\naudit_new_test.dart 21:5                            main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 6368
+    },
+    {
+      "testID": 6,
+      "error": "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\naudit_new_test.dart 36:7                            main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 6440
+    },
+    {
+      "testID": 9,
+      "error": "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\naudit_new_test.dart 36:7                            main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 6496
+    },
+    {
+      "testID": 10,
+      "error": "Expected: <1>\n  Actual: <0>\n",
+      "stackTrace": "package:matcher                                     expect\npackage:flutter_test/src/widget_tester.dart 473:18  expect\naudit_new_test.dart 52:5                            main.<fn>\n",
+      "isFailure": true,
+      "type": "error",
+      "time": 6671
+    }
+  ]
+}

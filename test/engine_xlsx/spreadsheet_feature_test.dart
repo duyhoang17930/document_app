@@ -123,6 +123,7 @@ void main() {
         '${directory.path}${Platform.pathSeparator}saved.xlsx',
       );
       try {
+        await target.writeAsBytes([0]);
         final document = SpreadsheetDocument(_package());
         document.setText('A1', 'saved');
         await const XlsxEngine().save(document, Uri.file(target.path));

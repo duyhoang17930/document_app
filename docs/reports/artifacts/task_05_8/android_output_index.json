@@ -1,0 +1,19 @@
+[
+  "android_outputs/printAnnotationSourcePng.png",
+  "android_outputs/printAnnotationPreparedPng.png",
+  "android_outputs/printAnnotationRotatedPng.png",
+  "android_outputs/rotation-0.png",
+  "android_outputs/rotation-90.png",
+  "android_outputs/rotation-180.png",
+  "android_outputs/rotation-270.png",
+  "android_outputs/native.pdf",
+  "android_outputs/source.docx",
+  "android_outputs/long.pdf",
+  "android_outputs/pdf-image-fixture.pdf",
+  "android_outputs/page-1-200dpi.png",
+  "android_outputs/page-2-200dpi.png",
+  "android_outputs/page-3-200dpi.png",
+  "android_outputs/page-4-200dpi.png",
+  "android_outputs/page-5-200dpi.png",
+  "android_outputs/page-6-200dpi.png"
+]

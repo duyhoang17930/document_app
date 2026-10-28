@@ -81,6 +81,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: DocumentEditorPage(
+          fileService: SandboxFileService(root: root),
           item: FileItem(
             id: documentId,
             name: 'source.docx',

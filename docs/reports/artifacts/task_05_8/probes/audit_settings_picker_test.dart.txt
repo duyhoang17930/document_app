@@ -1,0 +1,32 @@
+import 'package:document_app/main.dart';
+import 'package:document_app/src/screens/app_pages.dart';
+import 'package:document_app/src/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'test/support/word_test_helpers.dart';
+
+void main(){
+ configureWordTestStorage();
+ testWidgets('AUDIT real Settings route applies the language picker result',(t)async{
+  await t.pumpWidget(const MainApp());
+  await pumpUntilFound(t,find.byType(FloatingActionButton));
+  await t.tap(find.byTooltip('Settings'));await t.pumpAndSettle();
+  await t.ensureVisible(find.text('Language'));await t.tap(find.text('Language'));await t.pumpAndSettle();
+  expect(find.text('Tiếng Việt'),findsOneWidget);
+  await t.tap(find.text('Tiếng Việt'));await t.pumpAndSettle();
+  for(var i=0;i<60 && find.text('Cài đặt').evaluate().isEmpty;i++){
+   await t.runAsync(()=>Future<void>.delayed(const Duration(milliseconds:50)));
+   await t.pump(const Duration(milliseconds:20));
+  }
+  final container=ProviderScope.containerOf(t.element(find.byType(SettingsPage)));
+  print('PICKER language=${container.read(localeProvider).languageCode} appLocale=${t.widget<MaterialApp>(find.byType(MaterialApp)).locale} contextLocale=${Localizations.localeOf(t.element(find.byType(SettingsPage)))} localizedTitle=${find.text('Cài đặt').evaluate().length}');
+  final strings=AppLocalizations.of(t.element(find.byType(SettingsPage)));
+  print('PICKER stringsLocale=${strings.localeName} expectedTitle=${strings.settings} visibleTexts=${t.widgetList<Text>(find.byType(Text)).map((x)=>x.data).toList()}');
+  expect(container.read(localeProvider),const Locale('vi'));
+  await t.fling(find.byType(ListView).first,const Offset(0,1000),2000);
+  await t.pumpAndSettle();
+  expect(find.text('Cài đặt'),findsOneWidget);
+  await t.pumpWidget(const SizedBox.shrink());
+ });
+}

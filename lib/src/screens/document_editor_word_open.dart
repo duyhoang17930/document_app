@@ -34,12 +34,17 @@ extension _DocumentEditorWordOpen on _DocumentEditorPageState {
       Future<void> Function()? save;
       switch (widget.item.type) {
         case DocumentFileType.docx:
-          final source =
-              sourceOverride ??
-              await widget.wordFileStore.read(
-                Uri.file(path),
-                correlationId: correlationId,
-              );
+          final files = await _storageFiles();
+          if (files == null) throw const PermissionFailure();
+          final source = await files.withExistingFile(widget.item, (
+            file,
+          ) async {
+            return sourceOverride ??
+                await widget.wordFileStore.read(
+                  Uri.file(file.path),
+                  correlationId: correlationId,
+                );
+          });
           _wordSourceBytes = source;
           logWordOpen('source_read bytes=${source.length}');
           _wordSourceHash = source.length < 64 * 1024

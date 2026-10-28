@@ -48,6 +48,7 @@ void main() {
             path: '/editor',
             builder: (_, _) => DocumentEditorPage(
               item: item,
+              fileService: SandboxFileService(root: root),
               // This test exercises manual save. Autosave scheduling has its
               // own integration suite and must not race these UI assertions.
               wordAutosaveConfig: const WordAutosaveConfig(

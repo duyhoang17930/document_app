@@ -1,0 +1,12 @@
+﻿[
+    {
+        "name":  "signed_pdf_before_print.png",
+        "restoredSha256":  "1FB4F11DEA786258076E86F84149ACFB61DFD12251A4B809DB9A1CE0372BD5D6",
+        "historicalRestored":  false
+    },
+    {
+        "name":  "signed_pdf_after_print.png",
+        "restoredSha256":  "995739ADAEF9557338A25F097B07A15D487BDE7B43F83D75F577A1BC8759599C",
+        "historicalRestored":  true
+    }
+]

@@ -35,6 +35,31 @@ void main() {
     expect(await File('${source.path}.tmp').exists(), isFalse);
   });
 
+  test('a stale editor save cannot recreate a document after rename', () async {
+    final model = await engine.open(source.uri);
+    model.replaceParagraphText(0, 'Edited while open');
+    final files = SandboxFileService(root: root);
+    final item = FileItem(
+      id: 'source-docx',
+      name: source.uri.pathSegments.last,
+      type: DocumentFileType.docx,
+      location: SandboxLocation(source.path),
+      sizeBytes: original.length,
+      modifiedAt: DateTime.now(),
+    );
+    final renamed = await files.rename(item, 'renamed.docx');
+
+    await expectLater(
+      files.withExistingFile(item, (_) => engine.save(model, source.uri)),
+      throwsA(isA<NotFoundFailure>()),
+    );
+    expect(
+      await File((renamed.location as SandboxLocation).path).readAsBytes(),
+      original,
+    );
+    expect(await source.exists(), isFalse);
+  });
+
   test(
     'invalid document bytes leave the original intact and allow retry',
     () async {

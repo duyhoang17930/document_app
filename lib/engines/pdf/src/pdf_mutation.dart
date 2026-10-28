@@ -47,6 +47,8 @@ abstract interface class PdfMutationAdapter {
 /// one source of truth: the viewer, undo/redo, and save all use the same
 /// edited byte stream instead of a sidecar draft.
 final class PdfEditingMutationAdapter implements PdfMutationAdapter {
+  static const _signatureAnnotationPrefix = 'document-app-signature-';
+
   PdfEditingMutationAdapter(Uint8List bytes, {String password = ''})
     : _password = password,
       _initialBytes = Uint8List.fromList(bytes),
@@ -329,9 +331,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
 
   /// Inserts an image as a real PDF image-stamp annotation.
   ///
-  /// Handwritten signatures use this path. It is intentionally separate from
-  /// cryptographic PDF signing: an image appearance does not establish signer
-  /// identity or document integrity.
+  /// Generic images intentionally stretch to fill their placement rectangle.
   void addImage(Uint8List imageBytes, {int? pageIndex, PdfRect? rect}) {
     if (imageBytes.isEmpty) return;
     final image = PdfEmbeddableImage.decode(imageBytes);
@@ -348,6 +348,47 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
         editor.addImageStamp(page, box, image, name: name);
       },
     );
+  }
+
+  /// Inserts a handwritten signature without distorting its intrinsic image
+  /// ratio. [rect] and the selected placement are maximum bounds; the image is
+  /// fitted and centered inside them. This remains an image appearance, not a
+  /// cryptographic signature or proof of signer identity.
+  bool addSignatureImage(
+    Uint8List imageBytes, {
+    int? pageIndex,
+    PdfRect? rect,
+  }) {
+    if (imageBytes.isEmpty) return false;
+    final PdfEmbeddableImage image;
+    try {
+      image = PdfEmbeddableImage.decode(imageBytes);
+    } on Object {
+      return false;
+    }
+    if (image.width <= 0 || image.height <= 0) return false;
+
+    final targetPage = pageIndex ?? activePageIndex;
+    if (targetPage < 0 || targetPage >= _document.pageCount) return false;
+    final aspectRatio = image.width / image.height;
+    if (!aspectRatio.isFinite || aspectRatio <= 0) return false;
+
+    final crop = _document.page(targetPage).cropBox;
+    final bounds =
+        rect ?? placement ?? _defaultImagePlacement(targetPage, aspectRatio);
+    final targetRect = _fitSignatureWithin(bounds, aspectRatio, crop);
+    if (targetRect == null) return false;
+
+    final before = bytes;
+    _mutate(
+      pageIndex: targetPage,
+      rect: targetRect,
+      namePrefix: _signatureAnnotationPrefix,
+      operation: (editor, page, box, name) {
+        editor.addImageStamp(page, box, image, name: name);
+      },
+    );
+    return !_sameBytes(before, _bytes);
   }
 
   void addAttachment({
@@ -390,17 +431,33 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
 
   bool resizeSelected({required double width, required double height}) {
     final annotation = _findSelectedAnnotation();
-    if (annotation == null || width <= 0 || height <= 0) return false;
+    if (annotation == null ||
+        !width.isFinite ||
+        !height.isFinite ||
+        width <= 0 ||
+        height <= 0) {
+      return false;
+    }
     final pageIndex = _selectedAnnotation!.pageIndex;
     final rect = annotation.rect;
+    final PdfRect targetRect;
+    if (annotation.name?.startsWith(_signatureAnnotationPrefix) ?? false) {
+      final crop = _document.page(pageIndex).cropBox;
+      final fitted = _resizeSignatureWithinPage(rect, width, height, crop);
+      if (fitted == null) return false;
+      targetRect = fitted;
+    } else {
+      targetRect = PdfRect(
+        rect.left,
+        rect.top - height,
+        rect.left + width,
+        rect.top,
+      );
+    }
     final before = bytes;
     _commit(() {
       _nameSelected(annotation);
-      _editor.resizeAnnotation(
-        pageIndex,
-        annotation,
-        PdfRect(rect.left, rect.top - height, rect.left + width, rect.top),
-      );
+      _editor.resizeAnnotation(pageIndex, annotation, targetRect);
       return _editor.save();
     });
     return !_sameBytes(before, _bytes);
@@ -461,11 +518,12 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     )
     operation,
     bool selectLast = false,
+    String namePrefix = 'document-app-',
   }) {
     pageIndex ??= activePageIndex;
     if (pageIndex < 0 || pageIndex >= _document.pageCount) return;
     final box = rect ?? placement ?? _defaultPlacement(pageIndex);
-    final name = _nextAnnotationName();
+    final name = _nextAnnotationName(namePrefix);
     final before = bytes;
     final after = _commit(
       () => _saveMutation((editor) {
@@ -531,6 +589,87 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     return PdfRect(left, bottom, left + width, bottom + height);
   }
 
+  PdfRect? _fitSignatureWithin(
+    PdfRect bounds,
+    double aspectRatio,
+    PdfRect pageBounds,
+  ) {
+    if (!_hasFiniteArea(bounds) ||
+        !_hasFiniteArea(pageBounds) ||
+        !aspectRatio.isFinite ||
+        aspectRatio <= 0 ||
+        bounds.left < pageBounds.left ||
+        bounds.bottom < pageBounds.bottom ||
+        bounds.right > pageBounds.right ||
+        bounds.top > pageBounds.top) {
+      return null;
+    }
+
+    var width = bounds.width;
+    var height = width / aspectRatio;
+    if (height > bounds.height) {
+      height = bounds.height;
+      width = height * aspectRatio;
+    }
+    if (!width.isFinite || !height.isFinite || width <= 0 || height <= 0) {
+      return null;
+    }
+    final centerX = (bounds.left + bounds.right) / 2;
+    final centerY = (bounds.bottom + bounds.top) / 2;
+    final fitted = PdfRect(
+      centerX - width / 2,
+      centerY - height / 2,
+      centerX + width / 2,
+      centerY + height / 2,
+    );
+    return _hasFiniteArea(fitted) ? fitted : null;
+  }
+
+  PdfRect? _resizeSignatureWithinPage(
+    PdfRect current,
+    double maxWidth,
+    double maxHeight,
+    PdfRect pageBounds,
+  ) {
+    if (!_hasFiniteArea(current) || !_hasFiniteArea(pageBounds)) return null;
+    final aspectRatio = current.width / current.height;
+    if (!aspectRatio.isFinite || aspectRatio <= 0) return null;
+
+    final widthLimit = math.min(maxWidth, pageBounds.width);
+    final heightLimit = math.min(maxHeight, pageBounds.height);
+    final width = math.min(widthLimit, heightLimit * aspectRatio);
+    final height = width / aspectRatio;
+    if (!width.isFinite || !height.isFinite || width <= 0 || height <= 0) {
+      return null;
+    }
+
+    final centerX = ((current.left + current.right) / 2).clamp(
+      pageBounds.left + width / 2,
+      pageBounds.right - width / 2,
+    );
+    final centerY = ((current.bottom + current.top) / 2).clamp(
+      pageBounds.bottom + height / 2,
+      pageBounds.top - height / 2,
+    );
+    final resized = PdfRect(
+      centerX - width / 2,
+      centerY - height / 2,
+      centerX + width / 2,
+      centerY + height / 2,
+    );
+    return _hasFiniteArea(resized) ? resized : null;
+  }
+
+  bool _hasFiniteArea(PdfRect rect) =>
+      rect.left.isFinite &&
+      rect.bottom.isFinite &&
+      rect.right.isFinite &&
+      rect.top.isFinite &&
+      rect.width.isFinite &&
+      rect.height.isFinite &&
+      rect.width > 0 &&
+      rect.height > 0;
+
   PdfAnnotation? _findSelectedAnnotation() {
     final selected = _selectedAnnotation;
     if (selected != null &&
@@ -561,9 +700,9 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     );
   }
 
-  String _nextAnnotationName() {
+  String _nextAnnotationName([String prefix = 'document-app-']) {
     _annotationSequence++;
-    return 'document-app-${DateTime.now().microsecondsSinceEpoch}-$_annotationSequence';
+    return '$prefix${DateTime.now().microsecondsSinceEpoch}-$_annotationSequence';
   }
 
   Uint8List _commit(Uint8List Function() save) {

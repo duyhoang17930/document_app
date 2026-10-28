@@ -23,6 +23,7 @@ import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
+import '../services/document_thumbnail_service.dart';
 import '../services/document_handoff.dart';
 import '../services/office_pdf_exporter.dart';
 import '../services/word_print_service.dart';
@@ -66,12 +67,14 @@ const _spreadsheetFormulaGroups = <String, List<String>>{
 class NonWordDocumentEditorPage extends StatefulWidget {
   const NonWordDocumentEditorPage({
     required this.item,
+    this.fileService,
     this.initialMode,
     this.initialPdfPassword,
     super.key,
   });
 
   final FileItem item;
+  final SandboxFileService? fileService;
   final String? initialMode;
   final String? initialPdfPassword;
 
@@ -82,6 +85,13 @@ class NonWordDocumentEditorPage extends StatefulWidget {
 
 class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   void _updateState(VoidCallback update) => setState(update);
+
+  Future<SandboxFileService?> _storageFiles() async {
+    final injected = widget.fileService;
+    if (injected != null) return injected;
+    final library = LocalDocumentLibrary.instance;
+    return library.fileService ?? await library.initializeForDisplay();
+  }
 
   Widget? _viewer;
   Future<void> Function()? _save;
@@ -156,7 +166,13 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
             _presentationDocument?.snapshot().packageBytes ??
             _pdfSource?.bytes;
         if (bytes == null) return;
-        await const AtomicFileWriter().write(File('${_path!}.recovery'), bytes);
+        final files = await _storageFiles();
+        if (files == null) throw const PermissionFailure();
+        await files.writeSiblingArtifact(
+          widget.item,
+          suffix: '.recovery',
+          bytes: bytes,
+        );
       }();
       await _draftWrite;
       _draftFailed = false;
@@ -181,10 +197,12 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       } catch (_) {
         /* Keep the original save independent. */
       }
-      final draft = File('${_path!}.recovery');
-      if (await draft.exists()) await draft.delete();
-      final backup = File('${draft.path}.bak');
-      if (await backup.exists()) await backup.delete();
+      final files = await _storageFiles();
+      if (files == null) throw const PermissionFailure();
+      await files.deleteSiblingArtifacts(
+        widget.item,
+        suffixes: const ['.recovery', '.recovery.tmp', '.recovery.bak'],
+      );
     } finally {
       _cleaningDraft = false;
     }
@@ -524,22 +542,32 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
   }
 
   Future<void> _refreshRepositoryMetadata() async {
-    final path = _path;
-    if (path == null) return;
-    final file = File(path);
-    if (!await file.exists()) return;
-    final stat = await file.stat();
-    await LocalDocumentLibrary.instance.repository.save(
-      widget.item.copyWith(sizeBytes: stat.size, modifiedAt: stat.modified),
-    );
-    await LocalDocumentLibrary.instance.persistMetadata();
+    final library = LocalDocumentLibrary.instance;
+    final files = await _storageFiles();
+    if (files == null) return;
+    try {
+      await files.withExistingFile(widget.item, (file) async {
+        final stat = await file.stat();
+        await library.repository.save(
+          widget.item.copyWith(sizeBytes: stat.size, modifiedAt: stat.modified),
+        );
+      });
+      DocumentThumbnailService.instance.invalidate(widget.item);
+      await library.persistMetadata();
+    } on CoreFailure {
+      // The source may have been renamed while this editor was open.
+    }
   }
 
   Future<void> _sharePdf() async {
     final path = _path;
     if (path == null || widget.item.type != DocumentFileType.pdf) return;
     try {
-      final bytes = _pdfSource?.bytes ?? await File(path).readAsBytes();
+      final files = await _storageFiles();
+      if (files == null) throw const PermissionFailure();
+      final bytes =
+          _pdfSource?.bytes ??
+          Uint8List.fromList(await files.read(widget.item));
       await Printing.sharePdf(bytes: bytes, filename: widget.item.name);
     } catch (_) {
       if (mounted) {

@@ -1,0 +1,706 @@
+{
+  "label": "after_final",
+  "device": {
+    "platform": "android",
+    "rssBytesBefore": 122126336,
+    "rssBytesAfter": 679755776,
+    "rssDeltaBytes": 557629440,
+    "physicalMemoryBytes": 2061692928
+  },
+  "samples": [
+    {
+      "pixels": 12000000,
+      "sample": 0,
+      "encodedBytes": 5212996,
+      "fixtureEncodeMs": 3220,
+      "read": {
+        "elapsedMs": 44,
+        "startRssBytes": 176373760,
+        "sampledPeakRssBytes": 186843136,
+        "sampledPeakDeltaBytes": 10469376,
+        "endRssBytes": 160825344,
+        "sampleCount": 6
+      },
+      "legacyAlgorithm": {
+        "elapsedMs": 1582,
+        "startRssBytes": 172605440,
+        "sampledPeakRssBytes": 396034048,
+        "sampledPeakDeltaBytes": 223428608,
+        "endRssBytes": 395214848,
+        "sampleCount": 268,
+        "decodeMs": 1544,
+        "resizeMs": 2,
+        "encodeMs": 7,
+        "decodedWidth": 4000,
+        "decodedHeight": 3000,
+        "decodedRgbaBytesEstimate": 48000000,
+        "outputWidth": 288,
+        "outputHeight": 216,
+        "outputBytes": 112073,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        }
+      },
+      "flutterTargetCodec": {
+        "elapsedMs": 80,
+        "startRssBytes": 395214848,
+        "sampledPeakRssBytes": 401670144,
+        "sampledPeakDeltaBytes": 6455296,
+        "endRssBytes": 396361728,
+        "sampleCount": 14,
+        "metadataMs": 4,
+        "codecDecodeMs": 57,
+        "pngEncodeMs": 17,
+        "decodedWidth": 288,
+        "decodedHeight": 216,
+        "decodedRgbaBytesEstimate": 248832,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "pixelDifferenceFromLegacy": {
+          "sameDimensions": true,
+          "meanAbsoluteChannelError": 36.38988956404321,
+          "maxAbsoluteChannelError": 241
+        }
+      },
+      "productionService": {
+        "elapsedMs": 129,
+        "startRssBytes": 166051840,
+        "sampledPeakRssBytes": 177684480,
+        "sampledPeakDeltaBytes": 11632640,
+        "endRssBytes": 172605440,
+        "sampleCount": 24,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "sourceUnchanged": true,
+        "duplicateRequestDeduplicated": true
+      },
+      "warmCacheHit": {
+        "elapsedMs": 0,
+        "startRssBytes": 172605440,
+        "sampledPeakRssBytes": 172605440,
+        "sampledPeakDeltaBytes": 0,
+        "endRssBytes": 172605440,
+        "sampleCount": 0,
+        "outputBytes": 161912
+      }
+    },
+    {
+      "pixels": 12000000,
+      "sample": 1,
+      "encodedBytes": 5212996,
+      "fixtureEncodeMs": 3220,
+      "read": {
+        "elapsedMs": 35,
+        "startRssBytes": 444497920,
+        "sampledPeakRssBytes": 454934528,
+        "sampledPeakDeltaBytes": 10436608,
+        "endRssBytes": 454934528,
+        "sampleCount": 5
+      },
+      "legacyAlgorithm": {
+        "elapsedMs": 1629,
+        "startRssBytes": 469893120,
+        "sampledPeakRssBytes": 475168768,
+        "sampledPeakDeltaBytes": 5275648,
+        "endRssBytes": 388071424,
+        "sampleCount": 294,
+        "decodeMs": 1606,
+        "resizeMs": 1,
+        "encodeMs": 9,
+        "decodedWidth": 4000,
+        "decodedHeight": 3000,
+        "decodedRgbaBytesEstimate": 48000000,
+        "outputWidth": 288,
+        "outputHeight": 216,
+        "outputBytes": 112073,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        }
+      },
+      "flutterTargetCodec": {
+        "elapsedMs": 75,
+        "startRssBytes": 388071424,
+        "sampledPeakRssBytes": 394035200,
+        "sampledPeakDeltaBytes": 5963776,
+        "endRssBytes": 388546560,
+        "sampleCount": 14,
+        "metadataMs": 3,
+        "codecDecodeMs": 54,
+        "pngEncodeMs": 15,
+        "decodedWidth": 288,
+        "decodedHeight": 216,
+        "decodedRgbaBytesEstimate": 248832,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "pixelDifferenceFromLegacy": {
+          "sameDimensions": true,
+          "meanAbsoluteChannelError": 36.38988956404321,
+          "maxAbsoluteChannelError": 241
+        }
+      },
+      "productionService": {
+        "elapsedMs": 115,
+        "startRssBytes": 460144640,
+        "sampledPeakRssBytes": 475086848,
+        "sampledPeakDeltaBytes": 14942208,
+        "endRssBytes": 469893120,
+        "sampleCount": 21,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "sourceUnchanged": true,
+        "duplicateRequestDeduplicated": true
+      },
+      "warmCacheHit": {
+        "elapsedMs": 0,
+        "startRssBytes": 469893120,
+        "sampledPeakRssBytes": 469893120,
+        "sampledPeakDeltaBytes": 0,
+        "endRssBytes": 469893120,
+        "sampleCount": 0,
+        "outputBytes": 161912
+      }
+    },
+    {
+      "pixels": 12000000,
+      "sample": 2,
+      "encodedBytes": 5212996,
+      "fixtureEncodeMs": 3220,
+      "read": {
+        "elapsedMs": 44,
+        "startRssBytes": 187187200,
+        "sampledPeakRssBytes": 196067328,
+        "sampledPeakDeltaBytes": 8880128,
+        "endRssBytes": 176799744,
+        "sampleCount": 6
+      },
+      "legacyAlgorithm": {
+        "elapsedMs": 1533,
+        "startRssBytes": 182173696,
+        "sampledPeakRssBytes": 395034624,
+        "sampledPeakDeltaBytes": 212860928,
+        "endRssBytes": 393641984,
+        "sampleCount": 273,
+        "decodeMs": 1515,
+        "resizeMs": 1,
+        "encodeMs": 7,
+        "decodedWidth": 4000,
+        "decodedHeight": 3000,
+        "decodedRgbaBytesEstimate": 48000000,
+        "outputWidth": 288,
+        "outputHeight": 216,
+        "outputBytes": 112073,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        }
+      },
+      "flutterTargetCodec": {
+        "elapsedMs": 71,
+        "startRssBytes": 393641984,
+        "sampledPeakRssBytes": 400031744,
+        "sampledPeakDeltaBytes": 6389760,
+        "endRssBytes": 394674176,
+        "sampleCount": 13,
+        "metadataMs": 4,
+        "codecDecodeMs": 49,
+        "pngEncodeMs": 15,
+        "decodedWidth": 288,
+        "decodedHeight": 216,
+        "decodedRgbaBytesEstimate": 248832,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "pixelDifferenceFromLegacy": {
+          "sameDimensions": true,
+          "meanAbsoluteChannelError": 36.38988956404321,
+          "maxAbsoluteChannelError": 241
+        }
+      },
+      "productionService": {
+        "elapsedMs": 114,
+        "startRssBytes": 176799744,
+        "sampledPeakRssBytes": 187351040,
+        "sampledPeakDeltaBytes": 10551296,
+        "endRssBytes": 182173696,
+        "sampleCount": 21,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "sourceUnchanged": true,
+        "duplicateRequestDeduplicated": true
+      },
+      "warmCacheHit": {
+        "elapsedMs": 0,
+        "startRssBytes": 182173696,
+        "sampledPeakRssBytes": 182173696,
+        "sampledPeakDeltaBytes": 0,
+        "endRssBytes": 182173696,
+        "sampleCount": 0,
+        "outputBytes": 161912
+      }
+    },
+    {
+      "pixels": 12000000,
+      "sample": 3,
+      "encodedBytes": 5212996,
+      "fixtureEncodeMs": 3220,
+      "read": {
+        "elapsedMs": 42,
+        "startRssBytes": 177078272,
+        "sampledPeakRssBytes": 187531264,
+        "sampledPeakDeltaBytes": 10452992,
+        "endRssBytes": 166674432,
+        "sampleCount": 6
+      },
+      "legacyAlgorithm": {
+        "elapsedMs": 1887,
+        "startRssBytes": 172064768,
+        "sampledPeakRssBytes": 391479296,
+        "sampledPeakDeltaBytes": 219414528,
+        "endRssBytes": 390053888,
+        "sampleCount": 312,
+        "decodeMs": 1866,
+        "resizeMs": 1,
+        "encodeMs": 8,
+        "decodedWidth": 4000,
+        "decodedHeight": 3000,
+        "decodedRgbaBytesEstimate": 48000000,
+        "outputWidth": 288,
+        "outputHeight": 216,
+        "outputBytes": 112073,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        }
+      },
+      "flutterTargetCodec": {
+        "elapsedMs": 78,
+        "startRssBytes": 390053888,
+        "sampledPeakRssBytes": 396427264,
+        "sampledPeakDeltaBytes": 6373376,
+        "endRssBytes": 391069696,
+        "sampleCount": 14,
+        "metadataMs": 4,
+        "codecDecodeMs": 56,
+        "pngEncodeMs": 16,
+        "decodedWidth": 288,
+        "decodedHeight": 216,
+        "decodedRgbaBytesEstimate": 248832,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "pixelDifferenceFromLegacy": {
+          "sameDimensions": true,
+          "meanAbsoluteChannelError": 36.38988956404321,
+          "maxAbsoluteChannelError": 241
+        }
+      },
+      "productionService": {
+        "elapsedMs": 114,
+        "startRssBytes": 166690816,
+        "sampledPeakRssBytes": 177274880,
+        "sampledPeakDeltaBytes": 10584064,
+        "endRssBytes": 172064768,
+        "sampleCount": 21,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "sourceUnchanged": true,
+        "duplicateRequestDeduplicated": true
+      },
+      "warmCacheHit": {
+        "elapsedMs": 0,
+        "startRssBytes": 172064768,
+        "sampledPeakRssBytes": 172064768,
+        "sampledPeakDeltaBytes": 0,
+        "endRssBytes": 172064768,
+        "sampleCount": 0,
+        "outputBytes": 161912
+      }
+    },
+    {
+      "pixels": 12000000,
+      "sample": 4,
+      "encodedBytes": 5212996,
+      "fixtureEncodeMs": 3220,
+      "read": {
+        "elapsedMs": 42,
+        "startRssBytes": 438943744,
+        "sampledPeakRssBytes": 449314816,
+        "sampledPeakDeltaBytes": 10371072,
+        "endRssBytes": 449314816,
+        "sampleCount": 6
+      },
+      "legacyAlgorithm": {
+        "elapsedMs": 1595,
+        "startRssBytes": 181141504,
+        "sampledPeakRssBytes": 381353984,
+        "sampledPeakDeltaBytes": 200212480,
+        "endRssBytes": 379928576,
+        "sampleCount": 280,
+        "decodeMs": 1575,
+        "resizeMs": 2,
+        "encodeMs": 7,
+        "decodedWidth": 4000,
+        "decodedHeight": 3000,
+        "decodedRgbaBytesEstimate": 48000000,
+        "outputWidth": 288,
+        "outputHeight": 216,
+        "outputBytes": 112073,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        }
+      },
+      "flutterTargetCodec": {
+        "elapsedMs": 92,
+        "startRssBytes": 379928576,
+        "sampledPeakRssBytes": 396787712,
+        "sampledPeakDeltaBytes": 16859136,
+        "endRssBytes": 396787712,
+        "sampleCount": 14,
+        "metadataMs": 3,
+        "codecDecodeMs": 54,
+        "pngEncodeMs": 16,
+        "decodedWidth": 288,
+        "decodedHeight": 216,
+        "decodedRgbaBytesEstimate": 248832,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "pixelDifferenceFromLegacy": {
+          "sameDimensions": true,
+          "meanAbsoluteChannelError": 36.38988956404321,
+          "maxAbsoluteChannelError": 241
+        }
+      },
+      "productionService": {
+        "elapsedMs": 149,
+        "startRssBytes": 454524928,
+        "sampledPeakRssBytes": 459390976,
+        "sampledPeakDeltaBytes": 4866048,
+        "endRssBytes": 181141504,
+        "sampleCount": 25,
+        "outputBytes": 161912,
+        "outputSize": {
+          "width": 288,
+          "height": 216
+        },
+        "sourceUnchanged": true,
+        "duplicateRequestDeduplicated": true
+      },
+      "warmCacheHit": {
+        "elapsedMs": 0,
+        "startRssBytes": 181141504,
+        "sampledPeakRssBytes": 181141504,
+        "sampledPeakDeltaBytes": 0,
+        "endRssBytes": 181141504,
+        "sampleCount": 0,
+        "outputBytes": 161912
+      }
+    },
+    {
+      "pixels": 24000000,
+      "sample": 0,
+      "encodedBytes": 10428158,
+      "fixtureEncodeMs": 5517,
+      "read": {
+        "elapsedMs": 54,
+        "startRssBytes": 208240640,
+        "sampledPeakRssBytes": 218677248,
+        "sampledPeakDeltaBytes": 10436608,
+        "endRssBytes": 179044352,
+        "sampleCount": 7
+      },
+      "legacyAlgorithm": {
+        "elapsedMs": 3837,
+        "startRssBytes": 196673536,
+        "sampledPeakRssBytes": 642007040,
+        "sampledPeakDeltaBytes": 445333504,
+        "endRssBytes": 641843200,
+        "sampleCount": 679,
+        "decodeMs": 3804,
+        "resizeMs": 2,
+        "encodeMs": 8,
+        "decodedWidth": 6000,
+        "decodedHeight": 4000,
+        "decodedRgbaBytesEstimate": 96000000,
+        "outputWidth": 288,
+        "outputHeight": 192,
+        "outputBytes": 98328,
+        "outputSize": {
+          "width": 288,
+          "height": 192
+        }
+      },
+      "flutterTargetCodec": {
+        "elapsedMs": 241,
+        "startRssBytes": 641843200,
+        "sampledPeakRssBytes": 653017088,
+        "sampledPeakDeltaBytes": 11173888,
+        "endRssBytes": 641482752,
+        "sampleCount": 39,
+        "metadataMs": 12,
+        "codecDecodeMs": 190,
+        "pngEncodeMs": 34,
+        "decodedWidth": 288,
+        "decodedHeight": 192,
+        "decodedRgbaBytesEstimate": 221184,
+        "outputBytes": 148280,
+        "outputSize": {
+          "width": 288,
+          "height": 192
+        },
+        "pixelDifferenceFromLegacy": {
+          "sameDimensions": true,
+          "meanAbsoluteChannelError": 44.922385886863424,
+          "maxAbsoluteChannelError": 239
+        }
+      },
+      "productionService": {
+        "elapsedMs": 184,
+        "startRssBytes": 187400192,
+        "sampledPeakRssBytes": 209829888,
+        "sampledPeakDeltaBytes": 22429696,
+        "endRssBytes": 196673536,
+        "sampleCount": 30,
+        "outputBytes": 148280,
+        "outputSize": {
+          "width": 288,
+          "height": 192
+        },
+        "sourceUnchanged": true,
+        "duplicateRequestDeduplicated": true
+      },
+      "warmCacheHit": {
+        "elapsedMs": 0,
+        "startRssBytes": 196673536,
+        "sampledPeakRssBytes": 196673536,
+        "sampledPeakDeltaBytes": 0,
+        "endRssBytes": 196673536,
+        "sampleCount": 0,
+        "outputBytes": 148280
+      }
+    },
+    {
+      "pixels": 24000000,
+      "sample": 1,
+      "encodedBytes": 10428158,
+      "fixtureEncodeMs": 5517,
+      "read": {
+        "elapsedMs": 199,
+        "startRssBytes": 728383488,
+        "sampledPeakRssBytes": 735297536,
+        "sampledPeakDeltaBytes": 6914048,
+        "endRssBytes": 599638016,
+        "sampleCount": 9
+      },
+      "legacyAlgorithm": {
+        "elapsedMs": 3690,
+        "startRssBytes": 178077696,
+        "sampledPeakRssBytes": 638025728,
+        "sampledPeakDeltaBytes": 459948032,
+        "endRssBytes": 637927424,
+        "sampleCount": 607,
+        "decodeMs": 3553,
+        "resizeMs": 22,
+        "encodeMs": 31,
+        "decodedWidth": 6000,
+        "decodedHeight": 4000,
+        "decodedRgbaBytesEstimate": 96000000,
+        "outputWidth": 288,
+        "outputHeight": 192,
+        "outputBytes": 98328,
+        "outputSize": {
+          "width": 288,
+          "height": 192
+        }
+      },
+      "flutterTargetCodec": {
+        "elapsedMs": 202,
+        "startRssBytes": 637927424,
+        "sampledPeakRssBytes": 649789440,
+        "sampledPeakDeltaBytes": 11862016,
+        "endRssBytes": 638205952,
+        "sampleCount": 30,
+        "metadataMs": 20,
+        "codecDecodeMs": 159,
+        "pngEncodeMs": 19,
+        "decodedWidth": 288,
+        "decodedHeight": 192,
+        "decodedRgbaBytesEstimate": 221184,
+        "outputBytes": 148280,
+        "outputSize": {
+          "width": 288,
+          "height": 192
+        },
+        "pixelDifferenceFromLegacy": {
+          "sameDimensions": true,
+          "meanAbsoluteChannelError": 44.922385886863424,
+          "maxAbsoluteChannelError": 239
+        }
+      },
+      "productionService": {
+        "elapsedMs": 376,
+        "startRssBytes": 540491776,
+        "sampledPeakRssBytes": 541016064,
+        "sampledPeakDeltaBytes": 524288,
+        "endRssBytes": 178077696,
+        "sampleCount": 54,
+        "outputBytes": 148280,
+        "outputSize": {
+          "width": 288,
+          "height": 192
+        },
+        "sourceUnchanged": true,
+        "duplicateRequestDeduplicated": true
+      },
+      "warmCacheHit": {
+        "elapsedMs": 0,
+        "startRssBytes": 178077696,
+        "sampledPeakRssBytes": 178077696,
+        "sampledPeakDeltaBytes": 0,
+        "endRssBytes": 178077696,
+        "sampleCount": 0,
+        "outputBytes": 148280
+      }
+    }
+  ],
+  "fidelityFixtures": [
+    {
+      "name": "thumbnail-profile-alpha.png",
+      "sourceBytes": 121,
+      "sourceSha256": "7f6e3996b6b7f0914165ef2fafcc581fc0b7a6d9ceef22057baa3084ae6785d4",
+      "sourceSize": {
+        "width": 48,
+        "height": 24
+      },
+      "serviceOutputSize": {
+        "width": 48,
+        "height": 24
+      },
+      "serviceOutputAlphaPixels": 1152,
+      "codecOutputSize": {
+        "width": 48,
+        "height": 24
+      },
+      "codecOutputAlphaPixels": 1152,
+      "pixelDifferenceFromProduction": {
+        "sameDimensions": true,
+        "meanAbsoluteChannelError": 0.0,
+        "maxAbsoluteChannelError": 0
+      },
+      "codecError": null,
+      "cacheInvalidationCreatesNewFuture": true,
+      "sourceUnchanged": true
+    },
+    {
+      "name": "thumbnail-profile-exif-6.jpg",
+      "sourceBytes": 1285,
+      "sourceSha256": "b3b4110632cb16c642c664e8504a66d4971354ae3887a0be1074ddec14d6abc9",
+      "sourceSize": {
+        "width": 20,
+        "height": 40
+      },
+      "serviceOutputSize": {
+        "width": 20,
+        "height": 40
+      },
+      "serviceOutputAlphaPixels": 0,
+      "codecOutputSize": {
+        "width": 20,
+        "height": 40
+      },
+      "codecOutputAlphaPixels": 0,
+      "pixelDifferenceFromProduction": {
+        "sameDimensions": true,
+        "meanAbsoluteChannelError": 0.0,
+        "maxAbsoluteChannelError": 0
+      },
+      "codecError": null,
+      "cacheInvalidationCreatesNewFuture": false,
+      "sourceUnchanged": true
+    }
+  ],
+  "documentPreviews": {
+    "thumbnail-profile.docx": {
+      "previewAvailable": true,
+      "dimensions": {
+        "width": 144,
+        "height": 192
+      }
+    },
+    "thumbnail-profile.xlsx": {
+      "previewAvailable": true,
+      "dimensions": {
+        "width": 144,
+        "height": 192
+      }
+    },
+    "thumbnail-profile.pptx": {
+      "previewAvailable": true,
+      "dimensions": {
+        "width": 144,
+        "height": 192
+      }
+    },
+    "thumbnail-profile-one-page.pdf": {
+      "previewAvailable": true,
+      "dimensions": {
+        "width": 204,
+        "height": 288
+      }
+    },
+    "thumbnail-profile-three-page.pdf": {
+      "previewAvailable": true,
+      "dimensions": {
+        "width": 204,
+        "height": 288
+      }
+    },
+    "thumbnail-profile-unsupported.txt": {
+      "previewAvailable": false,
+      "dimensions": null
+    }
+  },
+  "cacheLifecycle": {
+    "saveRefreshesPreview": true,
+    "renameKeepsPreview": true,
+    "deleteRemovesPreview": true
+  },
+  "cacheEntryCountAfter70UniqueImages": 64,
+  "corruptInput": {
+    "expectedNullPreview": true,
+    "deletedFileHasNoPreview": true,
+    "sourceBytesUnchanged": true
+  },
+  "cache": {
+    "maxEntries": 64,
+    "dedupeSameFile": true,
+    "diskThumbnailBytes": 0
+  }
+}

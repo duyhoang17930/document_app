@@ -196,9 +196,17 @@ extension _NonWordDocumentNavigation on _NonWordDocumentEditorPageState {
     final path = _path;
     if (path != null) {
       try {
-        sizeBytes = await File(path).length();
+        final files = await _storageFiles();
+        sizeBytes =
+            await files?.withExistingFile(
+              widget.item,
+              (file) => file.length(),
+            ) ??
+            sizeBytes;
       } on FileSystemException {
         // Keep the library metadata if the file cannot be inspected.
+      } on CoreFailure {
+        // Keep the library metadata if the file moved or is unavailable.
       }
     }
     if (!mounted) return;

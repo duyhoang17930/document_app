@@ -1,0 +1,66 @@
+[
+  {
+    "id": 5,
+    "suite": "audit_new_test.dart",
+    "name": "RA01 unchanged-name rename still validates the sandbox boundary",
+    "status": "FAIL",
+    "skipReason": null,
+    "errors": [
+      "Expected: <Instance of 'PermissionFailure'>\n  Actual: <null>\n   Which: is not an instance of 'PermissionFailure'\n"
+    ]
+  },
+  {
+    "id": 6,
+    "suite": "audit_new_test.dart",
+    "name": "RA02 atomic save preserves independently imported .bak file",
+    "status": "FAIL",
+    "skipReason": null,
+    "errors": [
+      "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n"
+    ]
+  },
+  {
+    "id": 9,
+    "suite": "audit_new_test.dart",
+    "name": "RA02 atomic save preserves independently imported .tmp file",
+    "status": "FAIL",
+    "skipReason": null,
+    "errors": [
+      "Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n"
+    ]
+  },
+  {
+    "id": 8,
+    "suite": "audit_semantic_recheck_test.dart",
+    "name": "FA02 semantic recheck counts documents and preserves both binary hashes",
+    "status": "PASS",
+    "skipReason": null,
+    "errors": []
+  },
+  {
+    "id": 10,
+    "suite": "audit_new_test.dart",
+    "name": "RA03 save idempotency is isolated between distinct storage targets",
+    "status": "FAIL",
+    "skipReason": null,
+    "errors": [
+      "Expected: <1>\n  Actual: <0>\n"
+    ]
+  },
+  {
+    "id": 11,
+    "suite": "audit_semantic_recheck_test.dart",
+    "name": "FA04 semantic recheck new signature API preserves aspect; generic image remains stretch",
+    "status": "PASS",
+    "skipReason": null,
+    "errors": []
+  },
+  {
+    "id": 12,
+    "suite": "audit_semantic_recheck_test.dart",
+    "name": "FA07 semantic recheck retry creates exactly two documents with matching bytes",
+    "status": "PASS",
+    "skipReason": null,
+    "errors": []
+  }
+]

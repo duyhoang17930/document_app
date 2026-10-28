@@ -38,6 +38,7 @@ void main() {
       MaterialApp(
         home: DocumentEditorPage(
           item: item,
+          fileService: SandboxFileService(root: root),
           wordDraftStore: WordDraftStore(
             root: Directory('${root.path}/drafts'),
           ),
@@ -145,6 +146,7 @@ void main() {
         MaterialApp(
           home: DocumentEditorPage(
             item: item,
+            fileService: SandboxFileService(root: root),
             initialMode: 'Insert',
             wordDraftStore: drafts,
             wordAutosaveConfig: const WordAutosaveConfig(

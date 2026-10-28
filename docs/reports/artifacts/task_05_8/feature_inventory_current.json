@@ -1,0 +1,1428 @@
+{
+  "baselineRecords": 173,
+  "modules": 15,
+  "routeCount": 13,
+  "routes": [
+    "/pick-file",
+    "/home",
+    "/files",
+    "/tools",
+    "/templates",
+    "/templates/category/:category",
+    "/settings",
+    "/editor",
+    "/result",
+    "/tool-input",
+    "/scan-review",
+    "/ocr-review",
+    "/tool-preview"
+  ],
+  "toolCount": 17,
+  "toolActions": [
+    "wordToPdf",
+    "excelToPdf",
+    "pptToPdf",
+    "pdfToWord",
+    "pdfToImage",
+    "imageToPdf",
+    "scan",
+    "annotate",
+    "sign",
+    "merge",
+    "split",
+    "lock",
+    "unlock",
+    "print",
+    "share",
+    "compress",
+    "ocr"
+  ],
+  "sourcePathsMissing": [],
+  "note": "Reconciles baseline capability IDs with current router/catalog/source; 05.x adds safety behavior within existing capabilities, not new user features.",
+  "features": [
+    {
+      "id": "F001",
+      "module": "Startup/lifecycle",
+      "capability": "Splash chờ index/recovery",
+      "source": "lib/src/app.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F002",
+      "module": "Startup/lifecycle",
+      "capability": "Seed welcome documents lần đầu",
+      "source": "lib/src/app.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F003",
+      "module": "Startup/lifecycle",
+      "capability": "Khôi phục settings khi mở app",
+      "source": "lib/src/app.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F004",
+      "module": "Startup/lifecycle",
+      "capability": "Prewarm WebView",
+      "source": "lib/src/app.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F005",
+      "module": "Startup/lifecycle",
+      "capability": "Startup orphan cleanup scan/OCR/PDF-image",
+      "source": "lib/src/app.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F006",
+      "module": "Startup/lifecycle",
+      "capability": "Đóng WebView pool khi dispose",
+      "source": "lib/src/app.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F007",
+      "module": "Navigation/FAB",
+      "capability": "4 tab indexed-stack",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F008",
+      "module": "Navigation/FAB",
+      "capability": "Reselect tab/smart scroll",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F009",
+      "module": "Navigation/FAB",
+      "capability": "Giữ scroll từng tab",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F010",
+      "module": "Navigation/FAB",
+      "capability": "FAB add-new sheet",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F011",
+      "module": "Navigation/FAB",
+      "capability": "Create DOCX nhập tên",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F012",
+      "module": "Navigation/FAB",
+      "capability": "Create XLSX nhập tên",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F013",
+      "module": "Navigation/FAB",
+      "capability": "Create PPTX nhập tên",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F014",
+      "module": "Navigation/FAB",
+      "capability": "Direct tool input từ quick actions",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F015",
+      "module": "Navigation/FAB",
+      "capability": "Route enter/back và Reduce Motion",
+      "source": "lib/src/navigation/app_shell.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F016",
+      "module": "Home",
+      "capability": "Recent documents",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F017",
+      "module": "Home",
+      "capability": "Recent tools và View all",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F018",
+      "module": "Home",
+      "capability": "Search tên và clear/cancel",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F019",
+      "module": "Home",
+      "capability": "Favorites",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F020",
+      "module": "Home",
+      "capability": "Lọc loại tài liệu",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F021",
+      "module": "Home",
+      "capability": "List/grid",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F022",
+      "module": "Home",
+      "capability": "Chọn nhiều/select all",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F023",
+      "module": "Home",
+      "capability": "Bulk delete",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F024",
+      "module": "Home",
+      "capability": "Single-PDF Print/Share",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F025",
+      "module": "Home",
+      "capability": "File action menu",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F026",
+      "module": "Home",
+      "capability": "First-page/icon preview",
+      "source": "lib/src/screens/home_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F027",
+      "module": "Files/storage",
+      "capability": "Device provider picker",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F028",
+      "module": "Files/storage",
+      "capability": "Local import",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F029",
+      "module": "Files/storage",
+      "capability": "Cloud provider launcher",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F030",
+      "module": "Files/storage",
+      "capability": "Mở editor local",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F031",
+      "module": "Files/storage",
+      "capability": "Rename",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F032",
+      "module": "Files/storage",
+      "capability": "Favorite toggle",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F033",
+      "module": "Files/storage",
+      "capability": "File information",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F034",
+      "module": "Files/storage",
+      "capability": "Delete confirmation",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F035",
+      "module": "Files/storage",
+      "capability": "Export/share original",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F036",
+      "module": "Files/storage",
+      "capability": "Unique collision-safe import",
+      "source": "lib/src/screens/file_actions.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F037",
+      "module": "Templates",
+      "capability": "DOCX/XLSX/PPTX tabs",
+      "source": "lib/src/screens/templates_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F038",
+      "module": "Templates",
+      "capability": "Category browse",
+      "source": "lib/src/screens/templates_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F039",
+      "module": "Templates",
+      "capability": "Search template",
+      "source": "lib/src/screens/templates_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F040",
+      "module": "Templates",
+      "capability": "Template previews/fallback",
+      "source": "lib/src/screens/templates_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F041",
+      "module": "Templates",
+      "capability": "Blank named creation",
+      "source": "lib/src/screens/templates_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F042",
+      "module": "Templates",
+      "capability": "Create from bundled template",
+      "source": "lib/src/screens/templates_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F043",
+      "module": "Templates",
+      "capability": "Recent template history",
+      "source": "lib/src/screens/templates_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F044",
+      "module": "Templates",
+      "capability": "Cancel/validation/back",
+      "source": "lib/src/screens/templates_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F045",
+      "module": "DOCX",
+      "capability": "View/Edit mode",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F046",
+      "module": "DOCX",
+      "capability": "Unicode text/IME composition",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F047",
+      "module": "DOCX",
+      "capability": "Clipboard",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F048",
+      "module": "DOCX",
+      "capability": "Inline font/style/color/highlight",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F049",
+      "module": "DOCX",
+      "capability": "Paragraph/list/indent/alignment",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F050",
+      "module": "DOCX",
+      "capability": "Table insert/row/column/merge/split",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F051",
+      "module": "DOCX",
+      "capability": "Image insert/replace/camera",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F052",
+      "module": "DOCX",
+      "capability": "Image resize aspect/dialog",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F053",
+      "module": "DOCX",
+      "capability": "Drawing/ink objects",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F054",
+      "module": "DOCX",
+      "capability": "Search và go-to-page",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F055",
+      "module": "DOCX",
+      "capability": "Page rail/thumbnails/fullscreen",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F056",
+      "module": "DOCX",
+      "capability": "Undo/redo",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F057",
+      "module": "DOCX",
+      "capability": "Comments",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F058",
+      "module": "DOCX",
+      "capability": "Tracked changes/review decisions",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F059",
+      "module": "DOCX",
+      "capability": "Save/Done",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F060",
+      "module": "DOCX",
+      "capability": "Save As/export/share",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F061",
+      "module": "DOCX",
+      "capability": "Autosave/private drafts/recovery/conflict",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F062",
+      "module": "DOCX",
+      "capability": "Export PDF",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F063",
+      "module": "DOCX",
+      "capability": "Print current immutable snapshot",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F064",
+      "module": "DOCX",
+      "capability": "Unsaved changes/back",
+      "source": "lib/src/screens/document_editor_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F065",
+      "module": "XLSX",
+      "capability": "Workbook/multiple sheets",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F066",
+      "module": "XLSX",
+      "capability": "Cell text/formula editing",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F067",
+      "module": "XLSX",
+      "capability": "Formula functions/dependency recalculation",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F068",
+      "module": "XLSX",
+      "capability": "Formula errors/shared formulas/cached values",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F069",
+      "module": "XLSX",
+      "capability": "Font/fill/alignment",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F070",
+      "module": "XLSX",
+      "capability": "Number/currency/percent formats",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F071",
+      "module": "XLSX",
+      "capability": "Cell borders/wrap",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F072",
+      "module": "XLSX",
+      "capability": "Merge/unmerge",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F073",
+      "module": "XLSX",
+      "capability": "Row/column insert/delete/size",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F074",
+      "module": "XLSX",
+      "capability": "Freeze rows/columns",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F075",
+      "module": "XLSX",
+      "capability": "Fill down/right",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F076",
+      "module": "XLSX",
+      "capability": "Sort/filter",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F077",
+      "module": "XLSX",
+      "capability": "Sheet add/rename/reorder/delete",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F078",
+      "module": "XLSX",
+      "capability": "Charts/images và unsupported handling",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F079",
+      "module": "XLSX",
+      "capability": "Virtual grid/zoom/search",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F080",
+      "module": "XLSX",
+      "capability": "Undo/redo/save/reopen",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F081",
+      "module": "XLSX",
+      "capability": "PDF export/Print current model",
+      "source": "lib/engines/xlsx/src/spreadsheet_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F082",
+      "module": "PPTX",
+      "capability": "Slide list/navigation",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F083",
+      "module": "PPTX",
+      "capability": "Add/duplicate/delete/reorder slide",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F084",
+      "module": "PPTX",
+      "capability": "Text editing",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F085",
+      "module": "PPTX",
+      "capability": "Text typography/alignment",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F086",
+      "module": "PPTX",
+      "capability": "Insert/edit shapes",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F087",
+      "module": "PPTX",
+      "capability": "Insert image/camera",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F088",
+      "module": "PPTX",
+      "capability": "Object size/position",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F089",
+      "module": "PPTX",
+      "capability": "Layer bring forward/send back",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F090",
+      "module": "PPTX",
+      "capability": "Background",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F091",
+      "module": "PPTX",
+      "capability": "Chart caches và unsupported chart reporting",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F092",
+      "module": "PPTX",
+      "capability": "Undo/redo/save/reopen",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F093",
+      "module": "PPTX",
+      "capability": "PDF export/Print current model",
+      "source": "lib/engines/pptx/src/presentation_document.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F094",
+      "module": "PDF",
+      "capability": "Local/password open",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F095",
+      "module": "PDF",
+      "capability": "Page navigation/zoom/scroll",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F096",
+      "module": "PDF",
+      "capability": "Text search/select/copy",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F097",
+      "module": "PDF",
+      "capability": "Free text/note",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F098",
+      "module": "PDF",
+      "capability": "Ink và stroke color/width",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F099",
+      "module": "PDF",
+      "capability": "Highlight/underline/squiggly/strikeout",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F100",
+      "module": "PDF",
+      "capability": "Links",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F101",
+      "module": "PDF",
+      "capability": "Stamp",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F102",
+      "module": "PDF",
+      "capability": "Image annotation",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F103",
+      "module": "PDF",
+      "capability": "File attachment",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F104",
+      "module": "PDF",
+      "capability": "Redaction mark/apply",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F105",
+      "module": "PDF",
+      "capability": "Image-based handwritten signature/history",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F106",
+      "module": "PDF",
+      "capability": "Select/move/resize/erase annotation",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F107",
+      "module": "PDF",
+      "capability": "Rotate/insert/delete/reorder page",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F108",
+      "module": "PDF",
+      "capability": "Flatten annotations",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F109",
+      "module": "PDF",
+      "capability": "Undo/redo",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F110",
+      "module": "PDF",
+      "capability": "Save/Save As/reopen",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F111",
+      "module": "PDF",
+      "capability": "Share current bytes",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F112",
+      "module": "PDF",
+      "capability": "Print current bytes",
+      "source": "lib/engines/pdf/src/pdf_mutation.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F113",
+      "module": "Scanner",
+      "capability": "Native capture/gallery review",
+      "source": "lib/src/screens/scan_review_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F114",
+      "module": "Scanner",
+      "capability": "Crop/perspective native+review rect",
+      "source": "lib/src/screens/scan_review_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F115",
+      "module": "Scanner",
+      "capability": "Rotate/grayscale",
+      "source": "lib/src/screens/scan_review_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F116",
+      "module": "Scanner",
+      "capability": "Reorder/remove review pages",
+      "source": "lib/src/screens/scan_review_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F117",
+      "module": "Scanner",
+      "capability": "No-op source preservation",
+      "source": "lib/src/screens/scan_review_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F118",
+      "module": "Scanner",
+      "capability": "Export PDF/OCR và owned-temp cleanup",
+      "source": "lib/src/screens/scan_review_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F119",
+      "module": "OCR",
+      "capability": "English/Vietnamese/combined selection",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F120",
+      "module": "OCR",
+      "capability": "Image OCR",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F121",
+      "module": "OCR",
+      "capability": "Born-digital PDF text passthrough",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F122",
+      "module": "OCR",
+      "capability": "Scanned PDF raster/OCR",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F123",
+      "module": "OCR",
+      "capability": "Selective shadow correction",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F124",
+      "module": "OCR",
+      "capability": "Two-column segmentation heuristic",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F125",
+      "module": "OCR",
+      "capability": "Review/copy/edit/TXT",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F126",
+      "module": "OCR",
+      "capability": "Geometry-gated searchable PDF",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F127",
+      "module": "OCR",
+      "capability": "Image-only PDF+TXT fallback",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F128",
+      "module": "OCR",
+      "capability": "Progress/cancel/timeout/queue",
+      "source": "lib/engines/scan/src/ocr_service.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F129",
+      "module": "Tools",
+      "capability": "Word→PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F130",
+      "module": "Tools",
+      "capability": "Excel→PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F131",
+      "module": "Tools",
+      "capability": "Slides→PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F132",
+      "module": "Tools",
+      "capability": "PDF→Word",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F133",
+      "module": "Tools",
+      "capability": "PDF→Image",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F134",
+      "module": "Tools",
+      "capability": "Images→PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F135",
+      "module": "Tools",
+      "capability": "Scan document",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F136",
+      "module": "Tools",
+      "capability": "Annotate PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F137",
+      "module": "Tools",
+      "capability": "Sign PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F138",
+      "module": "Tools",
+      "capability": "Merge PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F139",
+      "module": "Tools",
+      "capability": "Split PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F140",
+      "module": "Tools",
+      "capability": "Lock PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F141",
+      "module": "Tools",
+      "capability": "Unlock PDF",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F142",
+      "module": "Tools",
+      "capability": "Print",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F143",
+      "module": "Tools",
+      "capability": "Share",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F144",
+      "module": "Tools",
+      "capability": "Compress files ZIP",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F145",
+      "module": "Tools",
+      "capability": "Recognize text OCR",
+      "source": "lib/src/screens/tools_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F146",
+      "module": "Cloud",
+      "capability": "Google Drive authorization/disconnect",
+      "source": "lib/src/services/cloud_documents.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F147",
+      "module": "Cloud",
+      "capability": "Dropbox PKCE+state/refresh/disconnect",
+      "source": "lib/src/services/cloud_documents.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F148",
+      "module": "Cloud",
+      "capability": "Folder listing/pagination",
+      "source": "lib/src/services/cloud_documents.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F149",
+      "module": "Cloud",
+      "capability": "Download/import local",
+      "source": "lib/src/services/cloud_documents.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F150",
+      "module": "Cloud",
+      "capability": "Native Google Sheets/Slides export",
+      "source": "lib/src/services/cloud_documents.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F151",
+      "module": "Cloud",
+      "capability": "Upload selected file",
+      "source": "lib/src/services/cloud_documents.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F152",
+      "module": "Cloud",
+      "capability": "Expired token/error handling",
+      "source": "lib/src/services/cloud_documents.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F153",
+      "module": "Cloud",
+      "capability": "HTTPS/size limits",
+      "source": "lib/src/services/cloud_documents.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F154",
+      "module": "Settings",
+      "capability": "Show file extensions",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F155",
+      "module": "Settings",
+      "capability": "Preview style first-page/icon",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F156",
+      "module": "Settings",
+      "capability": "English/Vietnamese",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F157",
+      "module": "Settings",
+      "capability": "Theme system/light/dark",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F158",
+      "module": "Settings",
+      "capability": "Rate app build flag",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F159",
+      "module": "Settings",
+      "capability": "Share app",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F160",
+      "module": "Settings",
+      "capability": "Support mail/fallback",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F161",
+      "module": "Settings",
+      "capability": "Privacy policy link",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F162",
+      "module": "Settings",
+      "capability": "Terms link",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F163",
+      "module": "Settings",
+      "capability": "License page/version",
+      "source": "lib/src/screens/settings_page.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F164",
+      "module": "Output/print",
+      "capability": "Tool success preview",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F165",
+      "module": "Output/print",
+      "capability": "Multi-output picker",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F166",
+      "module": "Output/print",
+      "capability": "Save/register outputs",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F167",
+      "module": "Output/print",
+      "capability": "Open output in editor",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F168",
+      "module": "Output/print",
+      "capability": "Share/export output",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F169",
+      "module": "Output/print",
+      "capability": "Printer selection/native final dialog",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F170",
+      "module": "Output/print",
+      "capability": "Page range/exclusions/copies",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F171",
+      "module": "Output/print",
+      "capability": "Paper/orientation/scale",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F172",
+      "module": "Output/print",
+      "capability": "N-up/booklet/flip/border",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    },
+    {
+      "id": "F173",
+      "module": "Output/print",
+      "capability": "Preview/error/retry/cancel",
+      "source": "lib/src/screens/word_print_sheet.dart",
+      "verification": "Discovery/source trace only. Current execution evidence is in host_cases.csv and android_profile.log; not automatic PASS.",
+      "sourceExistsCurrent": true
+    }
+  ]
+}

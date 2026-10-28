@@ -26,6 +26,7 @@ import 'package:document_app/engines/pptx/engine_pptx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 
 import '../services/local_document_library.dart';
+import '../services/document_thumbnail_service.dart';
 import '../services/word_keyboard.dart';
 import '../services/word_review_identity.dart';
 import '../services/word_output_service.dart';
@@ -68,6 +69,7 @@ class DocumentEditorPage extends StatefulWidget {
     required this.item,
     this.initialMode,
     this.initialPdfPassword,
+    this.fileService,
     this.wordFileStore = const DocxFileStore(),
     this.saveAsFiles,
     this.wordImagePicker = pickWordImage,
@@ -86,6 +88,7 @@ class DocumentEditorPage extends StatefulWidget {
   final FileItem item;
   final String? initialMode;
   final String? initialPdfPassword;
+  final SandboxFileService? fileService;
   final DocxFileStore wordFileStore;
   final FileService? saveAsFiles;
   final WordImagePicker wordImagePicker;
@@ -399,6 +402,13 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     return location is SandboxLocation ? location.path : null;
   }
 
+  Future<SandboxFileService?> _storageFiles() async {
+    final injected = widget.fileService;
+    if (injected != null) return injected;
+    final library = LocalDocumentLibrary.instance;
+    return library.fileService ?? await library.initializeForDisplay();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -633,6 +643,7 @@ class _DocumentEditorPageState extends State<DocumentEditorPage>
     if (widget.item.type != DocumentFileType.docx) {
       return NonWordDocumentEditorPage(
         item: widget.item,
+        fileService: widget.fileService,
         initialMode: widget.initialMode,
         initialPdfPassword: widget.initialPdfPassword,
       );

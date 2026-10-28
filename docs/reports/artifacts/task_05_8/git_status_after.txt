@@ -1,0 +1,281 @@
+﻿ M integration_test/docx_open_android_test.dart
+ M integration_test/driver.dart
+ M integration_test/images_to_pdf_android_test.dart
+ M integration_test/pdf_to_image_android_test.dart
+ M integration_test/word_print_e2e_android_test.dart
+ M lib/core/src/database/drift_file_repository.dart
+ M lib/core/src/database/file_repository.dart
+ M lib/core/src/files/atomic_file_writer.dart
+ M lib/core/src/files/file_service.dart
+ M lib/engines/pdf/src/pdf_mutation.dart
+ M lib/features/settings/src/settings_repository.dart
+ M lib/l10n/app_en.arb
+ M lib/l10n/app_vi.arb
+ M lib/src/l10n/app_localizations.dart
+ M lib/src/l10n/app_localizations_en.dart
+ M lib/src/l10n/app_localizations_vi.dart
+ M lib/src/screens/app_page_widgets.dart
+ M lib/src/screens/cloud_files_page.dart
+ M lib/src/screens/document_editor_loading.dart
+ M lib/src/screens/document_editor_menu.dart
+ M lib/src/screens/document_editor_navigation.dart
+ M lib/src/screens/document_editor_page.dart
+ M lib/src/screens/document_editor_pdf.dart
+ M lib/src/screens/document_editor_word_open.dart
+ M lib/src/screens/document_editor_word_output_actions.dart
+ M lib/src/screens/document_editor_word_save.dart
+ M lib/src/screens/file_actions.dart
+ M lib/src/screens/home_page.dart
+ M lib/src/screens/home_recent_widgets.dart
+ M lib/src/screens/non_word_document_editor_page.dart
+ M lib/src/screens/tool_output_preview_page.dart
+ M lib/src/screens/tool_success_widgets.dart
+ M lib/src/screens/word_editor_persistence.dart
+ M lib/src/screens/word_editor_session.dart
+ M lib/src/services/document_thumbnail_service.dart
+ M lib/src/services/local_document_library.dart
+ M lib/src/services/offline_document_tool_service.dart
+ M lib/src/services/tool_output_store.dart
+ M lib/src/services/word_print_settings.dart
+ M lib/src/widgets/signature_capture_dialog.dart
+ M pubspec.lock
+ M pubspec.yaml
+ M test/checklist/01_home/home_test.dart
+ M test/engine_docx/docx_file_store_test.dart
+ M test/engine_docx/word_autosave_ui_test.dart
+ M test/engine_docx/word_drawing_ui_test.dart
+ M test/engine_docx/word_media_ui_test.dart
+ M test/engine_docx/word_output_ui_test.dart
+ M test/engine_docx/word_persistence_ui_test.dart
+ M test/engine_docx/word_save_flow_test.dart
+ M test/engine_pdf/pdf_engine_test.dart
+ M test/engine_pdf/pdf_placement_test.dart
+ M test/engine_save_flow_test.dart
+ M test/engine_xlsx/spreadsheet_feature_test.dart
+ M test/feature_settings/settings_repository_test.dart
+ M test/office_pdf_test.dart
+ M test/report_ui_regressions_test.dart
+ M test/services/images_to_pdf_quality_test.dart
+ M test/services/offline_document_tool_service_test.dart
+ M test/services/report_regressions_test.dart
+ M test/services/tool_hub_service_test.dart
+ M test/widgets/excel_workflow_test.dart
+ M test/widgets/presentation_workflow_test.dart
+ M test/widgets/word_editor_ui_test.dart
+ M test/widgets/word_page_break_test.dart
+ M test/widgets/word_review_flow_test.dart
+ M test/widgets/word_selection_toolbar_test.dart
+ M test/word_pdf/word_pdf_ui_test.dart
+ M test/word_ui/word_print_settings_test.dart
+ M test/word_ui/word_workspace_test.dart
+?? docs/reports/artifacts/full_application_audit/README.md
+?? docs/reports/artifacts/full_application_audit/adversarial_events.jsonl
+?? docs/reports/artifacts/full_application_audit/adversarial_windows_events.jsonl
+?? docs/reports/artifacts/full_application_audit/android_profile_metrics.json
+?? docs/reports/artifacts/full_application_audit/audit_final_summary.json
+?? docs/reports/artifacts/full_application_audit/audit_self_review.json
+?? docs/reports/artifacts/full_application_audit/blockers_initial.md
+?? docs/reports/artifacts/full_application_audit/coverage.lcov
+?? docs/reports/artifacts/full_application_audit/coverage_matrix.md
+?? docs/reports/artifacts/full_application_audit/dart_line_coverage.csv
+?? docs/reports/artifacts/full_application_audit/feature_inventory.json
+?? docs/reports/artifacts/full_application_audit/images_to_pdf_benchmark_host.json
+?? docs/reports/artifacts/full_application_audit/issues.json
+?? docs/reports/artifacts/full_application_audit/office_pdf_benchmark_host.json
+?? docs/reports/artifacts/full_application_audit/output_stale_final_events.jsonl
+?? docs/reports/artifacts/full_application_audit/output_stale_verified_events.jsonl
+?? docs/reports/artifacts/full_application_audit/output_stale_wiring_events.jsonl
+?? docs/reports/artifacts/full_application_audit/output_workflow_events.jsonl
+?? docs/reports/artifacts/full_application_audit/output_workflow_retry_events.jsonl
+?? docs/reports/artifacts/full_application_audit/print_annotation_events.jsonl
+?? docs/reports/artifacts/full_application_audit/signed_pdf_after_print.png
+?? docs/reports/artifacts/full_application_audit/signed_pdf_before_print.png
+?? docs/reports/artifacts/full_application_audit/skipped_tests.json
+?? docs/reports/artifacts/full_application_audit/suite_results.csv
+?? docs/reports/artifacts/full_application_audit/summarize_evidence.ps1
+?? docs/reports/artifacts/full_application_audit/test_cases.csv
+?? docs/reports/artifacts/full_application_audit/test_execution_summary.json
+?? docs/reports/artifacts/full_application_audit/unit_widget_events.jsonl
+?? docs/reports/artifacts/task_05_2/print-pixel-metrics.json
+?? docs/reports/artifacts/task_05_2/signed-prepared.png
+?? docs/reports/artifacts/task_05_2/signed-rotated-prepared.png
+?? docs/reports/artifacts/task_05_2/signed-source.png
+?? docs/reports/artifacts/task_05_4/android_rotation_metrics.json
+?? docs/reports/artifacts/task_05_4/rotation-0.png
+?? docs/reports/artifacts/task_05_4/rotation-180.png
+?? docs/reports/artifacts/task_05_4/rotation-270.png
+?? docs/reports/artifacts/task_05_4/rotation-90.png
+?? docs/reports/artifacts/task_05_8/README.md
+?? docs/reports/artifacts/task_05_8/analyzer_exit_code.txt
+?? docs/reports/artifacts/task_05_8/android_boot.txt
+?? docs/reports/artifacts/task_05_8/android_cases.json
+?? docs/reports/artifacts/task_05_8/android_cases_all.json
+?? docs/reports/artifacts/task_05_8/android_integration_progress.png
+?? docs/reports/artifacts/task_05_8/android_meminfo_before.txt
+?? docs/reports/artifacts/task_05_8/android_metrics_summary.json
+?? docs/reports/artifacts/task_05_8/android_output_index.json
+?? docs/reports/artifacts/task_05_8/android_outputs/long.pdf
+?? docs/reports/artifacts/task_05_8/android_outputs/native.pdf
+?? docs/reports/artifacts/task_05_8/android_outputs/page-1-200dpi.png
+?? docs/reports/artifacts/task_05_8/android_outputs/page-2-200dpi.png
+?? docs/reports/artifacts/task_05_8/android_outputs/page-3-200dpi.png
+?? docs/reports/artifacts/task_05_8/android_outputs/page-4-200dpi.png
+?? docs/reports/artifacts/task_05_8/android_outputs/page-5-200dpi.png
+?? docs/reports/artifacts/task_05_8/android_outputs/page-6-200dpi.png
+?? docs/reports/artifacts/task_05_8/android_outputs/pdf-image-fixture.pdf
+?? docs/reports/artifacts/task_05_8/android_outputs/printAnnotationPreparedPng.png
+?? docs/reports/artifacts/task_05_8/android_outputs/printAnnotationRotatedPng.png
+?? docs/reports/artifacts/task_05_8/android_outputs/printAnnotationSourcePng.png
+?? docs/reports/artifacts/task_05_8/android_outputs/rotation-0.png
+?? docs/reports/artifacts/task_05_8/android_outputs/rotation-180.png
+?? docs/reports/artifacts/task_05_8/android_outputs/rotation-270.png
+?? docs/reports/artifacts/task_05_8/android_outputs/rotation-90.png
+?? docs/reports/artifacts/task_05_8/android_outputs/source.docx
+?? docs/reports/artifacts/task_05_8/android_print_1.png
+?? docs/reports/artifacts/task_05_8/android_print_1.xml
+?? docs/reports/artifacts/task_05_8/android_print_2.png
+?? docs/reports/artifacts/task_05_8/android_print_2.xml
+?? docs/reports/artifacts/task_05_8/android_print_observer.json
+?? docs/reports/artifacts/task_05_8/android_profile.json
+?? docs/reports/artifacts/task_05_8/android_profile_exit_code.txt
+?? docs/reports/artifacts/task_05_8/android_release.txt
+?? docs/reports/artifacts/task_05_8/app_add.png
+?? docs/reports/artifacts/task_05_8/app_add.xml
+?? docs/reports/artifacts/task_05_8/app_after_cancel.xml
+?? docs/reports/artifacts/task_05_8/app_before_restart.xml
+?? docs/reports/artifacts/task_05_8/app_dark_vi_restart.png
+?? docs/reports/artifacts/task_05_8/app_dark_vi_restart.xml
+?? docs/reports/artifacts/task_05_8/app_files.png
+?? docs/reports/artifacts/task_05_8/app_files.xml
+?? docs/reports/artifacts/task_05_8/app_home.png
+?? docs/reports/artifacts/task_05_8/app_home.xml
+?? docs/reports/artifacts/task_05_8/app_language_after_selection.png
+?? docs/reports/artifacts/task_05_8/app_language_picker_actual.png
+?? docs/reports/artifacts/task_05_8/app_language_selected.xml
+?? docs/reports/artifacts/task_05_8/app_language_selector.xml
+?? docs/reports/artifacts/task_05_8/app_naming_cancel.png
+?? docs/reports/artifacts/task_05_8/app_naming_cancel.xml
+?? docs/reports/artifacts/task_05_8/app_navigation_smoke.mp4
+?? docs/reports/artifacts/task_05_8/app_runtime_build_exit_code.txt
+?? docs/reports/artifacts/task_05_8/app_settings.xml
+?? docs/reports/artifacts/task_05_8/app_templates.png
+?? docs/reports/artifacts/task_05_8/app_templates.xml
+?? docs/reports/artifacts/task_05_8/app_theme_selector.xml
+?? docs/reports/artifacts/task_05_8/app_tools.png
+?? docs/reports/artifacts/task_05_8/app_tools.xml
+?? docs/reports/artifacts/task_05_8/audit_final_summary.json
+?? docs/reports/artifacts/task_05_8/avd_cleanup.txt
+?? docs/reports/artifacts/task_05_8/canonical_current_cases.json
+?? docs/reports/artifacts/task_05_8/coverage.lcov
+?? docs/reports/artifacts/task_05_8/coverage_summary.json
+?? docs/reports/artifacts/task_05_8/current_signed_pdf_after_print.png
+?? docs/reports/artifacts/task_05_8/current_signed_pdf_before_print.png
+?? docs/reports/artifacts/task_05_8/default_preferences_cases.csv
+?? docs/reports/artifacts/task_05_8/default_preferences_cases.json
+?? docs/reports/artifacts/task_05_8/default_preferences_events.jsonl
+?? docs/reports/artifacts/task_05_8/default_preferences_exit_code.txt
+?? docs/reports/artifacts/task_05_8/default_preferences_initial_wiring.jsonl
+?? docs/reports/artifacts/task_05_8/default_preferences_summary.json
+?? docs/reports/artifacts/task_05_8/devices_after_cleanup.txt
+?? docs/reports/artifacts/task_05_8/exploratory_cases.csv
+?? docs/reports/artifacts/task_05_8/exploratory_cases.json
+?? docs/reports/artifacts/task_05_8/exploratory_events.jsonl
+?? docs/reports/artifacts/task_05_8/exploratory_exit_code.txt
+?? docs/reports/artifacts/task_05_8/exploratory_summary.json
+?? docs/reports/artifacts/task_05_8/extract_android.py
+?? docs/reports/artifacts/task_05_8/feature_inventory_current.json
+?? docs/reports/artifacts/task_05_8/final_self_review.json
+?? docs/reports/artifacts/task_05_8/finalize_summary.py
+?? docs/reports/artifacts/task_05_8/git_diff_before.patch
+?? docs/reports/artifacts/task_05_8/git_diff_check_exit_code.txt
+?? docs/reports/artifacts/task_05_8/git_status_after.txt
+?? docs/reports/artifacts/task_05_8/git_status_before.txt
+?? docs/reports/artifacts/task_05_8/historical_artifact_preservation.json
+?? docs/reports/artifacts/task_05_8/historical_host_comparison.json
+?? docs/reports/artifacts/task_05_8/historical_probes_cases.csv
+?? docs/reports/artifacts/task_05_8/historical_probes_cases.json
+?? docs/reports/artifacts/task_05_8/historical_probes_events.jsonl
+?? docs/reports/artifacts/task_05_8/historical_probes_exit_code.txt
+?? docs/reports/artifacts/task_05_8/historical_probes_summary.json
+?? docs/reports/artifacts/task_05_8/host_cases.csv
+?? docs/reports/artifacts/task_05_8/host_cases.json
+?? docs/reports/artifacts/task_05_8/host_events.jsonl
+?? docs/reports/artifacts/task_05_8/host_exit_code.txt
+?? docs/reports/artifacts/task_05_8/host_summary.json
+?? docs/reports/artifacts/task_05_8/images_to_pdf_host_metrics.json
+?? docs/reports/artifacts/task_05_8/native_print_profile.json
+?? docs/reports/artifacts/task_05_8/native_print_ui_exit_code.txt
+?? docs/reports/artifacts/task_05_8/native_settings_profile.json
+?? docs/reports/artifacts/task_05_8/native_settings_profile_exit_code.txt
+?? docs/reports/artifacts/task_05_8/new_probes_historical_source_cases.csv
+?? docs/reports/artifacts/task_05_8/new_probes_historical_source_cases.json
+?? docs/reports/artifacts/task_05_8/new_probes_historical_source_events.jsonl
+?? docs/reports/artifacts/task_05_8/new_probes_historical_source_exit_code.txt
+?? docs/reports/artifacts/task_05_8/new_probes_historical_source_summary.json
+?? docs/reports/artifacts/task_05_8/observe_print_ui.py
+?? docs/reports/artifacts/task_05_8/ocr_plugin_lifecycle_source.java.txt
+?? docs/reports/artifacts/task_05_8/office_pdf_host_metrics.json
+?? docs/reports/artifacts/task_05_8/prepare_thumbnail_probe.py
+?? docs/reports/artifacts/task_05_8/probes/audit_adversarial_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_android_driver.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_android_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_default_preferences_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_native_settings_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_new_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_output_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_print_annotation_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_semantic_recheck_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_settings_picker_test.dart.txt
+?? docs/reports/artifacts/task_05_8/probes/audit_thumbnail_production_test.dart.txt
+?? docs/reports/artifacts/task_05_8/revision.txt
+?? docs/reports/artifacts/task_05_8/self_review.py
+?? docs/reports/artifacts/task_05_8/settings_picker_cases.csv
+?? docs/reports/artifacts/task_05_8/settings_picker_cases.json
+?? docs/reports/artifacts/task_05_8/settings_picker_events.jsonl
+?? docs/reports/artifacts/task_05_8/settings_picker_exit_code.txt
+?? docs/reports/artifacts/task_05_8/settings_picker_initial_timing.jsonl
+?? docs/reports/artifacts/task_05_8/settings_picker_offscreen_diagnostic.jsonl
+?? docs/reports/artifacts/task_05_8/settings_picker_summary.json
+?? docs/reports/artifacts/task_05_8/settings_picker_timing_diagnostic.jsonl
+?? docs/reports/artifacts/task_05_8/source_integrity_verification.json
+?? docs/reports/artifacts/task_05_8/source_manifest_before.json
+?? docs/reports/artifacts/task_05_8/storage_test_retry_cases.csv
+?? docs/reports/artifacts/task_05_8/storage_test_retry_cases.json
+?? docs/reports/artifacts/task_05_8/storage_test_retry_events.jsonl
+?? docs/reports/artifacts/task_05_8/storage_test_retry_exit_code.txt
+?? docs/reports/artifacts/task_05_8/storage_test_retry_summary.json
+?? docs/reports/artifacts/task_05_8/summarize.py
+?? docs/reports/artifacts/task_05_8/thumbnail_ab_disposition.txt
+?? docs/reports/artifacts/task_05_8/thumbnail_ab_memory_pressure.txt
+?? docs/reports/artifacts/task_05_8/thumbnail_ab_process_meminfo.txt
+?? docs/reports/artifacts/task_05_8/thumbnail_ab_top.txt
+?? docs/reports/artifacts/task_05_8/thumbnail_fixture_hashes.txt
+?? docs/reports/artifacts/task_05_8/thumbnail_probe_adaptation.diff
+?? docs/reports/artifacts/task_05_8/thumbnail_production_profile.json
+?? docs/reports/artifacts/task_05_8/thumbnail_production_profile_exit_code.txt
+?? docs/reports/artifacts/task_05_8/thumbnail_profile_exit_code.txt
+?? docs/reports/artifacts/thumbnail_memory/android_profile_after_bounded_pdf.json
+?? docs/reports/artifacts/thumbnail_memory/android_profile_after_final.json
+?? docs/reports/artifacts/thumbnail_memory/android_profile_after_target_codec.json
+?? docs/reports/artifacts/thumbnail_memory/android_profile_baseline.json
+?? docs/reports/artifacts/thumbnail_memory/android_profile_baseline_production_first.json
+?? docs/reports/documentapp_full_application_audit_report.md
+?? docs/reports/documentapp_full_application_issues.md
+?? docs/reports/documentapp_task_05_1_storage_safety_report.md
+?? docs/reports/documentapp_task_05_2_print_data_integrity_report.md
+?? docs/reports/documentapp_task_05_3_batch_save_report.md
+?? docs/reports/documentapp_task_05_4_signature_aspect_ratio_report.md
+?? docs/reports/documentapp_task_05_5_settings_accessibility_localization.md
+?? docs/reports/documentapp_task_05_6_thumbnail_memory_report.md
+?? docs/reports/documentapp_task_05_8_full_reaudit_report.md
+?? docs/reports/documentapp_task_05_8_issue_register.md
+?? docs/reports/documentapp_task_05_8_release_checklist.md
+?? integration_test/document_thumbnail_memory_android_test.dart
+?? integration_test/document_thumbnail_memory_driver.dart
+?? integration_test/print_annotation_android_test.dart
+?? integration_test/storage_safety_android_test.dart
+?? integration_test/task_05_4_driver.dart
+?? test/core/file_safety_test.dart
+?? test/services/document_thumbnail_service_test.dart
+?? test/services/tool_output_store_test.dart
+?? test/widgets/settings_accessibility_localization_test.dart

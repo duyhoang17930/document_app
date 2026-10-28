@@ -16,7 +16,7 @@ export 'document_template_library.dart';
 final class LocalDocumentLibrary extends ChangeNotifier {
   LocalDocumentLibrary._() : _directory = null, _rootOverride = null {
     database = DocumentAppDatabase.defaults();
-    repository = _NotifyingFileRepository(
+    repository = _NotifyingBatchFileRepository(
       DriftFileRepository(database),
       notifyListeners,
     );
@@ -27,7 +27,7 @@ final class LocalDocumentLibrary extends ChangeNotifier {
     : _directory = null,
       _rootOverride = root {
     database = DocumentAppDatabase.memory();
-    repository = _NotifyingFileRepository(
+    repository = _NotifyingBatchFileRepository(
       DriftFileRepository(database),
       notifyListeners,
     );
@@ -38,7 +38,7 @@ final class LocalDocumentLibrary extends ChangeNotifier {
     required this.database,
   }) : _directory = directory,
        _rootOverride = null {
-    repository = _NotifyingFileRepository(
+    repository = _NotifyingBatchFileRepository(
       DriftFileRepository(database),
       notifyListeners,
     );
@@ -229,8 +229,16 @@ final class LocalDocumentLibrary extends ChangeNotifier {
           folderId: raw['folderId'] as String?,
         );
         if (await repository.findById(item.id) != null) continue;
-        if (type == DocumentFileType.docx) await _recoverDocx(path);
-        if (await File(path).exists()) await repository.save(item);
+        if (type == DocumentFileType.docx) await _recoverDocx(item);
+        try {
+          await _fileService?.withExistingFile(item, (source) async {
+            await repository.save(
+              item.copyWith(location: SandboxLocation(source.path)),
+            );
+          });
+        } on CoreFailure {
+          // Unsafe or missing legacy paths are not registered as library files.
+        }
       }
     } on Object {
       // A corrupt legacy metadata file must not block database access.
@@ -259,25 +267,36 @@ final class LocalDocumentLibrary extends ChangeNotifier {
     }
   }
 
-  static Future<void> _recoverDocx(String path) async {
+  Future<void> _recoverDocx(FileItem item) async {
+    final files = _fileService;
+    if (files == null) return;
     try {
-      await const DocxFileStore().recover(Uri.file(path));
+      await files.withValidatedFilePath(
+        item,
+        (source) => const DocxFileStore().recover(Uri.file(source.path)),
+      );
     } catch (_) {
       // Retain artifacts and let the editor report an unrecoverable source.
     }
   }
 
   Future<void> _pruneMissingFiles() async {
+    final files = _fileService;
+    if (files == null) return;
     for (final item in await repository.list()) {
       final location = item.location;
       if (location is SandboxLocation &&
           item.type == DocumentFileType.docx &&
           _metadataFile != null &&
           await _isLibraryPath(location.path, _metadataFile!.parent)) {
-        await _recoverDocx(location.path);
+        await _recoverDocx(item);
       }
-      if (location is SandboxLocation && !await File(location.path).exists()) {
+      try {
+        await files.withExistingFile(item, (_) async {});
+      } on NotFoundFailure {
         await repository.delete(item.id);
+      } on PermissionFailure {
+        // Keep metadata for an inaccessible path without probing it directly.
       }
     }
   }
@@ -338,7 +357,7 @@ final class LocalDocumentLibrary extends ChangeNotifier {
 /// Adds one app-level change signal to the repository used by the local
 /// library. The core repository remains framework-agnostic; only the app
 /// library needs to notify mounted screens after a durable mutation.
-final class _NotifyingFileRepository implements FileRepository {
+class _NotifyingFileRepository implements FileRepository {
   _NotifyingFileRepository(this._delegate, this._onChanged);
 
   final FileRepository _delegate;
@@ -371,6 +390,25 @@ final class _NotifyingFileRepository implements FileRepository {
   @override
   Future<void> delete(String id) async {
     await _delegate.delete(id);
+    _onChanged();
+  }
+}
+
+final class _NotifyingBatchFileRepository extends _NotifyingFileRepository
+    implements BatchFileRepository {
+  _NotifyingBatchFileRepository(super._delegate, super._onChanged);
+
+  @override
+  Future<void> saveBatch(List<FileItem> items) async {
+    if (items.isEmpty) return;
+    await (_delegate as BatchFileRepository).saveBatch(items);
+    _onChanged();
+  }
+
+  @override
+  Future<void> discardBatch(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await (_delegate as BatchFileRepository).discardBatch(ids);
     _onChanged();
   }
 }

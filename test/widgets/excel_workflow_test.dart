@@ -68,7 +68,11 @@ void main() {
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: NonWordDocumentEditorPage(item: item, initialMode: 'Edit'),
+        home: NonWordDocumentEditorPage(
+          item: item,
+          fileService: SandboxFileService(root: root),
+          initialMode: 'Edit',
+        ),
       ),
     );
     await t.runAsync(() async {

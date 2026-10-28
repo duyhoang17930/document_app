@@ -135,6 +135,7 @@ void main() {
           path: '/editor',
           builder: (_, _) => DocumentEditorPage(
             item: item,
+            fileService: SandboxFileService(root: root),
             initialMode: mode,
             wordFileStore: store,
             wordPdf: render,

@@ -78,6 +78,29 @@ void main() {
       expect(quarterTurn.top, 400);
     },
   );
+  test('zoomed display coordinates map to the same crop-box page points', () {
+    const crop = PdfRect(25, 40, 425, 840);
+    const baseDisplay = Size(200, 400);
+    const displayPoint = Offset(50, 100);
+    const zoom = 2.5;
+    final zoomedDisplay = Size(
+      baseDisplay.width * zoom,
+      baseDisplay.height * zoom,
+    );
+    final zoomedPoint = Offset(displayPoint.dx * zoom, displayPoint.dy * zoom);
+
+    for (final rotation in [0, 90, 180, 270]) {
+      final base = pdfPlacementPoint(displayPoint, baseDisplay, crop, rotation);
+      final zoomed = pdfPlacementPoint(
+        zoomedPoint,
+        zoomedDisplay,
+        crop,
+        rotation,
+      );
+      expect(zoomed.dx, closeTo(base.dx, .001));
+      expect(zoomed.dy, closeTo(base.dy, .001));
+    }
+  });
   test(
     'page selection, structural edits, undo and reopen use current bytes',
     () async {

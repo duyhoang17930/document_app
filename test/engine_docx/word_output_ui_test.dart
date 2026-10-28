@@ -122,6 +122,7 @@ void main() {
                 sizeBytes: original.length,
                 modifiedAt: DateTime.now(),
               ),
+              fileService: SandboxFileService(root: root),
               wordFileStore: DocxFileStore(
                 exportDirectory: Directory('${root.path}/exports'),
               ),

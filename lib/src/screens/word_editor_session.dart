@@ -73,7 +73,12 @@ extension _WordWorkspaceSession on _DocumentEditorPageState {
     });
     try {
       await _wordSaver?.settle();
-      final source = await widget.wordFileStore.read(Uri.file(_path!));
+      final files = await _storageFiles();
+      if (files == null) throw const PermissionFailure();
+      final source = await files.withExistingFile(
+        widget.item,
+        (_) => widget.wordFileStore.read(Uri.file(_path!)),
+      );
       // Verify the saved file before releasing the in-memory editing session.
       await compute(validatedDocxPackage, source);
       if (!mounted) return;

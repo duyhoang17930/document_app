@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:document_app/design_system/design_system.dart';
+import '../l10n/app_localizations.dart';
 
 Future<Uint8List?> showSignatureCaptureDialog(BuildContext context) {
   return showDialog<Uint8List>(
@@ -110,8 +111,9 @@ final class _SignatureCaptureDialogState extends State<SignatureCaptureDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppDialog(
-      title: const Text('Draw signature'),
+      title: Text(l10n.signatureDrawTitle),
       content: SizedBox(
         width: 640,
         child: Column(
@@ -157,7 +159,7 @@ final class _SignatureCaptureDialogState extends State<SignatureCaptureDialog> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                'This is a reusable handwritten appearance, not a digital certificate.',
+                l10n.signatureDescription,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -167,15 +169,15 @@ final class _SignatureCaptureDialogState extends State<SignatureCaptureDialog> {
       actions: [
         TextButton(
           onPressed: () => setState(_strokes.clear),
-          child: const Text('Clear'),
+          child: Text(l10n.signatureClear),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: _hasInk ? _confirm : null,
-          child: const Text('Use signature'),
+          child: Text(l10n.signatureUse),
         ),
       ],
     );

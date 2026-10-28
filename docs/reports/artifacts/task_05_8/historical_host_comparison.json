@@ -1,0 +1,261 @@
+{
+  "matched": 734,
+  "historicalMissing": [
+    {
+      "suite": "test/engine_pdf/pdf_engine_test.dart",
+      "name": "handwritten image signatures persist and can move and resize"
+    },
+    {
+      "suite": "test/feature_settings/settings_repository_test.dart",
+      "name": "invalid persisted settings fail closed to defaults"
+    }
+  ],
+  "currentNew": [
+    {
+      "suite": "test/services/document_thumbnail_service_test.dart",
+      "name": "thumbnail image decoder keeps portrait and landscape aspect ratios within 288 px"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "rename waits for an in-flight coordinated file operation"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "allows a real nested document inside the canonical root"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "case-insensitive rename collision preserves both documents"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "sidecar recovery stays sandboxed after its source is removed"
+    },
+    {
+      "suite": "test/word_ui/word_print_settings_test.dart",
+      "name": "print preparation flattens printable image signatures on a copy"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "same-target simultaneous renames preserve both source contents"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "concurrent saves of one batch share a single persistence operation"
+    },
+    {
+      "suite": "test/widgets/settings_accessibility_localization_test.dart",
+      "name": "tool result close target is 48px and keeps close semantics"
+    },
+    {
+      "suite": "test/word_ui/word_print_settings_test.dart",
+      "name": "non-printable annotation is omitted from prepared print output"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "rejects traversal for read, write, delete and rename"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "cross-isolate renames coordinate through the shared OS lock file"
+    },
+    {
+      "suite": "test/engine_pdf/pdf_engine_test.dart",
+      "name": "signature placement remains valid on pages rotated 0, 90, 180 and 270"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "samples local output save latency and retained payload bytes"
+    },
+    {
+      "suite": "test/report_ui_regressions_test.dart",
+      "name": "saved tool output print and share resolve edited bytes after editor returns"
+    },
+    {
+      "suite": "test/word_ui/word_print_settings_test.dart",
+      "name": "print preparation flattens image, ink, markup, free-text, and text-stamp appearances"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "FA-07 rolls back a commit-then-throw batch and retry is idempotent"
+    },
+    {
+      "suite": "test/engine_pdf/pdf_engine_test.dart",
+      "name": "generic image annotations keep their existing stretch behavior"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "rollback retries a transient file deletion failure once"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "duplicate output names are uniquely stored and metadata failure rolls back"
+    },
+    {
+      "suite": "test/engine_pdf/pdf_engine_test.dart",
+      "name": "save and print preparation preserve signature and original page content"
+    },
+    {
+      "suite": "test/feature_settings/settings_repository_test.dart",
+      "name": "malformed JSON and unsupported root values return safe defaults"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "independent output batches can save concurrently without cross-rollback"
+    },
+    {
+      "suite": "test/services/document_thumbnail_service_test.dart",
+      "name": "thumbnail image decoder returns null for malformed or truncated image data"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "saved output resolves edited bytes and current renamed sandbox path"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "samples storage operation latency without a timing threshold"
+    },
+    {
+      "suite": "test/checklist/01_home/home_test.dart",
+      "name": "startup restores valid settings despite malformed siblings"
+    },
+    {
+      "suite": "test/engine_docx/docx_file_store_test.dart",
+      "name": "a stale editor save cannot recreate a document after rename"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "filesystem, validation, and cancellation failures roll back owned files"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "three-way contention repeatedly has exactly one winner"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "Drift batch registration rolls back all rows on a later ID conflict"
+    },
+    {
+      "suite": "test/engine_pdf/pdf_engine_test.dart",
+      "name": "invalid signature bytes and placement bounds do not mutate the PDF"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "rejects symlink parent and file targets that resolve outside"
+    },
+    {
+      "suite": "test/feature_settings/settings_repository_test.dart",
+      "name": "recovers invalid fields without discarding valid preferences"
+    },
+    {
+      "suite": "test/services/offline_document_tool_service_test.dart",
+      "name": "file based tool reads reject paths outside their configured sandbox"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "failed rename commit rolls binary back and leaves source metadata usable"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "local library batch commit notifies observers once"
+    },
+    {
+      "suite": "test/services/document_thumbnail_service_test.dart",
+      "name": "thumbnail image decoder preserves PNG alpha channel"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "invalid rename releases coordination for a later operation"
+    },
+    {
+      "suite": "test/widgets/settings_accessibility_localization_test.dart",
+      "name": "Cloud Files renders localized copy after locale changes"
+    },
+    {
+      "suite": "test/word_ui/word_print_settings_test.dart",
+      "name": "printable NoView signature is unhidden on the print copy and flattened"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "a stale save after rename cannot recreate the old source path"
+    },
+    {
+      "suite": "test/checklist/01_home/home_test.dart",
+      "name": "Home View all has an accessible target and navigates"
+    },
+    {
+      "suite": "test/services/document_thumbnail_service_test.dart",
+      "name": "thumbnail image decoder applies encoded-byte and decoded-pixel budgets"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "rename racing with delete leaves a complete, explainable outcome"
+    },
+    {
+      "suite": "test/services/document_thumbnail_service_test.dart",
+      "name": "thumbnail image decoder honors EXIF orientations 1, 3, 6 and 8"
+    },
+    {
+      "suite": "test/engine_pdf/pdf_placement_test.dart",
+      "name": "zoomed display coordinates map to the same crop-box page points"
+    },
+    {
+      "suite": "test/widgets/settings_accessibility_localization_test.dart",
+      "name": "cloud and signature action strings exist in both supported locales"
+    },
+    {
+      "suite": "test/engine_pdf/pdf_engine_test.dart",
+      "name": "signature image aspect fits wide, tall, square, tiny and large bounds"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "rejects absolute sibling-prefix injection and sandbox root itself"
+    },
+    {
+      "suite": "test/engine_pdf/pdf_engine_test.dart",
+      "name": "signature placement and repeated resize preserve aspect and center"
+    },
+    {
+      "suite": "test/widgets/settings_accessibility_localization_test.dart",
+      "name": "signature dialog localizes and remains usable on a small display"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "rename racing with a save preserves either the old or new full bytes"
+    },
+    {
+      "suite": "test/word_ui/word_print_settings_test.dart",
+      "name": "print preparation preserves fitted signature geometry, alpha and source bytes"
+    },
+    {
+      "suite": "test/feature_settings/settings_repository_test.dart",
+      "name": "null, missing and wrong-type fields use only their own defaults"
+    },
+    {
+      "suite": "test/engine_save_flow_test.dart",
+      "name": "stale XLSX and PPTX editor snapshots cannot recreate renamed sources"
+    },
+    {
+      "suite": "test/services/tool_output_store_test.dart",
+      "name": "failure at first, middle, or final repository save leaves no batch"
+    },
+    {
+      "suite": "test/core/file_safety_test.dart",
+      "name": "rename racing with import never overwrites either payload"
+    }
+  ],
+  "statusChanges": [
+    {
+      "suite": "test/word_pdf/word_pdf_storage_test.dart",
+      "name": "corrupt staging and metadata failure publish no result, then retry succeeds",
+      "old": "PASS",
+      "current": "FAIL"
+    },
+    {
+      "suite": "test/word_pdf/word_pdf_storage_test.dart",
+      "name": "cancel during metadata commit removes the new file and registration",
+      "old": "PASS",
+      "current": "FAIL"
+    }
+  ]
+}

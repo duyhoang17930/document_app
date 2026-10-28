@@ -23,12 +23,60 @@ void main() {
     expect(loaded.biometricLock, isTrue);
   });
 
-  test('invalid persisted settings fail closed to defaults', () async {
-    final store = InMemorySecureValueStore();
-    await store.write('document_app.settings', '{"theme":"unknown"}');
-    final loaded = await SecureSettingsRepository(store).load();
+  test(
+    'recovers invalid fields without discarding valid preferences',
+    () async {
+      final store = InMemorySecureValueStore();
+      const encoded =
+          '{"languageCode":"fr","theme":"dark","showThumbnails":"yes",'
+          '"showExtensions":false,"biometricLock":true,"futureField":42}';
+      await store.write('document_app.settings', encoded);
+      final repository = SecureSettingsRepository(store);
+      final loaded = await repository.load();
 
-    expect(loaded.theme, ThemePreference.system);
-    expect(loaded.showThumbnails, isTrue);
-  });
+      expect(loaded.languageCode, 'en');
+      expect(loaded.theme, ThemePreference.dark);
+      expect(loaded.showThumbnails, isTrue);
+      expect(loaded.showExtensions, isFalse);
+      expect(loaded.biometricLock, isTrue);
+      // Loading a recovered snapshot must not overwrite the malformed source.
+      expect(await store.read('document_app.settings'), encoded);
+    },
+  );
+
+  test(
+    'null, missing and wrong-type fields use only their own defaults',
+    () async {
+      final store = InMemorySecureValueStore();
+      await store.write(
+        'document_app.settings',
+        '{"languageCode":"vi","theme":null,"showThumbnails":null,'
+            '"showExtensions":0}',
+      );
+
+      final loaded = await SecureSettingsRepository(store).load();
+
+      expect(loaded.languageCode, 'vi');
+      expect(loaded.theme, ThemePreference.system);
+      expect(loaded.showThumbnails, isTrue);
+      expect(loaded.showExtensions, isTrue);
+      expect(loaded.biometricLock, isFalse);
+    },
+  );
+
+  test(
+    'malformed JSON and unsupported root values return safe defaults',
+    () async {
+      for (final encoded in ['{broken', 'null', '[]', '"legacy"']) {
+        final store = InMemorySecureValueStore();
+        await store.write('document_app.settings', encoded);
+
+        expect(
+          await SecureSettingsRepository(store).load(),
+          const SettingsSnapshot(),
+          reason: 'Stored value: $encoded',
+        );
+      }
+    },
+  );
 }

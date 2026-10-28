@@ -26,7 +26,7 @@ class _HomeRecentTools extends StatelessWidget {
       child: Container(
         height: 138,
         margin: const EdgeInsets.symmetric(horizontal: 14),
-        padding: const EdgeInsets.fromLTRB(15, 15, 15, 0),
+        padding: const EdgeInsets.fromLTRB(15, 4, 15, 0),
         decoration: BoxDecoration(
           color: scheme.surface,
           borderRadius: BorderRadius.all(Radius.circular(17)),
@@ -34,8 +34,9 @@ class _HomeRecentTools extends StatelessWidget {
         child: Column(
           children: [
             SizedBox(
-              height: 18,
+              height: 48,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   AppIconifyMaterial(
                     Icons.grid_view_outlined,
@@ -56,11 +57,12 @@ class _HomeRecentTools extends StatelessWidget {
                     ),
                   ),
                   InkWell(
+                    key: const ValueKey('home-recent-view-all'),
                     onTap: onViewAll,
                     borderRadius: BorderRadius.circular(8),
                     child: SizedBox(
                       width: 68,
-                      height: 18,
+                      height: 48,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
@@ -94,7 +96,7 @@ class _HomeRecentTools extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 4),
             if (tools.isEmpty)
               SizedBox(
                 height: 78,
@@ -115,7 +117,7 @@ class _HomeRecentTools extends StatelessWidget {
               )
             else
               SizedBox(
-                height: 84,
+                height: 82,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     const itemWidth = 78.0;

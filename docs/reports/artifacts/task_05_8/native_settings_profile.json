@@ -1,0 +1,12 @@
+{
+  "nativeSettings": {
+    "entrypoint": "lib/main.dart imported by file URI",
+    "startLanguage": "en",
+    "selectedLanguage": "vi",
+    "localizedVisibleLabel": true,
+    "darkThemeApplied": true,
+    "persistedFileReadback": true,
+    "rootReconstructionRestored": true,
+    "osProcessKillTested": false
+  }
+}

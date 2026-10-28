@@ -1,0 +1,107 @@
+{
+  "date": "2026-10-28",
+  "timezone": "Asia/Bangkok",
+  "sourceRevision": "73d99477e1cbe44b9b3fa162506db69192b55809",
+  "mode": "STRICT AUDIT ONLY; no production/test/config/dependency changes",
+  "dirtySnapshotManifestSha256": "c5c5857159d9bf8842f1473ad757022a5596a4461714e7cc71cf2c11f246e0f5",
+  "inventory": {
+    "baselineCapabilityRecordsReconciled": 173,
+    "modules": 15,
+    "registeredRoutes": 13,
+    "toolEntries": 17,
+    "sourcePathPresenceIsNotExecutedCoverage": true
+  },
+  "execution": {
+    "caseRecords": 821,
+    "PASS": 785,
+    "FAIL": 10,
+    "SKIPPED": 25,
+    "BLOCKED": 1,
+    "host": {
+      "cases": 792,
+      "PASS": 765,
+      "FAIL": 2,
+      "SKIPPED": 25,
+      "BLOCKED": 0
+    },
+    "additionalHostSettingsRoute": {
+      "cases": 1,
+      "PASS": 1
+    },
+    "android": {
+      "cases": 15,
+      "PASS": 15
+    },
+    "historicalRaw": {
+      "cases": 7,
+      "PASS": 4,
+      "FAIL": 3
+    },
+    "newAdversarial": {
+      "cases": 5,
+      "FAIL": 5
+    },
+    "unsafeBenchmark": {
+      "cases": 1,
+      "BLOCKED": 1
+    },
+    "failureClassification": {
+      "hostLockContractFailures": 2,
+      "historicalLockOrGenericImageContractFailures": 3,
+      "newBehaviorAssertions": 5
+    },
+    "excluded": "Hidden setup/teardown, three semantic supplemental rechecks, five-case isolated host retry, four baseline-source diagnostic probes, benchmark samples, observer attempts, initial default-probe compile wiring error and manual screenshots are not added again.",
+    "environmentBlockedGroups": [
+      "iOS runtime/build (no macOS/Xcode/device)",
+      "Physical-device verification (no Android/iOS/camera/printer hardware)"
+    ]
+  },
+  "coverage": {
+    "files": 275,
+    "hitLines": 22917,
+    "measuredLines": 31595,
+    "linePercent": 72.53,
+    "scope": "Host LCOV measured Dart files only, excluding generated g.dart/AppLocalizations. No native/JS/device coverage implied."
+  },
+  "findings": {
+    "fixedVerifiedFA": 3,
+    "fixedPartiallyVerifiedFA": 6,
+    "regressedFA": 1,
+    "knownLimitationFA": 1,
+    "delegatedReleaseGates": 4,
+    "newRARecords": 6,
+    "newClassification": {
+      "behaviorDefects": 4,
+      "testContractRegression": 1,
+      "lifecycleRisk": 1
+    },
+    "regressionFamilies": 3,
+    "remainingUniqueFamiliesIncludingGates": {
+      "P0": 0,
+      "P1": 4,
+      "P2": 4,
+      "P3": 3
+    },
+    "deduplication": "FA-01 and RA-01 are the same current issue family; do not add twice.",
+    "notFullyClosedIncludingPartialVerification": {
+      "P0": 0,
+      "P1": 7,
+      "P2": 7,
+      "P3": 3,
+      "note": "Adds six fixed-partially-verified historical FA records at their historical severity; these are verification gaps, not six additional current reproduced bugs."
+    }
+  },
+  "readiness": {
+    "functional": "NOT READY",
+    "performanceStability": "INSUFFICIENT EVIDENCE",
+    "platformCoverage": "PARTIAL — Windows/Android; Apple/physical gaps",
+    "delegatedGates": "PENDING EVIDENCE",
+    "overallStore": "NOT READY"
+  },
+  "sourceIntegrity": {
+    "checkedFiles": 1245,
+    "changedFiles": [],
+    "addedFiles": [],
+    "unchanged": true
+  }
+}

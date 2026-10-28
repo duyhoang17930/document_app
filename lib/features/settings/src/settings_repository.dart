@@ -52,24 +52,41 @@ final class SecureSettingsRepository implements SettingsRepository {
   Future<SettingsSnapshot> load() async {
     final encoded = await store.read(_key);
     if (encoded == null) return const SettingsSnapshot();
+    Object? decoded;
     try {
-      final json = jsonDecode(encoded);
-      if (json is! Map<String, dynamic>) return const SettingsSnapshot();
-      return SettingsSnapshot(
-        languageCode: json['languageCode'] as String? ?? 'en',
-        theme: ThemePreference.values.byName(
-          json['theme'] as String? ?? ThemePreference.system.name,
-        ),
-        showThumbnails: json['showThumbnails'] as bool? ?? true,
-        showExtensions: json['showExtensions'] as bool? ?? true,
-        biometricLock: json['biometricLock'] as bool? ?? false,
-      );
+      decoded = jsonDecode(encoded);
     } on FormatException {
       return const SettingsSnapshot();
-    } on ArgumentError {
+    }
+
+    if (decoded is! Map<String, dynamic>) {
       return const SettingsSnapshot();
     }
+
+    // Validate each value independently so one stale field cannot discard
+    // other valid settings.
+    return SettingsSnapshot(
+      languageCode: _languageCode(decoded['languageCode']),
+      theme: _themePreference(decoded['theme']),
+      showThumbnails: _boolean(decoded['showThumbnails'], fallback: true),
+      showExtensions: _boolean(decoded['showExtensions'], fallback: true),
+      biometricLock: _boolean(decoded['biometricLock'], fallback: false),
+    );
   }
+
+  static String _languageCode(Object? value) => value == 'vi' ? 'vi' : 'en';
+
+  static ThemePreference _themePreference(Object? value) {
+    if (value is String) {
+      for (final preference in ThemePreference.values) {
+        if (preference.name == value) return preference;
+      }
+    }
+    return ThemePreference.system;
+  }
+
+  static bool _boolean(Object? value, {required bool fallback}) =>
+      value is bool ? value : fallback;
 
   @override
   Future<void> save(SettingsSnapshot settings) {

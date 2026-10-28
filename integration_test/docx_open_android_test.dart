@@ -60,6 +60,7 @@ void main() {
               path: '/editor',
               builder: (_, _) => DocumentEditorPage(
                 item: item,
+                fileService: SandboxFileService(root: root),
                 wordDraftStore: WordDraftStore(
                   root: Directory('${root.path}/drafts'),
                 ),

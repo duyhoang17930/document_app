@@ -1,10 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:document_app/core/document_app_core.dart';
+import 'package:document_app/features/settings/settings.dart';
+import 'package:document_app/src/app.dart';
+import 'package:document_app/src/l10n/app_localizations.dart';
+import 'package:document_app/src/screens/app_pages.dart';
 import 'package:document_app/src/services/local_document_library.dart';
 import '../test_fixtures/test_helpers.dart';
 
 void main() {
   setupChecklistTestStorage();
+
+  testWidgets('Home View all has an accessible target and navigates', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final semanticsHandle = tester.ensureSemantics();
+
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const Scaffold(body: HomePage()),
+        ),
+        GoRoute(
+          path: '/tools',
+          builder: (context, state) =>
+              const Scaffold(body: Text('Tools destination')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final viewAll = find.byKey(const ValueKey('home-recent-view-all'));
+    expect(tester.getSize(viewAll), const Size(68, 48));
+    final node = tester.getSemantics(viewAll);
+    expect(node.getSemanticsData().label, 'View all');
+    expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    semanticsHandle.dispose();
+
+    await tester.tap(viewAll);
+    await tester.pumpAndSettle();
+    expect(find.text('Tools destination'), findsOneWidget);
+  });
+
+  testWidgets('startup restores valid settings despite malformed siblings', (
+    tester,
+  ) async {
+    final store = InMemorySecureValueStore();
+    await store.write(
+      'document_app.settings',
+      '{"languageCode":"vi","theme":[],"showThumbnails":false,'
+          '"showExtensions":"false","biometricLock":true}',
+    );
+    final container = ProviderContainer(
+      overrides: [
+        settingsRepositoryProvider.overrideWithValue(
+          SecureSettingsRepository(store),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const DocumentApp(),
+      ),
+    );
+    await tester.pump();
+
+    expect(container.read(localeProvider), const Locale('vi'));
+    expect(container.read(themeModeProvider), ThemeMode.system);
+    expect(container.read(showThumbnailsProvider), isFalse);
+    expect(container.read(showExtensionsProvider), isTrue);
+    expect(
+      await store.read('document_app.settings'),
+      '{"languageCode":"vi","theme":[],"showThumbnails":false,'
+      '"showExtensions":"false","biometricLock":true}',
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 
   group('Checklist 1: Home - 🤖 Auto', () {
     // Checklist 1: "[P0] Mở app lần đầu → đủ 4 file Welcome, mở được cả 4, có nội dung thật"
