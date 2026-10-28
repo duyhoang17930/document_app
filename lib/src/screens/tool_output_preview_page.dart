@@ -432,7 +432,24 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
         key: ValueKey('output-preview-$_previewRevision'),
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
-        child: SizedBox(height: 320, child: _preview()),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: Theme.of(context)
+                .colorScheme
+                .outlineVariant
+                .withValues(alpha: 0.7),
+          ),
+        ),
+        color: Theme.of(context).colorScheme.brightness == Brightness.light
+            ? const Color(0xFFF8F8FC)
+            : Theme.of(context).colorScheme.surfaceContainerHighest,
+        child: SizedBox(
+          height: 360,
+          width: double.infinity,
+          child: _preview(),
+        ),
       ),
     ],
   );
@@ -484,7 +501,15 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
       DocumentFileType.xlsx ||
       DocumentFileType.pptx => _officePreview(part, bytes!),
       DocumentFileType.unknown when name.toLowerCase().endsWith('.txt') =>
-        SelectableText(utf8.decode(bytes!, allowMalformed: true)),
+        SingleChildScrollView(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: SelectableText(
+            bytes == null ? '' : utf8.decode(bytes, allowMalformed: true),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              height: 1.5,
+            ),
+          ),
+        ),
       _ => _archivePreview(),
     };
   }
@@ -501,9 +526,12 @@ class _ToolOutputPreviewPageState extends State<ToolOutputPreviewPage> {
         _ => '',
       };
       return SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: SelectableText(
           text.isEmpty ? 'The output contains no previewable text.' : text,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            height: 1.5,
+          ),
         ),
       );
     } catch (_) {

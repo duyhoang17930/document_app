@@ -17,12 +17,14 @@ final class OcrReviewArgs {
     required this.baseName,
     this.initialResults = const [],
     this.sourcePdfBytes,
+    this.initialLanguage,
   });
 
   final List<OcrImagePage> pages;
   final String baseName;
   final List<OcrPageResult> initialResults;
   final Uint8List? sourcePdfBytes;
+  final OcrLanguage? initialLanguage;
 }
 
 class ScanOcrPage extends StatefulWidget {
@@ -38,19 +40,37 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
   final _service = const OfflineOcrService();
   final _controllers = <int, TextEditingController>{};
   List<OcrPageResult> _results = const [];
-  OcrLanguage _language = OcrLanguage.english;
+  late OcrLanguage _language;
   bool _busy = false;
   bool _cancelRequested = false;
   String? _error;
   String? _progress;
+  bool _initialized = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.args.initialResults.isNotEmpty) {
-      _setResults(widget.args.initialResults);
-    } else {
-      _runOcr();
+    _language = widget.args.initialLanguage ?? OcrLanguage.english;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      if (widget.args.initialLanguage != null) {
+        _language = widget.args.initialLanguage!;
+      } else {
+        final isVi = Localizations.localeOf(context).languageCode == 'vi';
+        _language = isVi ? OcrLanguage.englishVietnamese : OcrLanguage.english;
+      }
+      if (widget.args.initialResults.isNotEmpty) {
+        _setResults(widget.args.initialResults);
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _runOcr();
+        });
+      }
     }
   }
 
@@ -219,16 +239,18 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final complete =
         _results.isNotEmpty &&
         (widget.args.sourcePdfBytes != null ||
             _results.length == widget.args.pages.length) &&
         !_busy;
     final canRetry = !_busy && !complete;
-    final copiedMessage = AppLocalizations.of(context).actionSucceeded;
+    final copiedMessage = l10n.actionSucceeded;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context).uiOfflineOCR),
+        title: Text(l10n.uiOfflineOCR),
         leading: BackButton(
           onPressed: () {
             _cancelRequested = true;
@@ -236,106 +258,188 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
           },
         ),
         actions: [
-          if (!_busy)
+          if (!_busy && _results.isNotEmpty)
             IconButton(
               onPressed: _copyAll,
               icon: const AppIconifyMaterial(Icons.copy_outlined),
-              tooltip: AppLocalizations.of(context).uiCopyAllText,
+              tooltip: l10n.uiCopyAllText,
             ),
         ],
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(AppLocalizations.of(context).language),
-                const SizedBox(width: AppSpacing.md),
-                DropdownButton<OcrLanguage>(
-                  isExpanded: true,
-                  value: _language,
-                  onChanged: _busy || widget.args.sourcePdfBytes != null
-                      ? null
-                      : (value) {
-                          if (value == null) return;
-                          setState(() => _language = value);
-                          _runOcr();
-                        },
-                  items: [
-                    DropdownMenuItem(
-                      value: OcrLanguage.english,
-                      child: Text(AppLocalizations.of(context).englishLanguage),
-                    ),
-                    DropdownMenuItem(
-                      value: OcrLanguage.vietnamese,
-                      child: Text(
-                        AppLocalizations.of(context).vietnameseLanguage,
+          if (_progress != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer
+                      .withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .primary
+                        .withValues(alpha: 0.25),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
-                    DropdownMenuItem(
-                      value: OcrLanguage.englishVietnamese,
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
                       child: Text(
-                        '${AppLocalizations.of(context).englishLanguage} + ${AppLocalizations.of(context).vietnameseLanguage}',
+                        _progress!,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
-          ),
-          if (_progress != null) ...[
-            const LinearProgressIndicator(),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: Text(_progress!),
-            ),
-          ],
           if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              child: Column(
-                children: [
-                  Text(_error!, textAlign: TextAlign.center),
-                  const SizedBox(height: AppSpacing.md),
-                  OutlinedButton(
-                    onPressed: _runOcr,
-                    child: Text(AppLocalizations.of(context).retry),
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        _error!,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      FilledButton.tonal(
+                        onPressed: _runOcr,
+                        child: Text(l10n.retry),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             )
           else
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.all(AppSpacing.md),
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                ),
                 itemCount: _results.length,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpacing.md),
                 itemBuilder: (context, index) {
                   final result = _results[index];
                   final controller = _controllers[result.pageIndex]!;
                   return Card(
+                    elevation: 0,
+                    margin: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .outlineVariant
+                            .withValues(alpha: 0.6),
+                      ),
+                    ),
+                    color: Theme.of(context).colorScheme.brightness ==
+                            Brightness.light
+                        ? Colors.white
+                        : Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.35),
                     child: Padding(
                       padding: const EdgeInsets.all(AppSpacing.md),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Page ${index + 1}',
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                          const SizedBox(height: AppSpacing.sm),
-                          TextField(
-                            controller: controller,
-                            readOnly: widget.args.sourcePdfBytes != null,
-                            minLines: 4,
-                            maxLines: 12,
-                            decoration: InputDecoration(
-                              hintText: AppLocalizations.of(
-                                context,
-                              ).uiNoTextRecognizedOnThisPage,
-                              border: const OutlineInputBorder(),
-                              suffixIcon: IconButton(
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .primary
+                                      .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AppIconifyMaterial(
+                                      Icons.description_outlined,
+                                      size: 14,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Page ${index + 1}',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
+                                      ),
+                                    ),
+                                    if (_results.length > 1) ...[
+                                      Text(
+                                        ' / ${_results.length}',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary
+                                              .withValues(alpha: 0.7),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              TextButton.icon(
                                 onPressed: () async {
                                   await Clipboard.setData(
                                     ClipboardData(text: controller.text),
@@ -347,9 +451,78 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
                                     );
                                   }
                                 },
-                                icon: const AppIconifyMaterial(
-                                  Icons.copy_outlined,
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
                                 ),
+                                icon: AppIconifyMaterial(
+                                  Icons.copy_outlined,
+                                  size: 15,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                label: Text(
+                                  l10n.editorCopy,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600,
+                                    color:
+                                        Theme.of(context).colorScheme.primary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.brightness ==
+                                      Brightness.light
+                                  ? const Color(0xFFF8F9FA)
+                                  : Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest
+                                      .withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outlineVariant
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            child: TextField(
+                              controller: controller,
+                              readOnly: widget.args.sourcePdfBytes != null,
+                              minLines: 4,
+                              maxLines: 14,
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                height: 1.5,
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                                hintText: l10n.uiNoTextRecognizedOnThisPage,
+                                hintStyle: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant
+                                      .withValues(alpha: 0.6),
+                                  fontSize: 14,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
                               ),
                             ),
                           ),
@@ -364,26 +537,51 @@ class _ScanOcrPageState extends State<ScanOcrPage> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: FilledButton.icon(
-            onPressed: _busy
-                ? () => setState(() => _cancelRequested = true)
-                : complete
-                ? _export
-                : canRetry
-                ? _runOcr
-                : null,
-            icon: AppIconifyMaterial(
-              _busy
-                  ? Icons.stop_circle_outlined
-                  : Icons.picture_as_pdf_outlined,
-            ),
-            label: Text(
-              _busy
-                  ? AppLocalizations.of(context).uiCancelProcessing
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: SizedBox(
+            height: 50,
+            child: FilledButton.icon(
+              onPressed: _busy
+                  ? () => setState(() => _cancelRequested = true)
                   : complete
-                  ? AppLocalizations.of(context).uiExportPDF
-                  : AppLocalizations.of(context).retry,
+                  ? _export
+                  : canRetry
+                  ? _runOcr
+                  : null,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF2588F8),
+                foregroundColor: Colors.white,
+                disabledBackgroundColor:
+                    Theme.of(context).colorScheme.surfaceContainerHighest,
+                disabledForegroundColor:
+                    Theme.of(context).colorScheme.onSurfaceVariant,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              icon: AppIconifyMaterial(
+                _busy
+                    ? Icons.stop_circle_outlined
+                    : Icons.picture_as_pdf_outlined,
+                size: 20,
+                color: Colors.white,
+              ),
+              label: Text(
+                _busy
+                    ? l10n.uiCancelProcessing
+                    : complete
+                    ? l10n.uiExportPDF
+                    : l10n.retry,
+              ),
             ),
           ),
         ),

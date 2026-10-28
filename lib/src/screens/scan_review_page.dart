@@ -201,17 +201,56 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isVi = Localizations.localeOf(context).languageCode == 'vi';
+    final pageCountText = isVi
+        ? '${_pages.length} trang'
+        : '${_pages.length} ${_pages.length == 1 ? 'page' : 'pages'}';
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('${_pages.length} pages'),
+        centerTitle: true,
+        leadingWidth: 84,
         leading: TextButton(
           onPressed: () => context.pop(),
-          child: Text(AppLocalizations.of(context).cancel),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          ),
+          child: Text(
+            AppLocalizations.of(context).cancel,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.visible,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        title: Text(
+          pageCountText,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         actions: [
-          TextButton(
-            onPressed: _exporting || _pages.isEmpty ? null : _export,
-            child: Text(AppLocalizations.of(context).done),
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.xs),
+            child: TextButton(
+              onPressed: _exporting || _pages.isEmpty ? null : _export,
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.primary,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              ),
+              child: Text(
+                AppLocalizations.of(context).done,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ),
         ],
       ),
