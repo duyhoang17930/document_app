@@ -205,6 +205,9 @@ extension _EditorLoading on _NonWordDocumentEditorPageState {
             source: model,
             readOnly: _officePreviewMode,
             tool: _pdfCanvasTool,
+            // Compatibility hook for viewer closures retained by hot reload.
+            // This callback intentionally does not create notes.
+            onNoteRequested: _addPdfNoteAt,
             onAreaSelected: _applyPdfArea,
             onSelectionChanged: () {
               if (mounted) _updateState(() {});

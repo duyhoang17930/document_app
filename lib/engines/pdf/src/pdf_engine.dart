@@ -10,6 +10,7 @@ import 'package:document_app/core/document_app_core.dart';
 import 'pdf_mutation.dart';
 import 'pdf_binary_save_service.dart';
 import 'pdf_placement_overlay.dart';
+import 'pdf_text_redaction.dart';
 export 'pdf_placement_overlay.dart' show PdfCanvasTool;
 
 class PdfSource {
@@ -28,6 +29,27 @@ class PdfSource {
   bool hasSearch = false;
   bool get hasSearchMatches => _searcher?.hasMatches ?? false;
   int get searchMatchCount => _searcher?.matches.length ?? 0;
+  ({int pageIndex, PdfRect rect})? markedTextAnnotation;
+  bool get hasSelectedText =>
+      markedTextAnnotation != null ||
+      (viewer.isReady && viewer.textSelectionDelegate.hasSelectedText);
+
+  Future<Map<int, List<PdfRect>>> selectedTextRedactionRegions() async {
+    // Native selection changes are debounced by pdfrx. Read its current state
+    // before the last annotation selection so Apply cannot use a stale box.
+    if (viewer.isReady && viewer.textSelectionDelegate.hasSelectedText) {
+      final ranges = await viewer.textSelectionDelegate.getSelectedTextRanges();
+      return pdfTextRedactionRegions(ranges, adapter.pageTextBounds);
+    }
+    final annotation = markedTextAnnotation;
+    if (annotation != null) {
+      return {
+        annotation.pageIndex: [annotation.rect],
+      };
+    }
+    return {};
+  }
+
   void _notifySearchState() {
     if (!_disposed) searchState.value++;
   }
@@ -43,6 +65,7 @@ class PdfSource {
   int get revision => _revision;
 
   void markViewerDirty() {
+    markedTextAnnotation = null;
     _revision++;
     _searcher?.dispose();
     _searcher = null;
@@ -179,6 +202,15 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
       oldWidget.source.searchState.removeListener(_searchChanged);
       widget.source.searchState.addListener(_searchChanged);
     }
+    if (oldWidget.tool == PdfCanvasTool.markText &&
+        widget.tool != oldWidget.tool) {
+      widget.source.markedTextAnnotation = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.source.viewer.isReady) {
+          widget.source.viewer.textSelectionDelegate.clearTextSelection();
+        }
+      });
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) widget.source.attachSearcher();
     });
@@ -203,6 +235,32 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
       initialPageNumber: widget.source.adapter.activePageIndex + 1,
       passwordProvider: () => widget.source.password,
       params: PdfViewerParams(
+        textSelectionParams: widget.tool == PdfCanvasTool.markText
+            ? PdfTextSelectionParams(
+                enableSelectionHandles: false,
+                onTextSelectionChange: (_) {
+                  if (widget
+                      .source
+                      .viewer
+                      .textSelectionDelegate
+                      .hasSelectedText) {
+                    widget.source.markedTextAnnotation = null;
+                  }
+                  _searchChanged();
+                },
+                showContextMenuAutomatically: false,
+              )
+            : null,
+        onGeneralTap: widget.tool != PdfCanvasTool.markText
+            ? null
+            : (_, controller, details) {
+                if (details.type != PdfViewerGeneralTapType.tap) return false;
+                widget.source.markedTextAnnotation = null;
+                controller.textSelectionDelegate.selectWord(
+                  details.documentPosition,
+                );
+                return true;
+              },
         onViewerReady: (_, controller) {
           final viewport = _gestureViewport;
           _gestureViewport = null;
@@ -211,7 +269,33 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
           }
         },
         pageOverlaysBuilder: (context, pageRect, page) => [
-          if (!widget.readOnly)
+          if (!widget.readOnly && widget.tool == PdfCanvasTool.markText)
+            for (final rect in widget.source.adapter.freeTextRects(
+              page.pageNumber - 1,
+            ))
+              Positioned.fromRect(
+                rect: pdfDisplayRect(
+                  rect,
+                  pageRect.size,
+                  widget.source.adapter.pageCropBox(page.pageNumber - 1),
+                  widget.source.adapter.pageRotation(page.pageNumber - 1),
+                ),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => _markTextAnnotation(page.pageNumber - 1, rect),
+                  onPanStart: (_) =>
+                      _markTextAnnotation(page.pageNumber - 1, rect),
+                  child: ColoredBox(
+                    color:
+                        widget.source.markedTextAnnotation?.pageIndex ==
+                                page.pageNumber - 1 &&
+                            widget.source.markedTextAnnotation?.rect == rect
+                        ? Colors.blue.withValues(alpha: .25)
+                        : Colors.transparent,
+                  ),
+                ),
+              ),
+          if (!widget.readOnly && widget.tool != PdfCanvasTool.markText)
             Positioned.fill(
               child: PdfAnnotationOverlay(
                 adapter: widget.source.adapter,
@@ -245,5 +329,11 @@ class _PdfEditorViewerState extends State<PdfEditorViewer> {
         },
       ),
     );
+  }
+
+  void _markTextAnnotation(int pageIndex, PdfRect rect) {
+    widget.source.viewer.textSelectionDelegate.clearTextSelection();
+    widget.source.markedTextAnnotation = (pageIndex: pageIndex, rect: rect);
+    _searchChanged();
   }
 }

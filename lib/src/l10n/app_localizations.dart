@@ -3415,6 +3415,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Stroke width'**
   String get wordStrokeThickness;
+
+  /// No description provided for @pdfRedactionUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This page contains images, nested content, or embedded fonts that this editor cannot safely redact. No changes were applied.'**
+  String get pdfRedactionUnsupported;
 }
 
 class _AppLocalizationsDelegate

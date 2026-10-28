@@ -1770,4 +1770,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wordStrokeThickness => 'Stroke width';
+
+  @override
+  String get pdfRedactionUnsupported =>
+      'This page contains images, nested content, or embedded fonts that this editor cannot safely redact. No changes were applied.';
 }

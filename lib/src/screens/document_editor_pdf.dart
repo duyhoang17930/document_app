@@ -1,6 +1,10 @@
 part of 'non_word_document_editor_page.dart';
 
 extension _EditorPdfActions on _NonWordDocumentEditorPageState {
+  // Old viewer closures can retain this tear-off across hot reload. Page taps
+  // no longer insert notes; keep the compatibility entry point inert.
+  void _addPdfNoteAt(int pageIndex, Offset point) {}
+
   Future<void> _handlePdfAction(String action) async {
     final source = _pdfSource;
     if (source == null) return;
@@ -99,10 +103,21 @@ extension _EditorPdfActions on _NonWordDocumentEditorPageState {
         }
         adapter.deleteSelected();
       case 'Apply':
+        final textRegions = _pdfCanvasTool == PdfCanvasTool.markText
+            ? await source.selectedTextRedactionRegions()
+            : <int, List<PdfRect>>{};
+        if (!mounted) return;
+        try {
+          adapter.validateRedactions(textRegions: textRegions);
+        } on UnsupportedPdfRedaction {
+          _showCapability(l.pdfRedactionUnsupported);
+          return;
+        }
         if (!await _confirmPdfOperation(l.editorApply, l.pdfRedactionWarning)) {
           return;
         }
-        if (!adapter.applyRedactions()) {
+        if (!mounted) return;
+        if (!adapter.applyRedactions(textRegions: textRegions)) {
           _showCapability(l.pdfMarkRedactionFirst);
         }
       case 'Delete':

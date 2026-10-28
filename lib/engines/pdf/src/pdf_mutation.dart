@@ -3,7 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' show Color;
 import 'package:pdf_document/pdf_document.dart';
-import 'package:pdf_cos/pdf_cos.dart' show CosString;
+import 'package:pdf_cos/pdf_cos.dart'
+    show CosString, CosDictionary, CosName, CosArray, CosInteger;
+
+class UnsupportedPdfRedaction implements Exception {
+  const UnsupportedPdfRedaction();
+}
 
 enum PdfMutationCapability {
   textAnnotation,
@@ -80,6 +85,11 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   List<PdfRect> annotationRects(int pageIndex) => [
     for (final annotation in _document.page(pageIndex).annotations)
       annotation.rect,
+  ];
+
+  List<PdfRect> freeTextRects(int pageIndex) => [
+    for (final annotation in _document.page(pageIndex).annotations)
+      if (annotation.subtype == 'FreeText') annotation.rect,
   ];
 
   void selectAnnotation(int pageIndex, int index) {
@@ -259,6 +269,18 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
     return _document.page(pageIndex).cropBox;
   }
 
+  PdfRect pageTextBounds(int pageIndex) {
+    final page = _document.page(pageIndex);
+    final crop = page.cropBox;
+    final media = page.mediaBox;
+    return PdfRect(
+      math.max(crop.left, media.left),
+      math.max(crop.bottom, media.bottom),
+      math.min(crop.right, media.right),
+      math.min(crop.top, media.top),
+    );
+  }
+
   PdfRect? get selectedAnnotationRect {
     final annotation = _findSelectedAnnotation();
     return annotation?.rect;
@@ -418,7 +440,7 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
       pageIndex: pageIndex,
       rect: rect,
       operation: (editor, page, box, name) {
-        editor.addRedaction(page, [box], fillColor: 0x000000, name: name);
+        editor.addRedaction(page, [box], fillColor: 0xffffff, name: name);
       },
     );
   }
@@ -599,13 +621,96 @@ final class PdfEditingMutationAdapter implements PdfMutationAdapter {
   /// Applies marked redactions through the engine's content-stream rewrite.
   /// The result is compacted, so the previous content revision is not kept in
   /// the exported bytes and redacted text cannot be recovered from it.
-  bool applyRedactions() {
+  void validateRedactions({Map<int, List<PdfRect>> textRegions = const {}}) {
+    for (var index = 0; index < pageCount; index++) {
+      final page = _document.page(index);
+      final regions = [
+        ...?textRegions[index],
+        for (final annotation in page.annotations)
+          if (annotation.subtype == 'Redact') annotation.rect,
+      ];
+      if (regions.isEmpty) continue;
+      // pdf_document 3.8 retains partially covered XObjects/inline images and
+      // drops whole Type0 text operations. Fail closed instead of disguising
+      // retained content or removing neighboring words. Inspect used elements,
+      // not merely resources (which may contain unused fonts/forms).
+      final elements = PdfPageElements.of(_document, index).elements;
+      final fonts = _document.cos.resolve(page.resources['Font']);
+      for (final element in elements) {
+        if (element.kind == PdfElementKind.form ||
+            element.kind == PdfElementKind.image ||
+            element.kind == PdfElementKind.inlineImage) {
+          throw const UnsupportedPdfRedaction();
+        }
+        if (element.kind == PdfElementKind.text &&
+            element.resourceName != null &&
+            fonts is CosDictionary) {
+          final font = _document.cos.resolve(fonts[element.resourceName!]);
+          if (font is CosDictionary) {
+            final subtype = _document.cos.resolve(font['Subtype']);
+            if (subtype is CosName && subtype.value == 'Type0') {
+              throw const UnsupportedPdfRedaction();
+            }
+          }
+        }
+      }
+      for (final annotation in page.annotations) {
+        if (annotation.subtype == 'Redact') continue;
+        final box = annotation.rect;
+        final intersects = regions.any(
+          (r) =>
+              box.left < r.right &&
+              box.right > r.left &&
+              box.bottom < r.top &&
+              box.top > r.bottom,
+        );
+        final covered = regions.any(
+          (r) =>
+              box.left >= r.left &&
+              box.right <= r.right &&
+              box.bottom >= r.bottom &&
+              box.top <= r.top,
+        );
+        if (intersects && !covered) throw const UnsupportedPdfRedaction();
+      }
+    }
+  }
+
+  bool applyRedactions({Map<int, List<PdfRect>> textRegions = const {}}) {
+    validateRedactions(textRegions: textRegions);
     final hasRedaction = [
       for (var page = 0; page < _document.pageCount; page++)
         ..._document.page(page).annotations,
     ].any((annotation) => annotation.subtype == 'Redact');
-    if (!hasRedaction) return false;
-    _commit(() => _editor.applyRedactions());
+    if (!hasRedaction &&
+        textRegions.values.every((regions) => regions.isEmpty)) {
+      return false;
+    }
+    _commit(() {
+      // Apply the white-fill policy to existing marks as well as new ones.
+      for (final page in _document.pages) {
+        for (final annotation in page.annotations) {
+          if (annotation.subtype == 'Redact') {
+            annotation.dict['IC'] = CosArray([
+              const CosInteger(1),
+              const CosInteger(1),
+              const CosInteger(1),
+            ]);
+          }
+        }
+      }
+      for (final entry in textRegions.entries) {
+        if (entry.value.isNotEmpty) {
+          _editor.addRedaction(
+            entry.key,
+            entry.value,
+            fillColor: 0xffffff,
+            name: _nextAnnotationName(),
+          );
+        }
+      }
+      return _editor.applyRedactions();
+    });
     _selectedAnnotation = null;
     return true;
   }

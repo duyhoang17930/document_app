@@ -376,6 +376,7 @@ List<EditorAction> editorActions(EditorKind kind, EditorMode mode) =>
         EditorAction.delete,
       ],
       (EditorKind.pdf, EditorMode.annotate) => [
+        EditorAction.color,
         EditorAction.highlight,
         EditorAction.underline,
         EditorAction.squiggly,

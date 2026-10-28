@@ -117,7 +117,10 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
     'Draw' => PdfCanvasTool.draw,
     'Annotate' =>
       _pdfAreaAction == null ? PdfCanvasTool.select : PdfCanvasTool.area,
-    'Compose' => PdfCanvasTool.area,
+    'Compose' =>
+      _pdfAreaAction == EditorAction.markText
+          ? PdfCanvasTool.markText
+          : PdfCanvasTool.area,
     _ => _pdfAreaAction == null ? PdfCanvasTool.select : PdfCanvasTool.area,
   };
 
@@ -392,7 +395,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
       return _pdfSource!.hasSearchMatches;
     }
     if (action == EditorAction.deletePage) return adapter.pageCount > 1;
-    if (action == EditorAction.apply) return adapter.hasRedactions;
+    if (action == EditorAction.apply) {
+      return adapter.hasRedactions ||
+          (_pdfCanvasTool == PdfCanvasTool.markText &&
+              _pdfSource!.hasSelectedText);
+    }
     if ({
       EditorAction.delete,
       EditorAction.erase,

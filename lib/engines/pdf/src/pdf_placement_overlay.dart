@@ -7,7 +7,7 @@ import 'pdf_mutation.dart';
 
 enum PdfPointerMode { select, move, erase }
 
-enum PdfCanvasTool { select, draw, note, area }
+enum PdfCanvasTool { select, draw, note, area, markText }
 
 /// Maps PDF coordinates back into the rotated page overlay.
 Rect pdfDisplayRect(PdfRect rect, Size display, PdfRect crop, int rotation) {
