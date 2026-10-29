@@ -11,6 +11,7 @@ class AppActionSheet extends StatelessWidget {
     required this.actions,
     this.header,
     this.showHandle = true,
+    this.separateDestructiveActions = true,
     super.key,
   });
 
@@ -18,16 +19,17 @@ class AppActionSheet extends StatelessWidget {
   final List<AppSheetAction> actions;
   final Widget? header;
   final bool showHandle;
+  final bool separateDestructiveActions;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final regularActions = actions
-        .where((action) => !action.destructive)
-        .toList();
-    final destructiveActions = actions
-        .where((action) => action.destructive)
-        .toList();
+    final regularActions = separateDestructiveActions
+        ? actions.where((action) => !action.destructive).toList()
+        : actions;
+    final destructiveActions = separateDestructiveActions
+        ? actions.where((action) => action.destructive).toList()
+        : const <AppSheetAction>[];
     return SafeArea(
       top: false,
       minimum: AppLayout.safeAreaMinimum,

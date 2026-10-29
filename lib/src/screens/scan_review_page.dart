@@ -14,6 +14,8 @@ import 'scan_ocr_page.dart';
 import 'scan_crop_page.dart';
 import '../services/tool_output_store.dart';
 
+enum _ScanPageAction { crop, colorFilter, rotate, delete }
+
 class ScanReviewPage extends StatefulWidget {
   const ScanReviewPage({required this.pages, super.key});
 
@@ -143,60 +145,62 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
     }
   }
 
-  void _showPageActions(int index) {
-    showModalBottomSheet<void>(
+  Future<void> _showPageActions(int index) async {
+    final l10n = AppLocalizations.of(context);
+    final action = await showModalBottomSheet<_ScanPageAction>(
       context: context,
       sheetAnimationStyle: AppMotion.sheet(context),
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const AppIconifyMaterial(Icons.crop_outlined),
-              title: Text(AppLocalizations.of(context).uiCrop),
-              onTap: () {
-                Navigator.pop(context);
-                _crop(_pages[index]);
-              },
-            ),
-            ListTile(
-              leading: const AppIconifyMaterial(Icons.tune_outlined),
-              title: Text(AppLocalizations.of(context).uiColorFilter),
-              onTap: () {
-                Navigator.pop(context);
-                setState(() => _toggle(_grayscale, _pages[index].path));
-              },
-            ),
-            ListTile(
-              leading: const AppIconifyMaterial(Icons.rotate_right_outlined),
-              title: Text(AppLocalizations.of(context).uiRotate),
-              onTap: () {
-                Navigator.pop(context);
-                final path = _pages[index].path;
-                setState(() {
-                  _rotations[path] = ((_rotations[path] ?? 0) + 1) % 4;
-                  _crops.remove(path);
-                });
-              },
-            ),
-            ListTile(
-              leading: const AppIconifyMaterial(
-                Icons.delete_outline,
-                color: Colors.red,
-              ),
-              title: Text(
-                AppLocalizations.of(context).editorDelete,
-                style: TextStyle(color: Colors.red),
-              ),
-              onTap: () {
-                Navigator.pop(context);
-                setState(() => _pages.removeAt(index));
-              },
-            ),
-          ],
-        ),
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      barrierColor: Colors.black.withValues(alpha: .26),
+      builder: (sheetContext) => AppActionSheet(
+        title: l10n.scanPageCount(index + 1),
+        separateDestructiveActions: false,
+        actions: [
+          AppSheetAction(
+            icon: Icons.crop_outlined,
+            label: l10n.uiCrop,
+            onTap: () => Navigator.pop(sheetContext, _ScanPageAction.crop),
+          ),
+          AppSheetAction(
+            icon: Icons.filter_b_and_w_outlined,
+            label: l10n.uiColorFilter,
+            onTap: () =>
+                Navigator.pop(sheetContext, _ScanPageAction.colorFilter),
+          ),
+          AppSheetAction(
+            icon: Icons.rotate_right_outlined,
+            label: l10n.uiRotate,
+            onTap: () => Navigator.pop(sheetContext, _ScanPageAction.rotate),
+          ),
+          AppSheetAction(
+            icon: Icons.delete_outline,
+            label: l10n.editorDelete,
+            destructive: true,
+            onTap: () => Navigator.pop(sheetContext, _ScanPageAction.delete),
+          ),
+        ],
       ),
     );
+    if (action == null || !mounted) return;
+    switch (action) {
+      case _ScanPageAction.crop:
+        await _crop(_pages[index]);
+        break;
+      case _ScanPageAction.colorFilter:
+        setState(() => _toggle(_grayscale, _pages[index].path));
+        break;
+      case _ScanPageAction.rotate:
+        final path = _pages[index].path;
+        setState(() {
+          _rotations[path] = ((_rotations[path] ?? 0) + 1) % 4;
+          _crops.remove(path);
+        });
+        break;
+      case _ScanPageAction.delete:
+        setState(() => _pages.removeAt(index));
+        break;
+    }
   }
 
   @override
@@ -218,23 +222,27 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
           onPressed: canRunActions ? _runOcr : null,
           style: OutlinedButton.styleFrom(
             foregroundColor: canRunActions
-                ? scheme.primary
+                ? AppTheme.actionBlue
                 : scheme.onSurfaceVariant,
             side: BorderSide(
-              color: canRunActions ? scheme.primary : scheme.outlineVariant,
+              color: canRunActions
+                  ? AppTheme.actionBlue
+                  : scheme.outlineVariant,
             ),
             minimumSize: const Size.fromHeight(48),
           ),
           icon: AppIconifyMaterial(
             Icons.text_snippet_outlined,
-            color: canRunActions ? scheme.primary : scheme.onSurfaceVariant,
+            color: canRunActions
+                ? AppTheme.actionBlue
+                : scheme.onSurfaceVariant,
           ),
           label: Text(l10n.uiRunOCR),
         );
         final exportButton = FilledButton.icon(
           onPressed: canRunActions ? _export : null,
           style: FilledButton.styleFrom(
-            backgroundColor: scheme.primary,
+            backgroundColor: AppTheme.actionBlue,
             foregroundColor: scheme.onPrimary,
             disabledBackgroundColor: scheme.surfaceContainerHighest,
             disabledForegroundColor: scheme.onSurfaceVariant,
@@ -473,6 +481,7 @@ class _ScanReviewToolbarAction extends StatelessWidget {
     child: TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
+        foregroundColor: AppTheme.actionBlue,
         minimumSize: const Size(48, 48),
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
         tapTargetSize: MaterialTapTargetSize.padded,
