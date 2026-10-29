@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
@@ -5,9 +7,13 @@ import '../theme/office_app_colors.dart';
 
 enum AppAnnouncementKind { info, success, warning, error }
 
-/// Displays short app-wide feedback in the same floating card style as Home.
+/// Displays short app-wide feedback in the same card style as Home.
 abstract final class AppAnnouncementBar {
-  static ScaffoldFeatureController<SnackBar, SnackBarClosedReason> show(
+  static OverlayEntry? _entry;
+  static Timer? _dismissTimer;
+  static int _announcementId = 0;
+
+  static void show(
     BuildContext context, {
     required String message,
     AppAnnouncementKind kind = AppAnnouncementKind.info,
@@ -15,28 +21,50 @@ abstract final class AppAnnouncementBar {
     String? actionLabel,
     VoidCallback? onAction,
   }) {
-    final messenger = ScaffoldMessenger.of(context);
-    // Feedback is transient state: a newer result should replace an older
-    // announcement instead of waiting behind it in the SnackBar queue.
-    messenger.clearSnackBars();
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    return messenger.showSnackBar(
-      SnackBar(
-        content: _AnnouncementCard(
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final safeTop = MediaQuery.paddingOf(context).top;
+    final appBarHeight =
+        context
+            .findAncestorWidgetOfExactType<Scaffold>()
+            ?.appBar
+            ?.preferredSize
+            .height ??
+        0.0;
+    final top = safeTop + appBarHeight + 8;
+
+    _dismissTimer?.cancel();
+    _entry?.remove();
+    _entry?.dispose();
+    final announcementId = ++_announcementId;
+    final entry = OverlayEntry(
+      builder: (_) => PositionedDirectional(
+        top: top,
+        start: 14,
+        end: 14,
+        child: _AnnouncementCard(
           message: message,
           kind: kind,
           actionLabel: actionLabel,
           onAction: onAction,
+          onDismiss: () => _dismiss(announcementId),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        padding: EdgeInsets.zero,
-        behavior: SnackBarBehavior.floating,
-        margin: EdgeInsets.fromLTRB(14, 0, 14, 12 + bottomInset),
-        duration: duration,
-        dismissDirection: DismissDirection.down,
       ),
     );
+    _entry = entry;
+    overlay.insert(entry);
+    _dismissTimer = Timer(duration, () {
+      _dismiss(announcementId);
+    });
+  }
+
+  static void _dismiss(int announcementId) {
+    if (_announcementId != announcementId) return;
+    _dismissTimer?.cancel();
+    _dismissTimer = null;
+    final entry = _entry;
+    _entry = null;
+    entry?.remove();
+    entry?.dispose();
   }
 }
 
@@ -44,12 +72,14 @@ class _AnnouncementCard extends StatelessWidget {
   const _AnnouncementCard({
     required this.message,
     required this.kind,
+    required this.onDismiss,
     this.actionLabel,
     this.onAction,
   });
 
   final String message;
   final AppAnnouncementKind kind;
+  final VoidCallback onDismiss;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -114,7 +144,7 @@ class _AnnouncementCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 TextButton(
                   onPressed: () {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    onDismiss();
                     onAction?.call();
                   },
                   style: TextButton.styleFrom(
