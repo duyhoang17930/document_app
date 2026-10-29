@@ -1,1 +1,0 @@
-BLOCKED / auditor stopped unsafe legacy A-B workload after observed memory pressure; no production assertion failure or app crash is inferred.

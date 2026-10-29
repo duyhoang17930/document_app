@@ -1,8 +1,0 @@
-﻿id,suite,name,status,skipReason,errors
-5,audit_new_test.dart,RA01 unchanged-name rename still validates the sandbox boundary,FAIL,,"[""Expected: <Instance of 'PermissionFailure'>\n  Actual: <null>\n   Which: is not an instance of 'PermissionFailure'\n""]"
-6,audit_new_test.dart,RA02 atomic save preserves independently imported .bak file,FAIL,,['Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n']
-9,audit_new_test.dart,RA02 atomic save preserves independently imported .tmp file,FAIL,,['Expected: true\n  Actual: <false>\nThe other imported document must survive a save.\n']
-8,audit_semantic_recheck_test.dart,FA02 semantic recheck counts documents and preserves both binary hashes,PASS,,[]
-10,audit_new_test.dart,RA03 save idempotency is isolated between distinct storage targets,FAIL,,['Expected: <1>\n  Actual: <0>\n']
-11,audit_semantic_recheck_test.dart,FA04 semantic recheck new signature API preserves aspect; generic image remains stretch,PASS,,[]
-12,audit_semantic_recheck_test.dart,FA07 semantic recheck retry creates exactly two documents with matching bytes,PASS,,[]

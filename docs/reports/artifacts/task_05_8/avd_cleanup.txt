@@ -1,1 +1,0 @@
-Stopped only synthetic Audit058 VM: verified port 5556 listener PID 392 and launcher PID 5460, both started 2026-10-28 01:36:48. Original port5554 VM not stopped.
