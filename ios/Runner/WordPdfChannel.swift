@@ -16,6 +16,7 @@ final class WordPdfChannel: NSObject, WKScriptMessageHandler, WKNavigationDelega
   private var timeout: DispatchWorkItem?
   private var started = Date()
   private var layoutMs = 0.0
+  private var firstPageOnly = false
 
   init(controller: FlutterViewController) {
     host = controller
@@ -34,11 +35,13 @@ final class WordPdfChannel: NSObject, WKScriptMessageHandler, WKNavigationDelega
     guard let raw = args["url"] as? String, let url = URL(string: raw),
       url.scheme == "http", url.host == "127.0.0.1", url.port != nil,
       url.path.range(of: "^/[a-f0-9]{48}/pdf\\.html$", options: .regularExpression) != nil,
-      url.query == nil, url.fragment == nil, let id = args["id"] as? String,
+      let id = args["id"] as? String, !id.isEmpty, id.allSatisfy({ $0.isNumber }),
+      url.query == "cid=\(id)", url.fragment == nil,
       let container = host?.view.window ?? host?.view else {
       reply(FlutterError(code: "pdfRenderFailed", message: "Invalid renderer", details: nil)); return
     }
     result = reply; jobId = id; started = Date(); sizes = []; pages = []; webMetrics = [:]
+    firstPageOnly = args["firstPageOnly"] as? Bool == true
     prefix = url.deletingLastPathComponent().absoluteString + "/"
     let config = WKWebViewConfiguration()
     config.websiteDataStore = .nonPersistent()
@@ -73,7 +76,7 @@ final class WordPdfChannel: NSObject, WKScriptMessageHandler, WKNavigationDelega
           guard let w = d["width"], let h = d["height"] else { return false }
           return w.isFinite && h.isFinite && w > 0 && h > 0 && w <= 20000 && h <= 20000
         }) else { fail("pdfRenderFailed"); return }
-      sizes = dimensions
+      sizes = firstPageOnly ? Array(dimensions.prefix(1)) : dimensions
       webMetrics = value["metrics"] as? [String: Double] ?? [:]
       layoutMs = Date().timeIntervalSince(started) * 1000
       progress(); prepare()

@@ -22,6 +22,7 @@ import java.util.concurrent.Executors
 class WordPdfJob(private val activity: Activity, private val url: String,
                  private val correlationId: String,
                  private val result: MethodChannel.Result,
+                 private val firstPageOnly: Boolean,
                  private val progress: (Int, Int) -> Unit, private val ended: () -> Unit) {
     private val handler = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
@@ -126,6 +127,7 @@ class WordPdfJob(private val activity: Activity, private val url: String,
                         val page = pages.getJSONObject(i)
                         require(page.getDouble("width") in 1.0..20000.0 && page.getDouble("height") in 1.0..20000.0)
                     }
+                    if (firstPageOnly) pages = JSONArray().put(pages.getJSONObject(0))
                     layoutMs = (System.nanoTime() - start) / 1000000
                     readyMs = elapsedMs(start)
                     Log.i("WordPdfPerf", "id=$correlationId phase=web_ready ms=$readyMs webMetrics=$webMetrics pages=${pages.length()}")

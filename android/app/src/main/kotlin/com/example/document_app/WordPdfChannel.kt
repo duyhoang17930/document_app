@@ -28,7 +28,8 @@ class WordPdfChannel(private val activity: Activity, messenger: BinaryMessenger)
                             uri.getQueryParameter("cid") == id && uri.queryParameterNames == setOf("cid") &&
                             uri.fragment == null && id.matches(Regex("[0-9]+")))
                         jobId = id
-                        job = WordPdfJob(activity, url, id, result, { done, total ->
+                        job = WordPdfJob(activity, url, id, result,
+                            call.argument<Boolean>("firstPageOnly") == true, { done, total ->
                             if (jobId == id) channel.invokeMethod("progress", mapOf(
                                 "id" to id, "completedPages" to done, "totalPages" to total))
                         }) { job = null; jobId = null }

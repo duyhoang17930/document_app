@@ -31,9 +31,47 @@ class WordPdfService {
   static const _cacheVersion = 'superdoc-1.47.2-word-pdf-v2';
   static const _maxCachedPdfBytes = 8 * 1024 * 1024;
   static bool _busy = false;
+  static Completer<void>? _idle;
+  static WordPdfCancellation? _previewCancellation;
+  static int _waitingExports = 0;
+  static Completer<void>? _exportPriority;
   static String? _cachedSnapshotKey;
   static Uint8List? _cachedPdf;
   static int _cachedPageCount = 0;
+
+  /// Background preview uses the same page layout as export, without putting
+  /// a one-page result in the full-document export cache. Explicit exports
+  /// cancel preview work and take priority over the remaining thumbnail queue.
+  Future<Uint8List> previewFirstPage(Uint8List snapshot) async {
+    while (_busy || _waitingExports > 0) {
+      await (_waitingExports > 0 ? _exportPriority!.future : _idle!.future);
+    }
+    _busy = true;
+    final idle = _idle = Completer<void>();
+    final cancel = _previewCancellation = WordPdfCancellation();
+    try {
+      if (Platform.isAndroid || Platform.isIOS) {
+        final result = await _native(
+          Uint8List.fromList(snapshot),
+          '${DateTime.now().microsecondsSinceEpoch}',
+          cancel,
+          null,
+          null,
+          firstPageOnly: true,
+        );
+        return result.$1;
+      }
+      final prepared = await compute(prepareWordPdfReview, snapshot);
+      cancel.check();
+      // If a faithful desktop renderer is unavailable, show the file icon
+      // rather than claiming a simplified text export is the actual page.
+      return await renderWordPdfDesktop(prepared, cancel);
+    } finally {
+      _previewCancellation = null;
+      _busy = false;
+      idle.complete();
+    }
+  }
 
   Future<Uint8List> convert(
     Uint8List snapshot, {
@@ -42,8 +80,24 @@ class WordPdfService {
     WordPdfCorrelationCallback? onCorrelationId,
     WordPdfProgressCallback? onProgress,
   }) async {
-    if (_busy) throw StateError('pdfBusy');
-    _busy = true;
+    _waitingExports++;
+    _exportPriority ??= Completer<void>();
+    try {
+      final preview = _previewCancellation;
+      if (preview != null) {
+        final pending = _idle!.future;
+        preview.cancel();
+        await pending;
+      }
+      if (_busy) throw StateError('pdfBusy');
+      _busy = true;
+    } finally {
+      if (--_waitingExports == 0) {
+        _exportPriority!.complete();
+        _exportPriority = null;
+      }
+    }
+    final idle = _idle = Completer<void>();
     final watch = Stopwatch()..start();
     final id = '${DateTime.now().microsecondsSinceEpoch}';
     onCorrelationId?.call(id);
@@ -121,6 +175,7 @@ class WordPdfService {
       return output;
     } finally {
       _busy = false;
+      idle.complete();
     }
   }
 
@@ -129,8 +184,9 @@ class WordPdfService {
     String id,
     WordPdfCancellation cancel,
     WordPdfMetrics? metrics,
-    WordPdfProgressCallback? progress,
-  ) async {
+    WordPdfProgressCallback? progress, {
+    bool firstPageOnly = false,
+  }) async {
     final prepareWatch = Stopwatch()..start();
     final prepared = await compute(prepareWordPdfDocument, bytes);
     final prepareMs = prepareWatch.elapsedMilliseconds;
@@ -172,6 +228,7 @@ class WordPdfService {
           .invokeMapMethod<String, dynamic>('render', {
             'id': id,
             'url': server.uri.resolve('pdf.html?cid=$id').toString(),
+            if (firstPageOnly) 'firstPageOnly': true,
           })
           .timeout(
             const Duration(minutes: 3),

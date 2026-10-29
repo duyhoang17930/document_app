@@ -6,12 +6,12 @@ import 'package:pdfrx/pdfrx.dart';
 
 import 'package:document_app/core/document_app_core.dart';
 import 'package:document_app/engines/ooxml/engine_ooxml.dart';
-import 'package:document_app/engines/docx/engine_docx.dart';
 import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 import 'package:document_app/engines/pptx/engine_pptx.dart';
 
 import 'local_document_library.dart';
 import 'office_pdf_exporter.dart';
+import 'word_pdf/word_pdf_service.dart';
 
 const _maxThumbnailSourceBytes = 64 * 1024 * 1024;
 const _maxThumbnailImagePixels = 48 * 1000 * 1000;
@@ -51,7 +51,7 @@ class DocumentThumbnailService {
     final location = item.location;
     if (location is! SandboxLocation) return Future.value();
     final key =
-        '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}:grid-v4';
+        '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}:grid-v5';
     final cached = _cache[key];
     if (cached != null) {
       _cacheHitCount++;
@@ -123,10 +123,20 @@ class DocumentThumbnailService {
     Uint8List bytes,
     DocumentFileType type,
   ) async {
+    if (type == DocumentFileType.docx) {
+      // Use the editor's paginated layout, including styles, drawings and images.
+      // The simplified Office exporter cannot reproduce the Word page layout.
+      while (true) {
+        try {
+          return await const WordPdfService().previewFirstPage(bytes);
+        } on WordPdfCancelled {
+          // An explicit export takes priority. Wait for its renderer to finish
+          // and retry instead of caching a permanent placeholder for this file.
+        }
+      }
+    }
     final package = OoxmlPackage.open(bytes);
     switch (type) {
-      case DocumentFileType.docx:
-        return OfficePdfExporter.word(DocxDocument(package));
       case DocumentFileType.xlsx:
         return OfficePdfExporter.spreadsheet(
           SpreadsheetDocument(package),
