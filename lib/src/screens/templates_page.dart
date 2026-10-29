@@ -298,12 +298,9 @@ class _TemplateCategoryHeader extends StatelessWidget {
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: IconButton(
+                  child: AppBackButton(
                     onPressed: onBack,
-                    padding: EdgeInsets.zero,
-                    icon: const AppIconifyMaterial(Icons.arrow_back),
                     color: scheme.onSurface,
-                    iconSize: 23,
                   ),
                 ),
                 Text(

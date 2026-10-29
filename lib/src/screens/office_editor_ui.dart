@@ -84,11 +84,7 @@ class OfficeEditorAppBar extends StatelessWidget
       centerTitle: assetRoot.contains('pptx_editor'),
       leadingWidth: previewMode ? 48 : 126,
       leading: previewMode
-          ? IconButton(
-              tooltip: l.wordBack,
-              onPressed: busy ? null : onBack,
-              icon: const Icon(Icons.arrow_back_rounded),
-            )
+          ? AppBackButton(tooltip: l.wordBack, onPressed: busy ? null : onBack)
           : Row(
               children: [
                 SizedBox(

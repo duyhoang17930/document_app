@@ -19,7 +19,7 @@ import 'widgets/app_viewport_background.dart';
 
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
 final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
-final showThumbnailsProvider = StateProvider<bool>((ref) => true);
+final showThumbnailsProvider = StateProvider<bool>((ref) => false);
 final showExtensionsProvider = StateProvider<bool>((ref) => true);
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SecureSettingsRepository(FileValueStore()),
@@ -46,6 +46,7 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   bool _showSplash = true;
   bool _splashAnimationFinished = false;
   bool _homeDataReady = false;
+  bool _settingsReady = false;
 
   @override
   void dispose() {
@@ -83,20 +84,29 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
   }
 
   Future<void> _restoreSettings() async {
-    final settings = await ref.read(settingsRepositoryProvider).load();
-    if (!mounted) return;
-    final languageCode = switch (settings.languageCode) {
-      'vi' => 'vi',
-      _ => 'en',
-    };
-    ref.read(localeProvider.notifier).state = Locale(languageCode);
-    ref.read(themeModeProvider.notifier).state = switch (settings.theme) {
-      ThemePreference.system => ThemeMode.system,
-      ThemePreference.light => ThemeMode.light,
-      ThemePreference.dark => ThemeMode.dark,
-    };
-    ref.read(showThumbnailsProvider.notifier).state = settings.showThumbnails;
-    ref.read(showExtensionsProvider.notifier).state = settings.showExtensions;
+    try {
+      final settings = await ref.read(settingsRepositoryProvider).load();
+      if (!mounted) return;
+      final languageCode = switch (settings.languageCode) {
+        'vi' => 'vi',
+        _ => 'en',
+      };
+      ref.read(localeProvider.notifier).state = Locale(languageCode);
+      ref.read(themeModeProvider.notifier).state = switch (settings.theme) {
+        ThemePreference.system => ThemeMode.system,
+        ThemePreference.light => ThemeMode.light,
+        ThemePreference.dark => ThemeMode.dark,
+      };
+      ref.read(showThumbnailsProvider.notifier).state = settings.showThumbnails;
+      ref.read(showExtensionsProvider.notifier).state = settings.showExtensions;
+    } on Object {
+      // Provider defaults remain usable if persisted settings cannot be read.
+    } finally {
+      if (mounted) {
+        _settingsReady = true;
+        _tryFinishSplash();
+      }
+    }
   }
 
   void _finishSplash() {
@@ -108,7 +118,8 @@ class _DocumentAppState extends ConsumerState<DocumentApp> {
     if (!mounted ||
         !_showSplash ||
         !_splashAnimationFinished ||
-        !_homeDataReady) {
+        !_homeDataReady ||
+        !_settingsReady) {
       return;
     }
     unawaited(OfflineWordWebViewPool.prewarm());

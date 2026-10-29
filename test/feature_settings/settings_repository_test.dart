@@ -23,6 +23,20 @@ void main() {
     expect(loaded.biometricLock, isTrue);
   });
 
+  test('preserves an explicitly enabled thumbnail preference', () async {
+    final repository = SecureSettingsRepository(InMemorySecureValueStore());
+    await repository.save(const SettingsSnapshot(showThumbnails: true));
+
+    expect((await repository.load()).showThumbnails, isTrue);
+  });
+
+  test('missing preferences default thumbnails to off', () async {
+    final repository = SecureSettingsRepository(InMemorySecureValueStore());
+
+    expect(const SettingsSnapshot().showThumbnails, isFalse);
+    expect((await repository.load()).showThumbnails, isFalse);
+  });
+
   test(
     'recovers invalid fields without discarding valid preferences',
     () async {
@@ -36,7 +50,7 @@ void main() {
 
       expect(loaded.languageCode, 'en');
       expect(loaded.theme, ThemePreference.dark);
-      expect(loaded.showThumbnails, isTrue);
+      expect(loaded.showThumbnails, isFalse);
       expect(loaded.showExtensions, isFalse);
       expect(loaded.biometricLock, isTrue);
       // Loading a recovered snapshot must not overwrite the malformed source.
@@ -58,7 +72,7 @@ void main() {
 
       expect(loaded.languageCode, 'vi');
       expect(loaded.theme, ThemePreference.system);
-      expect(loaded.showThumbnails, isTrue);
+      expect(loaded.showThumbnails, isFalse);
       expect(loaded.showExtensions, isTrue);
       expect(loaded.biometricLock, isFalse);
     },

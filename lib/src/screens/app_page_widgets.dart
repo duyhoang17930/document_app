@@ -708,9 +708,11 @@ class _FileThumbnail extends ConsumerWidget {
 
   Widget _buildThumbnail(BuildContext context, WidgetRef ref) {
     final fallback = _filePlaceholder(context);
-    const fit = BoxFit.contain;
     if (!ref.watch(showThumbnailsProvider)) {
-      return fallback;
+      return KeyedSubtree(
+        key: ValueKey('thumbnail-icon-${item.id}'),
+        child: fallback,
+      );
     }
     final location = item.location;
     if (location is SandboxLocation &&
@@ -721,23 +723,12 @@ class _FileThumbnail extends ConsumerWidget {
           DocumentFileType.xlsx,
           DocumentFileType.pptx,
         }.contains(item.type)) {
-      return FutureBuilder<Uint8List?>(
-        key: ValueKey(
-          '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}',
-        ),
-        future: DocumentThumbnailService.instance.load(item),
-        builder: (context, snapshot) => snapshot.data == null
-            ? fallback
-            : Image.memory(
-                snapshot.data!,
-                cacheWidth: 288,
-                cacheHeight: 288,
-                fit: fit,
-                errorBuilder: (context, error, stackTrace) => fallback,
-              ),
-      );
+      return _ThumbnailPreview(item: item, fallback: fallback);
     }
-    return Center(child: fallback);
+    return KeyedSubtree(
+      key: ValueKey('thumbnail-icon-${item.id}'),
+      child: Center(child: fallback),
+    );
   }
 
   Widget _filePlaceholder(BuildContext context) {
@@ -761,6 +752,129 @@ class _FileThumbnail extends ConsumerWidget {
       'assets/images/file_placeholders/${layout}_$format.png',
       fit: BoxFit.contain,
       errorBuilder: (context, error, stackTrace) => Center(child: typeIcon),
+    );
+  }
+}
+
+class _ThumbnailPreview extends StatefulWidget {
+  const _ThumbnailPreview({required this.item, required this.fallback});
+
+  final FileItem item;
+  final Widget fallback;
+
+  @override
+  State<_ThumbnailPreview> createState() => _ThumbnailPreviewState();
+}
+
+class _ThumbnailPreviewState extends State<_ThumbnailPreview> {
+  static const _renderTimeout = Duration(seconds: 12);
+  late Future<Uint8List?> _future;
+  late String _requestKey;
+  bool _timedOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _watch(widget.item);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ThumbnailPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_keyFor(oldWidget.item) != _keyFor(widget.item)) {
+      _watch(widget.item);
+    }
+  }
+
+  String _keyFor(FileItem item) {
+    return '${item.id}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}';
+  }
+
+  void _watch(FileItem item) {
+    final key = _keyFor(item);
+    _requestKey = key;
+    _timedOut = false;
+    final source = DocumentThumbnailService.instance.load(item);
+    _future = source.timeout(
+      _renderTimeout,
+      onTimeout: () {
+        if (mounted && _requestKey == key) {
+          setState(() => _timedOut = true);
+        }
+        return null;
+      },
+    );
+    unawaited(
+      source.then<void>(
+        (bytes) {
+          if (mounted && _timedOut && _requestKey == key) {
+            setState(() => _future = Future<Uint8List?>.value(bytes));
+          }
+        },
+        onError: (Object _) {
+          if (mounted && _timedOut && _requestKey == key) {
+            setState(() => _future = Future<Uint8List?>.value());
+          }
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    key: ValueKey('thumbnail-request-$_requestKey'),
+    future: _future,
+    builder: (context, snapshot) {
+      if (snapshot.connectionState != ConnectionState.done) {
+        return _loadingPlaceholder(context, widget.item.id);
+      }
+      final bytes = snapshot.data;
+      if (snapshot.hasError || bytes == null) {
+        return KeyedSubtree(
+          key: ValueKey('thumbnail-fallback-${widget.item.id}'),
+          child: widget.fallback,
+        );
+      }
+      return Image.memory(
+        bytes,
+        key: ValueKey('thumbnail-image-${widget.item.id}'),
+        cacheWidth: 288,
+        cacheHeight: 288,
+        fit: BoxFit.contain,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (frame == null && !wasSynchronouslyLoaded) {
+            return _loadingPlaceholder(context, widget.item.id);
+          }
+          return KeyedSubtree(
+            key: ValueKey('thumbnail-rendered-${widget.item.id}'),
+            child: child,
+          );
+        },
+        errorBuilder: (context, error, stackTrace) => KeyedSubtree(
+          key: ValueKey('thumbnail-fallback-${widget.item.id}'),
+          child: widget.fallback,
+        ),
+      );
+    },
+  );
+
+  Widget _loadingPlaceholder(BuildContext context, String fileId) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      key: ValueKey('thumbnail-loading-$fileId'),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: .24),
+        borderRadius: AppRadius.thumbnail,
+      ),
+      child: Center(
+        child: SizedBox.square(
+          dimension: 14,
+          child: CircularProgressIndicator(
+            strokeWidth: 1.8,
+            color: scheme.primary,
+          ),
+        ),
+      ),
     );
   }
 }

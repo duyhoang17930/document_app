@@ -1,4 +1,5 @@
 import 'package:document_app/src/app.dart';
+import 'package:document_app/design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,7 +44,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'zz-no-match');
       await tester.pumpAndSettle();
       expect(find.text('Resume / CV'), findsNothing);
-      await tester.tap(find.byIcon(Icons.arrow_back).first);
+      await tester.tap(find.byType(AppBackButton));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/templates');
       expect(tester.takeException(), isNull);

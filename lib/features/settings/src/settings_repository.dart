@@ -8,7 +8,7 @@ final class SettingsSnapshot {
   const SettingsSnapshot({
     this.languageCode = 'en',
     this.theme = ThemePreference.system,
-    this.showThumbnails = true,
+    this.showThumbnails = false,
     this.showExtensions = true,
     this.biometricLock = false,
   });
@@ -68,7 +68,7 @@ final class SecureSettingsRepository implements SettingsRepository {
     return SettingsSnapshot(
       languageCode: _languageCode(decoded['languageCode']),
       theme: _themePreference(decoded['theme']),
-      showThumbnails: _boolean(decoded['showThumbnails'], fallback: true),
+      showThumbnails: _boolean(decoded['showThumbnails'], fallback: false),
       showExtensions: _boolean(decoded['showExtensions'], fallback: true),
       biometricLock: _boolean(decoded['biometricLock'], fallback: false),
     );

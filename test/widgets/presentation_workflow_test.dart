@@ -69,7 +69,10 @@ void main() {
     for (var i = 0; i < 7; i++) {
       last = doc.addSlide(last);
     }
-    final snapshot = doc.snapshot().packageBytes;
+    final packagePartsBefore = {
+      for (final part in doc.package.partNames)
+        part: doc.package.partBytes(part),
+    };
     Future<void> show(String selected) => t.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -92,7 +95,10 @@ void main() {
     await t.tap(find.byType(AspectRatio).first);
     await t.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
-    expect(doc.snapshot().packageBytes, snapshot);
+    expect(doc.package.partNames.toSet(), packagePartsBefore.keys.toSet());
+    for (final entry in packagePartsBefore.entries) {
+      expect(doc.package.partBytes(entry.key), entry.value, reason: entry.key);
+    }
     await show(last);
     await t.pumpAndSettle();
     expect(find.text('8 / 8').hitTestable(), findsOneWidget);

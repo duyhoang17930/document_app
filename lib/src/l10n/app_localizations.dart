@@ -812,6 +812,12 @@ abstract class AppLocalizations {
   /// **'Scan pages are required.'**
   String get scanPagesRequired;
 
+  /// No description provided for @scanPageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String scanPageCount(int count);
+
   /// No description provided for @ocrPagesRequired.
   ///
   /// In en, this message translates to:

@@ -6,34 +6,35 @@ class AppViewportBackground extends StatelessWidget {
   const AppViewportBackground({required this.child, super.key});
 
   static const assetPath = 'assets/images/app_background.png';
+  static const darkAssetPath = 'assets/images/app_background_darkmode.png';
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      Positioned.fill(
-        child: RepaintBoundary(
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: Image.asset(
-                assetPath,
-                fit: BoxFit.cover,
-                alignment: Alignment.center,
-                filterQuality: FilterQuality.medium,
-                gaplessPlayback: true,
-                excludeFromSemantics: true,
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: RepaintBoundary(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: Image.asset(
+                  isDark ? darkAssetPath : assetPath,
+                  key: ValueKey(isDark ? darkAssetPath : assetPath),
+                  fit: BoxFit.cover,
+                  alignment: Alignment.center,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
+                ),
               ),
             ),
           ),
         ),
-      ),
-      if (Theme.of(context).brightness == Brightness.dark)
-        const Positioned.fill(
-          child: ColoredBox(color: Color.fromARGB(220, 12, 19, 31)),
-        ),
-      child,
-    ],
-  );
+        child,
+      ],
+    );
+  }
 }

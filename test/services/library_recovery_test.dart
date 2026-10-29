@@ -67,9 +67,11 @@ void main() {
     () async {
       final legacyMetadataBackup = File('${metadata.path}.bak')
         ..writeAsStringSync(records);
-      final legacyDocumentBackup = File(
-        '${document.path}.bak',
-      )..writeAsBytesSync(LocalDocumentFactory.docx(text: 'Recovered content'));
+      final expectedBackupBytes = LocalDocumentFactory.docx(
+        text: 'Recovered content',
+      );
+      final legacyDocumentBackup = File('${document.path}.bak')
+        ..writeAsBytesSync(expectedBackupBytes);
       await File('${root.path}/.welcome-initialized').writeAsBytes([1]);
       final library = LocalDocumentLibrary(root: root);
       addTearDown(library.database.close);
@@ -80,10 +82,7 @@ void main() {
         jsonDecode(await legacyMetadataBackup.readAsString()),
         isA<List>(),
       );
-      expect(
-        await legacyDocumentBackup.readAsBytes(),
-        LocalDocumentFactory.docx(text: 'Recovered content'),
-      );
+      expect(await legacyDocumentBackup.readAsBytes(), expectedBackupBytes);
     },
   );
 
@@ -106,19 +105,16 @@ void main() {
 
   test('startup retains committed DOCX with stale backup', () async {
     await metadata.writeAsString(records);
-    await document.writeAsBytes(LocalDocumentFactory.docx(text: 'Newest'));
-    await File(
-      '${document.path}.bak',
-    ).writeAsBytes(LocalDocumentFactory.docx(text: 'Older'));
+    final newestBytes = LocalDocumentFactory.docx(text: 'Newest');
+    final olderBytes = LocalDocumentFactory.docx(text: 'Older');
+    await document.writeAsBytes(newestBytes);
+    await File('${document.path}.bak').writeAsBytes(olderBytes);
     final library = LocalDocumentLibrary(root: root);
     addTearDown(library.database.close);
     await library.initialize();
     expect((await library.repository.list()).single.name, 'Recovered.docx');
     expect((await const DocxEngine().open(document.uri)).plainText, 'Newest');
-    expect(
-      await File('${document.path}.bak').readAsBytes(),
-      LocalDocumentFactory.docx(text: 'Older'),
-    );
+    expect(await File('${document.path}.bak').readAsBytes(), olderBytes);
   });
 
   test('metadata cannot initiate recovery outside its library root', () async {

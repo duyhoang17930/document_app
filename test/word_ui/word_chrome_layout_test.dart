@@ -18,6 +18,10 @@ void main() {
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+    await (FontLoader('packages/cupertino_icons/CupertinoIcons')..addFont(
+          rootBundle.load('packages/cupertino_icons/assets/CupertinoIcons.ttf'),
+        ))
+        .load();
   });
   for (final entry in [
     ('phone-view-vi', const Size(390, 844), 'vi', false, Brightness.light, 1.0),
@@ -156,6 +160,15 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
+      if (entry.$4) {
+        final marker = find.text(' *');
+        expect(marker, findsOneWidget);
+        final markerRect = t.getRect(marker);
+        expect(markerRect.left, greaterThanOrEqualTo(0));
+        expect(markerRect.right, lessThanOrEqualTo(entry.$2.width));
+        expect(markerRect.top, greaterThanOrEqualTo(0));
+        expect(markerRect.bottom, lessThanOrEqualTo(entry.$2.height));
+      }
       await expectLater(
         find.byKey(const ValueKey('word-chrome')),
         matchesGoldenFile('goldens/${entry.$1}.png'),

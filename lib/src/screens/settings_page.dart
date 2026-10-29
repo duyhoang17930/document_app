@@ -743,14 +743,10 @@ class _SettingsHeader extends StatelessWidget {
           Positioned(
             left: -12,
             top: 0,
-            child: IconButton(
+            child: AppBackButton(
               onPressed: onBack,
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-              icon: const AppIconifyMaterial(Icons.chevron_left, size: 26),
-              iconSize: 26,
               color: scheme.onSurface,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             ),
           ),
           Positioned(

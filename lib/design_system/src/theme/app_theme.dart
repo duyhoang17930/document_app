@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'office_app_colors.dart';
+import '../widgets/app_back_button.dart';
 
 abstract final class AppSpacing {
   static const double xs = 4;
@@ -111,6 +112,9 @@ abstract final class AppTheme {
     return ThemeData(
       colorScheme: scheme,
       extensions: [OfficeAppColors.fromScheme(scheme)],
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const AppBackIcon(),
+      ),
       scaffoldBackgroundColor: Colors.transparent,
       useMaterial3: true,
       visualDensity: VisualDensity.standard,

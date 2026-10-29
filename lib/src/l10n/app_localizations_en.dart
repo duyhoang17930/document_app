@@ -379,6 +379,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanPagesRequired => 'Scan pages are required.';
 
   @override
+  String scanPageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get ocrPagesRequired => 'OCR pages are required.';
 
   @override

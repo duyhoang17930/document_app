@@ -8,9 +8,7 @@ void main() {
     expect(DocumentFileType.fromFileName('slides.pptx'), DocumentFileType.pptx);
     expect(DocumentFileType.fromFileName('scan.pdf'), DocumentFileType.pdf);
     expect(DocumentFileType.fromFileName('photo.jpeg'), DocumentFileType.image);
-    expect(
-      DocumentFileType.fromFileName('archive.zip'),
-      DocumentFileType.unknown,
-    );
+    expect(DocumentFileType.fromFileName('archive.zip'), DocumentFileType.zip);
+    expect(DocumentFileType.fromFileName('ARCHIVE.ZIP'), DocumentFileType.zip);
   });
 }

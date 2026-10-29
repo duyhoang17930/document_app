@@ -23,9 +23,21 @@ class DocumentThumbnailService {
   static final instance = DocumentThumbnailService();
   final _cache = <String, Future<Uint8List?>>{};
   Future<void> _pending = Future.value();
+  int _cacheHitCount = 0;
+  int _cacheMissCount = 0;
+  int _pendingFutureCount = 0;
 
   @visibleForTesting
   int get cachedEntryCount => _cache.length;
+
+  @visibleForTesting
+  int get cacheHitCount => _cacheHitCount;
+
+  @visibleForTesting
+  int get cacheMissCount => _cacheMissCount;
+
+  @visibleForTesting
+  int get pendingFutureCount => _pendingFutureCount;
 
   void invalidate(FileItem item) {
     final location = item.location;
@@ -40,10 +52,22 @@ class DocumentThumbnailService {
     final key =
         '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}:grid-v3';
     final cached = _cache[key];
-    if (cached != null) return cached;
+    if (cached != null) {
+      _cacheHitCount++;
+      return cached;
+    }
+    _cacheMissCount++;
     if (_cache.length >= 64) _cache.remove(_cache.keys.first);
+    _pendingFutureCount++;
     final future = _pending.then((_) => _render(item));
-    _pending = future.then((_) {});
+    _pending = future.then<void>(
+      (_) {
+        _pendingFutureCount--;
+      },
+      onError: (Object _, StackTrace __) {
+        _pendingFutureCount--;
+      },
+    );
     return _cache[key] = future;
   }
 

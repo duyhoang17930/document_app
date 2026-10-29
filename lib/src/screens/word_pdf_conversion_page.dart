@@ -206,17 +206,10 @@ class _WordPdfConversionPageState<T> extends State<WordPdfConversionPage<T>> {
                 foregroundColor: Colors.white,
                 elevation: 0,
                 scrolledUnderElevation: 0,
-                leading: IconButton(
+                leading: AppBackButton(
                   tooltip: strings.wordBack,
                   onPressed: widget.onClose,
-                  icon: const RotatedBox(
-                    quarterTurns: 2,
-                    child: WordAssetIcon(
-                      'settings/chevron-right',
-                      size: 15,
-                      color: Colors.white,
-                    ),
-                  ),
+                  color: Colors.white,
                 ),
                 titleSpacing: 0,
                 title: Text(

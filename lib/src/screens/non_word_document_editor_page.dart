@@ -740,11 +740,7 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 backgroundColor: accent,
                 foregroundColor: Colors.white,
                 title: Text(widget.item.name),
-                leading: IconButton(
-                  tooltip: 'Back',
-                  onPressed: _popOrHome,
-                  icon: const AppIconifyMaterial(Icons.arrow_back),
-                ),
+                leading: AppBackButton(onPressed: _popOrHome),
                 actions: [
                   IconButton(
                     tooltip: 'Save',

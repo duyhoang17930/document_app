@@ -51,7 +51,7 @@ void main() {
 
       // Mặc định hiển thị đuôi file bật, preview trang đầu bật.
       expect(container.read(showExtensionsProvider), isTrue);
-      expect(container.read(showThumbnailsProvider), isTrue);
+      expect(container.read(showThumbnailsProvider), isFalse);
 
       // Thử nghiệm tên file mẫu
       const fullName = 'BaoCaoKeToan2026.xlsx';

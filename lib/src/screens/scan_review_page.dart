@@ -201,19 +201,91 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('${_pages.length} pages'),
-        leading: TextButton(
-          onPressed: () => context.pop(),
-          child: Text(AppLocalizations.of(context).cancel),
-        ),
-        actions: [
-          TextButton(
-            onPressed: _exporting || _pages.isEmpty ? null : _export,
-            child: Text(AppLocalizations.of(context).done),
+    final media = MediaQuery.of(context);
+    final textScale = media.textScaler.scale(14) / 14;
+    final expandedToolbar =
+        textScale >= 1.5 || (media.size.width < 380 && textScale >= 1.2);
+    final l10n = AppLocalizations.of(context);
+    final canRunActions = !_exporting && _pages.isNotEmpty;
+    final scheme = Theme.of(context).colorScheme;
+    final actionButtons = LayoutBuilder(
+      builder: (context, constraints) {
+        final stackButtons =
+            textScale >= 1.5 ||
+            constraints.maxWidth < 360 ||
+            (constraints.maxWidth < 420 && textScale >= 1.2);
+        final runOcrButton = OutlinedButton.icon(
+          onPressed: canRunActions ? _runOcr : null,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: canRunActions
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+            side: BorderSide(
+              color: canRunActions ? scheme.primary : scheme.outlineVariant,
+            ),
+            minimumSize: const Size.fromHeight(48),
           ),
-        ],
+          icon: AppIconifyMaterial(
+            Icons.text_snippet_outlined,
+            color: canRunActions ? scheme.primary : scheme.onSurfaceVariant,
+          ),
+          label: Text(l10n.uiRunOCR),
+        );
+        final exportButton = FilledButton.icon(
+          onPressed: canRunActions ? _export : null,
+          style: FilledButton.styleFrom(
+            backgroundColor: scheme.primary,
+            foregroundColor: scheme.onPrimary,
+            disabledBackgroundColor: scheme.surfaceContainerHighest,
+            disabledForegroundColor: scheme.onSurfaceVariant,
+            minimumSize: const Size.fromHeight(48),
+          ),
+          icon: _exporting
+              ? SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: canRunActions
+                        ? scheme.onPrimary
+                        : scheme.onSurfaceVariant,
+                  ),
+                )
+              : AppIconifyMaterial(
+                  Icons.picture_as_pdf_outlined,
+                  color: canRunActions
+                      ? scheme.onPrimary
+                      : scheme.onSurfaceVariant,
+                ),
+          label: Text(l10n.uiExportPDF),
+        );
+        if (stackButtons) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              runOcrButton,
+              const SizedBox(height: AppSpacing.sm),
+              exportButton,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: runOcrButton),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(child: exportButton),
+          ],
+        );
+      },
+    );
+    return Scaffold(
+      appBar: _ScanReviewAppBar(
+        title: l10n.scanPageCount(_pages.length),
+        cancelLabel: l10n.cancel,
+        doneLabel: l10n.done,
+        expanded: expandedToolbar,
+        onCancel: () => context.pop(),
+        onDone: canRunActions ? _export : null,
       ),
       body: _pages.isEmpty
           ? const Center(child: Text('No scan pages.'))
@@ -247,30 +319,7 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _exporting || _pages.isEmpty ? null : _runOcr,
-                  icon: const AppIconifyMaterial(Icons.text_snippet_outlined),
-                  label: Text(AppLocalizations.of(context).uiRunOCR),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _exporting || _pages.isEmpty ? null : _export,
-                  icon: _exporting
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const AppIconifyMaterial(Icons.picture_as_pdf_outlined),
-                  label: Text(AppLocalizations.of(context).uiExportPDF),
-                ),
-              ),
-            ],
-          ),
+          child: actionButtons,
         ),
       ),
     );
@@ -331,4 +380,104 @@ class _ScanReviewPageState extends State<ScanReviewPage> {
       ),
     );
   }
+}
+
+class _ScanReviewAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const _ScanReviewAppBar({
+    required this.title,
+    required this.cancelLabel,
+    required this.doneLabel,
+    required this.expanded,
+    required this.onCancel,
+    required this.onDone,
+  });
+
+  final String title;
+  final String cancelLabel;
+  final String doneLabel;
+  final bool expanded;
+  final VoidCallback onCancel;
+  final VoidCallback? onDone;
+
+  @override
+  Size get preferredSize => Size.fromHeight(expanded ? 108 : kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final cancel = _ScanReviewToolbarAction(
+      label: cancelLabel,
+      onPressed: onCancel,
+      alignment: Alignment.centerLeft,
+    );
+    final done = _ScanReviewToolbarAction(
+      label: doneLabel,
+      onPressed: onDone,
+      alignment: Alignment.centerRight,
+    );
+    final pageCount = Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+    );
+
+    return AppBar(
+      toolbarHeight: preferredSize.height,
+      leadingWidth: 0,
+      leading: const SizedBox.shrink(),
+      titleSpacing: 8,
+      title: expanded
+          ? Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: cancel),
+                    done,
+                  ],
+                ),
+                const SizedBox(height: 2),
+                SizedBox(width: double.infinity, child: pageCount),
+              ],
+            )
+          : Row(
+              children: [
+                cancel,
+                const SizedBox(width: AppSpacing.xs),
+                Expanded(child: pageCount),
+                done,
+              ],
+            ),
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+    );
+  }
+}
+
+class _ScanReviewToolbarAction extends StatelessWidget {
+  const _ScanReviewToolbarAction({
+    required this.label,
+    required this.onPressed,
+    required this.alignment,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: alignment,
+    child: TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
+      child: Text(label, maxLines: 1, softWrap: false),
+    ),
+  );
 }

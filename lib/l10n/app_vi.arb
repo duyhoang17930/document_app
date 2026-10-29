@@ -119,6 +119,14 @@
   "resultRequired": "Cần có kết quả chuyển đổi.",
   "toolInputRequired": "Chọn công cụ và các tệp đầu vào để tiếp tục.",
   "scanPagesRequired": "Cần có trang đã quét.",
+  "scanPageCount": "{count} trang",
+  "@scanPageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ocrPagesRequired": "Cần có trang để nhận dạng văn bản.",
   "toolOutputRequired": "Cần có kết quả từ công cụ.",
   "pageNotFound": "Trang này không khả dụng.",

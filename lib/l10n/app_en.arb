@@ -119,6 +119,14 @@
   "resultRequired": "A conversion result is required.",
   "toolInputRequired": "Choose a tool and its input files to continue.",
   "scanPagesRequired": "Scan pages are required.",
+  "scanPageCount": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@scanPageCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "ocrPagesRequired": "OCR pages are required.",
   "toolOutputRequired": "A tool output is required.",
   "pageNotFound": "This page is unavailable.",

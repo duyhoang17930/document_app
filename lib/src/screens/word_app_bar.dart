@@ -49,7 +49,9 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       readOnly;
   final double textScale;
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => Size.fromHeight(
+    readOnly ? kToolbarHeight : kToolbarHeight + 12 * textScale,
+  );
   static String modeLabel(String m) => m;
   @override
   Widget build(BuildContext context) {
@@ -86,7 +88,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         elevation: 0,
         scrolledUnderElevation: 0,
         titleSpacing: 0,
-        toolbarHeight: kToolbarHeight,
+        toolbarHeight: kToolbarHeight + 12 * textScale,
         leadingWidth: AppLayout.minHitTarget * 3,
         centerTitle: true,
         leading: Row(
@@ -111,11 +113,40 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
           ],
         ),
-        title: WordModeSelector(
-          mode: mode,
-          modes: modes.where((value) => value != 'Paragraph').toList(),
-          enabled: !isSaving && !isEditingBlocked,
-          onChanged: onModeChanged ?? (_) => onSelectMode?.call(),
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            WordModeSelector(
+              mode: mode,
+              modes: modes.where((value) => value != 'Paragraph').toList(),
+              enabled: !isSaving && !isEditingBlocked,
+              onChanged: onModeChanged ?? (_) => onSelectMode?.call(),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    documentName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelSmall?.copyWith(color: Colors.white),
+                  ),
+                ),
+                if (hasUnsavedChanges)
+                  Text(
+                    ' *',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.labelSmall?.copyWith(color: Colors.white),
+                  ),
+              ],
+            ),
+          ],
         ),
         actions: [
           if (!compact)
@@ -177,17 +208,10 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       toolbarHeight: kToolbarHeight,
       leadingWidth: 48,
-      leading: IconButton(
+      leading: AppBackButton(
         tooltip: s.wordBack,
         onPressed: isSaving ? null : onBack,
-        icon: const RotatedBox(
-          quarterTurns: 2,
-          child: WordAssetIcon(
-            'settings/chevron-right',
-            color: Colors.white,
-            size: 16,
-          ),
-        ),
+        color: Colors.white,
       ),
       title: Text(
         '$documentName${hasUnsavedChanges ? ' *' : ''}',

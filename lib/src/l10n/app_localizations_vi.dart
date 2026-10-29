@@ -380,6 +380,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get scanPagesRequired => 'Cần có trang đã quét.';
 
   @override
+  String scanPageCount(int count) {
+    return '$count trang';
+  }
+
+  @override
   String get ocrPagesRequired => 'Cần có trang để nhận dạng văn bản.';
 
   @override
