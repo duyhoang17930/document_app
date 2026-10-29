@@ -810,18 +810,11 @@ class _ToolInputPageState extends State<ToolInputPage> {
       final selected = _available
           .where((item) => _selected.contains(item.id))
           .toList();
-      final asset = switch (widget.args.action) {
-        'imageToPdf' => 'images_to_pdf.png',
-        'excelToPdf' => 'excel_to_pdf.png',
-        'pptToPdf' => 'ppt_to_pdf.png',
-        _ => 'pdf_to_image.png',
-      };
       return ToolConversionProgressPage(
         title: widget.args.label,
         fileName: selected.length == 1
             ? selected.single.name
             : '${selected.length} files',
-        asset: 'assets/icons/word_office_transparent/$asset',
         progressLabel: _cancelRequested
             ? l.wordPdfCancelPending
             : _progressLabel ?? l.wordPdfPreparing,

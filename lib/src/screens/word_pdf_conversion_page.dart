@@ -19,6 +19,7 @@ import '../services/word_pdf/word_pdf_task.dart';
 import 'word_asset_icon.dart';
 import 'word_ribbon.dart';
 import 'word_ui_tokens.dart';
+import 'tool_conversion_progress_page.dart';
 
 /// Review one immutable DOCX before converting that same snapshot to PDF.
 class WordPdfConversionPage<T> extends StatefulWidget {
@@ -191,6 +192,46 @@ class _WordPdfConversionPageState<T> extends State<WordPdfConversionPage<T>> {
     final progress = widget.task.value;
     final failed = progress.stage == WordPdfStage.failed;
     final cancelling = progress.stage == WordPdfStage.cancelling;
+    if (_started) {
+      final failureDetail = switch (widget.task.error) {
+        WordSnapshotFailure(:final phase) => labels.wordSaveFailureCode(phase),
+        _ => null,
+      };
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _back();
+        },
+        child: ToolConversionProgressPage(
+          title: failed
+              ? strings.wordPdfFailedTitle
+              : labels.wordPdfConversionTitle,
+          fileName: widget.fileName,
+          progressLabel: cancelling
+              ? strings.wordPdfCancelPending
+              : labels.wordPdfConversionHint,
+          completed: progress.completedPages,
+          total: progress.totalPages,
+          pageCountLabel: progress.totalPages == null
+              ? null
+              : strings.wordPdfPagesProcessed(
+                  progress.completedPages,
+                  progress.totalPages!,
+                ),
+          cancelling: cancelling,
+          onCancel: widget.task.cancel,
+          strings: strings,
+          failureMessage: failed
+              ? widget.task.error is UnsupportedError
+                    ? strings.wordPdfUnavailable
+                    : strings.wordPdfFailed
+              : null,
+          failureDetail: failureDetail,
+          onClose: widget.onClose,
+          onRetry: widget.task.start,
+        ),
+      );
+    }
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
