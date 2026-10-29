@@ -65,8 +65,11 @@ final class OfficePdfExporter {
   static Future<Uint8List> spreadsheet(
     SpreadsheetDocument model, {
     bool preserveLayout = false,
+    bool firstPageOnly = false,
   }) async {
-    if (preserveLayout) return _spreadsheetLayout(model);
+    if (preserveLayout) {
+      return _spreadsheetLayout(model, firstPageOnly: firstPageOnly);
+    }
     final output = pw.Document(theme: await _theme());
     final original = model.sheetPart;
     try {
@@ -135,7 +138,10 @@ final class OfficePdfExporter {
     return output.save();
   }
 
-  static Future<Uint8List> _spreadsheetLayout(SpreadsheetDocument model) async {
+  static Future<Uint8List> _spreadsheetLayout(
+    SpreadsheetDocument model, {
+    bool firstPageOnly = false,
+  }) async {
     final output = pw.Document(theme: await _theme());
     final original = model.sheetPart;
     XmlElement? child(XmlElement? node, String tag) =>
@@ -160,6 +166,7 @@ final class OfficePdfExporter {
 
     var pages = 0;
     try {
+      sheetLoop:
       for (final sheet in model.sheets) {
         model.selectSheet(sheet.part);
         final root = model.package.readXml(sheet.part).rootElement;
@@ -312,7 +319,7 @@ final class OfficePdfExporter {
         );
         final columns = math.max(1, (contentW / pageW).ceil()),
             rowPages = math.max(1, (contentH / pageH).ceil());
-        if (pages + columns * rowPages > 1000) {
+        if (!firstPageOnly && pages + columns * rowPages > 1000) {
           throw const FormatException(
             'Layout needs over 1000 pages. Use the cell-data PDF option or set a smaller used area.',
           );
@@ -398,6 +405,7 @@ final class OfficePdfExporter {
                 ),
               ),
             );
+            if (firstPageOnly) break sheetLoop;
           }
         }
       }
@@ -519,7 +527,10 @@ final class OfficePdfExporter {
     );
   }
 
-  static Future<Uint8List> presentation(PresentationDocument model) async {
+  static Future<Uint8List> presentation(
+    PresentationDocument model, {
+    bool firstPageOnly = false,
+  }) async {
     final output = pw.Document(theme: await _theme());
     final size = model.slideSize;
     for (final part in model.slidePartNames) {
@@ -668,6 +679,7 @@ final class OfficePdfExporter {
           ),
         ),
       );
+      if (firstPageOnly) break;
     }
     return output.save();
   }

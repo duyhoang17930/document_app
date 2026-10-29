@@ -189,7 +189,11 @@ class _HomeDocumentsSection extends ConsumerWidget {
                           switchInCurve: AppMotion.curve,
                           child: grid
                               ? GridView.builder(
-                                  key: const ValueKey('document-grid'),
+                                  key: const PageStorageKey<String>(
+                                    'home-main-document-grid',
+                                  ),
+                                  primary: false,
+                                  padding: EdgeInsets.zero,
                                   physics: const NeverScrollableScrollPhysics(),
                                   gridDelegate:
                                       const SliverGridDelegateWithFixedCrossAxisCount(
@@ -213,7 +217,11 @@ class _HomeDocumentsSection extends ConsumerWidget {
                                   },
                                 )
                               : ListView.builder(
-                                  key: const ValueKey('document-list'),
+                                  key: const PageStorageKey<String>(
+                                    'home-main-document-list',
+                                  ),
+                                  primary: false,
+                                  padding: EdgeInsets.zero,
                                   physics: const NeverScrollableScrollPhysics(),
                                   itemCount: listEntries.length,
                                   itemBuilder: (context, index) {

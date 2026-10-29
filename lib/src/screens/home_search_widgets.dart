@@ -245,6 +245,11 @@ class _HomeSearchView extends StatelessWidget {
               else if (grid)
                 Expanded(
                   child: GridView.builder(
+                    key: const PageStorageKey<String>(
+                      'home-search-document-grid',
+                    ),
+                    primary: false,
+                    padding: EdgeInsets.zero,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
@@ -269,6 +274,11 @@ class _HomeSearchView extends StatelessWidget {
               else
                 Expanded(
                   child: ListView.builder(
+                    key: const PageStorageKey<String>(
+                      'home-search-document-list',
+                    ),
+                    primary: false,
+                    padding: EdgeInsets.zero,
                     physics: const NeverScrollableScrollPhysics(),
                     itemCount: recent.length,
                     itemExtent: 84,

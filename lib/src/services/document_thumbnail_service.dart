@@ -11,6 +11,7 @@ import 'package:document_app/engines/xlsx/engine_xlsx.dart';
 import 'package:document_app/engines/pptx/engine_pptx.dart';
 
 import 'local_document_library.dart';
+import 'office_pdf_exporter.dart';
 
 const _maxThumbnailSourceBytes = 64 * 1024 * 1024;
 const _maxThumbnailImagePixels = 48 * 1000 * 1000;
@@ -50,7 +51,7 @@ class DocumentThumbnailService {
     final location = item.location;
     if (location is! SandboxLocation) return Future.value();
     final key =
-        '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}:grid-v3';
+        '${location.path}:${item.sizeBytes}:${item.modifiedAt.microsecondsSinceEpoch}:grid-v4';
     final cached = _cache[key];
     if (cached != null) {
       _cacheHitCount++;
@@ -76,6 +77,15 @@ class DocumentThumbnailService {
       final library = LocalDocumentLibrary.instance;
       final files = library.fileService ?? await library.initializeForDisplay();
       if (files == null) return null;
+      const officeTypes = {
+        DocumentFileType.docx,
+        DocumentFileType.xlsx,
+        DocumentFileType.pptx,
+      };
+      if (officeTypes.contains(item.type) &&
+          !thumbnailSourceBytesWithinBudget(item.sizeBytes)) {
+        return null;
+      }
       if (item.type == DocumentFileType.image &&
           !thumbnailSourceBytesWithinBudget(item.sizeBytes)) {
         return null;
@@ -91,81 +101,82 @@ class DocumentThumbnailService {
       if (item.type == DocumentFileType.image) {
         return await decodeThumbnailImage(bytes);
       }
-      if (item.type != DocumentFileType.pdf) {
-        final preview = await compute(_officePreview, (bytes, item.type));
-        if (preview.$1 != null) return await decodeThumbnailImage(preview.$1!);
-        if (preview.$2.isEmpty) return null;
-        return await _textPreview(preview.$2);
-      }
-      final document = await PdfDocument.openData(bytes);
-      try {
-        if (document.pages.isEmpty) return null;
-        final page = document.pages.first;
-        final longestSide = math.max(page.width, page.height);
-        if (longestSide <= 0) return null;
-        final scale = _maxThumbnailDimension / longestSide;
-        final renderWidth = math.max(1, (page.width * scale).round());
-        final renderHeight = math.max(1, (page.height * scale).round());
-        final rendered = await page.render(
-          fullWidth: renderWidth.toDouble(),
-          fullHeight: renderHeight.toDouble(),
-        );
-        if (rendered == null) return null;
-        try {
-          final image = await rendered.createImage();
-          try {
-            final data = await image.toByteData(format: ui.ImageByteFormat.png);
-            if (data == null ||
-                data.lengthInBytes > _maxThumbnailEncodedBytes) {
-              return null;
-            }
-            return data.buffer.asUint8List(
-              data.offsetInBytes,
-              data.lengthInBytes,
-            );
-          } finally {
-            image.dispose();
-          }
-        } finally {
-          rendered.dispose();
+      if (officeTypes.contains(item.type)) {
+        if (!thumbnailSourceBytesWithinBudget(bytes.lengthInBytes)) return null;
+        // Render from the current file contents instead of using an optional,
+        // potentially stale thumbnail stored in docProps.
+        final pdfBytes = await _officePdfPreview(bytes, item.type);
+        if (!thumbnailSourceBytesWithinBudget(pdfBytes.lengthInBytes)) {
+          return null;
         }
-      } finally {
-        await document.dispose();
+        return await _renderPdfFirstPage(pdfBytes);
       }
+      if (item.type != DocumentFileType.pdf) return null;
+      return await _renderPdfFirstPage(bytes);
     } catch (_) {
       // Locked, unavailable or unsupported documents use the bundled placeholder.
       return null;
     }
   }
 
-  // When Office did not embed a thumbnail, show a content excerpt rather than
-  // pretending a text-to-PDF conversion reproduces the document's layout.
-  Future<Uint8List?> _textPreview(String text) async {
-    final recorder = ui.PictureRecorder();
-    final canvas = ui.Canvas(recorder);
-    canvas.drawColor(const ui.Color(0xffffffff), ui.BlendMode.src);
-    final builder =
-        ui.ParagraphBuilder(
-            ui.ParagraphStyle(fontSize: 12, maxLines: 12, ellipsis: '…'),
-          )
-          ..pushStyle(ui.TextStyle(color: const ui.Color(0xff263238)))
-          ..addText(text);
-    final paragraph = builder.build()
-      ..layout(const ui.ParagraphConstraints(width: 128));
-    canvas.drawParagraph(paragraph, const ui.Offset(8, 8));
-    final picture = recorder.endRecording();
+  Future<Uint8List> _officePdfPreview(
+    Uint8List bytes,
+    DocumentFileType type,
+  ) async {
+    final package = OoxmlPackage.open(bytes);
+    switch (type) {
+      case DocumentFileType.docx:
+        return OfficePdfExporter.word(DocxDocument(package));
+      case DocumentFileType.xlsx:
+        return OfficePdfExporter.spreadsheet(
+          SpreadsheetDocument(package),
+          preserveLayout: true,
+          firstPageOnly: true,
+        );
+      case DocumentFileType.pptx:
+        return OfficePdfExporter.presentation(
+          PresentationDocument(package),
+          firstPageOnly: true,
+        );
+      default:
+        throw StateError('No Office page renderer for $type');
+    }
+  }
+
+  Future<Uint8List?> _renderPdfFirstPage(Uint8List bytes) async {
+    final document = await PdfDocument.openData(bytes);
     try {
-      final image = await picture.toImage(144, 192);
+      if (document.pages.isEmpty) return null;
+      final page = document.pages.first;
+      final longestSide = math.max(page.width, page.height);
+      if (longestSide <= 0) return null;
+      final scale = _maxThumbnailDimension / longestSide;
+      final renderWidth = math.max(1, (page.width * scale).round());
+      final renderHeight = math.max(1, (page.height * scale).round());
+      final rendered = await page.render(
+        fullWidth: renderWidth.toDouble(),
+        fullHeight: renderHeight.toDouble(),
+      );
+      if (rendered == null) return null;
       try {
-        return (await image.toByteData(
-          format: ui.ImageByteFormat.png,
-        ))?.buffer.asUint8List();
+        final image = await rendered.createImage();
+        try {
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          if (data == null || data.lengthInBytes > _maxThumbnailEncodedBytes) {
+            return null;
+          }
+          return data.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          );
+        } finally {
+          image.dispose();
+        }
       } finally {
-        image.dispose();
+        rendered.dispose();
       }
     } finally {
-      picture.dispose();
-      paragraph.dispose();
+      await document.dispose();
     }
   }
 }
@@ -231,39 +242,4 @@ Future<Uint8List?> decodeThumbnailImage(Uint8List bytes) async {
     descriptor?.dispose();
     buffer?.dispose();
   }
-}
-
-(Uint8List?, String) _officePreview((Uint8List, DocumentFileType) input) {
-  final package = OoxmlPackage.open(input.$1);
-  for (final name in package.partNames) {
-    if (RegExp(
-      r'^docProps/thumbnail\.(png|jpe?g)$',
-      caseSensitive: false,
-    ).hasMatch(name)) {
-      return (package.partBytes(name), '');
-    }
-  }
-  String text;
-  switch (input.$2) {
-    case DocumentFileType.docx:
-      text = DocxDocument(package).plainText;
-    case DocumentFileType.xlsx:
-      final sheet = SpreadsheetDocument(package);
-      text = [
-        for (var row = 1; row <= 10; row++)
-          [
-            for (final column in ['A', 'B', 'C', 'D'])
-              sheet.readCell('$column$row').value ?? '',
-          ].join('  '),
-      ].join('\n');
-    case DocumentFileType.pptx:
-      final slides = PresentationDocument(package);
-      text = slides.slidePartNames.isEmpty
-          ? ''
-          : slides.readSlideText(slides.slidePartNames.first);
-    default:
-      return (null, '');
-  }
-  text = text.trim();
-  return (null, text.length > 600 ? text.substring(0, 600) : text);
 }
