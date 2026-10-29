@@ -190,12 +190,20 @@ class TesseractOcrBackend implements OcrBackend {
           ? FlutterTesseractOcr.extractHocr(
               path,
               language: language,
-              args: const {'psm': '3', 'preserve_interword_spaces': '1'},
+              args: const {
+                'psm': '3',
+                'preserve_interword_spaces': '1',
+                'user_defined_dpi': '300',
+              },
             )
           : FlutterTesseractOcr.extractText(
               path,
               language: language,
-              args: const {'psm': '3', 'preserve_interword_spaces': '1'},
+              args: const {
+                'psm': '3',
+                'preserve_interword_spaces': '1',
+                'user_defined_dpi': '300',
+              },
             );
     });
     _nativeQueue = result.then<void>(
@@ -235,7 +243,7 @@ final class OfflineOcrService {
     this.backend = const TesseractOcrBackend(),
     this.temporaryDirectory,
     this.recognitionTimeout = const Duration(minutes: 2),
-    this.enableColumnSegmentation = true,
+    this.enableColumnSegmentation = false,
   });
   final OcrBackend backend;
   final Directory? temporaryDirectory;
@@ -438,6 +446,10 @@ final class OfflineOcrService {
         metadata.width * metadata.height > 40 * 1000 * 1000) {
       throw const OcrFailure('The OCR image dimensions are not safe.');
     }
+    final originalWidth = metadata.width;
+    final originalHeight = metadata.height;
+    const maxOcrDimension = 2400;
+
     final tempRoot = temporaryDirectory ?? await getTemporaryDirectory();
     final operationDirectory = await tempRoot.createTemp(_temporaryPrefix);
     var deferCleanup = false;
@@ -451,18 +463,21 @@ final class OfflineOcrService {
       }
     }
 
-    final file = File(
-      '${operationDirectory.path}${Platform.pathSeparator}input.png',
+    final prepared = await Isolate.run(
+      () => _prepareImageForOcr(page.bytes, maxOcrDimension),
     );
-    await file.writeAsBytes(page.bytes, flush: true);
+    final ocrWidth = prepared.width > 0 ? prepared.width : originalWidth;
+    final ocrHeight = prepared.height > 0 ? prepared.height : originalHeight;
+    final ocrPadding = prepared.padding;
+    final ocrImageBytes = prepared.width > 0 ? prepared.bytes : page.bytes;
+    final ocrFilePath =
+        '${operationDirectory.path}${Platform.pathSeparator}input_ocr.jpg';
+    await File(ocrFilePath).writeAsBytes(ocrImageBytes, flush: true);
+
     try {
-      final decoded = img.decodeImage(page.bytes);
-      if (decoded == null) {
-        throw const OcrFailure('The image could not be decoded.');
-      }
       final hocr = backend.supportsHocr
           ? await _recognizeSafely(
-              file.path,
+              ocrFilePath,
               language,
               hocr: true,
               isCancelled: isCancelled,
@@ -471,34 +486,63 @@ final class OfflineOcrService {
       final parsed = _parseHocr(
         hocr,
         page.pageIndex,
-        decoded.width,
-        decoded.height,
+        ocrWidth,
+        ocrHeight,
+        padding: ocrPadding,
       );
       if (parsed.text.trim().isNotEmpty) {
         if (enableColumnSegmentation && backend.supportsHocr) {
-          final gutter = _findTwoColumnGutter(decoded);
-          if (gutter != null && _needsColumnSegmentation(parsed, gutter)) {
-            final splitResult = await _recognizeColumns(
-              page,
-              decoded,
-              gutter,
-              operationDirectory,
-              language,
-              isCancelled: isCancelled,
-            );
-            if (splitResult != null) return splitResult;
+          final ocrImage = await Isolate.run(
+            () => img.decodeImage(ocrImageBytes),
+          );
+          if (ocrImage != null) {
+            final gutter = _findTwoColumnGutter(ocrImage);
+            if (gutter != null && _needsColumnSegmentation(parsed, gutter)) {
+              final splitResult = await _recognizeColumns(
+                page,
+                ocrImage,
+                gutter,
+                operationDirectory,
+                language,
+                isCancelled: isCancelled,
+              );
+              if (splitResult != null) {
+                return _scaleResult(splitResult, originalWidth, originalHeight);
+              }
+            }
           }
         }
-        return parsed;
+        return _scaleResult(parsed, originalWidth, originalHeight);
       }
       if (isCancelled?.call() ?? false) throw const OcrCancelled();
 
-      // Tesseract's normal preprocessing can fail completely on uneven page
-      // illumination. Retry only an empty result with a locally normalized
-      // OCR copy; the original scan remains untouched for PDF export.
+      // Fast fallback: If hOCR returned no text, directly attempt plain text extraction
+      final plainText = await _recognizeSafely(
+        ocrFilePath,
+        language,
+        hocr: false,
+        isCancelled: isCancelled,
+      );
+      if (plainText.trim().isNotEmpty) {
+        return OcrPageResult(
+          pageIndex: page.pageIndex,
+          text: plainText.trim(),
+          lines: _reflowLines(
+            plainText,
+            const [],
+            originalWidth,
+            originalHeight,
+          ),
+          imageWidth: originalWidth,
+          imageHeight: originalHeight,
+          hasTextGeometry: false,
+        );
+      }
+
+      // If even plain text was empty, try illumination normalization retry
       if (backend.supportsHocr) {
         final enhanced = await Isolate.run(
-          () => _normalizeUnevenLighting(page.bytes),
+          () => _normalizeUnevenLighting(ocrImageBytes),
         );
         final enhancedFile = File(
           '${operationDirectory.path}${Platform.pathSeparator}enhanced.png',
@@ -514,26 +558,21 @@ final class OfflineOcrService {
         final enhancedResult = _parseHocr(
           enhancedHocr,
           page.pageIndex,
-          enhancedImage?.width ?? decoded.width,
-          enhancedImage?.height ?? decoded.height,
+          enhancedImage?.width ?? ocrWidth,
+          enhancedImage?.height ?? ocrHeight,
+          padding: ocrPadding,
         );
         if (enhancedResult.text.trim().isNotEmpty) {
-          return _scaleResult(enhancedResult, decoded.width, decoded.height);
+          return _scaleResult(enhancedResult, originalWidth, originalHeight);
         }
       }
 
-      final text = await _recognizeSafely(
-        file.path,
-        language,
-        hocr: false,
-        isCancelled: isCancelled,
-      );
       return OcrPageResult(
         pageIndex: page.pageIndex,
-        text: text.trim(),
-        lines: _reflowLines(text, const [], decoded.width, decoded.height),
-        imageWidth: decoded.width,
-        imageHeight: decoded.height,
+        text: '',
+        lines: const [],
+        imageWidth: originalWidth,
+        imageHeight: originalHeight,
         hasTextGeometry: false,
       );
     } on _OcrTimedOut catch (error) {
@@ -573,11 +612,11 @@ final class OfflineOcrService {
       height: source.height,
     );
     final leftPath =
-        '${operationDirectory.path}${Platform.pathSeparator}left-column.png';
+        '${operationDirectory.path}${Platform.pathSeparator}left-column.jpg';
     final rightPath =
-        '${operationDirectory.path}${Platform.pathSeparator}right-column.png';
-    await File(leftPath).writeAsBytes(img.encodePng(leftImage), flush: true);
-    await File(rightPath).writeAsBytes(img.encodePng(rightImage), flush: true);
+        '${operationDirectory.path}${Platform.pathSeparator}right-column.jpg';
+    await File(leftPath).writeAsBytes(img.encodeJpg(leftImage, quality: 90), flush: true);
+    await File(rightPath).writeAsBytes(img.encodeJpg(rightImage, quality: 90), flush: true);
     final leftHocr = await _recognizeSafely(
       leftPath,
       language,
@@ -682,81 +721,26 @@ final class OfflineOcrService {
     }
   }
 
+  static String _sanitizeXml(String input) {
+    var sanitized = input.replaceAllMapped(
+      RegExp(r'&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)'),
+      (match) => '&amp;',
+    );
+    sanitized = sanitized.replaceAll(
+      RegExp(r'[\x00-\x08\x0B\x0C\x0E-\x1F]'),
+      '',
+    );
+    return sanitized;
+  }
+
   OcrPageResult _parseHocr(
     String hocr,
     int pageIndex,
     int imageWidth,
-    int imageHeight,
-  ) {
-    try {
-      final document = XmlDocument.parse(hocr);
-      final boxes = <OcrTextLine>[];
-      final textLines = <String>[];
-      for (final element in document.findAllElements('span')) {
-        final classes = element.getAttribute('class') ?? '';
-        if (!classes.split(RegExp(r'\s+')).contains('ocr_line')) continue;
-        final lineText = element.innerText.trim();
-        if (lineText.isEmpty) continue;
-        textLines.add(lineText);
-        var foundWords = false;
-        for (final word in element.descendantElements) {
-          final wordClasses = word.getAttribute('class') ?? '';
-          if (!wordClasses.split(RegExp(r'\s+')).contains('ocrx_word')) {
-            continue;
-          }
-          final wordBox = _parseBox(word.getAttribute('title'));
-          final wordText = word.innerText.trim();
-          if (wordBox == null || wordText.isEmpty) continue;
-          foundWords = true;
-          boxes.add(
-            OcrTextLine(
-              text: wordText,
-              left: wordBox.$1,
-              top: wordBox.$2,
-              width: wordBox.$3,
-              height: wordBox.$4,
-              confidence: _parseConfidence(word.getAttribute('title')),
-            ),
-          );
-        }
-        if (!foundWords) {
-          final lineBox = _parseBox(element.getAttribute('title'));
-          if (lineBox != null) {
-            boxes.add(
-              OcrTextLine(
-                text: lineText,
-                left: lineBox.$1,
-                top: lineBox.$2,
-                width: lineBox.$3,
-                height: lineBox.$4,
-                confidence: _parseConfidence(element.getAttribute('title')),
-              ),
-            );
-          }
-        }
-      }
-      final text = textLines.join('\n');
-      final hasGeometry =
-          text.isNotEmpty &&
-          boxes.isNotEmpty &&
-          boxes.every(
-            (box) =>
-                box.left >= 0 &&
-                box.top >= 0 &&
-                box.width > 0 &&
-                box.height > 0 &&
-                box.left + box.width <= imageWidth &&
-                box.top + box.height <= imageHeight,
-          );
-      return OcrPageResult(
-        pageIndex: pageIndex,
-        text: text,
-        lines: boxes,
-        imageWidth: imageWidth,
-        imageHeight: imageHeight,
-        hasTextGeometry: hasGeometry,
-      );
-    } on Object {
+    int imageHeight, {
+    int padding = 0,
+  }) {
+    if (hocr.trim().isEmpty) {
       return OcrPageResult(
         pageIndex: pageIndex,
         text: '',
@@ -766,16 +750,286 @@ final class OfflineOcrService {
         hasTextGeometry: false,
       );
     }
+
+    // 1. Try standard XML parsing with sanitization
+    try {
+      final sanitized = _sanitizeXml(hocr);
+      final document = XmlDocument.parse(sanitized);
+      final boxes = <OcrTextLine>[];
+      final textLines = <String>[];
+      for (final element in document.findAllElements('span')) {
+        final classes = element.getAttribute('class') ?? '';
+        if (!classes.split(RegExp(r'\s+')).contains('ocr_line')) continue;
+
+        final wordElements = element.descendantElements.where((child) {
+          final childClasses = child.getAttribute('class') ?? '';
+          return childClasses.split(RegExp(r'\s+')).contains('ocrx_word');
+        }).toList();
+
+        final lineWords = <String>[];
+        var foundWords = false;
+
+        for (final word in wordElements) {
+          final wordBox = _parseBox(word.getAttribute('title'), padding);
+          final wordText =
+              word.innerText.replaceAll(RegExp(r'\s+'), ' ').trim();
+          if (wordText.isEmpty) continue;
+          lineWords.add(wordText);
+          if (wordBox != null) {
+            foundWords = true;
+            final left = wordBox.$1.clamp(0.0, imageWidth.toDouble());
+            final top = wordBox.$2.clamp(0.0, imageHeight.toDouble());
+            final width =
+                wordBox.$3.clamp(1.0, (imageWidth - left).toDouble());
+            final height =
+                wordBox.$4.clamp(1.0, (imageHeight - top).toDouble());
+            boxes.add(
+              OcrTextLine(
+                text: wordText,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                confidence: _parseConfidence(word.getAttribute('title')),
+              ),
+            );
+          }
+        }
+
+        var lineText = lineWords.isNotEmpty
+            ? lineWords.join(' ')
+            : element.innerText.replaceAll(RegExp(r'\s+'), ' ').trim();
+        lineText = lineText.replaceAllMapped(
+          RegExp(r'\s+([,.:;?!])'),
+          (match) => match.group(1)!,
+        );
+        if (lineText.isEmpty) continue;
+        textLines.add(lineText);
+
+        if (!foundWords) {
+          final lineBox = _parseBox(element.getAttribute('title'), padding);
+          if (lineBox != null) {
+            final left = lineBox.$1.clamp(0.0, imageWidth.toDouble());
+            final top = lineBox.$2.clamp(0.0, imageHeight.toDouble());
+            final width =
+                lineBox.$3.clamp(1.0, (imageWidth - left).toDouble());
+            final height =
+                lineBox.$4.clamp(1.0, (imageHeight - top).toDouble());
+            boxes.add(
+              OcrTextLine(
+                text: lineText,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                confidence: _parseConfidence(element.getAttribute('title')),
+              ),
+            );
+          }
+        }
+      }
+      final text = textLines.join('\n');
+      if (text.isNotEmpty) {
+        final hasGeometry =
+            boxes.isNotEmpty &&
+            boxes.every(
+              (box) =>
+                  box.left >= 0 &&
+                  box.top >= 0 &&
+                  box.width > 0 &&
+                  box.height > 0 &&
+                  box.left + box.width <= imageWidth &&
+                  box.top + box.height <= imageHeight,
+            );
+        return OcrPageResult(
+          pageIndex: pageIndex,
+          text: text,
+          lines: boxes,
+          imageWidth: imageWidth,
+          imageHeight: imageHeight,
+          hasTextGeometry: hasGeometry,
+        );
+      }
+    } on Object {
+      // Fall through to regex extraction
+    }
+
+    // 2. Regex fallback for malformed XHTML (unescaped symbols, unclosed tags)
+    try {
+      final lineRegex = RegExp(
+        r'<span[^>]+class=[\x27\x22][^\x27\x22]*\bocr_line\b[^\x27\x22]*[\x27\x22][^>]*title=[\x27\x22]([^\x27\x22]*)[\x27\x22][^>]*>(.*?)</span>',
+        dotAll: true,
+        caseSensitive: false,
+      );
+      final wordRegex = RegExp(
+        r'<span[^>]+class=[\x27\x22][^\x27\x22]*\bocrx_word\b[^\x27\x22]*[\x27\x22][^>]*title=[\x27\x22]([^\x27\x22]*)[\x27\x22][^>]*>(.*?)</span>',
+        dotAll: true,
+        caseSensitive: false,
+      );
+      final tagStrip = RegExp(r'<[^>]+>');
+
+      final boxes = <OcrTextLine>[];
+      final textLines = <String>[];
+
+      for (final lineMatch in lineRegex.allMatches(hocr)) {
+        final lineTitle = lineMatch.group(1);
+        final lineContent = lineMatch.group(2) ?? '';
+        final lineWords = <String>[];
+        var foundWords = false;
+
+        for (final wordMatch in wordRegex.allMatches(lineContent)) {
+          final wordTitle = wordMatch.group(1);
+          final rawWordText = wordMatch.group(2) ?? '';
+          final wordText = rawWordText
+              .replaceAll(tagStrip, ' ')
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .trim();
+          if (wordText.isEmpty) continue;
+          lineWords.add(wordText);
+          final wordBox = _parseBox(wordTitle, padding);
+          if (wordBox != null) {
+            foundWords = true;
+            final left = wordBox.$1.clamp(0.0, imageWidth.toDouble());
+            final top = wordBox.$2.clamp(0.0, imageHeight.toDouble());
+            final width =
+                wordBox.$3.clamp(1.0, (imageWidth - left).toDouble());
+            final height =
+                wordBox.$4.clamp(1.0, (imageHeight - top).toDouble());
+            boxes.add(
+              OcrTextLine(
+                text: wordText,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                confidence: _parseConfidence(wordTitle),
+              ),
+            );
+          }
+        }
+
+        var lineText = lineWords.isNotEmpty
+            ? lineWords.join(' ')
+            : lineContent
+                .replaceAll(tagStrip, ' ')
+                .replaceAll(RegExp(r'\s+'), ' ')
+                .trim();
+        lineText = lineText.replaceAllMapped(
+          RegExp(r'\s+([,.:;?!])'),
+          (match) => match.group(1)!,
+        );
+        if (lineText.isEmpty) continue;
+        textLines.add(lineText);
+
+        if (!foundWords) {
+          final lineBox = _parseBox(lineTitle, padding);
+          if (lineBox != null) {
+            final left = lineBox.$1.clamp(0.0, imageWidth.toDouble());
+            final top = lineBox.$2.clamp(0.0, imageHeight.toDouble());
+            final width =
+                lineBox.$3.clamp(1.0, (imageWidth - left).toDouble());
+            final height =
+                lineBox.$4.clamp(1.0, (imageHeight - top).toDouble());
+            boxes.add(
+              OcrTextLine(
+                text: lineText,
+                left: left,
+                top: top,
+                width: width,
+                height: height,
+                confidence: _parseConfidence(lineTitle),
+              ),
+            );
+          }
+        }
+      }
+
+      final text = textLines.join('\n');
+      if (text.isNotEmpty) {
+        final hasGeometry =
+            boxes.isNotEmpty &&
+            boxes.every(
+              (box) =>
+                  box.left >= 0 &&
+                  box.top >= 0 &&
+                  box.width > 0 &&
+                  box.height > 0 &&
+                  box.left + box.width <= imageWidth &&
+                  box.top + box.height <= imageHeight,
+            );
+        return OcrPageResult(
+          pageIndex: pageIndex,
+          text: text,
+          lines: boxes,
+          imageWidth: imageWidth,
+          imageHeight: imageHeight,
+          hasTextGeometry: hasGeometry,
+        );
+      }
+    } on Object {
+      // Fall through to plain text extraction
+    }
+
+    // 3. Fallback: Extract plain text respecting line/block boundaries
+    var cleanHtml = hocr
+        .replaceAll(RegExp(r'<style[^>]*>.*?</style>', dotAll: true), '')
+        .replaceAll(RegExp(r'<script[^>]*>.*?</script>', dotAll: true), '');
+
+    // Insert newlines only at line/block boundaries
+    cleanHtml = cleanHtml.replaceAll(
+      RegExp(r'</?(?:p|div|br|tr|h\d)\b[^>]*>', caseSensitive: false),
+      '\n',
+    );
+    cleanHtml = cleanHtml.replaceAllMapped(
+      RegExp(
+        r'<span[^>]+class=[\x27\x22][^\x27\x22]*\bocr_line\b[^\x27\x22]*[\x27\x22][^>]*>(.*?)</span>',
+        dotAll: true,
+        caseSensitive: false,
+      ),
+      (match) => '\n${match.group(1)}\n',
+    );
+    // Replace remaining inline tags (e.g. ocrx_word) with a space
+    cleanHtml = cleanHtml.replaceAll(RegExp(r'<[^>]+>'), ' ');
+    cleanHtml = cleanHtml
+        .replaceAll(RegExp(r'&nbsp;', caseSensitive: false), ' ')
+        .replaceAll(RegExp(r'&amp;', caseSensitive: false), '&')
+        .replaceAll(RegExp(r'&lt;', caseSensitive: false), '<')
+        .replaceAll(RegExp(r'&gt;', caseSensitive: false), '>')
+        .replaceAll(RegExp(r'&quot;', caseSensitive: false), '"')
+        .replaceAll(RegExp(r'&#39;', caseSensitive: false), "'");
+
+    final plain = cleanHtml
+        .split('\n')
+        .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
+        .where((line) => line.isNotEmpty)
+        .join('\n')
+        .trim();
+
+    return OcrPageResult(
+      pageIndex: pageIndex,
+      text: plain,
+      lines: plain.isNotEmpty
+          ? _reflowLines(plain, const [], imageWidth, imageHeight)
+          : const [],
+      imageWidth: imageWidth,
+      imageHeight: imageHeight,
+      hasTextGeometry: false,
+    );
   }
 
-  (double, double, double, double)? _parseBox(String? title) {
+  (double, double, double, double)? _parseBox(String? title, [int padding = 0]) {
     if (title == null) return null;
     final match = RegExp(
       r'\bbbox\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)',
     ).firstMatch(title);
     if (match == null) return null;
     final values = [for (var i = 1; i <= 4; i++) double.parse(match.group(i)!)];
-    return (values[0], values[1], values[2] - values[0], values[3] - values[1]);
+    return (
+      values[0] - padding,
+      values[1] - padding,
+      values[2] - values[0],
+      values[3] - values[1],
+    );
   }
 
   double? _parseConfidence(String? title) {
@@ -869,16 +1123,21 @@ final class OfflineOcrService {
 
 bool _needsColumnSegmentation(OcrPageResult page, (int, int) gutter) {
   final (leftEnd, rightStart) = gutter;
-  var hasVisitedRightColumn = false;
   for (final line in page.lines) {
-    final centerX = line.left + line.width / 2;
-    if (centerX >= rightStart) {
-      hasVisitedRightColumn = true;
-    } else if (centerX <= leftEnd && hasVisitedRightColumn) {
-      return true;
+    if (line.left < leftEnd && (line.left + line.width) > rightStart) {
+      return false;
     }
   }
-  return false;
+  var sawRight = false;
+  var crossedBackToLeft = false;
+  for (final line in page.lines) {
+    if (line.left + line.width < leftEnd) {
+      if (sawRight) crossedBackToLeft = true;
+    } else if (line.left > rightStart) {
+      sawRight = true;
+    }
+  }
+  return crossedBackToLeft;
 }
 
 List<OcrPageResult>? _extractEmbeddedPdfText(
@@ -990,6 +1249,54 @@ bool _isUsableEmbeddedText(String? value) {
     (rune) => rune == 0xfffd || (rune >= 0xe000 && rune <= 0xf8ff),
   );
   return invalid.length / runes.length < .1;
+}
+
+({Uint8List bytes, int width, int height, int padding}) _prepareImageForOcr(
+  Uint8List bytes,
+  int maxDimension,
+) {
+  final decoded = img.decodeImage(bytes);
+  if (decoded == null) {
+    return (bytes: bytes, width: 0, height: 0, padding: 0);
+  }
+
+  img.Image working = decoded;
+  final maxSide =
+      decoded.width > decoded.height ? decoded.width : decoded.height;
+  if (maxSide > maxDimension) {
+    final scale = maxDimension / maxSide;
+    final targetWidth = (decoded.width * scale).round().clamp(1, maxDimension);
+    final targetHeight =
+        (decoded.height * scale).round().clamp(1, maxDimension);
+    working = img.copyResize(
+      decoded,
+      width: targetWidth,
+      height: targetHeight,
+      interpolation: img.Interpolation.linear,
+    );
+  }
+
+  // Add 30px white margin so Tesseract/Leptonica does not clip edge characters.
+  final padding = (working.width >= 300 && working.height >= 300) ? 30 : 0;
+  final img.Image finalImage;
+  if (padding > 0) {
+    finalImage = img.Image(
+      width: working.width + padding * 2,
+      height: working.height + padding * 2,
+    );
+    finalImage.clear(img.ColorRgb8(255, 255, 255));
+    img.compositeImage(finalImage, working, dstX: padding, dstY: padding);
+  } else {
+    finalImage = working;
+  }
+
+  final encoded = Uint8List.fromList(img.encodeJpg(finalImage, quality: 92));
+  return (
+    bytes: encoded,
+    width: working.width,
+    height: working.height,
+    padding: padding,
+  );
 }
 
 Uint8List _normalizeUnevenLighting(Uint8List bytes) {

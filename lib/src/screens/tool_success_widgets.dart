@@ -62,7 +62,12 @@ class ToolSuccessLayout extends StatelessWidget {
       backgroundColor: pageBackground,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            4,
+            AppSpacing.md,
+            AppSpacing.xl,
+          ),
           children: [
             Align(
               alignment: Alignment.centerLeft,
