@@ -121,8 +121,8 @@ class _LibraryPickerPageState extends State<LibraryPickerPage> {
                   ),
                   const SizedBox(height: 14),
                   _LibraryPickerImportCard(
-                    title: l.addFromICloud,
-                    subtitle: l.browseICloudFiles,
+                    title: _deviceImportTitle(context),
+                    subtitle: _deviceImportSubtitle(context),
                     onTap: _import,
                     compact: true,
                   ),
@@ -347,7 +347,7 @@ class _LibraryPickerImportCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Row(
               children: [
-                const _ICloudFolderIcon(),
+                const _DeviceImportIcon(),
                 SizedBox(width: compact ? 12 : 14),
                 Expanded(
                   child: Column(

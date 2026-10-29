@@ -322,9 +322,9 @@ class _StorageProvidersCard extends StatelessWidget {
         child: Column(
           children: [
             _FilesProviderRow(
-              icon: const _ICloudFolderIcon(),
-              title: l10n.addFromICloud,
-              subtitle: l10n.browseICloudFiles,
+              icon: const _DeviceImportIcon(),
+              title: _deviceImportTitle(context),
+              subtitle: _deviceImportSubtitle(context),
               trailing: Icons.chevron_right_rounded,
               onTap: onImport,
             ),
@@ -464,12 +464,29 @@ class _FilesProviderDivider extends StatelessWidget {
   }
 }
 
-class _ICloudFolderIcon extends StatelessWidget {
-  const _ICloudFolderIcon();
+bool _usesICloudPicker(BuildContext context) =>
+    !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS;
+
+String _deviceImportTitle(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  return _usesICloudPicker(context)
+      ? l10n.uiAddFromDeviceOrICloud
+      : l10n.addFromDevice;
+}
+
+String _deviceImportSubtitle(BuildContext context) {
+  final l10n = AppLocalizations.of(context);
+  return _usesICloudPicker(context)
+      ? l10n.browseDeviceOrICloudFiles
+      : l10n.browseDeviceFiles;
+}
+
+class _DeviceImportIcon extends StatelessWidget {
+  const _DeviceImportIcon();
 
   @override
-  Widget build(BuildContext context) => const AppIconifyMaterial(
-    Icons.folder_rounded,
+  Widget build(BuildContext context) => AppIconifyMaterial(
+    _usesICloudPicker(context) ? Icons.cloud_outlined : Icons.folder_rounded,
     size: 34,
     color: Color(0xFF168BEE),
   );

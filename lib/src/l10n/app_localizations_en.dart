@@ -405,6 +405,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addFromICloud => 'Add from iCloud';
 
   @override
+  String get addFromDevice => 'Add from device';
+
+  @override
+  String get browseDeviceFiles => 'Browse files on your device';
+
+  @override
+  String get browseDeviceOrICloudFiles => 'Browse device and iCloud files';
+
+  @override
   String get browseICloudFiles => 'Browse iCloud files';
 
   @override

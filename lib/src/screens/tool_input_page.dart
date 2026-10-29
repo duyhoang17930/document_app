@@ -864,8 +864,8 @@ class _ToolInputPageState extends State<ToolInputPage> {
                         ),
                         const SizedBox(height: 14),
                         _LibraryPickerImportCard(
-                          title: l.addFromICloud,
-                          subtitle: l.browseICloudFiles,
+                          title: _deviceImportTitle(context),
+                          subtitle: _deviceImportSubtitle(context),
                           onTap: _busy || _picking ? null : _pickExternal,
                           compact: true,
                         ),

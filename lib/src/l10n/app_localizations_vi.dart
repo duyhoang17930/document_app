@@ -400,6 +400,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get addFromICloud => 'Thêm từ iCloud';
 
   @override
+  String get addFromDevice => 'Thêm từ thiết bị';
+
+  @override
+  String get browseDeviceFiles => 'Duyệt tệp trên thiết bị';
+
+  @override
+  String get browseDeviceOrICloudFiles => 'Duyệt tệp trên thiết bị và iCloud';
+
+  @override
   String get browseICloudFiles => 'Duyệt tệp iCloud';
 
   @override

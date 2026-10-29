@@ -848,6 +848,24 @@ abstract class AppLocalizations {
   /// **'Add from iCloud'**
   String get addFromICloud;
 
+  /// No description provided for @addFromDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from device'**
+  String get addFromDevice;
+
+  /// No description provided for @browseDeviceFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files on your device'**
+  String get browseDeviceFiles;
+
+  /// No description provided for @browseDeviceOrICloudFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse device and iCloud files'**
+  String get browseDeviceOrICloudFiles;
+
   /// No description provided for @browseICloudFiles.
   ///
   /// In en, this message translates to:
