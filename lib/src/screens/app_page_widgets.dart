@@ -808,12 +808,16 @@ class _ThumbnailPreviewState extends State<_ThumbnailPreview> {
       source.then<void>(
         (bytes) {
           if (mounted && _timedOut && _requestKey == key) {
-            setState(() => _future = Future<Uint8List?>.value(bytes));
+            setState(() {
+              _future = Future<Uint8List?>.value(bytes);
+            });
           }
         },
         onError: (Object _) {
           if (mounted && _timedOut && _requestKey == key) {
-            setState(() => _future = Future<Uint8List?>.value());
+            setState(() {
+              _future = Future<Uint8List?>.value();
+            });
           }
         },
       ),
