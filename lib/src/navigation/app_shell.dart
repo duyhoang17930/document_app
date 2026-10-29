@@ -207,7 +207,9 @@ class _AppShellState extends State<AppShell> {
                       width: 60,
                       height: 60,
                       child: FloatingActionButton(
-                        heroTag: 'main-create-button',
+                        // The shell FAB persists across branch and nested-route
+                        // transitions; it must not join route Hero flights.
+                        heroTag: null,
                         onPressed: () => _showCreateSheet(context),
                         backgroundColor: AppTheme.actionBlue,
                         foregroundColor: Colors.white,
