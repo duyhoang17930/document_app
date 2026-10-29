@@ -20,137 +20,142 @@ class _HomeRecentTools extends StatelessWidget {
       for (final action in recent)
         ..._toolSpecs(l10n).where((tool) => tool.action == action),
     ].take(4).toList();
-    return AppLowerPerimeterBorder(
-      color: appColors.accentBorder,
-      radius: 17,
-      child: Container(
-        height: 150,
-        margin: const EdgeInsets.symmetric(horizontal: 14),
-        padding: const EdgeInsets.fromLTRB(15, 4, 15, 12),
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.all(Radius.circular(17)),
-        ),
-        child: Column(
-          children: [
-            SizedBox(
-              height: 48,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  AppIconifyMaterial(
-                    Icons.grid_view_outlined,
-                    assetPath: 'assets/icons/home/recent-tools.svg',
-                    size: 26,
-                    assetColor: scheme.primary,
-                    color: scheme.primary,
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      l10n.recentTools,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w400,
-                        height: 16 / 14,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: AppLowerPerimeterBorder(
+        color: appColors.accentBorder,
+        radius: 17,
+        child: Container(
+          height: 150,
+          padding: const EdgeInsets.fromLTRB(15, 4, 15, 12),
+          decoration: BoxDecoration(
+            color: scheme.surface,
+            borderRadius: BorderRadius.all(Radius.circular(17)),
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                height: 48,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    AppIconifyMaterial(
+                      Icons.grid_view_outlined,
+                      assetPath: 'assets/icons/home/recent-tools.svg',
+                      size: 26,
+                      assetColor: scheme.primary,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        l10n.recentTools,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                          height: 16 / 14,
+                        ),
                       ),
                     ),
-                  ),
-                  InkWell(
-                    key: const ValueKey('home-recent-view-all'),
-                    onTap: onViewAll,
-                    borderRadius: BorderRadius.circular(8),
-                    child: SizedBox(
-                      width: 68,
-                      height: 48,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerRight,
-                              child: Text(
-                                l10n.viewAll,
-                                style: TextStyle(
-                                  color: scheme.primary,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w400,
-                                  height: 16 / 14,
+                    InkWell(
+                      key: const ValueKey('home-recent-view-all'),
+                      onTap: onViewAll,
+                      borderRadius: BorderRadius.circular(8),
+                      child: SizedBox(
+                        width: 68,
+                        height: 48,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  l10n.viewAll,
+                                  style: TextStyle(
+                                    color: scheme.primary,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w400,
+                                    height: 16 / 14,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 2),
-                          AppIconifyMaterial(
-                            Icons.chevron_right,
-                            assetPath: 'assets/icons/home/view-all-chevron.svg',
-                            size: 11,
-                            assetColor: scheme.primary,
-                            color: scheme.primary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 4),
-            if (tools.isEmpty)
-              SizedBox(
-                height: 78,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      l10n.noRecentTools,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ),
-              )
-            else
-              SizedBox(
-                height: 82,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    const itemWidth = 78.0;
-                    const itemSpacing = 4.0;
-                    final columns =
-                        ((constraints.maxWidth + itemSpacing) /
-                                (itemWidth + itemSpacing))
-                            .floor()
-                            .clamp(1, tools.length);
-                    final visibleTools = tools.take(columns);
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final tool in visibleTools) ...[
-                          SizedBox(
-                            width: itemWidth,
-                            child: _HomeToolShortcut(
-                              tool: tool,
-                              onTap: onOpen == null
-                                  ? null
-                                  : () => onOpen!(tool),
+                            const SizedBox(width: 2),
+                            AppIconifyMaterial(
+                              Icons.chevron_right,
+                              assetPath:
+                                  'assets/icons/home/view-all-chevron.svg',
+                              size: 11,
+                              assetColor: scheme.primary,
+                              color: scheme.primary,
                             ),
-                          ),
-                          if (tool != visibleTools.last)
-                            const SizedBox(width: itemSpacing),
-                        ],
-                      ],
-                    );
-                  },
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-          ],
+              const SizedBox(height: 4),
+              if (tools.isEmpty)
+                SizedBox(
+                  height: 78,
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        l10n.noRecentTools,
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 82,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      const itemWidth = 78.0;
+                      const itemSpacing = 4.0;
+                      final columns =
+                          ((constraints.maxWidth + itemSpacing) /
+                                  (itemWidth + itemSpacing))
+                              .floor()
+                              .clamp(1, tools.length);
+                      final visibleTools = tools.take(columns);
+                      return Row(
+                        mainAxisAlignment: visibleTools.length == 4
+                            ? MainAxisAlignment.spaceBetween
+                            : MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final tool in visibleTools) ...[
+                            SizedBox(
+                              width: itemWidth,
+                              child: _HomeToolShortcut(
+                                tool: tool,
+                                onTap: onOpen == null
+                                    ? null
+                                    : () => onOpen!(tool),
+                              ),
+                            ),
+                            if (tool != visibleTools.last)
+                              const SizedBox(width: itemSpacing),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
