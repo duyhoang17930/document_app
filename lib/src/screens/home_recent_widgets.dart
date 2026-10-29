@@ -129,7 +129,7 @@ class _HomeRecentTools extends StatelessWidget {
                             .clamp(1, tools.length);
                     final visibleTools = tools.take(columns);
                     return Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         for (final tool in visibleTools) ...[
