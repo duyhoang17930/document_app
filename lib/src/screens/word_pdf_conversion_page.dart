@@ -210,6 +210,7 @@ class _WordPdfConversionPageState<T> extends State<WordPdfConversionPage<T>> {
                   tooltip: strings.wordBack,
                   onPressed: widget.onClose,
                   color: Colors.white,
+                  iconSize: EditorGeometry.icon,
                 ),
                 titleSpacing: 0,
                 title: Text(

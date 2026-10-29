@@ -161,7 +161,7 @@ class EditorModePicker<T> extends StatelessWidget {
                     ),
                     AppIconifyMaterial(
                       Icons.unfold_more_rounded,
-                      size: 20,
+                      size: EditorGeometry.icon,
                       color: colors.onSurface,
                       assetPath: dropdownAssetPath,
                     ),

@@ -164,8 +164,9 @@ class WordModeSelector extends StatelessWidget {
                 const SizedBox(width: 5),
                 WordAssetIcon(
                   'word_editor/toolbar/topbar-mode-chevron',
-                  size: 14,
+                  size: EditorGeometry.icon,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fitToBounds: true,
                 ),
               ],
             ),

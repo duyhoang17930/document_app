@@ -740,7 +740,11 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
                 backgroundColor: accent,
                 foregroundColor: Colors.white,
                 title: Text(widget.item.name),
-                leading: AppBackButton(onPressed: _popOrHome),
+                leading: AppBackButton(
+                  onPressed: _popOrHome,
+                  color: Colors.white,
+                  iconSize: EditorGeometry.icon,
+                ),
                 actions: [
                   IconButton(
                     tooltip: 'Save',
@@ -765,7 +769,18 @@ class _NonWordDocumentEditorPageState extends State<NonWordDocumentEditorPage> {
               )
             : widget.item.type == DocumentFileType.image ||
                   widget.item.type == DocumentFileType.unknown
-            ? AppBar(title: Text(widget.item.name))
+            ? AppBar(
+                automaticallyImplyLeading: false,
+                leading: ModalRoute.of(context)?.canPop == true
+                    ? AppBackButton(
+                        onPressed: () {
+                          Navigator.of(context).maybePop();
+                        },
+                        iconSize: EditorGeometry.icon,
+                      )
+                    : null,
+                title: Text(widget.item.name),
+              )
             : EditorHeader(
                 documentName: widget.item.name,
                 textScale: MediaQuery.textScalerOf(context).scale(1),

@@ -69,7 +69,7 @@ class OfficeEditorAppBar extends StatelessWidget
           fallbackIcon,
           assetPath: _toolbarIconPath(assetRoot, asset),
           assetColor: onPressed == null ? Colors.white54 : Colors.white,
-          size: 21,
+          size: EditorGeometry.icon,
         ),
       );
     }
@@ -84,7 +84,11 @@ class OfficeEditorAppBar extends StatelessWidget
       centerTitle: assetRoot.contains('pptx_editor'),
       leadingWidth: previewMode ? 48 : 126,
       leading: previewMode
-          ? AppBackButton(tooltip: l.wordBack, onPressed: busy ? null : onBack)
+          ? AppBackButton(
+              tooltip: l.wordBack,
+              onPressed: busy ? null : onBack,
+              iconSize: EditorGeometry.icon,
+            )
           : Row(
               children: [
                 SizedBox(
@@ -119,7 +123,7 @@ class OfficeEditorAppBar extends StatelessWidget
               Icons.ios_share_rounded,
               assetPath: '$assetRoot/menu/menu-share.svg',
               assetColor: Colors.white,
-              size: 21,
+              size: EditorGeometry.icon,
             ),
           )
         else
@@ -135,7 +139,7 @@ class OfficeEditorAppBar extends StatelessWidget
             Icons.more_horiz_rounded,
             assetPath: _toolbarIconPath(assetRoot, 'topbar-more-horizontal'),
             assetColor: Colors.white,
-            size: 21,
+            size: EditorGeometry.icon,
           ),
         ),
       ],

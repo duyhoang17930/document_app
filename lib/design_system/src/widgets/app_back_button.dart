@@ -27,11 +27,13 @@ class AppBackButton extends StatelessWidget {
     super.key,
     this.tooltip,
     this.color,
+    this.iconSize = 26,
   });
 
   final VoidCallback? onPressed;
   final String? tooltip;
   final Color? color;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) => IconButton(
@@ -39,6 +41,6 @@ class AppBackButton extends StatelessWidget {
     tooltip: tooltip ?? MaterialLocalizations.of(context).backButtonTooltip,
     constraints: const BoxConstraints.tightFor(width: 48, height: 48),
     padding: EdgeInsets.zero,
-    icon: AppBackIcon(color: color),
+    icon: AppBackIcon(size: iconSize, color: color),
   );
 }

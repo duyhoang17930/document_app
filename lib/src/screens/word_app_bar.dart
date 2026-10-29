@@ -78,8 +78,9 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         padding: const EdgeInsets.all(6),
         icon: WordAssetIcon(
           'word_editor/toolbar/$asset',
-          size: 16,
+          size: EditorGeometry.icon,
           color: action == null ? Colors.white38 : Colors.white,
+          fitToBounds: true,
         ),
       );
       return AppBar(
@@ -171,7 +172,8 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
                 : const WordAssetIcon(
                     'word_editor/menu/menu-save',
                     color: Colors.white,
-                    size: 16,
+                    size: EditorGeometry.icon,
+                    fitToBounds: true,
                   ),
           ),
           if (!compact)
@@ -194,7 +196,8 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const WordAssetIcon(
               'word_editor/toolbar/topbar-more-horizontal',
               color: Colors.white,
-              size: 16,
+              size: EditorGeometry.icon,
+              fitToBounds: true,
             ),
           ),
         ],
@@ -212,6 +215,7 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
         tooltip: s.wordBack,
         onPressed: isSaving ? null : onBack,
         color: Colors.white,
+        iconSize: EditorGeometry.icon,
       ),
       title: Text(
         '$documentName${hasUnsavedChanges ? ' *' : ''}',
@@ -233,7 +237,8 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const WordAssetIcon(
               'home/search',
               color: Colors.white,
-              size: 16,
+              size: EditorGeometry.icon,
+              fitToBounds: true,
             ),
           ),
           IconButton(
@@ -242,7 +247,8 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const WordAssetIcon(
               'word_editor/menu/menu-share',
               color: Colors.white,
-              size: 16,
+              size: EditorGeometry.icon,
+              fitToBounds: true,
             ),
           ),
         ],
@@ -261,7 +267,8 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
                 : const WordAssetIcon(
                     'word_editor/menu/menu-save',
                     color: Colors.white,
-                    size: 16,
+                    size: EditorGeometry.icon,
+                    fitToBounds: true,
                   ),
           ),
           TextButton(
@@ -280,7 +287,8 @@ class WordAppBar extends StatelessWidget implements PreferredSizeWidget {
           icon: const WordAssetIcon(
             'word_editor/toolbar/topbar-more-horizontal',
             color: Colors.white,
-            size: 16,
+            size: EditorGeometry.icon,
+            fitToBounds: true,
           ),
         ),
       ],
