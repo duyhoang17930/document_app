@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="#preview">Screens</a> ·
   <a href="#features">Features</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="docs/privacy-data-flow.md">Privacy</a>
@@ -21,6 +22,27 @@
 
 **DocumentApp** opens, edits, signs, scans and converts Word, Excel, PowerPoint and PDF files. The work happens on
 the device: there is no app backend, no account and no conversion server.
+
+<a id="preview"></a>
+
+## 📚 Inside the mobile workspace
+
+The Flutter workspace opens a budget spreadsheet and a slide deck from the bundled templates.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><a href=".github/assets/home.png"><img src=".github/assets/home.png" alt="Recent documents" width="212"></a></td>
+    <td align="center" width="25%"><a href=".github/assets/create.png"><img src=".github/assets/create.png" alt="Create or import" width="212"></a></td>
+    <td align="center" width="25%"><a href=".github/assets/tools.png"><img src=".github/assets/tools.png" alt="Conversion and PDF" width="212"></a></td>
+    <td align="center" width="25%"><a href=".github/assets/templates.png"><img src=".github/assets/templates.png" alt="Templates" width="212"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Recent documents</b></sub></td>
+    <td align="center"><sub><b>Create or import</b></sub></td>
+    <td align="center"><sub><b>Conversion and PDF</b></sub></td>
+    <td align="center"><sub><b>Templates</b></sub></td>
+  </tr>
+</table>
 
 <a id="features"></a>
 
