@@ -1,25 +1,83 @@
-# DocumentApp
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="DocumentApp: read, edit, sign, scan and convert documents on your phone" width="100%">
+</p>
 
-Flutter application for reading, editing, signing, scanning, and converting
-DOCX, XLSX, PPTX, and PDF files on Android and iOS.
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter-3.35-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.35">
+  <img src="https://img.shields.io/badge/Dart-3.9-0175C2?style=flat-square&logo=dart&logoColor=white" alt="Dart 3.9">
+  <img src="https://img.shields.io/badge/Platforms-Android_|_iOS-3DDC84?style=flat-square" alt="Platforms Android | iOS">
+  <img src="https://img.shields.io/badge/Version-0.1.0-4B8BFF?style=flat-square" alt="Version 0.1.0">
+</p>
 
-## Current status
+<p align="center">
+  <a href="#-features">Features</a> ·
+  <a href="#-getting-started">Getting started</a> ·
+  <a href="docs/privacy-data-flow.md">Privacy</a>
+</p>
 
-Implementation is following the phased roadmap in
-`plans/261009-2054-document-app-full-implementation/plan.md`.
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=flutter,dart,kotlin,swift" alt="Built with flutter, dart, kotlin, swift">
+</p>
 
-The app is offline-only: files are processed on-device and no backend,
-account, cloud connector, or network conversion service is required. Rich
-Office editing and native device integrations remain explicitly listed in the
-phase plan as capability gates.
+**DocumentApp** opens, edits, signs, scans and converts Word, Excel, PowerPoint and PDF files. The work happens on
+the device: there is no app backend, no account and no conversion server.
 
-## Development commands
+## ✨ Features
+
+| | |
+| --- | --- |
+| 📝 **Word** | Offline editor with images, tables, comments, track changes, drawing, autosave and recovery |
+| 📊 **Excel** | Grid editing with a formula engine, styles, sheets and ranges |
+| 📽️ **PowerPoint** | Slide view with shape and chart previews, and slide edits |
+| 📕 **PDF** | Markup, signing, text redaction, export |
+| 📷 **Scan** | Crop, rotate and reorder pages, then save them as a PDF |
+| 🔎 **OCR** | English and Vietnamese models bundled in the app, with searchable PDF or text output |
+| ☁️ **Cloud** | Optional Google Drive and Dropbox import and upload, off until you configure it |
+
+> [!NOTE]
+> The app is in active development. DOCX to PDF is tested on Android only so far, and complex Word layouts may not match
+> exactly. The limits are written down in [DOCX to PDF](docs/docx-to-pdf.md) and [offline OCR](docs/offline-ocr.md).
+
+## 🚀 Getting started
+
+```bash
+flutter pub get
+flutter run -d <device-id>
+```
+
+Android and iOS are the supported targets. iOS builds need macOS with Xcode.
 
 ```bash
 flutter analyze
 flutter test
-flutter pub outdated
 ```
 
-The project currently targets Android and iOS. iOS builds and device tests
-require macOS/Xcode or a macOS CI runner.
+## 🏗️ How it is organized
+
+```mermaid
+flowchart TD
+  UI["Screens and editors<br/>lib/src"] --> E[Document engines]
+  E --> D["docx"]
+  E --> X["xlsx"]
+  E --> P["pptx"]
+  E --> F["pdf"]
+  E --> S["scan and OCR"]
+  D & X & P --> O["ooxml<br/>shared Office package reader"]
+  UI --> K["Core: files, drafts, edit history<br/>lib/core"]
+```
+
+| Path | Contents |
+| --- | --- |
+| `lib/core/` | Models, storage, file service and edit commands |
+| `lib/design_system/` | Design tokens and shared widgets |
+| `lib/engines/` | One engine per format, plus scanning and OCR |
+| `lib/src/` | Screens, navigation and editors |
+| `docs/` | Architecture, decisions, privacy and licenses |
+
+## 📚 Documentation
+
+[Codebase summary](docs/codebase-summary.md) ·
+[Architecture decisions](docs/architecture-decisions.md) ·
+[Design guidelines](docs/design-guidelines.md) ·
+[Privacy and data flow](docs/privacy-data-flow.md) ·
+[Package licenses](docs/package-license-matrix.md)
