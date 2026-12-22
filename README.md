@@ -75,6 +75,30 @@ The Flutter workspace opens a budget spreadsheet and a slide deck from the bundl
 
 </details>
 
+<details>
+<summary>Explore bundled Word, PowerPoint and Excel templates</summary>
+
+<a id="templates"></a>
+
+## 🗃️ Start with a template
+
+<table>
+  <tr>
+    <td width="33%" align="center"><a href="assets/templates/previews/business-letter.png"><img src="assets/templates/previews/business-letter.png" width="220" alt="Bundled business letter template preview"></a></td>
+    <td width="33%" align="center"><a href="assets/templates/previews/business-presentation.png"><img src="assets/templates/previews/business-presentation.png" width="220" alt="Bundled business presentation template preview"></a></td>
+    <td width="33%" align="center"><a href="assets/templates/previews/business-budget.png"><img src="assets/templates/previews/business-budget.png" width="220" alt="Bundled business budget template preview"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Word · Business letter</b></sub></td>
+    <td align="center"><sub><b>PowerPoint · Presentation</b></sub></td>
+    <td align="center"><sub><b>Excel · Budget</b></sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Bundled template artwork, not screenshots of the running editor.</sub></p>
+
+</details>
+
 <a id="features"></a>
 
 ## ✨ Features
