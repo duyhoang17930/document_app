@@ -3,15 +3,15 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Flutter-3.35-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.35">
-  <img src="https://img.shields.io/badge/Dart-3.9-0175C2?style=flat-square&logo=dart&logoColor=white" alt="Dart 3.9">
+  <img src="https://img.shields.io/badge/Flutter-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter">
+  <img src="https://img.shields.io/badge/Dart-%5E3.11.0-0175C2?style=flat-square&logo=dart&logoColor=white" alt="Dart SDK constraint ^3.11.0">
   <img src="https://img.shields.io/badge/Platforms-Android_|_iOS-3DDC84?style=flat-square" alt="Platforms Android | iOS">
   <img src="https://img.shields.io/badge/Version-0.1.0-4B8BFF?style=flat-square" alt="Version 0.1.0">
 </p>
 
 <p align="center">
-  <a href="#-features">Features</a> ·
-  <a href="#-getting-started">Getting started</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#getting-started">Getting started</a> ·
   <a href="docs/privacy-data-flow.md">Privacy</a>
 </p>
 
@@ -21,6 +21,8 @@
 
 **DocumentApp** opens, edits, signs, scans and converts Word, Excel, PowerPoint and PDF files. The work happens on
 the device: there is no app backend, no account and no conversion server.
+
+<a id="features"></a>
 
 ## ✨ Features
 
@@ -38,6 +40,8 @@ the device: there is no app backend, no account and no conversion server.
 > The app is in active development. DOCX to PDF is tested on Android only so far, and complex Word layouts may not match
 > exactly. The limits are written down in [DOCX to PDF](docs/docx-to-pdf.md) and [offline OCR](docs/offline-ocr.md).
 
+<a id="getting-started"></a>
+
 ## 🚀 Getting started
 
 ```bash
@@ -46,6 +50,7 @@ flutter run -d <device-id>
 ```
 
 Android and iOS are the supported targets. iOS builds need macOS with Xcode.
+Use a Flutter installation with Dart matching the [SDK constraint](pubspec.yaml).
 
 ```bash
 flutter analyze
