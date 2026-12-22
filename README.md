@@ -57,6 +57,24 @@ The Flutter workspace opens a budget spreadsheet and a slide deck from the bundl
   </tr>
 </table>
 
+<details>
+<summary>Explore file sources, templates and settings</summary>
+
+<table>
+  <tr>
+    <td align="center" width="33%"><a href=".github/assets/files.png"><img src=".github/assets/files.png" alt="Import sources" width="280"></a></td>
+    <td align="center" width="33%"><a href=".github/assets/career.png"><img src=".github/assets/career.png" alt="Career templates" width="280"></a></td>
+    <td align="center" width="33%"><a href=".github/assets/settings.png"><img src=".github/assets/settings.png" alt="Preferences" width="280"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Import sources</b></sub></td>
+    <td align="center"><sub><b>Career templates</b></sub></td>
+    <td align="center"><sub><b>Preferences</b></sub></td>
+  </tr>
+</table>
+
+</details>
+
 <a id="features"></a>
 
 ## ✨ Features
