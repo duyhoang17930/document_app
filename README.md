@@ -44,6 +44,19 @@ The Flutter workspace opens a budget spreadsheet and a slide deck from the bundl
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td align="center" width="33%"><a href=".github/assets/business-budget.png"><img src=".github/assets/business-budget.png" alt="Budget spreadsheet" width="280"></a></td>
+    <td align="center" width="33%"><a href=".github/assets/event-wedding.png"><img src=".github/assets/event-wedding.png" alt="Project presentation" width="280"></a></td>
+    <td align="center" width="33%"><a href=".github/assets/education-research.png"><img src=".github/assets/education-research.png" alt="Presentation layout" width="280"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>Budget spreadsheet</b></sub></td>
+    <td align="center"><sub><b>Project presentation</b></sub></td>
+    <td align="center"><sub><b>Presentation layout</b></sub></td>
+  </tr>
+</table>
+
 <a id="features"></a>
 
 ## ✨ Features
